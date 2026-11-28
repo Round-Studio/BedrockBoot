@@ -17,6 +17,7 @@
  */
 
 using System;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
@@ -43,6 +44,9 @@ public class MediaMonitor
     /// <summary>外部音乐切歌（标题或歌手变化）</summary>
     public event Action<MediaSong?>? TrackChanged;
 
+    /// <summary>同一首歌的封面更新（SMTC 元数据与封面分两次推送，标题歌手不变只有封面变）</summary>
+    public event Action<MediaSong?>? TrackCoverChanged;
+
     /// <summary>外部音乐停止播放</summary>
     public event Action? ExternalPlaybackStopped;
 
@@ -56,6 +60,9 @@ public class MediaMonitor
     // 去重：仅标题或歌手变化时才触发切歌通知
     private string? _lastTitle;
     private string? _lastArtist;
+
+    // 封面内容指纹：标题歌手不变但封面变化时也要通知，否则胶囊永远停在上一张封面
+    private string? _lastCoverHash;
 
     private int _polling;
 
@@ -118,18 +125,57 @@ public class MediaMonitor
         {
             var song = await SMTCHelper.GetCurrentSongAsync();
             if (song == null) return;
-            if (song.Title == _lastTitle && song.Artist == _lastArtist) return;
 
-            _lastTitle = song.Title;
-            _lastArtist = song.Artist;
+            var coverHash = HashCover(song.CoverBytes);
 
-            var handler = TrackChanged;
-            Dispatcher.UIThread.Post(() => handler?.Invoke(song));
+            if (song.Title != _lastTitle || song.Artist != _lastArtist)
+            {
+                _lastTitle = song.Title;
+                _lastArtist = song.Artist;
+                _lastCoverHash = coverHash;
+
+                var handler = TrackChanged;
+                Dispatcher.UIThread.Post(() => handler?.Invoke(song));
+
+                // 部分播放器切歌时先推标题、封面静默延后更新：延迟再核对一次
+                _ = RecheckCoverAfterDelayAsync();
+            }
+            else if (!string.Equals(coverHash, _lastCoverHash, StringComparison.Ordinal))
+            {
+                // 同一首歌：标题歌手没变但封面变了。
+                // 旧逻辑在这里直接 return，把播放器的第二次推送（封面更新）去重吞掉，
+                // 导致切歌胶囊永远显示上一首的封面
+                _lastCoverHash = coverHash;
+
+                var handler = TrackCoverChanged;
+                Dispatcher.UIThread.Post(() => handler?.Invoke(song));
+            }
         }
         finally
         {
             Interlocked.Exchange(ref _polling, 0);
         }
+    }
+
+    private async Task RecheckCoverAfterDelayAsync()
+    {
+        try
+        {
+            await Task.Delay(1200);
+        }
+        catch
+        {
+            return;
+        }
+
+        if (!_externalPlaying) return;
+        await RefreshTrackAsync();
+    }
+
+    private static string? HashCover(byte[]? bytes)
+    {
+        if (bytes is not { Length: > 0 }) return null;
+        return Convert.ToHexString(MD5.HashData(bytes));
     }
 #endif
 
@@ -142,6 +188,7 @@ public class MediaMonitor
             // 新一轮播放：清空去重缓存，保证启动通知一定会发出
             _lastTitle = null;
             _lastArtist = null;
+            _lastCoverHash = null;
 
             // 真静音启动器自身音频；停止播放后按记录的原值恢复
             _autoMuted = true;
@@ -154,6 +201,7 @@ public class MediaMonitor
         {
             _lastTitle = null;
             _lastArtist = null;
+            _lastCoverHash = null;
 
             if (_autoMuted)
             {
@@ -170,9 +218,10 @@ public class MediaMonitor
     {
         var song = await GetCurrentSongAsync();
 
-        // 记录当前曲目，防止启动通知后紧跟着一条重复的切歌通知
+        // 记录当前曲目与封面指纹，防止启动通知后紧跟着重复通知
         _lastTitle = song?.Title;
         _lastArtist = song?.Artist;
+        _lastCoverHash = HashCover(song?.CoverBytes);
 
         var handler = ExternalPlaybackStarted;
         Dispatcher.UIThread.Post(() => handler?.Invoke(song));

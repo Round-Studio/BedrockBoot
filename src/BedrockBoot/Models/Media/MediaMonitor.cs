@@ -171,12 +171,6 @@ public class MediaMonitor
         if (!_externalPlaying) return;
         await RefreshTrackAsync();
     }
-
-    private static string? HashCover(byte[]? bytes)
-    {
-        if (bytes is not { Length: > 0 }) return null;
-        return Convert.ToHexString(MD5.HashData(bytes));
-    }
 #endif
 
     private void SetExternalPlaying(bool playing)
@@ -234,5 +228,12 @@ public class MediaMonitor
 #else
         return Task.FromResult<MediaSong?>(null);
 #endif
+    }
+
+    // 封面内容指纹（MD5）：仅依赖 BCL，Windows 段与平台无关段共用
+    private static string? HashCover(byte[]? bytes)
+    {
+        if (bytes is not { Length: > 0 }) return null;
+        return Convert.ToHexString(MD5.HashData(bytes));
     }
 }

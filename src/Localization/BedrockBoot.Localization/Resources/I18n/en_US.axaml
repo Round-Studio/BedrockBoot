@@ -1001,8 +1001,10 @@
     <x:String x:Key="Setting.Game.Isolation.Version">By Version (Version)</x:String>
 
     <x:String x:Key="Settings.Download.Group.Base">Basic Download</x:String>
-    <x:String x:Key="Settings.Download.Chunks.Title">Download Chunks</x:String>
-    <x:String x:Key="Settings.Download.Chunks.Desc">Number of download chunks for BedrockBoot</x:String>
+    <x:String x:Key="Settings.Download.Chunks.Title">Max Connections</x:String>
+    <x:String x:Key="Settings.Download.Chunks.Desc">Upper limit of simultaneous download connections. The actual count starts small and grows automatically with network speed, and stops growing once extra connections no longer help.</x:String>
+    <x:String x:Key="Settings.Download.Legacy.Title">Use Legacy Chunked Download</x:String>
+    <x:String x:Key="Settings.Download.Legacy.Desc">Split the file into the number above up front and merge only after every part finishes, with no adaptive adjustment. When enabled, the number above means a fixed chunk count. Only enable this if adaptive download misbehaves on a particular site.</x:String>
     <x:String x:Key="Settings.Download.Group.Instance">Instance Download</x:String>
     <x:String x:Key="Settings.Download.InstancePath.Title">Instance Directory</x:String>
     <x:String x:Key="Settings.Download.InstancePath.Desc">Root directory for game storage</x:String>

@@ -814,8 +814,10 @@
     <x:String x:Key="Setting.Game.Isolation.Version">按版本隔離 (Version)</x:String>
 
     <x:String x:Key="Settings.Download.Group.Base">基礎下載</x:String>
-    <x:String x:Key="Settings.Download.Chunks.Title">下載分塊</x:String>
-    <x:String x:Key="Settings.Download.Chunks.Desc">BedrockBoot 的下載分片數量</x:String>
+    <x:String x:Key="Settings.Download.Chunks.Title">最大連線數</x:String>
+    <x:String x:Key="Settings.Download.Chunks.Desc">下載時最多同時使用的連線數。實際連線數會從少量起步，依網速自動增加；網速上不去時不會再增加。</x:String>
+    <x:String x:Key="Settings.Download.Legacy.Title">使用舊版分段下載</x:String>
+    <x:String x:Key="Settings.Download.Legacy.Desc">依上面的數量一次性平均切分，等所有分段都下載完成再合併，不做自適應調整。開啟後上面的數值代表固定分段數。僅當自適應下載在個別站點出現異常時才建議開啟。</x:String>
     <x:String x:Key="Settings.Download.Group.Instance">實例下載</x:String>
     <x:String x:Key="Settings.Download.InstancePath.Title">實例目錄</x:String>
     <x:String x:Key="Settings.Download.InstancePath.Desc">游戲存放的根目錄</x:String>

@@ -797,8 +797,10 @@
     <x:String x:Key="Setting.Game.Isolation.Version">バージョンごとに分離 (Version)</x:String>
 
     <x:String x:Key="Settings.Download.Group.Base">基本ダウンロード</x:String>
-    <x:String x:Key="Settings.Download.Chunks.Title">ダウンロードチャンク</x:String>
-    <x:String x:Key="Settings.Download.Chunks.Desc">BedrockBoot のダウンロード分割数</x:String>
+    <x:String x:Key="Settings.Download.Chunks.Title">最大接続数</x:String>
+    <x:String x:Key="Settings.Download.Chunks.Desc">ダウンロード時に同時に使う接続数の上限です。実際の接続数は少ない数から始まり、回線速度に応じて自動的に増えます。速度が伸びなければそれ以上増えません。</x:String>
+    <x:String x:Key="Settings.Download.Legacy.Title">旧方式の分割ダウンロードを使う</x:String>
+    <x:String x:Key="Settings.Download.Legacy.Desc">上の数だけあらかじめ均等に分割し、すべての分割の完了を待ってから結合します（自動調整なし）。オンにすると上の数値は固定の分割数になります。自動調整のダウンロードが特定のサイトで不具合を起こす場合のみ有効にしてください。</x:String>
     <x:String x:Key="Settings.Download.Group.Instance">インスタンスダウンロード</x:String>
     <x:String x:Key="Settings.Download.InstancePath.Title">インスタンスディレクトリ</x:String>
     <x:String x:Key="Settings.Download.InstancePath.Desc">ゲーム保存先のルートディレクトリ</x:String>

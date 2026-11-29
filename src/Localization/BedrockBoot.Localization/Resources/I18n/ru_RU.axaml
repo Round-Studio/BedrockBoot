@@ -801,8 +801,10 @@
     <x:String x:Key="Setting.Game.Isolation.Version">По версии (Версия)</x:String>
 
     <x:String x:Key="Settings.Download.Group.Base">Базовая загрузка</x:String>
-    <x:String x:Key="Settings.Download.Chunks.Title">Скачать чанки</x:String>
-    <x:String x:Key="Settings.Download.Chunks.Desc">Количество фрагментов загрузки для BedrockBoot</x:String>
+    <x:String x:Key="Settings.Download.Chunks.Title">Максимум соединений</x:String>
+    <x:String x:Key="Settings.Download.Chunks.Desc">Верхний предел одновременных соединений при загрузке. Фактическое число начинается с нескольких и растёт автоматически по скорости сети; если скорость не увеличивается, новые соединения не добавляются.</x:String>
+    <x:String x:Key="Settings.Download.Legacy.Title">Старое разделение на части</x:String>
+    <x:String x:Key="Settings.Download.Legacy.Desc">Файл заранее делится на указанное выше число частей и объединяется только после завершения всех частей — без адаптивной подстройки. При включении число выше означает фиксированное количество частей. Включайте, только если адаптивная загрузка работает неправильно на отдельных сайтах.</x:String>
     <x:String x:Key="Settings.Download.Group.Instance">Загрузка экземпляра</x:String>
     <x:String x:Key="Settings.Download.InstancePath.Title">Каталог экземпляров</x:String>
     <x:String x:Key="Settings.Download.InstancePath.Desc">Корневой каталог для хранения игр</x:String>

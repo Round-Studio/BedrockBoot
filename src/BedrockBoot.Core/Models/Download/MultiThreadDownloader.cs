@@ -26,6 +26,7 @@ using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.Core.Models.Download.Legacy;
+using BedrockBoot.Core.Models.Download.Scheduling;
 using BedrockBoot.Standard.Entity.Progress;
 
 namespace BedrockBoot.Core.Models.Download;
@@ -86,6 +87,18 @@ public class MultiThreadDownloader : IDisposable
                 foreach (var header in _additionalHeaders)
                     _httpClient.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);
         }
+    }
+
+    /// <summary>
+    ///     是否使用旧版固定分片下载。null（默认）跟随设置页的开关；
+    ///     显式赋值可用于单个任务强制指定，也便于测试两条路径。
+    /// </summary>
+    public bool? UseStaticChunkDownloading { get; set; }
+
+    private bool ShouldUseStaticChunking()
+    {
+        if (UseStaticChunkDownloading.HasValue) return UseStaticChunkDownloading.Value;
+        return BedrockBoot.Core.Global.GlobalModel.Config?.Data?.IsUseStaticChunkDownload ?? false;
     }
 
     public void Dispose()
@@ -193,18 +206,33 @@ public class MultiThreadDownloader : IDisposable
 
             if (fileSize > 0 && supportsRange)
             {
-                Console.WriteLine($@"服务器支持断点续传且文件大小已知 ({fileSize} bytes)，使用多线程下载...");
-                try
+                if (fileSize <= AdaptiveDownloadOptions.SmallFileBypassBytes)
                 {
-                    await StaticChunkDownloader.RunAsync(uri, filePath, fileSize, _maxConcurrency, _bufferSize,
-                        CreatePartHttpClient, progress, cancellationToken);
-                }
-                catch (RangeNotHonoredException ex)
-                {
-                    // 有些镜像（例如 gh-proxy 系代理）会声称支持 Range，实际却忽略 Range。
-                    // 多线程结果必然损坏 —— 必须回退单线程，临时文件已由固定分片下载器清理。
-                    Console.WriteLine($@"多线程下载不可用（{ex.Message}），回退单线程下载...");
+                    Console.WriteLine($@"文件较小 ({fileSize} bytes)，单连接下载...");
                     await DownloadSinglePartAsync(uri, filePath, fileSize, progress, cancellationToken);
+                }
+                else
+                {
+                    var useStatic = ShouldUseStaticChunking();
+                    Console.WriteLine(useStatic
+                        ? $@"服务器支持断点续传且文件大小已知 ({fileSize} bytes)，使用旧版固定分片下载..."
+                        : $@"服务器支持断点续传且文件大小已知 ({fileSize} bytes)，使用自适应多连接下载...");
+                    try
+                    {
+                        if (useStatic)
+                            await StaticChunkDownloader.RunAsync(uri, filePath, fileSize, _maxConcurrency, _bufferSize,
+                                CreatePartHttpClient, progress, cancellationToken);
+                        else
+                            await DownloadScheduler.RunAsync(uri, filePath, fileSize, _maxConcurrency, _bufferSize,
+                                CreatePartHttpClient, progress, cancellationToken);
+                    }
+                    catch (RangeNotHonoredException ex)
+                    {
+                        // 有些镜像（例如 gh-proxy 系代理）会声称支持 Range，实际却忽略 Range。
+                        // 多线程结果必然损坏 —— 必须回退单线程，临时文件已由调度器清理。
+                        Console.WriteLine($@"多线程下载不可用（{ex.Message}），回退单线程下载...");
+                        await DownloadSinglePartAsync(uri, filePath, fileSize, progress, cancellationToken);
+                    }
                 }
             }
             else if (fileSize > 0 && !supportsRange)

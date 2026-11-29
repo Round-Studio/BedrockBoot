@@ -26,6 +26,14 @@
                         Value="16" />
             </onePointControls:SettingCard>
 
+            <onePointControls:SettingCard Margin="5, 0"
+                                          Header="{DynamicResource Settings.Download.Legacy.Title}"
+                                          Description="{DynamicResource Settings.Download.Legacy.Desc}"
+                                          Glyph="&#xE8AB;">
+                <ToggleSwitch Name="UseStaticChunk"
+                              IsCheckedChanged="UseStaticChunk_OnIsCheckedChanged"></ToggleSwitch>
+            </onePointControls:SettingCard>
+
             <TextBlock Margin="5, 0"
                        FontWeight="Bold"
                        FontSize="14"

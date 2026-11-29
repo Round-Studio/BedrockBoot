@@ -1017,8 +1017,10 @@
     <x:String x:Key="Setting.Game.Isolation.Version">按版本隔离 (Version)</x:String>
 
     <x:String x:Key="Settings.Download.Group.Base">基础下载</x:String>
-    <x:String x:Key="Settings.Download.Chunks.Title">下载分块</x:String>
-    <x:String x:Key="Settings.Download.Chunks.Desc">BedrockBoot 的下载分片数量</x:String>
+    <x:String x:Key="Settings.Download.Chunks.Title">最大连接数</x:String>
+    <x:String x:Key="Settings.Download.Chunks.Desc">下载时最多同时使用的连接数。实际连接数会从少量起步，按网速自动增加；网速无法提升时不会再增加。</x:String>
+    <x:String x:Key="Settings.Download.Legacy.Title">使用旧版分段下载</x:String>
+    <x:String x:Key="Settings.Download.Legacy.Desc">按上面的数量一次性平均切分，等所有分片都下完再合并，不做自适应调整。开启后上面的数值表示固定分片数。仅当自适应下载在个别站点出现异常时才建议开启。</x:String>
     <x:String x:Key="Settings.Download.Group.Instance">实例下载</x:String>
     <x:String x:Key="Settings.Download.InstancePath.Title">实例目录</x:String>
     <x:String x:Key="Settings.Download.InstancePath.Desc">游戏存放的根目录</x:String>

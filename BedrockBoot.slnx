@@ -60,7 +60,6 @@
     <Project Path="src/BedrockBoot.Linux/BedrockBoot.Linux.csproj" />
     <Project Path="src/BedrockBoot.Windows/BedrockBoot.Windows.csproj" />
   </Folder>
-  <Folder Name="/Plugin/" />
   <Folder Name="/Test/">
     <Project Path="src/BedrockBoot.Test/BedrockBoot.Test.csproj" />
   </Folder>

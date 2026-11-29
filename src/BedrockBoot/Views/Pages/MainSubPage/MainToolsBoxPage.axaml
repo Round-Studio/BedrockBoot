@@ -88,6 +88,17 @@
                                               Name="TranslateResourcePack"
                                               Click="TranslateResourcePack_OnClick"
                                               IsClickable="True" />
+
+                <TextBlock FontWeight="Bold"
+                           FontSize="14"
+                           Text="编辑器" />
+
+                <onePointControls:SettingCard Header="披风编辑器"
+                                              Description="创建，修改，导出属于您自己的披风包"
+                                              Glyph="&#xE70F;"
+                                              Name="CapeEditor"
+                                              Click="CapeEditor_OnClick"
+                                              IsClickable="True" />
             </StackPanel>
         </ScrollViewer>
 

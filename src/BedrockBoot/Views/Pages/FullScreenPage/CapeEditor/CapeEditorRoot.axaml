@@ -1,0 +1,22 @@
+<page:IFullScreen xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:page="clr-namespace:BedrockBoot.Standard.Interface.Page;assembly=BedrockBoot.Standard"
+             xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             xmlns:navigation="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Navigation;assembly=OnePointUI.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="BedrockBoot.Views.Pages.FullScreenPage.CapeEditor.CapeEditorRoot">
+    <page:IFullScreen.HeaderContent>
+        <onePointControls:LineTextBlock Grid.Row="0"
+                                        Margin="0"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Left"
+                                        FontSize="28"
+                                        FontWeight="Bold"
+                                        Text="披风编辑器" />
+    </page:IFullScreen.HeaderContent>
+    <Grid>
+        <navigation:NavigationFrame Name="NavigationFrame"/>
+    </Grid>
+</page:IFullScreen>

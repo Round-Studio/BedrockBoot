@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:leftSelectBar="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Navigation.LeftSelectBar;assembly=OnePointUI.Avalonia"
+             xmlns:items="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Items;assembly=OnePointUI.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="BedrockBoot.Views.Pages.FullScreenPage.CapeEditor.CapeEditorHome">
+    <Grid ColumnDefinitions="Auto,*"
+          Margin="20,15"
+          ColumnSpacing="8">
+        <leftSelectBar:LeftSelectBar Grid.Column="0"
+                                     Margin="0">
+            <leftSelectBar:LeftSelectBarItem ItemText="项目"
+                                             Glyph="&#xE80F;"></leftSelectBar:LeftSelectBarItem>
+            <leftSelectBar:LeftSelectBarItem ItemText="编辑器设置"
+                                             Glyph="&#xE713;"></leftSelectBar:LeftSelectBarItem>
+        </leftSelectBar:LeftSelectBar>
+        
+        <Grid Grid.Column="1"
+              RowDefinitions="Auto,*">
+            <items:BorderCard Grid.Row="0">
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right">
+                    <Button Padding="12,8"
+                            Content="新建披风项目"></Button>
+                </StackPanel>
+            </items:BorderCard>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -17,6 +17,7 @@
                   Margin="10,0,0,10">
                 <leftSelectBar:LeftSelectBar Grid.Row="0"
                                              Name="TabControl"
+                                             Margin="5,0"
                                              SelectionChanged="TabControl_OnSelectionChanged"
                                              SelectedIndex="0">
                     <leftSelectBar:LeftSelectBarItem ItemText="{DynamicResource UI.Draw.CapesTab}"

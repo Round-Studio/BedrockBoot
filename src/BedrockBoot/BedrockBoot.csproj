@@ -124,6 +124,13 @@
                           Condition="$([MSBuild]::IsOSPlatform('Linux'))"/>
     </ItemGroup>
 
+    <ItemGroup>
+      <Compile Update="Views\Pages\FullScreenPage\CapeEditor\CapeEditorRoot.axaml.cs">
+        <DependentUpon>CapeEditorRoot.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+    </ItemGroup>
+
     <Target Name="ExcludePdbFromPublish" AfterTargets="ComputeFilesToPublish">
         <ItemGroup>
             <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'"/>

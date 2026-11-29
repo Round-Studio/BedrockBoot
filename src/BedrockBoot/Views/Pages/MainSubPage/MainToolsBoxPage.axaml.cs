@@ -33,6 +33,7 @@ using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DialogContent.Chunker;
 using BedrockBoot.Views.Windows.SubWindows;
 using BedrockBoot.Standard.Core;
+using BedrockBoot.Views.Pages.FullScreenPage.CapeEditor;
 using BedrockLauncher.Core;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
@@ -297,5 +298,10 @@ public partial class MainToolsBoxPage : BedrockBootPage
     private void CheckSDK_OnClick(object? sender, RoutedEventArgs e)
     {
         _ = CoreInitialize.GetSdkInstalledMode();
+    }
+
+    private void CapeEditor_OnClick(object? sender, RoutedEventArgs e)
+    {
+        GlobalModel.MainWindow.FullScreenNavigateTo(new CapeEditorRoot());
     }
 }

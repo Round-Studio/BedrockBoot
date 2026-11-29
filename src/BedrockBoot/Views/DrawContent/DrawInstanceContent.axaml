@@ -17,6 +17,7 @@
                           HorizontalScrollBarVisibility="Hidden">
                 <leftSelectBar:LeftSelectBar Name="InstanceTabControl"
                                              SelectedIndex="0"
+                                             Margin="5,0"
                                              SelectionChanged="InstanceTabControl_OnSelectionChanged">
                 <leftSelectBar:LeftSelectBarItem ItemText="{DynamicResource Draw.Instance.Tab.Detail}"
                                                  Glyph="&#xE946;"

@@ -189,7 +189,7 @@
                                                                VerticalAlignment="Center" />
                                     <TextBlock Name="MediaMuteText"
                                                Text=""
-                                               FontSize="11"
+                                               FontSize="12"
                                                VerticalAlignment="Center" />
                                 </StackPanel>
                             </Panel>

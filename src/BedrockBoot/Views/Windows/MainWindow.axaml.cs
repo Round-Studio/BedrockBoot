@@ -179,6 +179,7 @@ public partial class MainWindow : Window
         // SMTC 后台监视：启动时检测外部音乐播放并静音启动器音频，运行期间切歌时弹胶囊通知
         MediaMonitor.Instance.ExternalPlaybackStarted += ShowStartupMediaCapsule;
         MediaMonitor.Instance.TrackChanged += ShowTrackCapsule;
+        MediaMonitor.Instance.TrackCoverChanged += UpdateTrackCover;
         MediaMonitor.Instance.Start();
 
         SetupDynamicHotkey();
@@ -538,31 +539,41 @@ public partial class MainWindow : Window
 
         // 封面在后台线程解码，避免 UI 卡顿；序号防旧任务回写覆盖新曲目的封面
         var seq = ++_trackCapsuleSeq;
-        var bytes = song.CoverBytes;
-        Bitmap? cover = null;
-        try
-        {
-            cover = await Task.Run(() =>
-            {
-                try
-                {
-                    if (bytes is not { Length: > 0 }) return null;
-                    using var ms = new MemoryStream(bytes);
-                    return Bitmap.DecodeToWidth(ms, 48);
-                }
-                catch
-                {
-                    return null;
-                }
-            });
-        }
-        catch
-        {
-            // 解码失败时保持占位图
-        }
+        var cover = await DecodeTrackCoverAsync(song.CoverBytes);
 
         if (seq != _trackCapsuleSeq) return;
         MediaTrackCover.Source = cover ?? MediaCoverPlaceholder;
+    }
+
+    /// <summary>
+    /// 同曲封面更新（SMTC 的元数据与封面分两次推送）：只换胶囊封面，不重播弹窗时序
+    /// </summary>
+    private async void UpdateTrackCover(MediaSong? song)
+    {
+        if (song == null) return;
+
+        var seq = ++_trackCapsuleSeq;
+        var cover = await DecodeTrackCoverAsync(song.CoverBytes);
+
+        if (seq != _trackCapsuleSeq) return;
+        MediaTrackCover.Source = cover ?? MediaCoverPlaceholder;
+    }
+
+    private static Task<Bitmap?> DecodeTrackCoverAsync(byte[]? bytes)
+    {
+        return Task.Run(() =>
+        {
+            try
+            {
+                if (bytes is not { Length: > 0 }) return null;
+                using var ms = new MemoryStream(bytes);
+                return Bitmap.DecodeToWidth(ms, 48);
+            }
+            catch
+            {
+                return null;
+            }
+        });
     }
 
     public void UpdateWindowBorder()

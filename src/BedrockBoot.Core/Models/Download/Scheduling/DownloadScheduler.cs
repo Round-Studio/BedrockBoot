@@ -435,6 +435,9 @@ internal sealed class DownloadScheduler : IDisposable
                     block.Advance(allowed);
                     _progress.Add(allowed);
                     Interlocked.Add(ref worker.BytesTotal, allowed);
+                    // 编号从 1 起；自适应调度没有固定区间，x/y 是当前在途块的进度
+                    _progress.SetThreadProgress(worker.Id + 1,
+                        block.Cursor - block.Start, block.End - block.Start + 1);
 
                     if (allowed < read) break; // 写到窃取边界，收工
                 }

@@ -34,6 +34,9 @@ internal sealed class ProgressManager
     private volatile bool _isReporting = true;
     private DateTimeOffset _lastReportTime;
 
+    /// <summary>各下载线程自己上报的进度（编号 → 已下字节/区间总字节），用于分线程日志</summary>
+    private readonly Dictionary<int, (long Downloaded, long Total)> _threadProgress = new();
+
     public ProgressManager(long totalBytes, IProgress<DownloadProgress>? progress)
     {
         _totalBytes = totalBytes;
@@ -52,6 +55,18 @@ internal sealed class ProgressManager
     public void Subtract(long bytes)
     {
         Interlocked.Add(ref _downloadedBytes, -bytes);
+    }
+
+    /// <summary>
+    ///     下载线程上报自己的进度（编号从 1 起），上报线程据此输出
+    ///     「线程N 进度: x/y bytes (z%)」。没有线程上报时退回原来的总进度行。
+    /// </summary>
+    public void SetThreadProgress(int threadId, long downloaded, long total)
+    {
+        lock (_threadProgress)
+        {
+            _threadProgress[threadId] = (downloaded, total);
+        }
     }
 
     public async Task StartReportingAsync(CancellationToken cancellationToken)
@@ -94,9 +109,27 @@ internal sealed class ProgressManager
                 DownloadedBytes = downloaded
             });
 
-            if (_totalBytes > 0)
+            if (_totalBytes <= 0) return;
+
+            List<KeyValuePair<int, (long Downloaded, long Total)>>? threads;
+            lock (_threadProgress)
+            {
+                threads = _threadProgress.Count > 0 ? _threadProgress.OrderBy(p => p.Key).ToList() : null;
+            }
+
+            // 多线程下载：每条连接输出自己的「线程N 进度: ...」（x/y 是该连接承担区间的进度）；
+            // 单线程 / 流式下载没有线程上报，保持原来的总进度行
+            if (threads is null)
+            {
                 Console.WriteLine(
                     $@"进度: {downloaded}/{_totalBytes} bytes ({(double)downloaded / _totalBytes * 100:F2}%)");
+                return;
+            }
+
+            foreach (var (id, (threadDownloaded, threadTotal)) in threads)
+                Console.WriteLine(threadTotal > 0
+                    ? $@"线程{id} 进度: {threadDownloaded}/{threadTotal} bytes ({(double)threadDownloaded / threadTotal * 100:F2}%)"
+                    : $@"线程{id} 进度: {threadDownloaded} bytes");
         }
     }
 

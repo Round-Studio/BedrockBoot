@@ -224,6 +224,8 @@ internal static class StaticChunkDownloader
             downloadInfo.Downloaded = partDownloaded;
             downloadInfo.LastActivity = DateTime.UtcNow;
             progressManager.Add(bytesRead);
+            // 编号从 1 起，与控制台「线程N 进度: ...」日志对应
+            progressManager.SetThreadProgress(partIndex + 1, partDownloaded, end - start + 1);
 
             var now = DateTime.UtcNow;
             if ((now - lastSpeedCheckTime).TotalSeconds >= 5)

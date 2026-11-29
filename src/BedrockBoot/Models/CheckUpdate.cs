@@ -73,8 +73,17 @@ public class CheckUpdate
     /// <summary>
     ///     API 检查的时限。Octokit 默认超时过长，api.github.com 无声卡住时用户要干等；
     ///     超时抛 TimeoutException，正式版/预览版会进 version 分支的回退流程。
+    ///     配合 LatestOnlyOptions（只取第一页）后，单次检查就是一两个请求，30 秒足够。
     /// </summary>
     private static readonly TimeSpan ApiCheckTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    ///     只取第一页的分页选项。Octokit 的 GetAll/List 默认会翻完全部分页——
+    ///     BedrockBoot 已有一千多个 workflow run，等于 40 多个串行请求，
+    ///     走代理时整轮要一两分钟，这正是 Commit 检查“转半天才出结果”的原因。
+    ///     列表默认按时间倒序，最新的一条一定在第一页。
+    /// </summary>
+    private static readonly ApiOptions LatestOnlyOptions = new() { PageSize = 30, PageCount = 1 };
 
     /// <summary>给 API 调用加上限时，超时抛 <see cref="TimeoutException" /> 而不是无限等待</summary>
     private static async Task<T> WithTimeout<T>(Task<T> task, string what)
@@ -87,9 +96,12 @@ public class CheckUpdate
 
     public static async Task<Release?> Update()
     {
-        // 统一入口：令牌快过期会先续期，401 会刷新后重试一次
+        // 统一入口：令牌快过期会先续期，401 会刷新后重试一次。
+        // 只取第一页（100 条以内，按时间倒序）：Release.GetAll 默认翻完全部分页
         var releases = await WithTimeout(
-            GitHubApiClient.ExecuteAsync(c => c.Repository.Release.GetAll(Owner, Repo)), @"Release 检查");
+            GitHubApiClient.ExecuteAsync(
+                c => c.Repository.Release.GetAll(Owner, Repo, new ApiOptions { PageSize = 100, PageCount = 1 })),
+            @"Release 检查");
 
         var latest =
             releases.FirstOrDefault(x => x.Prerelease == (GlobalModel.Config.Data.UpdateType == UpdateType.Preview));
@@ -178,10 +190,15 @@ public class CheckUpdate
 
     public static async Task<WorkflowRun?> GetLatestActionRunAsync()
     {
-        // 同样加时限：Commit 通道没有 version 分支兜底，卡住时宁可快速报错让用户重试
+        // 服务端过滤“已完成”+ 只取第一页（按时间倒序）。不加 ApiOptions 的话 Octokit 会
+        // 翻完全部分页（一千多个 run = 40 多个请求），走代理整轮要一两分钟；
+        // Octokit 14 的 WorkflowRunsRequest 不支持 conclusion 过滤，成功与否在客户端再筛
         var runs = await WithTimeout(
-            GitHubApiClient.ExecuteAsync(c => c.Actions.Workflows.Runs.List(Owner, Repo)), @"Commit 检查");
+            GitHubApiClient.ExecuteAsync(c => c.Actions.Workflows.Runs.List(Owner, Repo,
+                new WorkflowRunsRequest { Status = CheckRunStatusFilter.Completed }, LatestOnlyOptions)),
+            @"Commit 检查");
 
+        // 服务端过滤正常时第一条即结果；保留客户端过滤作为兜底
         var latest = runs.WorkflowRuns
             .Where(r => r.Status == WorkflowRunStatus.Completed
                         && r.Conclusion == WorkflowRunConclusion.Success)
@@ -211,23 +228,33 @@ public class CheckUpdate
             if (run == null)
                 return null;
 
-            // 已应用的提交以本地记录为准：CI 生成的 InformationalVersion 是日期版本号，
-            // 不包含 SHA，直接和 HeadSha 比较永远不相等，会导致同一提交反复提示更新
+            // ① 让运行中的二进制自证身份：CI 用 /p:Version=... 构建，.NET SDK 会自动把
+            // git 提交 SHA 追加在 InformationalVersion 的 '+' 之后（如 v2026.11.29.0805+81ef18...）。
+            var runningSha = GetRunningCommitSha();
             var appliedSha = GetAppliedCommitSha();
-            if (!string.IsNullOrEmpty(appliedSha) &&
-                run.HeadSha.StartsWith(appliedSha, StringComparison.OrdinalIgnoreCase))
+
+            if (!string.IsNullOrEmpty(runningSha))
             {
-                Console.WriteLine($@"当前已是最新提交 {run.HeadSha}，无需更新。");
-                return null;
+                // 记录与实际运行的二进制不一致 = 二进制被手动替换过（降级、换包、更新进程失败回滚）。
+                // 以二进制为准覆盖记录，保证 last_commit.sha 始终等于"最后实际运行的提交"，
+                // 旧记录从此不会把任何版本的运行结果蒙蔽成"已是最新"
+                if (!string.Equals(appliedSha, runningSha, StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine(
+                        $@"last_commit.sha({appliedSha ?? "空"}) 与运行中二进制({runningSha}) 不一致，以二进制为准覆盖");
+                    RecordAppliedCommitSha(runningSha);
+                }
+
+                if (run.HeadSha.StartsWith(runningSha, StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine($@"当前运行的启动器已是最新提交 {run.HeadSha}，无需更新。");
+                    return null;
+                }
             }
-
-            var currentSha = Assembly.GetExecutingAssembly()
-                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
-                .InformationalVersion;
-
-            // 兼容未来 CI 将 SHA 嵌入 InformationalVersion 的情况
-            if (!string.IsNullOrEmpty(currentSha) && run.HeadSha.StartsWith(currentSha))
+            else if (!string.IsNullOrEmpty(appliedSha) &&
+                     run.HeadSha.StartsWith(appliedSha, StringComparison.OrdinalIgnoreCase))
             {
+                // 兜底：二进制里没有 SHA 后缀（如在 git 仓库外构建）才依赖更新成功后写入的记录
                 Console.WriteLine($@"当前已是最新提交 {run.HeadSha}，无需更新。");
                 return null;
             }
@@ -278,6 +305,35 @@ public class CheckUpdate
 
     private static string CommitRecordPath =>
         Path.Combine(PathsList.ConfigFolderPath, "update", "last_commit.sha");
+
+    /// <summary>
+    ///     当前运行的启动器对应的提交 SHA。CI 用 <c>/p:Version=日期版本</c> 构建，
+    ///     .NET SDK 会把 git 提交 SHA 自动追加在 InformationalVersion 的 <c>+</c> 之后；
+    ///     本地 Debug 构建同样携带（形如 <c>1.0.0+9dd6c774...</c>）。
+    ///     在 git 仓库外构建（无 SourceRevisionId）时返回 null。
+    /// </summary>
+    public static string? GetRunningCommitSha()
+    {
+        try
+        {
+            var informational = Assembly.GetExecutingAssembly()
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            if (string.IsNullOrEmpty(informational)) return null;
+
+            var plus = informational.LastIndexOf('+');
+            if (plus < 0 || plus == informational.Length - 1) return null;
+
+            var sha = informational[(plus + 1)..].Trim();
+            return sha.Length is >= 7 and <= 40 && sha.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f' or >= 'A' and <= 'F')
+                ? sha
+                : null;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"读取当前二进制的提交 SHA 失败: {ex.Message}");
+            return null;
+        }
+    }
 
     public static string? GetAppliedCommitSha()
     {

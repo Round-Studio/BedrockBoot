@@ -177,7 +177,7 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
                     var signedUrl = await GitHubApiClient.ResolveArtifactDownloadUrlAsync(downloadUrl, token);
 
                     using var downloader =
-                        new MultiThreadDownloader(GlobalModel.Config.Data.DownloadChunkCount, 1024);
+                        new MultiThreadDownloader(GlobalModel.Config.Data.DownloadChunkCount, 256 * 1024);
 
                     await downloader.DownloadAsync(signedUrl, downloadPath, progressHandler, token);
                 }
@@ -185,7 +185,7 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
                 {
                     var download = new GithubFilesDownloader(
                         GlobalModel.Config.Data.DownloadChunkCount,
-                        1024);
+                        256 * 1024);
 
                     await download.DownloadAsync(downloadUrl, downloadPath, progressHandler, token);
                 }

@@ -163,13 +163,13 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
                         if (IsGitHubUrl(_directUrl))
                         {
                             var directDownload = new GithubFilesDownloader(
-                                BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 1024);
+                                BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 256 * 1024);
                             await directDownload.DownloadAsync(_directUrl, downloadPath, progressHandler, token);
                         }
                         else
                         {
                             using var directDownloader = new MultiThreadDownloader(
-                                BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 1024);
+                                BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 256 * 1024);
                             await directDownloader.DownloadAsync(_directUrl, downloadPath, progressHandler, token);
                         }
                     }
@@ -190,7 +190,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
                         {
                             // 未登录只能走免鉴权的浏览器直连（公开仓库可用）
                             var download = new GithubFilesDownloader(
-                                BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 1024);
+                                BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 256 * 1024);
                             await download.DownloadAsync(_asset!.BrowserDownloadUrl, downloadPath, progressHandler, token);
                         }
                         else
@@ -198,7 +198,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
                             // 私有仓库的资产必须带授权头直连 api.github.com，
                             // 加速代理不覆盖该接口，也不能走无鉴权的 GithubFilesDownloader
                             using var downloader = new MultiThreadDownloader(
-                                BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 1024);
+                                BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 256 * 1024);
                             downloader.AdditionalHeaders = new Dictionary<string, string>
                             {
                                 { "Authorization", $"Bearer {userToken}" },

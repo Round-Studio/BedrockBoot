@@ -156,7 +156,7 @@ public class EasyDownload : IDownload
 
         StatusText?.Invoke(Localizer.Get("Core.Download.Status.DownloadingPackage"));
         var downloadCount = BedrockBoot.Core.Global.GlobalModel.Config == null ? 4 : BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount;
-        var downloader = new MultiThreadDownloader(downloadCount, 1024);
+        var downloader = new MultiThreadDownloader(downloadCount, 256 * 1024);
         var speedCalculator = new DownloadSpeedCalculator();
 
         await downloader.DownloadAsync(url, packagePath, new Progress<DownloadProgress>(progress =>

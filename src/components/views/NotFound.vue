@@ -1,14 +1,14 @@
 <script setup lang="ts">
-
+import { t } from '../../i18n'
 </script>
 
 <template>
-  <h1>What happen?</h1>
-  <p>你来到了一个不存在的页面（滚木）</p>
+  <h1>{{ t('notfound.title') }}</h1>
+  <p>{{ t('notfound.desc') }}</p>
 
   <router-link to="/" custom v-slot="{ navigate }">
     <button @click="navigate" style="margin-top: 18px;">
-      <p>返回首页</p>
+      <p>{{ t('notfound.backHome') }}</p>
     </button>
   </router-link>
 </template>

@@ -1,30 +1,31 @@
 <script setup lang="ts">
 import GithubRelease from "../controls/GithubRelease.vue";
 import CodeBlock from "../controls/CodeBlock.vue";
+import { t } from "../../i18n";
 </script>
 
 <template>
   <div>
     <div class="header">
-      <h1>获取 BedrockBoot</h1>
+      <h1>{{ t('download.title') }}</h1>
     </div>
-    <p>部分网络环境下载速度较慢，可尝试使用 <a href="https://github.akams.cn/"><button class="border-btn">Github 加速站点</button></a> 对文件进行加速。</p>
+    <p v-html="t('download.speedTip')"></p>
 
     <div class="header">
-      <h1>正式版</h1>
-      <p>更新速度慢，稳定。适合日常使用</p>
+      <h1>{{ t('download.stableTitle') }}</h1>
+      <p>{{ t('download.stableDesc') }}</p>
     </div>
-    <h2>官方源</h2>
+    <h2>{{ t('download.officialSource') }}</h2>
     <GithubRelease></GithubRelease>
 
-    <h2>AUR 源 (Linux)</h2>
+    <h2>{{ t('download.aurSource') }}</h2>
     <CodeBlock code="paru -S bedrockboot" />
 
     <div class="header">
-      <h1>预览版</h1>
-      <p>更新速度快，部分功能不稳定。适合尝鲜</p>
+      <h1>{{ t('download.previewTitle') }}</h1>
+      <p>{{ t('download.previewDesc') }}</p>
     </div>
-    <h2>官方源</h2>
+    <h2>{{ t('download.officialSource') }}</h2>
     <GithubRelease :prerelease="true"></GithubRelease>
   </div>
 </template>

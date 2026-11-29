@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { t } from '../../i18n'
 
 const props = defineProps<{
   prerelease?: boolean
@@ -103,12 +104,12 @@ onMounted(async () => {
   <div class="release-container">
     <div v-if="loading" class="release-loading">
       <div class="loading-spinner"></div>
-      <p>加载中...</p>
+      <p>{{ t('release.loading') }}</p>
     </div>
 
     <div v-else-if="error" class="release-error">
-      <p>获取版本信息失败</p>
-      <button @click="onMounted">重试</button>
+      <p>{{ t('release.loadFailed') }}</p>
+      <button @click="onMounted">{{ t('release.retry') }}</button>
     </div>
 
     <div v-else-if="fallbackVersion" class="release-item">
@@ -120,7 +121,7 @@ onMounted(async () => {
       </div>
 
       <div class="release-assets">
-        <h3>下载</h3>
+        <h3>{{ t('release.download') }}</h3>
         <div class="asset-list">
           <a
               :href="`https://github.com/Round-Studio/BedrockBoot/releases/download/v${fallbackVersion}/BedrockBoot-x86_64-linux.AppImage`"
@@ -144,12 +145,12 @@ onMounted(async () => {
           target="_blank"
           class="release-link"
       >
-        查看完整发布说明
+        {{ t('release.viewNotes') }}
       </a>
     </div>
 
     <div v-else-if="!release" class="release-empty">
-      <p>暂无版本</p>
+      <p>{{ t('release.noRelease') }}</p>
     </div>
 
     <div v-else class="release-item">
@@ -162,7 +163,7 @@ onMounted(async () => {
       </div>
 
       <div class="release-assets">
-        <h3>下载</h3>
+        <h3>{{ t('release.download') }}</h3>
         <div class="asset-list">
           <a
               v-for="asset in release.assets"
@@ -178,7 +179,7 @@ onMounted(async () => {
       </div>
 
       <a :href="release.html_url" target="_blank" class="release-link">
-        查看完整发布说明
+        {{ t('release.viewNotes') }}
       </a>
     </div>
   </div>

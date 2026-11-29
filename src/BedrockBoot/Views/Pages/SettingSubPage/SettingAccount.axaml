@@ -28,8 +28,8 @@
                                  VerticalAlignment="Center"
                                  Name="NullCard"
                                  Margin="0,60"
-Message="{DynamicResource Account.Empty.Message}"
-                                  BigTitle="{DynamicResource Account.Empty.Title}"/>
+                                 Message="{DynamicResource Account.Empty.Message}"
+                                 BigTitle="{DynamicResource Account.Empty.Title}"/>
             </Grid>
             
             <TextBlock FontWeight="Bold"
@@ -44,12 +44,13 @@ Message="{DynamicResource Account.Empty.Message}"
                     <TextBlock Name="GithubHeaderText"
                                Text="{DynamicResource Settings.Account.Group.GitHub}" />
                 </onePointControls:SettingExpander.Header>
-                <StackPanel>
+                <onePointControls:SettingExpander.RightContent>
                     <TextBlock Name="GithubScopeText"
-                               Margin="4,0,4,6"
                                TextWrapping="Wrap"
                                Opacity="0.85"
                                IsVisible="False" />
+                </onePointControls:SettingExpander.RightContent>
+                <StackPanel>
                     <onePointControls:SettingCard Header="{DynamicResource Settings.Account.GitHub.Login.Title}"
                                                   Description="{DynamicResource Settings.Account.GitHub.Login.Desc}"
                                                   Name="LoginInGithub"

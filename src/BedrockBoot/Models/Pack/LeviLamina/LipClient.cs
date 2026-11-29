@@ -98,7 +98,6 @@ namespace BedrockBoot.Models.Pack.LeviLamina
                 if (variant?.Scripts != null) await ExecuteScriptsAsync(variant.Scripts.PostInstall);
                 UpdateProgress(95);
 
-                Console.WriteLine();
                 Console.WriteLine(@"安装完成");
                 UpdateProgress(100);
             }

@@ -177,7 +177,7 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
                     var signedUrl = await GitHubApiClient.ResolveArtifactDownloadUrlAsync(downloadUrl, token);
 
                     using var downloader =
-                        new MultiThreadDownloader(GlobalModel.Config.Data.DownloadChunkCount, 1024);
+                        new MultiThreadDownloader(GlobalModel.Config.Data.DownloadChunkCount, 256 * 1024);
 
                     await downloader.DownloadAsync(signedUrl, downloadPath, progressHandler, token);
                 }
@@ -185,7 +185,7 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
                 {
                     var download = new GithubFilesDownloader(
                         GlobalModel.Config.Data.DownloadChunkCount,
-                        1024);
+                        256 * 1024);
 
                     await download.DownloadAsync(downloadUrl, downloadPath, progressHandler, token);
                 }
@@ -240,8 +240,8 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
 
                 Process.Start(startInfo);
 
-                // 记录已应用的提交 SHA：InformationalVersion 是日期版本号无法和 HeadSha 比较，
-                // 不记录会导致更新完成后同一提交依然反复提示更新。
+                // 记录已应用的提交 SHA。正常运行时检查以运行中二进制自带的 SHA 为准
+                // （InformationalVersion 的 '+' 后缀），这条记录只是二进制缺少 SHA 后缀时的兜底。
                 // 必须放在 PreLoad 检查通过、更新程序进程成功启动之后——提前记录的话，
                 // 后续任一步失败都会让这个提交在下次检查时被当成"已应用"而从界面消失
                 if (isAction && !string.IsNullOrEmpty(Result?.WorkflowRun?.HeadSha))

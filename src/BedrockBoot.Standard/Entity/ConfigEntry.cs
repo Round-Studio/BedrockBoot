@@ -37,6 +37,10 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("downloadChunkCount")]
         public int DownloadChunkCount { get; set; } = 4;
 
+        /// <summary>使用旧版固定分片下载（false = 自适应并发调度）</summary>
+        [JsonPropertyName("isUseStaticChunkDownload")]
+        public bool IsUseStaticChunkDownload { get; set; }
+
         [JsonPropertyName("versionSourceIndex")]
         public int VersionSourceIndex { get; set; } = 0;
 

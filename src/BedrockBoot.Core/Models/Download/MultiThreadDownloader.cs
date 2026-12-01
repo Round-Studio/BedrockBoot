@@ -18,25 +18,25 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
-using BedrockBoot.Standard.Entity;
+using BedrockBoot.Core.Models.Download.Legacy;
+using BedrockBoot.Core.Models.Download.Scheduling;
 using BedrockBoot.Standard.Entity.Progress;
-using BedrockBoot.Models.Global;
 
 namespace BedrockBoot.Core.Models.Download;
 
+/// <summary>
+///     多线程下载入口。服务器支持 Range 时交给 <see cref="DownloadScheduler" /> 做分块调度与自适应并发，
+///     否则退回单线程 / 流式下载。
+/// </summary>
 public class MultiThreadDownloader : IDisposable
 {
-    private const long MinPartSize = 5 * 1024 * 1024; // 最小5MB的分段大小
-    private const long MaxPartSize = 50 * 1024 * 1024; // 最大50MB的分段大小
     private static readonly TimeSpan ProgressReportInterval = TimeSpan.FromMilliseconds(1000);
     private readonly int _bufferSize;
     private readonly TimeSpan _defaultTimeout;
@@ -48,16 +48,19 @@ public class MultiThreadDownloader : IDisposable
     /// <summary>
     ///     初始化
     /// </summary>
-    /// <param name="maxConcurrency">最大并发下载线程数</param>
+    /// <param name="maxConcurrency">最大连接数（自适应爬升的上限，实际并发从 2 条起步按需翻倍）</param>
     /// <param name="bufferSize">每次读写操作的缓冲区大小</param>
     /// <param name="defaultTimeoutSeconds">默认的单个 HTTP 请求超时时间（秒）默认为 20 秒</param>
     public MultiThreadDownloader(int maxConcurrency = 4, int bufferSize = 81920, int defaultTimeoutSeconds = 20)
     {
+        _maxConcurrency = Math.Clamp(maxConcurrency, 1, 32);
+        _bufferSize = Math.Clamp(bufferSize, 16 * 1024, 1024 * 1024);
+
         _handler = new SocketsHttpHandler
         {
             PooledConnectionLifetime = TimeSpan.FromMinutes(2),
             PooledConnectionIdleTimeout = TimeSpan.FromMinutes(1),
-            MaxConnectionsPerServer = maxConcurrency * 2,
+            MaxConnectionsPerServer = _maxConcurrency * 2,
             AutomaticDecompression = DecompressionMethods.All,
             UseProxy = false,
             AllowAutoRedirect = true,
@@ -72,8 +75,6 @@ public class MultiThreadDownloader : IDisposable
 
         _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd(
             "Mozilla/5.0 (compatible; ImprovedMultiThreadDownloader/1.0)");
-        _maxConcurrency = maxConcurrency;
-        _bufferSize = bufferSize;
     }
 
     public Dictionary<string, string>? AdditionalHeaders
@@ -88,10 +89,22 @@ public class MultiThreadDownloader : IDisposable
         }
     }
 
+    /// <summary>
+    ///     是否使用旧版固定分片下载。null（默认）跟随设置页的开关；
+    ///     显式赋值可用于单个任务强制指定，也便于测试两条路径。
+    /// </summary>
+    public bool? UseStaticChunkDownloading { get; set; }
+
+    private bool ShouldUseStaticChunking()
+    {
+        if (UseStaticChunkDownloading.HasValue) return UseStaticChunkDownloading.Value;
+        return BedrockBoot.Core.Global.GlobalModel.Config?.Data?.IsUseStaticChunkDownload ?? false;
+    }
+
     public void Dispose()
     {
-        _httpClient?.Dispose();
-        _handler?.Dispose();
+        _httpClient.Dispose();
+        _handler.Dispose();
     }
 
     private async Task<(long fileSize, bool supportsRange)> GetFileInfoAsync(Uri uri,
@@ -193,19 +206,33 @@ public class MultiThreadDownloader : IDisposable
 
             if (fileSize > 0 && supportsRange)
             {
-                Console.WriteLine($@"服务器支持断点续传且文件大小已知 ({fileSize} bytes)，使用多线程下载...");
-                try
+                if (fileSize <= AdaptiveDownloadOptions.SmallFileBypassBytes)
                 {
-                    await DownloadMultiPartAsync(uri, filePath, fileSize, progress, cancellationToken);
-                }
-                catch (RangeNotHonoredException ex)
-                {
-                    // 有些镜像（例如 gh-proxy 系代理）会声称支持 Range，实际却忽略 Range
-                    // 直接返回整份文件，多线程合并结果必然损坏 —— 必须回退单线程，
-                    // 绝不能把拼错的坏文件留在目标路径上。
-                    Console.WriteLine($@"多线程下载不可用（{ex.Message}），回退单线程下载...");
-                    TryDelete(filePath);
+                    Console.WriteLine($@"文件较小 ({fileSize} bytes)，单连接下载...");
                     await DownloadSinglePartAsync(uri, filePath, fileSize, progress, cancellationToken);
+                }
+                else
+                {
+                    var useStatic = ShouldUseStaticChunking();
+                    Console.WriteLine(useStatic
+                        ? $@"服务器支持断点续传且文件大小已知 ({fileSize} bytes)，使用旧版固定分片下载..."
+                        : $@"服务器支持断点续传且文件大小已知 ({fileSize} bytes)，使用自适应多连接下载...");
+                    try
+                    {
+                        if (useStatic)
+                            await StaticChunkDownloader.RunAsync(uri, filePath, fileSize, _maxConcurrency, _bufferSize,
+                                CreatePartHttpClient, progress, cancellationToken);
+                        else
+                            await DownloadScheduler.RunAsync(uri, filePath, fileSize, _maxConcurrency, _bufferSize,
+                                CreatePartHttpClient, progress, cancellationToken);
+                    }
+                    catch (RangeNotHonoredException ex)
+                    {
+                        // 有些镜像（例如 gh-proxy 系代理）会声称支持 Range，实际却忽略 Range。
+                        // 多线程结果必然损坏 —— 必须回退单线程，临时文件已由调度器清理。
+                        Console.WriteLine($@"多线程下载不可用（{ex.Message}），回退单线程下载...");
+                        await DownloadSinglePartAsync(uri, filePath, fileSize, progress, cancellationToken);
+                    }
                 }
             }
             else if (fileSize > 0 && !supportsRange)
@@ -240,439 +267,6 @@ public class MultiThreadDownloader : IDisposable
         {
             throw new Exception($"下载过程中发生未预期的错误: {ex}");
         }
-    }
-
-    private async Task DownloadMultiPartAsync(Uri uri, string filePath, long fileSize,
-        IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
-    {
-        var actualParts = _maxConcurrency;
-        Console.WriteLine($@"使用 {actualParts} 个分段进行下载 (文件大小: {fileSize} bytes)");
-
-        // 创建临时文件
-        var tempDir = PathsList.TempPath;
-        var guid = Guid.NewGuid().ToString("N");
-        var tempFilePrefix = Path.Combine(tempDir, $"dl_{guid}_part");
-
-        // 创建分段信息
-        var parts = CalculateParts(fileSize, actualParts);
-        var tempFiles = new string[parts.Count];
-        var tasks = new List<Task>();
-        var downloadInfos = new PartDownloadInfo[parts.Count];
-
-        // 使用线程安全的进度管理器
-        var progressManager = new ProgressManager(fileSize, progress);
-
-        // 创建监控任务
-        var monitorCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var monitorTask = MonitorDownloadProgress(downloadInfos, monitorCts.Token);
-
-        try
-        {
-            // 启动所有分段下载任务
-            for (var i = 0; i < parts.Count; i++)
-            {
-                var part = parts[i];
-                var tempFilePath = $"{tempFilePrefix}{i}.tmp";
-                tempFiles[i] = tempFilePath;
-
-                var downloadInfo = new PartDownloadInfo
-                {
-                    PartIndex = i,
-                    Start = part.Start,
-                    End = part.End,
-                    Downloaded = 0,
-                    LastActivity = DateTime.UtcNow
-                };
-                downloadInfos[i] = downloadInfo;
-
-                // 创建分段下载任务
-                tasks.Add(Task.Run(async () =>
-                {
-                    await DownloadPartWithRetryAsync(
-                        uri, part.Start, part.End, tempFilePath,
-                        i, downloadInfo, progressManager, cancellationToken);
-                }, cancellationToken));
-            }
-
-            // 启动进度报告任务
-            var progressTask = progressManager.StartReportingAsync(cancellationToken);
-
-            // 等待所有下载任务完成
-            await Task.WhenAll(tasks);
-
-            // 停止进度报告和监控
-            progressManager.StopReporting();
-            await progressTask;
-
-            monitorCts.Cancel();
-            try
-            {
-                await monitorTask;
-            }
-            catch
-            {
-                /* 忽略取消异常 */
-            }
-
-            // 合并临时文件（同时校验分段长度与总长度）
-            Console.WriteLine(@"开始合并临时文件...");
-            await MergeTempFilesAsync(tempFiles, parts.Select(p => p.End - p.Start + 1).ToArray(), fileSize,
-                filePath, cancellationToken);
-
-            // 报告最终进度
-            progressManager.ReportFinalProgress();
-
-            Console.WriteLine(@"文件合并完成");
-        }
-        catch (Exception)
-        {
-            // 停止进度报告
-            progressManager?.StopReporting();
-            monitorCts.Cancel();
-            CleanupTempFiles(tempFiles);
-            throw;
-        }
-        finally
-        {
-            CleanupTempFiles(tempFiles);
-        }
-    }
-
-    private async Task DownloadPartWithRetryAsync(Uri uri, long start, long end,
-        string tempFilePath, int partIndex, PartDownloadInfo downloadInfo,
-        ProgressManager progressManager, CancellationToken cancellationToken,
-        int maxRetries = 3)
-    {
-        for (var retry = 0; retry <= maxRetries; retry++)
-            try
-            {
-                await DownloadPartAsync(uri, start, end, tempFilePath, partIndex,
-                    downloadInfo, progressManager, cancellationToken);
-                return;
-            }
-            // 服务器不按 Range 返回属于协议级问题，重试没有意义：
-            // 直接向上抛，由 DownloadAsync 回退到单线程下载。
-            catch (RangeNotHonoredException)
-            {
-                throw;
-            }
-            catch (Exception ex) when (retry < maxRetries)
-            {
-                Console.WriteLine($@"分段 {partIndex} 下载失败，第 {retry + 1} 次重试: {ex.Message}");
-
-                // 从进度管理中减去已下载的部分
-                progressManager.SubtractDownloaded(downloadInfo.Downloaded);
-
-                // 重置下载信息
-                downloadInfo.Downloaded = 0;
-                downloadInfo.LastActivity = DateTime.UtcNow;
-
-                // 等待一段时间后重试
-                await Task.Delay(1000 * (int)Math.Pow(2, retry), cancellationToken);
-
-                // 删除可能损坏的临时文件
-                if (File.Exists(tempFilePath))
-                    try
-                    {
-                        File.Delete(tempFilePath);
-                    }
-                    catch
-                    {
-                    }
-            }
-
-        throw new Exception($"分段 {partIndex} 下载失败，已达到最大重试次数");
-    }
-
-    private async Task DownloadPartAsync(Uri uri, long start, long end,
-        string tempFilePath, int partIndex, PartDownloadInfo downloadInfo,
-        ProgressManager progressManager, CancellationToken cancellationToken)
-    {
-        using var partHttpClient = CreatePartHttpClient();
-
-        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        request.Headers.Range = new RangeHeaderValue(start, end);
-
-        using var response =
-            await partHttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-
-        // 分段必须由服务器以 206 Partial Content + 匹配的 Content-Range 回应。
-        // 若服务器忽略 Range 返回 200（整份文件），每个分段都会写入整份数据，
-        // 合并后一定是坏文件（历史 bug：862,210,941 字节的包被拼成 1,508,869,147 字节）。
-        if (response.StatusCode != HttpStatusCode.PartialContent)
-            throw new RangeNotHonoredException(
-                $"服务器未按 Range 返回分段 {partIndex}（HTTP {(int)response.StatusCode}）");
-
-        var contentRange = response.Content.Headers.ContentRange;
-        if (contentRange == null || contentRange.From != start || contentRange.To != end)
-            throw new RangeNotHonoredException(
-                $"分段 {partIndex} 的 Content-Range 不符（请求 {start}-{end}，返回 {contentRange?.ToString() ?? "空"}）");
-
-        using var responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None,
-            _bufferSize, FileOptions.Asynchronous);
-
-        var buffer = new byte[_bufferSize];
-        int bytesRead;
-        long partDownloaded = 0;
-
-        var stopwatch = Stopwatch.StartNew();
-        long lastSpeedCheckBytes = 0;
-        var lastSpeedCheckTime = DateTime.UtcNow;
-
-        while ((bytesRead = await responseStream.ReadAsync(buffer, cancellationToken)) > 0)
-        {
-            await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
-
-            // 更新分段下载信息
-            partDownloaded += bytesRead;
-            downloadInfo.Downloaded = partDownloaded;
-            downloadInfo.LastActivity = DateTime.UtcNow;
-
-            // 更新总进度
-            progressManager.AddDownloaded(bytesRead);
-
-            // 检查下载速度
-            var now = DateTime.UtcNow;
-            if ((now - lastSpeedCheckTime).TotalSeconds >= 5)
-            {
-                var speed = (partDownloaded - lastSpeedCheckBytes) / (now - lastSpeedCheckTime).TotalSeconds;
-                lastSpeedCheckBytes = partDownloaded;
-                lastSpeedCheckTime = now;
-
-                if (speed < 1024 && partDownloaded < (end - start + 1) * 0.9)
-                    Console.WriteLine($@"分段 {partIndex} 下载速度较慢: {speed:F2} B/s");
-            }
-        }
-
-        var expectedBytes = end - start + 1;
-        if (partDownloaded != expectedBytes)
-            throw new RangeNotHonoredException(
-                $"分段 {partIndex} 长度不符（收到 {partDownloaded}，应为 {expectedBytes}）");
-
-        Console.WriteLine($@"分段 {partIndex} 下载完成: {partDownloaded} bytes, 耗时: {stopwatch.Elapsed.TotalSeconds:F2}s");
-    }
-
-    private async Task MonitorDownloadProgress(PartDownloadInfo[] downloadInfos, CancellationToken cancellationToken)
-    {
-        while (!cancellationToken.IsCancellationRequested)
-            try
-            {
-                await Task.Delay(10000, cancellationToken); // 每10秒检查一次
-
-                var now = DateTime.UtcNow;
-                var stalledParts = downloadInfos
-                    .Where(info => info != null)
-                    .Where(info => (now - info.LastActivity).TotalSeconds > 30)
-                    .Where(info => info.Downloaded < info.End - info.Start + 1)
-                    .ToList();
-
-                if (stalledParts.Any())
-                {
-                    Console.WriteLine($@"警告: 检测到 {stalledParts.Count} 个分段下载停滞:");
-                    foreach (var info in stalledParts)
-                        Console.WriteLine(
-                            $@"  分段 {info.PartIndex}: 已下载 {info.Downloaded}/{info.End - info.Start + 1} bytes, 最后活动: {info.LastActivity:HH:mm:ss}");
-                }
-            }
-            catch (TaskCanceledException)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($@"监控任务出错: {ex.Message}");
-            }
-    }
-
-    private int CalculateOptimalParts(long fileSize)
-    {
-        if (fileSize <= MinPartSize)
-            return 1;
-
-        // 计算理想的分段数量
-        var idealParts = (int)Math.Min(
-            _maxConcurrency,
-            Math.Ceiling((double)fileSize / MinPartSize)
-        );
-
-        // 确保分段大小不超过最大值
-        var partSize = fileSize / idealParts;
-        if (partSize > MaxPartSize) idealParts = (int)Math.Ceiling((double)fileSize / MaxPartSize);
-
-        return Math.Max(1, idealParts);
-    }
-
-    private List<(long Start, long End)> CalculateParts(long fileSize, int parts)
-    {
-        var result = new List<(long Start, long End)>();
-        var partSize = fileSize / parts;
-        var remainder = fileSize % parts;
-
-        long currentStart = 0;
-        for (var i = 0; i < parts; i++)
-        {
-            var currentPartSize = partSize + (i < remainder ? 1 : 0);
-            var currentEnd = currentStart + currentPartSize - 1;
-
-            // 确保不超过文件大小
-            if (currentEnd >= fileSize)
-                currentEnd = fileSize - 1;
-
-            if (i == parts - 1) // 最后一个分段
-                currentEnd = fileSize - 1;
-
-            result.Add((currentStart, currentEnd));
-            currentStart = currentEnd + 1;
-        }
-
-        // 打印分段信息以便调试
-        for (var i = 0; i < result.Count; i++)
-        {
-            var (start, end) = result[i];
-            Console.WriteLine($@"分段 {i}: {start}-{end}, 大小: {end - start + 1} bytes");
-        }
-
-        return result;
-    }
-
-    private async Task DownloadPartWithRetryAsync(Uri uri, long start, long end,
-        string tempFilePath, int partIndex, PartDownloadInfo downloadInfo, long totalDownloadedBytes,
-        Action<bool> reportProgress, CancellationToken cancellationToken,
-        int maxRetries = 3)
-    {
-        for (var retry = 0; retry <= maxRetries; retry++)
-            try
-            {
-                await DownloadPartAsync(uri, start, end, tempFilePath, partIndex,
-                    downloadInfo, totalDownloadedBytes, reportProgress, cancellationToken);
-                return;
-            }
-            // 服务器不按 Range 返回属于协议级问题，重试没有意义：
-            // 直接向上抛，由 DownloadAsync 回退到单线程下载。
-            catch (RangeNotHonoredException)
-            {
-                throw;
-            }
-            catch (Exception ex) when (retry < maxRetries)
-            {
-                Console.WriteLine($@"分段 {partIndex} 下载失败，第 {retry + 1} 次重试: {ex.Message}");
-
-                // 重置下载信息
-                downloadInfo.Downloaded = 0;
-                downloadInfo.LastActivity = DateTime.UtcNow;
-
-                // 等待一段时间后重试（指数退避）
-                await Task.Delay(1000 * (int)Math.Pow(2, retry), cancellationToken);
-
-                // 删除可能损坏的临时文件
-                if (File.Exists(tempFilePath))
-                    try
-                    {
-                        File.Delete(tempFilePath);
-                    }
-                    catch
-                    {
-                    }
-            }
-
-        throw new Exception($"分段 {partIndex} 下载失败，已达到最大重试次数");
-    }
-
-    private async Task DownloadPartAsync(Uri uri, long start, long end,
-        string tempFilePath, int partIndex, PartDownloadInfo downloadInfo, long totalDownloadedBytes,
-        Action<bool> reportProgress, CancellationToken cancellationToken)
-    {
-        // 为每个分段创建独立的HttpClient，避免连接池竞争
-        using var partHttpClient = CreatePartHttpClient();
-
-        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        request.Headers.Range = new RangeHeaderValue(start, end);
-
-        using var response =
-            await partHttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-
-        // 分段必须由服务器以 206 Partial Content + 匹配的 Content-Range 回应。
-        // 若服务器忽略 Range 返回 200（整份文件），每个分段都会写入整份数据，
-        // 合并后一定是坏文件（历史 bug：862,210,941 字节的包被拼成 1,508,869,147 字节）。
-        if (response.StatusCode != HttpStatusCode.PartialContent)
-            throw new RangeNotHonoredException(
-                $"服务器未按 Range 返回分段 {partIndex}（HTTP {(int)response.StatusCode}）");
-
-        var contentRange = response.Content.Headers.ContentRange;
-        if (contentRange == null || contentRange.From != start || contentRange.To != end)
-            throw new RangeNotHonoredException(
-                $"分段 {partIndex} 的 Content-Range 不符（请求 {start}-{end}，返回 {contentRange?.ToString() ?? "空"}）");
-
-        using var responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None,
-            _bufferSize, FileOptions.Asynchronous);
-
-        var buffer = new byte[_bufferSize];
-        int bytesRead;
-        long partDownloaded = 0;
-
-        var stopwatch = Stopwatch.StartNew();
-        long lastSpeedCheckBytes = 0;
-        var lastSpeedCheckTime = DateTime.UtcNow;
-
-        while ((bytesRead = await responseStream.ReadAsync(buffer, cancellationToken)) > 0)
-        {
-            await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
-
-            // 更新统计信息
-            partDownloaded += bytesRead;
-            downloadInfo.Downloaded = partDownloaded;
-            downloadInfo.LastActivity = DateTime.UtcNow;
-
-            var newTotal = Interlocked.Add(ref totalDownloadedBytes, bytesRead);
-
-            // 检查下载速度
-            var now = DateTime.UtcNow;
-            if ((now - lastSpeedCheckTime).TotalSeconds >= 5)
-            {
-                var speed = (partDownloaded - lastSpeedCheckBytes) / (now - lastSpeedCheckTime).TotalSeconds;
-                lastSpeedCheckBytes = partDownloaded;
-                lastSpeedCheckTime = now;
-
-                if (speed < 1024 && partDownloaded < (end - start + 1) * 0.9)
-                    Console.WriteLine($@"分段 {partIndex} 下载速度较慢: {speed:F2} B/s");
-            }
-
-            // 报告进度
-            reportProgress(false);
-        }
-
-        var expectedBytes = end - start + 1;
-        if (partDownloaded != expectedBytes)
-            throw new RangeNotHonoredException(
-                $"分段 {partIndex} 长度不符（收到 {partDownloaded}，应为 {expectedBytes}）");
-
-        Console.WriteLine($@"分段 {partIndex} 下载完成: {partDownloaded} bytes, 耗时: {stopwatch.Elapsed.TotalSeconds:F2}s");
-    }
-
-    private HttpClient CreatePartHttpClient()
-    {
-        var handler = new SocketsHttpHandler
-        {
-            PooledConnectionLifetime = TimeSpan.FromSeconds(30), // 短连接生命周期
-            PooledConnectionIdleTimeout = TimeSpan.FromSeconds(15),
-            MaxConnectionsPerServer = 1, // 每个分段使用独立连接
-            AutomaticDecompression = DecompressionMethods.All,
-            UseProxy = false
-        };
-
-        var client = new HttpClient(handler)
-        {
-            // 分段下载耗时取决于分段大小与网速，超时交由 CancellationToken 控制
-            Timeout = Timeout.InfiniteTimeSpan
-        };
-
-        if (_additionalHeaders != null)
-            foreach (var header in _additionalHeaders)
-                client.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);
-
-        return client;
     }
 
     private async Task DownloadSinglePartAsync(Uri uri, string filePath, long fileSize,
@@ -801,81 +395,37 @@ public class MultiThreadDownloader : IDisposable
         });
     }
 
-    private async Task MergeTempFilesAsync(string[] tempFiles, long[] expectedPartSizes, long expectedFileSize,
-        string outputPath, CancellationToken cancellationToken)
+    /// <summary>
+    ///     为单个连接创建 HttpClient：每条连接独占一个连接池（MaxConnectionsPerServer = 1），
+    ///     连接跨分块复用，避免每块都重新握手。
+    /// </summary>
+    private HttpClient CreatePartHttpClient()
     {
-        await Task.Delay(1000, cancellationToken);
-
-        // 缺失任何分段都会产出损坏文件，必须显式报错而不是静默跳过
-        var missingFiles = tempFiles.Where(f => !File.Exists(f)).ToArray();
-        if (missingFiles.Length > 0)
-            throw new FileNotFoundException(
-                $"合并临时文件失败: 缺失 {missingFiles.Length} 个分段文件: {string.Join(", ", missingFiles)}");
-
-        // 逐段核对长度：任一分段长度不对（例如服务器忽略了 Range），合并结果必坏
-        for (var i = 0; i < tempFiles.Length; i++)
+        var handler = new SocketsHttpHandler
         {
-            var actual = new FileInfo(tempFiles[i]).Length;
-            var expected = i < expectedPartSizes.Length ? expectedPartSizes[i] : -1;
-            if (expected >= 0 && actual != expected)
-                throw new RangeNotHonoredException(
-                    $"分段 {i} 长度不符（{actual}，应为 {expected}），拒绝合并损坏文件");
-        }
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
+            MaxConnectionsPerServer = 1,
+            AutomaticDecompression = DecompressionMethods.All,
+            UseProxy = false,
+            AllowAutoRedirect = true,
+            MaxAutomaticRedirections = 5
+        };
 
-        // 先写到 .part，校验总长度后再原子替换目标文件 —— 保证目标路径上只会出现完整文件
-        var partPath = outputPath + ".part";
-        TryDelete(partPath);
-
-        // 增加缓冲区大小
-        const int largeBufferSize = 81920 * 4; // 320KB缓冲区
-
-        try
+        var client = new HttpClient(handler)
         {
-            using (var outputStream = new BufferedStream(
-                       new FileStream(partPath, FileMode.Create, FileAccess.Write,
-                           FileShare.None, largeBufferSize, FileOptions.WriteThrough | FileOptions.Asynchronous),
-                       largeBufferSize * 2))
-            {
-                // 按顺序处理文件
-                var sortedFiles = tempFiles
-                    .Select(f => new FileInfo(f))
-                    .ToArray();
+            // 分段下载耗时取决于分段大小与网速，超时交由 CancellationToken 控制
+            Timeout = Timeout.InfiniteTimeSpan
+        };
 
-                foreach (var fileInfo in sortedFiles)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(
+            "Mozilla/5.0 (compatible; ImprovedMultiThreadDownloader/1.0)");
 
-                    Console.WriteLine($@"正在合并文件: {fileInfo.FullName}, 大小: {fileInfo.Length} bytes");
+        if (_additionalHeaders != null)
+            foreach (var header in _additionalHeaders)
+                client.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);
 
-                    using var inputStream = new BufferedStream(
-                        new FileStream(fileInfo.FullName, FileMode.Open,
-                            FileAccess.Read, FileShare.Read, largeBufferSize,
-                            FileOptions.SequentialScan | FileOptions.Asynchronous),
-                        largeBufferSize * 2);
-
-                    var buffer = new byte[largeBufferSize];
-                    int bytesRead;
-
-                    // 手动复制以支持进度报告
-                    while ((bytesRead = await inputStream.ReadAsync(buffer, 0, buffer.Length, cancellationToken)) > 0)
-                        await outputStream.WriteAsync(buffer, 0, bytesRead, cancellationToken);
-                }
-
-                await outputStream.FlushAsync(cancellationToken);
-            }
-
-            var mergedSize = new FileInfo(partPath).Length;
-            if (expectedFileSize > 0 && mergedSize != expectedFileSize)
-                throw new RangeNotHonoredException(
-                    $"合并结果长度不符（{mergedSize}，应为 {expectedFileSize}），已丢弃损坏文件");
-
-            File.Move(partPath, outputPath, true);
-        }
-        catch
-        {
-            TryDelete(partPath);
-            throw;
-        }
+        return client;
     }
 
     /// <summary>删除文件并忽略错误（用于清理损坏/临时产物）。</summary>
@@ -889,133 +439,5 @@ public class MultiThreadDownloader : IDisposable
         {
             Console.WriteLine($@"删除文件失败 {path}: {ex.Message}");
         }
-    }
-
-    /// <summary>
-    ///     服务器未按请求的 Range 返回数据（例如忽略 Range 直接返回整份文件）。
-    ///     出现该异常时必须回退单线程下载，否则合并结果必然损坏。
-    /// </summary>
-    private sealed class RangeNotHonoredException : Exception
-    {
-        public RangeNotHonoredException(string message) : base(message)
-        {
-        }
-    }
-
-    private void CleanupTempFiles(string[] tempFiles)
-    {
-        foreach (var tempFile in tempFiles)
-            if (!string.IsNullOrEmpty(tempFile) && File.Exists(tempFile))
-                try
-                {
-                    File.Delete(tempFile);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($@"删除临时文件失败 {tempFile}: {ex.Message}");
-                }
-    }
-
-    // 进度管理器类 - 新增
-    private class ProgressManager
-    {
-        private readonly object _lock = new();
-        private readonly IProgress<DownloadProgress>? _progress;
-        private readonly long _totalBytes;
-        private long _downloadedBytes;
-        private volatile bool _isReporting = true;
-        private DateTimeOffset _lastReportTime;
-        private Timer? _reportTimer;
-
-        public ProgressManager(long totalBytes, IProgress<DownloadProgress>? progress)
-        {
-            _totalBytes = totalBytes;
-            _progress = progress;
-            _downloadedBytes = 0;
-            _lastReportTime = DateTimeOffset.UtcNow;
-        }
-
-        public void AddDownloaded(long bytes)
-        {
-            Interlocked.Add(ref _downloadedBytes, bytes);
-        }
-
-        public void SubtractDownloaded(long bytes)
-        {
-            Interlocked.Add(ref _downloadedBytes, -bytes);
-        }
-
-        public async Task StartReportingAsync(CancellationToken cancellationToken)
-        {
-            if (_progress == null) return;
-
-            while (_isReporting && !cancellationToken.IsCancellationRequested)
-                try
-                {
-                    await Task.Delay(ProgressReportInterval, cancellationToken);
-                    ReportProgress();
-                }
-                catch (TaskCanceledException)
-                {
-                    break;
-                }
-        }
-
-        public void StopReporting()
-        {
-            _isReporting = false;
-        }
-
-        public void ReportProgress(bool force = false)
-        {
-            if (_progress == null) return;
-
-            var now = DateTimeOffset.UtcNow;
-            var shouldReport = force || now - _lastReportTime >= ProgressReportInterval;
-
-            if (shouldReport)
-                lock (_lock)
-                {
-                    if (force || now - _lastReportTime >= ProgressReportInterval)
-                    {
-                        _lastReportTime = now;
-                        var downloaded = Interlocked.Read(ref _downloadedBytes);
-                        _progress.Report(new DownloadProgress
-                        {
-                            TotalBytes = _totalBytes,
-                            DownloadedBytes = downloaded
-                        });
-
-                        // 可选：输出调试信息
-                        if (_totalBytes > 0)
-                        {
-                            var percentage = (double)downloaded / _totalBytes * 100;
-                            Console.WriteLine($@"进度: {downloaded}/{_totalBytes} bytes ({percentage:F2}%)");
-                        }
-                    }
-                }
-        }
-
-        public void ReportFinalProgress()
-        {
-            if (_progress == null) return;
-
-            var downloaded = Interlocked.Read(ref _downloadedBytes);
-            _progress.Report(new DownloadProgress
-            {
-                TotalBytes = _totalBytes,
-                DownloadedBytes = _totalBytes > 0 ? _totalBytes : downloaded
-            });
-        }
-    }
-
-
-    private class PartDownloadInfo
-    {
-        public int PartIndex { get; set; }
-        public long Start { get; set; }
-        public long End { get; set; }
-        public long Downloaded { get; set; }
-        public DateTime LastActivity { get; set; }
     }
 }

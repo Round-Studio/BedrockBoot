@@ -360,8 +360,9 @@ public class LeviLaminaModsUpdater : IModsUpdater
     private static string GetSourceJsonPath(string modFolder) =>
         Path.Combine(modFolder, ".bb", "source.json");
 
-    /// <summary>把确定的匹配结果写入模组目录的 .bb/source.json（目录按需创建）。</summary>
-    private static async Task WriteSourceJsonAsync(string modFolder, LocalManifest local, LeviModEntry entry)
+    /// <summary>把确定的匹配结果写入模组目录的 .bb/source.json（目录按需创建）。
+    /// 安装/更新收尾（LeviModInstallFinalizer）也会调用，localVersionOverride 用于更新后刷新版本记录。</summary>
+    internal static async Task WriteSourceJsonAsync(string modFolder, LocalManifest local, LeviModEntry entry, string? localVersionOverride = null)
     {
         var sourcePath = GetSourceJsonPath(modFolder);
         var dir = Path.GetDirectoryName(sourcePath);
@@ -373,7 +374,7 @@ public class LeviLaminaModsUpdater : IModsUpdater
             Id = entry.Id ?? string.Empty,
             Name = entry.Name ?? string.Empty,
             LocalName = local.Name ?? string.Empty,
-            LocalVersion = local.Version ?? string.Empty,
+            LocalVersion = localVersionOverride ?? local.Version ?? string.Empty,
             // 索引条目没有版本字段，这里只记录元数据；远端版本以检查更新时的详情接口为准
             Description = entry.Description,
             Url = entry.Url,

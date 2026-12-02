@@ -190,9 +190,9 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
 
                 await client.InstallAsync($"{info.Matched?.Id}@{targetVersion}");
 
-                // 成功后记录新版本号，并拉取来源图标到模组目录（模组列表显示用）
+                // 成功后记录新版本号，并做安装收尾（刷新 source.json 版本记录 + 拉取图标）
                 info.LocalVersion = targetVersion;
-                await FetchIconAsync(info, targetVersion);
+                await LeviModInstallFinalizer.FinalizeAsync(_instance.VersionPath!, info.Matched?.Id ?? "", targetVersion);
             }
             catch (Exception ex)
             {
@@ -219,44 +219,6 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
 
             onCompleted?.Invoke();
         }, TaskScheduler.FromCurrentSynchronizationContext());
-    }
-
-    /// <summary>安装完成后按模组目录里的 manifest.json 反查落点，把来源 logo 拉到 .bb/icon.png。</summary>
-    private async Task FetchIconAsync(ModUpdateInfo info, string targetVersion)
-    {
-        try
-        {
-            var detail = await LeviModsSource.GetModDetailAsync(info.Matched?.Id);
-            if (detail == null || string.IsNullOrWhiteSpace(detail.Logo)) return;
-
-            // 安装可能重建模组目录，用本地名匹配 ll.mods 下的落点
-            var llModsFolder = Path.Combine(_instance.VersionPath!, "config", "BedrockBoot2", "levilamina", "ll.mods");
-            if (!Directory.Exists(llModsFolder)) return;
-
-            foreach (var folder in Directory.GetDirectories(llModsFolder))
-            {
-                var manifestFile = Path.Combine(folder, "manifest.json");
-                if (!File.Exists(manifestFile)) continue;
-
-                try
-                {
-                    var manifest = new Round.SDK.Entity.ConfigEntity<LocalManifest>(manifestFile, false).Data;
-                    if (manifest?.Name == info.LocalName)
-                    {
-                        await LeviModIconFetcher.FetchAsync(detail, folder);
-                        return;
-                    }
-                }
-                catch
-                {
-                    // 单个目录的清单读不出来不影响其它目录
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"更新后拉取图标失败 {info.LocalName}: {ex.Message}");
-        }
     }
 
     public double Progress { get; set; }

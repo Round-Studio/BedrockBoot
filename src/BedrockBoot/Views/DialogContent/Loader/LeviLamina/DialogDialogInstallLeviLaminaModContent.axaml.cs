@@ -73,8 +73,8 @@ public partial class DialogInstallLeviLaminaModContent : UserControl
 
             await _client.InstallAsync(_installString);
 
-            // 安装落地后拉取来源图标到模组目录 .bb/icon.png（模组列表显示用）；失败不影响安装结果
-            await FetchSourceIconAsync();
+            // 安装落地后收尾：写来源标记 .bb/source.json（安装即绑定，检查更新免匹配）+ 拉取图标；失败不影响安装结果
+            await FinalizeSourceBindingAsync();
         }
         catch (Exception ex)
         {
@@ -90,47 +90,14 @@ public partial class DialogInstallLeviLaminaModContent : UserControl
         }
     }
 
-    /// <summary>按安装串反查模组落点：LipClient 的放置规则把 mods 重定向到 ll.mods，图标写到对应模组文件夹的 .bb 里。</summary>
-    private async Task FetchSourceIconAsync()
+    /// <summary>按安装串反查模组落点并收尾：source.json 绑定 + 图标。安装串形如 tooth#label@version。</summary>
+    private async Task FinalizeSourceBindingAsync()
     {
-        try
-        {
-            // 安装串的 tooth 部分即远端 id；变体标签(#xxx)与版本(@x.y.z)都不参与目录名
-            var tooth = _installString.Split('@')[0].Split('#')[0];
-            if (string.IsNullOrEmpty(tooth)) return;
+        // tooth 部分即远端 id；变体标签(#xxx)与版本(@x.y.z)都不参与目录名
+        var tooth = _installString.Split('@')[0].Split('#')[0];
+        if (string.IsNullOrEmpty(tooth)) return;
 
-            var llModsFolder = Path.Combine(_savePath, "config", "BedrockBoot2", "levilamina", "ll.mods");
-            if (!Directory.Exists(llModsFolder)) return;
-
-            // 匹配含 manifest.json 且 entry 命中该包的目录；直接按 name 匹配清单最可靠
-            var entry = await LeviModsSource.GetModDetailAsync(tooth);
-            if (entry == null) return;
-
-            foreach (var folder in Directory.GetDirectories(llModsFolder))
-            {
-                var manifestFile = Path.Combine(folder, "manifest.json");
-                if (!File.Exists(manifestFile)) continue;
-
-                try
-                {
-                    var manifest = System.Text.Json.JsonSerializer.Deserialize<BedrockBoot.Models.Pack.DllMods.ModsManagers.LocalManifest>(
-                        await File.ReadAllTextAsync(manifestFile));
-                    if (manifest?.Name == entry.Name)
-                    {
-                        await LeviModIconFetcher.FetchAsync(entry, folder);
-                        return;
-                    }
-                }
-                catch
-                {
-                    // 单个目录的清单读不出来不影响其它目录
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"安装后拉取图标失败: {ex.Message}");
-        }
+        await LeviModInstallFinalizer.FinalizeAsync(_savePath, tooth, null);
     }
 
     public void Dispose()

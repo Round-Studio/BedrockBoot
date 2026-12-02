@@ -568,10 +568,25 @@
                         <Grid RowDefinitions="Auto,*">
                             <Grid Grid.Row="0"
                                   MinHeight="58">
-                                <TextBlock Text="{DynamicResource MainWindow.TaskView.Title}"
-                                           VerticalAlignment="Center"
-                                           FontSize="22"
-                                           Margin="20,0,0,0" />
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="8">
+                                    <Button Classes="NoBorder"
+                                            VerticalAlignment="Center"
+                                            Name="TaskCardBackBtn"
+                                            Click="TaskCardBackBtn_OnClick"
+                                            Margin="12,0,0,0"
+                                            Padding="8,3">
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="6">
+                                            <onePointControls:FontIcon Glyph="&#xE76B;"
+                                                                       FontSize="18"
+                                                                       VerticalAlignment="Center"></onePointControls:FontIcon>
+                                            <TextBlock Text="{DynamicResource MainWindow.TaskView.Title}"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="22" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
                             </Grid>
 
                             <notice:InfoCard Grid.Row="1"

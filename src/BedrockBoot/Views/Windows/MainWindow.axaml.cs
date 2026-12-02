@@ -666,6 +666,11 @@ public partial class MainWindow : Window
         DropBox.IsVisible = false;
     }
 
+    private void TaskCardBackBtn_OnClick(object? sender, RoutedEventArgs e)
+    {
+        CloseTaskCard();
+    }
+
     public void CloseTaskCard()
     {
         SetBlurState(false);

@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using BedrockBoot.Models.Pack.DllMods.ModsUpdaters;
 using BedrockBoot.Views.Control.Items.Instance.Mods;
 

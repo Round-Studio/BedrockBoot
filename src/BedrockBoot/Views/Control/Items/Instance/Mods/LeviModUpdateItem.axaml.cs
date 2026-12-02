@@ -22,6 +22,7 @@ using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using BedrockBoot.Models.Helper;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using BedrockBoot.Models.Pack.DllMods.ModsUpdaters;
 
 namespace BedrockBoot.Views.Control.Items.Instance.Mods;

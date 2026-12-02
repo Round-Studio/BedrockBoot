@@ -18,12 +18,10 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text.Json.Serialization;
-using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using BedrockBoot.Models.Pack.DllMods.ModsManagers;
 
-namespace BedrockBoot.Models.Pack.DllMods.ModsUpdaters;
+namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 
 /// <summary>模组更新状态。由检查流程标记，UI 与后续更新管线据此分派。</summary>
 public enum ModUpdateState

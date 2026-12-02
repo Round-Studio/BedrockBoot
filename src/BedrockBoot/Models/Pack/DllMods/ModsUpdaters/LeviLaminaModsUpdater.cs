@@ -79,6 +79,12 @@ public class LeviLaminaModsUpdater : IModsUpdater
     /// <summary>检查入口的异步内部实现：立即弹进度框（索引拉取也计入等待）→ 多线程匹配/查更新 → 关框 → 下一步 UI。</summary>
     private async Task UpdateModsInternal()
     {
+        if (ModsManager.GetAllMods().Count <= 0)
+        {
+            ShowSimpleDialog("无可用模组", "当前加载器未安装任何模组，无需更新。");
+            return;
+        }
+        
         // 进度对话框先弹：索引拉取可能要几秒，不能让用户干等
         var progressContent = new DialogLeviModCheckProgressContent();
         DialogHost.Show(new DialogInfo

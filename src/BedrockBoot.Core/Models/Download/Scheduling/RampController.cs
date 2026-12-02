@@ -23,14 +23,14 @@ internal enum RampDecision
     /// <summary>本轮不动，下一个评估周期再看。</summary>
     Hold,
 
-    /// <summary>增加连接（翻倍）。</summary>
+    /// <summary>增加连接。</summary>
     Spawn,
 
     /// <summary>剩余工作量已经很少，本轮先不加（下一轮若变慢会重新考虑）。</summary>
     PausedByEta,
 
-    /// <summary>已贴到服务器/链路的总带宽上限，停止增长。</summary>
-    StopSaturated,
+    /// <summary>带宽饱和，暂缓增长，持续降速后重新探测。</summary>
+    PausedBySaturation,
 
     /// <summary>新增的连接被限速（服务端限制单 IP 并发等），停止增长。</summary>
     StopQualityLimited,
@@ -48,6 +48,8 @@ internal sealed class RampController
     private readonly long _blockSize;
     private readonly AdaptiveDownloadOptions _options;
     private double _baselineSpeed;
+    private double? _saturationSpeed;
+    private int _lowSpeedSamples;
     private int _baselineConcurrency;
     private int _concurrency;
     private bool _etaPaused;
@@ -86,37 +88,46 @@ internal sealed class RampController
 
         // 所有块都已被认领 / 没有剩余数据 / 没有活着的连接（都在收尾），都没有增长的意义
         if (snapshot.Concurrency <= 0 || snapshot.AllBlocksClaimed || snapshot.RemainingBytes <= 0)
+        {
+            _lowSpeedSamples = 0;
             return RampDecision.Hold;
+        }
 
         // 每次都等到"预热 + 一个完整周期"之后才判断：速率 EWMA 需要至少两个样本才可信，
         // 否则开局的爆发速率会把预计剩余时间算得过于乐观。
         if (now - _lastSpawnAt < _options.ProbeWarmup + _options.RampEpoch) return RampDecision.Hold;
+
+        // 暂停期间也记录提速，即使当时的 ETA 很短，后续降速仍有参照。
+        if (_saturationSpeed is double previousSpeed)
+            _saturationSpeed = Math.Max(previousSpeed, snapshot.AggregateSpeed);
 
         // 剩余工作量少：软暂停而不是锁死。开局估时偏乐观时，后续变慢还能自动重新考虑。
         var threshold = _options.EtaToGrow.TotalSeconds * (_etaPaused ? 1.5 : 1.0);
         if (snapshot.Eta < threshold)
         {
             _etaPaused = true;
+            _lowSpeedSamples = 0;
             LastReason = $"预计剩余 {snapshot.Eta:F0}s，暂不增加连接";
             return RampDecision.PausedByEta;
         }
 
         _etaPaused = false;
 
-        if (_baselineConcurrency == 0)
+        if (_saturationSpeed is double referenceSpeed)
         {
-            // 第一次增长：还没有可比对的基线，只看"剩下的活够不够多"
-            var firstAdd = Math.Min(_options.MaxConcurrency, _concurrency * 2) - _concurrency;
-            if (firstAdd <= 0) return Lock(RampDecision.Hold, "无法继续翻倍");
-            if (snapshot.RemainingBytes < _blockSize * firstAdd)
-                return Lock(RampDecision.StopNotEnoughData, "剩余数据不足以喂饱新连接");
+            if (referenceSpeed > 0 && snapshot.AggregateSpeed <= referenceSpeed * _options.SaturationReprobeRatio)
+                _lowSpeedSamples++;
+            else
+                _lowSpeedSamples = 0;
 
-            return Spawn(firstAdd, snapshot, now);
+            if (_lowSpeedSamples < _options.SaturationReprobeSamples) return RampDecision.Hold;
+            return TrySpawn(1, snapshot, now);
         }
 
+        var nextAdd = Math.Min(_concurrency, _options.MaxConcurrency - _concurrency);
+        if (_baselineConcurrency == 0) return TrySpawn(nextAdd, snapshot, now);
+
         var added = Math.Max(1, _concurrency - _baselineConcurrency);
-        if (snapshot.RemainingBytes < _blockSize * added)
-            return Lock(RampDecision.StopNotEnoughData, "剩余数据不足以喂饱新连接");
 
         // 每条新增连接平均产出了多少条"老连接"的吞吐：1.0 = 完美线性，0 = 完全没提速
         var averageBefore = _baselineSpeed / Math.Max(1, _baselineConcurrency);
@@ -134,18 +145,21 @@ internal sealed class RampController
                 return Lock(RampDecision.StopQualityLimited,
                     $"新连接速率仅为中位数的 {ratio:P0}，判定为连接受限");
 
-            return Lock(RampDecision.StopSaturated,
-                $"新增连接只带来 {efficiency:P0} 的平均产出，判定为带宽饱和");
+            _saturationSpeed = Math.Max(_baselineSpeed, snapshot.AggregateSpeed);
+            LastReason = $"新增连接只带来 {efficiency:P0} 的平均产出，持续降速后将重新探测";
+            return RampDecision.PausedBySaturation;
         }
 
-        var nextAdd = Math.Min(_options.MaxConcurrency, _concurrency * 2) - _concurrency;
-        if (nextAdd <= 0) return Lock(RampDecision.Hold, $"已达最大连接数 {_options.MaxConcurrency}");
-
-        return Spawn(nextAdd, snapshot, now);
+        return TrySpawn(nextAdd, snapshot, now);
     }
 
-    private RampDecision Spawn(int add, in RateSnapshot snapshot, TimeSpan now)
+    private RampDecision TrySpawn(int add, in RateSnapshot snapshot, TimeSpan now)
     {
+        if (snapshot.RemainingBytes < _blockSize * add)
+            return Lock(RampDecision.StopNotEnoughData, "剩余数据不足以喂饱新连接");
+
+        _saturationSpeed = null;
+        _lowSpeedSamples = 0;
         _baselineConcurrency = _concurrency;
         _baselineSpeed = snapshot.AggregateSpeed;
         NewWorkerFrom = _concurrency;

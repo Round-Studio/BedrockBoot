@@ -49,8 +49,12 @@ public class GlobalModel
     public static FunctionOptionEntry FunctionOption { get; set; }
     public static CustomManifest CustomManifest { get; set; } = new();
 
+#if RELEASE
     public static string BodyVersion =>
         $"{Assembly.GetExecutingAssembly().GetName().Version!.ToString()}-{CheckUpdate.GetBodyUpdateType()}";
+#else
+    public static string BodyVersion => "LocalBuild-Debug";
+#endif
 
     public static Action? MainPageUpdateInstance { get; set; }
 

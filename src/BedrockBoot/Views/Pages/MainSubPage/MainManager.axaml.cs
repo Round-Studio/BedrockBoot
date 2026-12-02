@@ -49,6 +49,12 @@ public partial class MainManager : BedrockBootPage
 
     // 用于 FileSystemWatcher 的防抖
     private CancellationTokenSource? _watcherDebounceCts;
+    // 搜索框防抖：连续输入只发起最后一次扫描
+    private DispatcherTimer? _searchDebounce;
+
+    /// <summary>刷新代号：并发触发多次刷新时，只有最新一次的扫描结果允许上屏。</summary>
+    private int _listGeneration;
+
     private string SearchKey = "";
 
     public MainManager()
@@ -179,7 +185,7 @@ public partial class MainManager : BedrockBootPage
         try
         {
             await Task.Delay(300, token); // 等待 300ms
-            if (!token.IsCancellationRequested) await Dispatcher.UIThread.InvokeAsync(UpdateGameList);
+            if (!token.IsCancellationRequested) await Dispatcher.UIThread.InvokeAsync(() => UpdateGameList());
         }
         catch (TaskCanceledException)
         {
@@ -222,6 +228,15 @@ public partial class MainManager : BedrockBootPage
                 // 如果是 Avalonia 11，推荐使用 ItemsSource = folderItems，若兼容旧版可用  或循环 Add
                 foreach (var item in folderItems) FolderList.Items.Add(item);
 
+                // 索引越界（删除目录后残留的旧值）时先收敛配置再选中，
+                // 保证左侧目录列表的高亮和后面 UpdateGameList 实际使用的目录一致
+                if (GlobalModel.Config.Data.GameFolderSelIndex < 0 ||
+                    GlobalModel.Config.Data.GameFolderSelIndex >= folders.Count)
+                {
+                    GlobalModel.Config.Data.GameFolderSelIndex = 0;
+                    GlobalModel.Config.Save();
+                }
+
                 FolderList.SelectedIndex = folders.Count == 1 ? 0 : GlobalModel.Config.Data.GameFolderSelIndex;
                 SyncFilterFromFolder();
             }
@@ -235,93 +250,121 @@ public partial class MainManager : BedrockBootPage
         }
     }
 
-    public void UpdateGameList()
+    public void UpdateGameList(bool syncHomepage = true)
     {
-        IsEditMode = false;
-        try
+        // 扫描放后台：搜索、筛选、目录切换、文件监视都汇聚到这条入口，
+        // 同步全盘扫描会把 UI 线程卡到扫描结束（打字一个键卡一次）。
+        var generation = ++_listGeneration;
+
+        var configData = GlobalModel.Config.Data;
+
+        if (configData.GameFolders.Count == 0)
         {
-            var configData = GlobalModel.Config.Data;
-
-            if (configData.GameFolders.Count == 0)
-            {
-                ShowNoGamesUI(true);
-                return;
-            }
-
-            if (configData.GameFolderSelIndex < 0 || configData.GameFolderSelIndex >= configData.GameFolders.Count)
-            {
-                configData.GameFolderSelIndex = 0;
-                GlobalModel.Config.Save();
-            }
-
-            var currentFolder = configData.GameFolders[configData.GameFolderSelIndex];
-            var versionsPath = Path.Combine(currentFolder.GameFolderPath, GameInfoHelper.GetGameFolderRootName(currentFolder.GameFolderPath));
-
-            if (!Directory.Exists(versionsPath))
-            {
-                ShowNoGamesUI(false);
-                return;
-            }
-
-            GamesLoad.IsVisible = true;
-            GamesNull.IsVisible = false;
-            GameScro.IsVisible = false;
-
-            var filter = currentFolder.GameFolderFilter;
-            var hasSearchKey = !string.IsNullOrEmpty(SearchKey);
-
-            var versionConfigs = GameInfoHelper.GetVersionConfigs(currentFolder.GameFolderPath);
-            var filteredConfigs = new List<VersionConfig>(versionConfigs.Count);
-
-            foreach (var info in versionConfigs)
-            {
-                var vInfo = info?.Info;
-                if (string.IsNullOrEmpty(vInfo?.VersionName) || string.IsNullOrEmpty(vInfo?.Version))
-                    continue;
-
-                if (hasSearchKey &&
-                    !vInfo.VersionName.Contains(SearchKey, StringComparison.OrdinalIgnoreCase) &&
-                    !vInfo.Version.Contains(SearchKey, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                if (filter == GameFolderFilterType.Release && vInfo.VersionType != MinecraftGameTypeVersion.Release)
-                    continue;
-
-                if (filter == GameFolderFilterType.Preview && vInfo.VersionType != MinecraftGameTypeVersion.Preview)
-                    continue;
-
-                filteredConfigs.Add(info!);
-            }
-
-            if (filter == GameFolderFilterType.PlayTimeAsc)
-                filteredConfigs.Sort((a, b) => a.PlayerData.TotalPlayTime.CompareTo(b.PlayerData.TotalPlayTime));
-            else if (filter == GameFolderFilterType.PlayTimeDesc)
-                filteredConfigs.Sort((a, b) => -a.PlayerData.TotalPlayTime.CompareTo(b.PlayerData.TotalPlayTime));
-
-            var gameItems = new List<Avalonia.Controls.Control>(filteredConfigs.Count);
-            foreach (var config in filteredConfigs)
-                gameItems.Add(new GameItem(config));
-
-            GameScro.ItemsSource = null;
-
-            if (gameItems.Count > 0)
-            {
-                GameScro.ItemsSource = gameItems;
-                GamesLoad.IsVisible = false;
-                GameScro.IsVisible = true;
-                GamesNull.IsVisible = false;
-            }
-            else
-            {
-                GamesLoad.IsVisible = false;
-                GameScro.IsVisible = false;
-                GamesNull.IsVisible = true;
-            }
+            ShowNoGamesUI(true);
+            return;
         }
-        finally
+
+        if (configData.GameFolderSelIndex < 0 || configData.GameFolderSelIndex >= configData.GameFolders.Count)
         {
-            IsEditMode = true;
+            configData.GameFolderSelIndex = 0;
+            GlobalModel.Config.Save();
+        }
+
+        var currentFolder = configData.GameFolders[configData.GameFolderSelIndex];
+        var filter = currentFolder.GameFolderFilter;
+        var hasSearchKey = !string.IsNullOrEmpty(SearchKey);
+        var searchKey = SearchKey;
+        var versionsPath = Path.Combine(currentFolder.GameFolderPath, GameInfoHelper.GetGameFolderRootName(currentFolder.GameFolderPath));
+
+        GamesLoad.IsVisible = true;
+        GameScro.IsVisible = false;
+        GamesNull.IsVisible = false;
+
+        Task.Run(async () =>
+        {
+            try
+            {
+                if (!Directory.Exists(versionsPath))
+                {
+                    Dispatcher.UIThread.Post(() => ApplyGameList(generation, new List<VersionConfig>(), syncHomepage));
+                    return;
+                }
+
+                var versionConfigs = await GameInfoHelper.GetVersionConfigsAsync(currentFolder.GameFolderPath);
+                var filteredConfigs = new List<VersionConfig>(versionConfigs.Count);
+
+                foreach (var info in versionConfigs)
+                {
+                    var vInfo = info?.Info;
+                    if (string.IsNullOrEmpty(vInfo?.VersionName) || string.IsNullOrEmpty(vInfo?.Version))
+                        continue;
+
+                    if (hasSearchKey &&
+                        !vInfo.VersionName.Contains(searchKey, StringComparison.OrdinalIgnoreCase) &&
+                        !vInfo.Version.Contains(searchKey, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (filter == GameFolderFilterType.Release && vInfo.VersionType != MinecraftGameTypeVersion.Release)
+                        continue;
+
+                    if (filter == GameFolderFilterType.Preview && vInfo.VersionType != MinecraftGameTypeVersion.Preview)
+                        continue;
+
+                    filteredConfigs.Add(info!);
+                }
+
+                if (filter == GameFolderFilterType.PlayTimeAsc)
+                    filteredConfigs.Sort((a, b) => a.PlayerData.TotalPlayTime.CompareTo(b.PlayerData.TotalPlayTime));
+                else if (filter == GameFolderFilterType.PlayTimeDesc)
+                    filteredConfigs.Sort((a, b) => -a.PlayerData.TotalPlayTime.CompareTo(b.PlayerData.TotalPlayTime));
+
+                Dispatcher.UIThread.Post(() => ApplyGameList(generation, filteredConfigs, syncHomepage));
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($@"扫描实例列表失败: {ex.Message}");
+                Dispatcher.UIThread.Post(() => ApplyGameList(generation, null, syncHomepage));
+            }
+        });
+    }
+
+    /// <summary>
+    ///     把一代扫描结果应用到列表。传 <c>null</c> 表示扫描失败，保留当前内容只关掉加载态；
+    ///     代号不是最新的直接丢弃，避免旧结果盖回新结果。
+    ///     <paramref name="syncHomepage" />：搜索/筛选只重排本页列表，不需要联动主页下拉。
+    /// </summary>
+    private void ApplyGameList(int generation, List<VersionConfig>? filteredConfigs, bool syncHomepage = true)
+    {
+        if (generation != _listGeneration) return; // 已被更新的刷新取代
+
+        // 实例集合可能变了（安装/删除/导入/切目录），无论本次结果如何都让主页版本下拉跟进
+        if (syncHomepage)
             Models.Global.GlobalModel.MainPageUpdateInstance?.Invoke();
+
+        if (filteredConfigs == null)
+        {
+            GamesLoad.IsVisible = false;
+            return;
+        }
+
+        var gameItems = new List<Avalonia.Controls.Control>(filteredConfigs.Count);
+        foreach (var config in filteredConfigs)
+            gameItems.Add(new GameItem(config));
+
+        GameScro.ItemsSource = null;
+
+        if (gameItems.Count > 0)
+        {
+            GameScro.ItemsSource = gameItems;
+            GamesLoad.IsVisible = false;
+            GameScro.IsVisible = true;
+            GamesNull.IsVisible = false;
+        }
+        else
+        {
+            GamesLoad.IsVisible = false;
+            GameScro.IsVisible = false;
+            GamesNull.IsVisible = true;
         }
     }
 
@@ -458,7 +501,24 @@ public partial class MainManager : BedrockBootPage
     private void SearchBox_OnTextChanged(object? sender, TextChangedEventArgs e)
     {
         SearchKey = SearchBox.Text?.Trim() ?? "";
-        UpdateGameList();
+
+        // 防抖：停顿 200ms 才真正扫描，避免每个按键都发起一次全盘读取
+        if (_searchDebounce == null)
+        {
+            _searchDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+            _searchDebounce.Tick += (_, _) =>
+            {
+                _searchDebounce!.Stop();
+                UpdateGameList(syncHomepage: false);
+            };
+        }
+
+        // 先给"清空关键词"即时反馈，其余输入延迟扫描
+        _searchDebounce.Stop();
+        if (string.IsNullOrEmpty(SearchKey))
+            UpdateGameList(syncHomepage: false);
+        else
+            _searchDebounce.Start();
     }
 
     private void GameFilterSel_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -473,7 +533,11 @@ public partial class MainManager : BedrockBootPage
                 Enum.TryParse<GameFolderFilterType>(tag.ToString(), out var parsed))
                 configData.GameFolders[configData.GameFolderSelIndex].GameFolderFilter = parsed;
 
-            UpdateGameList();
+            // 过滤器是按目录记忆的，改动后必须落盘，否则重启/刷新就丢
+            GlobalModel.Config.Save();
+
+            // 过滤只重排管理页列表，主页下拉展示全量实例，不必联动
+            UpdateGameList(syncHomepage: false);
         }
     }
 

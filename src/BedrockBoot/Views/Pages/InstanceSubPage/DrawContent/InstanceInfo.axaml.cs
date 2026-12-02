@@ -117,6 +117,7 @@ public partial class InstanceInfo : UserControl
     {
         if (IsEdit)
         {
+            if (InstanceName.Text == VersionInfo.Info.VersionName) return;
             if (string.IsNullOrEmpty(InstanceName.Text))
                 VersionInfo.Info.VersionName = Path.GetFileName(VersionInfo.VersionPath);
             else VersionInfo.Info.VersionName = InstanceName.Text;
@@ -261,7 +262,7 @@ public partial class InstanceInfo : UserControl
 
     private void GameIconSel_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (IsEdit && _isEditGameIcon)
+        if (IsEdit && _isEditGameIcon && GameIconSel.SelectedIndex != (int)VersionInfo.Info.GameIconType)
         {
             VersionInfo.Info.GameIconType = (GameIconType)GameIconSel.SelectedIndex;
 

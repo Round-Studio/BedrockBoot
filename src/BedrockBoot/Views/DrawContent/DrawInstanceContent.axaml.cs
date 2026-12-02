@@ -67,7 +67,7 @@ public partial class DrawInstanceContent : UserControl
 
     public DrawInstanceContent(VersionConfig info) : this()
     {
-        VersionInfo = info;
+        VersionInfo = GameInfoHelper.GetVersionConfig(info.VersionPath) ?? info;
 
         Update();
     }

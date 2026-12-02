@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -47,7 +48,6 @@ public class LeviLaminaVersionDb
 
         try
         {
-            // 与主程序 GitHub 下载一致的加速源竞速方式，取代 jsdelivr 直链
             string tempFile = Path.Combine(Path.GetTempPath(), $"levilamina-versiondb-{Guid.NewGuid():N}.json");
             var downloader = new GithubFilesDownloader();
             await downloader.DownloadAsync(
@@ -110,7 +110,15 @@ public class LeviLaminaVersionDb
         if (Versions == null || string.IsNullOrEmpty(bedrockVersion))
             return new List<string>();
 
-        return Versions.TryGetValue(bedrockVersion, out var versions) ? versions : new List<string>();
+        var normalized = bedrockVersion.Replace(".", "");
+
+        foreach (var pair in Versions)
+        {
+            if (pair.Key.Replace(".", "") == normalized)
+                return pair.Value;
+        }
+
+        return new List<string>();
     }
 
     public string GetLatestLeviLaminaVersion(string bedrockVersion)

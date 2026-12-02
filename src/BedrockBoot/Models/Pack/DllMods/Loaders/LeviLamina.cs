@@ -79,6 +79,12 @@ public class LeviLamina : IModsLoader
         ModUpdater.InitUpdater(GameInstance);
     }
 
+    public static bool IsAbleInstallModLoader(string gameVersion)
+    {
+        var llDb = LeviLaminaVersionDb.Fetch().GetLeviLaminaVersions(gameVersion);
+        return llDb.Count > 0;
+    }
+
     public void PreLaunch()
     {
         var localModsFolder = Path.Combine(GameInstance.VersionPath!, "mods");

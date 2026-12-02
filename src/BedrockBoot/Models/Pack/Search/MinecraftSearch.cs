@@ -24,6 +24,7 @@ using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Enum.Search;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
+using BedrockBoot.Models.Pack.DllMods.Loaders;
 using BedrockBoot.Models.Pack.Game.Instance;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.DrawContent;
@@ -141,21 +142,25 @@ public class MinecraftSearch : ISearch
             var items = new List<SearchResultItemInfo>();
             currentPageVersions.ForEach(i =>
             {
+                var tags = new List<string>()
+                {
+                    I18nManager.Instance[i.Type switch
+                    {
+                        MinecraftGameTypeVersion.Release => "Download.Game.Type.Release",
+                        MinecraftGameTypeVersion.Preview => "Download.Game.Type.Preview",
+                        MinecraftGameTypeVersion.Beta => "Download.Game.Type.Beta",
+                        _ => "Download.Game.Type.Release"
+                    }],
+                    i.BuildType.ToString()
+                };
+                if (LeviLamina.IsAbleInstallModLoader(i.ID))
+                    tags.Add("LeviLamina");
+                
                 items.Add(new SearchResultItemInfo
                 {
                     Name = i.Key,
                     Description = $"{i.ID}, {Convert.ToDateTime(i.Date):yyyy-MM-dd}",
-                    HeaderLabels = new List<string>
-                    {
-                        I18nManager.Instance[i.Type switch
-                        {
-                            MinecraftGameTypeVersion.Release => "Download.Game.Type.Release",
-                            MinecraftGameTypeVersion.Preview => "Download.Game.Type.Preview",
-                            MinecraftGameTypeVersion.Beta => "Download.Game.Type.Beta",
-                            _ => "Download.Game.Type.Release"
-                        }],
-                        i.BuildType.ToString()
-                    },
+                    HeaderLabels = tags,
                     IconUri = i.Type == MinecraftGameTypeVersion.Release
                         ? "avares://BedrockBoot/Assets/Icon/Logo/Grass.png"
                         : "avares://BedrockBoot/Assets/Icon/Logo/GrassScript.png",

@@ -36,6 +36,7 @@ internal sealed class DownloadScheduler : IDisposable
     private readonly int _bufferSize;
     private readonly Func<HttpClient> _clientFactory;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly CancellationTokenSource _shutdown;
     private readonly CancellationToken _ct;
     private readonly long _fileSize;
     private readonly SafeFileHandle _handle;
@@ -64,7 +65,8 @@ internal sealed class DownloadScheduler : IDisposable
         _clientFactory = clientFactory;
         _progress = progress;
         _handle = handle;
-        _ct = cancellationToken;
+        _shutdown = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _ct = _shutdown.Token;
 
         var blockSize = options.ResolveBlockSize(fileSize);
         _allocator = new BlockAllocator(fileSize, blockSize);
@@ -83,6 +85,7 @@ internal sealed class DownloadScheduler : IDisposable
     public void Dispose()
     {
         foreach (var worker in _workers) worker.Client.Dispose();
+        _shutdown.Dispose();
     }
 
     public static async Task RunAsync(Uri uri, string filePath, long fileSize, int maxConcurrency, int bufferSize,
@@ -120,6 +123,7 @@ internal sealed class DownloadScheduler : IDisposable
         catch
         {
             TryDelete(partPath);
+            cancellationToken.ThrowIfCancellationRequested();
             throw;
         }
     }
@@ -138,13 +142,11 @@ internal sealed class DownloadScheduler : IDisposable
 
     private async Task ExecuteAsync()
     {
-        Spawn(_options.InitialConcurrency);
-
         var reporting = _progress.StartReportingAsync(_ct);
         try
         {
-            await SuperviseAsync().ConfigureAwait(false);
-            await Task.WhenAll(_workerTasks.ToArray()).ConfigureAwait(false);
+            await RunWorkersAsync().ConfigureAwait(false);
+            _ct.ThrowIfCancellationRequested();
             await DrainRemainderAsync().ConfigureAwait(false);
         }
         finally
@@ -169,6 +171,25 @@ internal sealed class DownloadScheduler : IDisposable
                 $"下载结果字节数不符（{Downloaded}，应为 {_fileSize}），已丢弃不完整文件");
 
         _progress.ReportFinalProgress();
+    }
+
+    private async Task RunWorkersAsync()
+    {
+        try
+        {
+            Spawn(_ramp.Concurrency);
+            await SuperviseAsync().ConfigureAwait(false);
+        }
+        catch
+        {
+            // 启动或监督失败时中断已启动的连接，再释放它们共用的文件。
+            await _shutdown.CancelAsync().ConfigureAwait(false);
+            throw;
+        }
+        finally
+        {
+            await Task.WhenAll(_workerTasks).ConfigureAwait(false);
+        }
     }
 
     /// <summary>监督循环：采样速率 → 决定是否翻倍并发 → 处理停滞连接。</summary>
@@ -197,7 +218,7 @@ internal sealed class DownloadScheduler : IDisposable
                     Spawn(_ramp.PendingAdd);
                     break;
                 case RampDecision.PausedByEta:
-                case RampDecision.StopSaturated:
+                case RampDecision.PausedBySaturation:
                 case RampDecision.StopQualityLimited:
                 case RampDecision.StopNotEnoughData:
                     // 只在状态切换时打日志，避免每个评估周期刷屏
@@ -303,8 +324,7 @@ internal sealed class DownloadScheduler : IDisposable
                 if (!_allocator.TryTake(out var range))
                 {
                     // 队列空了就去接管别人没下完的后半段（IDM 的"填充"行为）
-                    var stolen = await _inflight
-                        .TryStealAsync(worker.Id, _options.MinStealBytes, _ct).ConfigureAwait(false);
+                    var stolen = _inflight.TrySteal(worker.Id, _options.MinStealBytes);
 
                     if (stolen is null)
                     {
@@ -344,6 +364,7 @@ internal sealed class DownloadScheduler : IDisposable
         _inflight.Add(block);
         Interlocked.Increment(ref _outstanding);
 
+        var returnRemainder = false;
         try
         {
             for (var attempt = 0;; attempt++)
@@ -360,10 +381,7 @@ internal sealed class DownloadScheduler : IDisposable
                 }
                 catch (OperationCanceledException) when (block.Dropped && !_ct.IsCancellationRequested)
                 {
-                    // 被调度器判定为停滞而摘除：把没下完的部分还回队列，别丢数据
-                    _allocator.Return(new BlockRange(block.Cursor, block.End));
-                    Console.WriteLine(
-                        $@"[下载] 连接 {worker.Id} 已被摘除，归还区间 {block.Cursor}-{block.End}（第 {worker.Strikes} 次）");
+                    returnRemainder = true;
                     return worker.Strikes < _options.MaxStrikes;
                 }
                 catch (OperationCanceledException)
@@ -384,6 +402,14 @@ internal sealed class DownloadScheduler : IDisposable
         {
             worker.CurrentBlock = null;
             _inflight.Remove(block);
+            if (returnRemainder)
+            {
+                // 退出登记表后 End 已经固定，归还的区间与任何已切走的尾部都不重叠。
+                var remainder = new BlockRange(block.Cursor, block.End);
+                _allocator.Return(remainder);
+                Console.WriteLine(
+                    $@"[下载] 连接 {worker.Id} 已被摘除，归还区间 {remainder.Start}-{remainder.End}（第 {worker.Strikes} 次）");
+            }
             Interlocked.Decrement(ref _outstanding);
         }
     }
@@ -476,6 +502,10 @@ internal sealed class DownloadScheduler : IDisposable
             {
                 await DownloadRangeAsync(worker, block).ConfigureAwait(false);
             }
+            catch (OperationCanceledException) when (_ct.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 throw new RangeNotHonoredException($"补齐剩余区间 {range.Start}-{range.End} 失败：{ex.Message}");
@@ -488,7 +518,7 @@ internal sealed class DownloadScheduler : IDisposable
         return decision switch
         {
             RampDecision.PausedByEta => "暂缓增加连接",
-            RampDecision.StopSaturated => "停止增加连接：带宽已饱和",
+            RampDecision.PausedBySaturation => "暂缓增加连接：带宽已饱和",
             RampDecision.StopQualityLimited => "停止增加连接：新连接被限速",
             RampDecision.StopNotEnoughData => "停止增加连接：剩余数据不足",
             _ => "保持当前连接数"

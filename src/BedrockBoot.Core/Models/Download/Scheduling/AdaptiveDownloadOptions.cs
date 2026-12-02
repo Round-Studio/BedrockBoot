@@ -44,6 +44,12 @@ internal sealed class AdaptiveDownloadOptions
     /// <summary>新连接速率低于老连接中位数的这个比例时，判定为"连接受限"而非"带宽饱和"。</summary>
     public double LowQualityRatio { get; init; } = 0.4;
 
+    /// <summary>带宽饱和后，总速率降至参考速率的这个比例时开始观察降速。</summary>
+    public double SaturationReprobeRatio { get; init; } = 0.8;
+
+    /// <summary>连续多少个低速采样后尝试新增一条连接。</summary>
+    public int SaturationReprobeSamples { get; init; } = 3;
+
     /// <summary>预计剩余时间低于该值时不再增加连接（软暂停，后续变慢会重新考虑）。</summary>
     public TimeSpan EtaToGrow { get; init; } = TimeSpan.FromSeconds(8);
 

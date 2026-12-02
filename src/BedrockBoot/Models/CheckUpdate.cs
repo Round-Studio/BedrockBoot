@@ -21,6 +21,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.Standard.Enum;
 using BedrockBoot.Models.Account.Github;
@@ -73,39 +74,47 @@ public class CheckUpdate
     /// <summary>
     ///     API 检查的时限。Octokit 默认超时过长，api.github.com 无声卡住时用户要干等；
     ///     超时抛 TimeoutException，正式版/预览版会进 version 分支的回退流程。
-    ///     配合 LatestOnlyOptions（只取第一页）后，单次检查就是一两个请求，30 秒足够。
+    ///     所有分页请求共享同一个时限。
     /// </summary>
     private static readonly TimeSpan ApiCheckTimeout = TimeSpan.FromSeconds(30);
 
-    /// <summary>
-    ///     只取第一页的分页选项。Octokit 的 GetAll/List 默认会翻完全部分页——
-    ///     BedrockBoot 已有一千多个 workflow run，等于 40 多个串行请求，
-    ///     走代理时整轮要一两分钟，这正是 Commit 检查“转半天才出结果”的原因。
-    ///     列表默认按时间倒序，最新的一条一定在第一页。
-    /// </summary>
-    private static readonly ApiOptions LatestOnlyOptions = new() { PageSize = 30, PageCount = 1 };
-
-    /// <summary>给 API 调用加上限时，超时抛 <see cref="TimeoutException" /> 而不是无限等待</summary>
-    private static async Task<T> WithTimeout<T>(Task<T> task, string what)
+    private static async Task<T> WithTimeout<T>(Func<GitHubClient, CancellationToken, Task<T>> query, string what)
     {
-        var completed = await Task.WhenAny(task, Task.Delay(ApiCheckTimeout)).ConfigureAwait(false);
-        if (completed != task)
+        using var timeout = new CancellationTokenSource(ApiCheckTimeout);
+        var token = timeout.Token;
+        try
+        {
+            return await GitHubApiClient.ExecuteAsync(client =>
+            {
+                token.ThrowIfCancellationRequested();
+                return query(client, token);
+            }).WaitAsync(token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
             throw new TimeoutException($@"{what}超过 {ApiCheckTimeout.TotalSeconds} 秒未响应");
-        return await task.ConfigureAwait(false);
+        }
+    }
+
+    private static async Task<Release?> FindLatestReleaseAsync(GitHubClient client, bool preview,
+        CancellationToken token)
+    {
+        for (var page = 1; ; page++)
+        {
+            token.ThrowIfCancellationRequested();
+            var releases = await client.Repository.Release.GetAll(Owner, Repo,
+                new ApiOptions { StartPage = page, PageSize = 100, PageCount = 1 }).ConfigureAwait(false);
+            var match = releases.FirstOrDefault(release => release.Prerelease == preview);
+            if (match != null || client.GetLastApiInfo()?.Links.ContainsKey("next") != true)
+                return match;
+        }
     }
 
     public static async Task<Release?> Update()
     {
-        // 统一入口：令牌快过期会先续期，401 会刷新后重试一次。
-        // 只取第一页（100 条以内，按时间倒序）：Release.GetAll 默认翻完全部分页
-        var releases = await WithTimeout(
-            GitHubApiClient.ExecuteAsync(
-                c => c.Repository.Release.GetAll(Owner, Repo, new ApiOptions { PageSize = 100, PageCount = 1 })),
-            @"Release 检查");
-
-        var latest =
-            releases.FirstOrDefault(x => x.Prerelease == (GlobalModel.Config.Data.UpdateType == UpdateType.Preview));
-        Console.WriteLine($@"预览版：{GlobalModel.Config.Data.UpdateType == UpdateType.Preview}");
+        var preview = GlobalModel.Config.Data.UpdateType == UpdateType.Preview;
+        var latest = await WithTimeout((client, token) => FindLatestReleaseAsync(client, preview, token), @"Release 检查");
+        Console.WriteLine($@"预览版：{preview}");
 
         if (latest == null)
         {
@@ -190,20 +199,11 @@ public class CheckUpdate
 
     public static async Task<WorkflowRun?> GetLatestActionRunAsync()
     {
-        // 服务端过滤“已完成”+ 只取第一页（按时间倒序）。不加 ApiOptions 的话 Octokit 会
-        // 翻完全部分页（一千多个 run = 40 多个请求），走代理整轮要一两分钟；
-        // Octokit 14 的 WorkflowRunsRequest 不支持 conclusion 过滤，成功与否在客户端再筛
-        var runs = await WithTimeout(
-            GitHubApiClient.ExecuteAsync(c => c.Actions.Workflows.Runs.List(Owner, Repo,
-                new WorkflowRunsRequest { Status = CheckRunStatusFilter.Completed }, LatestOnlyOptions)),
-            @"Commit 检查");
-
-        // 服务端过滤正常时第一条即结果；保留客户端过滤作为兜底
-        var latest = runs.WorkflowRuns
-            .Where(r => r.Status == WorkflowRunStatus.Completed
-                        && r.Conclusion == WorkflowRunConclusion.Success)
-            .OrderByDescending(r => r.CreatedAt)
-            .FirstOrDefault();
+        // GitHub 的 status 参数也接受 conclusion，直接取最新一次成功的运行。
+        var runs = await WithTimeout((client, _) => client.Actions.Workflows.Runs.List(Owner, Repo,
+            new WorkflowRunsRequest { Status = CheckRunStatusFilter.Success },
+            new ApiOptions { PageSize = 1, PageCount = 1 }), @"Commit 检查");
+        var latest = runs.WorkflowRuns.FirstOrDefault();
 
         if (latest == null)
         {

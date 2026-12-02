@@ -43,45 +43,37 @@ internal sealed class InflightRegistry
     }
 
     /// <summary>
-    ///     尝试从别的连接手里切走后半段。为了不阻塞正常读写，先挑候选再加锁，
-    ///     真正切分在候选区间的 Gate 内完成，保证不会与对方的写入交叉。
+    ///     在登记表锁内选定并切分区间，保证 Remove 返回时所有针对该块的切分都已结束。
+    ///     如果候选块正在写盘，本轮让过，避免持有登记表锁等待 I/O。
     /// </summary>
-    public async Task<BlockRange?> TryStealAsync(int selfWorkerId, long minStealBytes,
-        CancellationToken cancellationToken)
+    public BlockRange? TrySteal(int selfWorkerId, long minStealBytes)
     {
-        InflightBlock? victim = null;
-        long best = minStealBytes * 2 - 1;
         lock (_gate)
         {
+            InflightBlock? victim = null;
+            long best = minStealBytes * 2 - 1;
             foreach (var block in _blocks)
             {
-                if (block.WorkerId == selfWorkerId) continue;
+                if (block.WorkerId == selfWorkerId || block.Dropped) continue;
                 var remaining = block.Remaining;
                 if (remaining <= best) continue;
                 best = remaining;
                 victim = block;
             }
-        }
+            if (victim is null || !victim.Gate.Wait(0)) return null;
+            try
+            {
+                var remaining = victim.Remaining;
+                if (remaining < minStealBytes * 2) return null;
 
-        if (victim is null) return null;
-
-        await victim.Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            var cursor = victim.Cursor;
-            var end = victim.End;
-            var remaining = end - cursor + 1;
-
-            // 候选可能在等待期间已经完工或已被别人切走
-            if (remaining < minStealBytes * 2) return null;
-
-            var midpoint = cursor + remaining / 2;
-            victim.ShrinkTo(midpoint - 1);
-            return new BlockRange(midpoint, end);
-        }
-        finally
-        {
-            victim.Gate.Release();
+                var midpoint = victim.Cursor + remaining / 2;
+                var end = victim.ShrinkTo(midpoint - 1);
+                return new BlockRange(midpoint, end);
+            }
+            finally
+            {
+                victim.Gate.Release();
+            }
         }
     }
 }

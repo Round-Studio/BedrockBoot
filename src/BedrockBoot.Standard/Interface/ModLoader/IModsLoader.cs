@@ -27,6 +27,9 @@ public interface IModsLoader
     public IModsUpdater? ModUpdater { get; set; }
     public string LoaderName { get; }
     public string LoaderDescription { get; }
+    public string InstallName { get; }
+    public string InstallDescription { get; }
+    public string? InstallIconUri { get; }
     public string? LoaderWebsite => null;
     public string LoaderIntro => string.Empty;
     public bool CanRemove { get; }

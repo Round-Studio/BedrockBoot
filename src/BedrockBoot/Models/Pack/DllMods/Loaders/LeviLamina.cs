@@ -53,6 +53,9 @@ public class LeviLamina : IModsLoader
     public IModsUpdater? ModUpdater { get; set; }
     public string LoaderName { get; } = "LeviLamina";
     public string LoaderDescription => I18nManager.Instance["Pack.Loader.LeviLamina.Desc"];
+    public string InstallName => LoaderName;
+    public string InstallDescription => LoaderDescription;
+    public string? InstallIconUri => IconUri;
     public string? LoaderWebsite { get; } = "https://levimc.org/";
     public string LoaderIntro => I18nManager.Instance["Pack.Loader.LeviLamina.Intro"];
     public bool CanRemove { get; } = true;

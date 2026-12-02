@@ -184,21 +184,18 @@ public class CoreInitialize
         {
             var conf = GameInfoHelper.GetVersionConfig(path);
             if (!conf.Config.IsModes) return;
-            LoadersManager.ModsLoaders.ForEach(loader =>
+            LoadersManager.AllLoaders.ForEach(entry =>
             {
-                if (typeof(IModsLoader).IsAssignableFrom(loader))
+                var instance = entry.Create();
+                instance.InitLoader(conf);
+                try
                 {
-                    var instance = (IModsLoader)Activator.CreateInstance(loader);
-                    instance.InitLoader(conf);
-                    try
-                    {
-                        instance.PreLaunch();
-                        Console.WriteLine($@"模组加载器 {instance.LoaderName} 准备完毕");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($@"准备模组加载器 {instance.LoaderName} 时出现错误：{ex}");
-                    }
+                    instance.PreLaunch();
+                    Console.WriteLine($@"模组加载器 {instance.LoaderName} 准备完毕");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($@"准备模组加载器 {instance.LoaderName} 时出现错误：{ex}");
                 }
             });
         });

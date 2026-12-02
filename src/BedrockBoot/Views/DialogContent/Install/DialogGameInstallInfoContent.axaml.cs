@@ -29,6 +29,8 @@ using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Core.Global;
+using BedrockBoot.Models.Pack.DllMods;
+using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.Control.Items;
 using BedrockBoot.Views.TaskItem;
 using OnePointUI.Avalonia.Base.Entry;
@@ -104,11 +106,7 @@ public partial class DialogGameInstallInfoContent : UserControl
                     for (var i = 0; i < Sources.Count; i++)
                     {
                         var urlInfo = Sources[i];
-                        var item = new GameDownloadSourceItem(urlInfo)
-                        {
-                            Height = 64,
-                            Width = 220
-                        };
+                        var item = new GameDownloadSourceItem(urlInfo);
                         var currentIndex = i;
 
                         item.Pinged = index =>
@@ -126,10 +124,9 @@ public partial class DialogGameInstallInfoContent : UserControl
                         };
 
                         itemList.Add(item);
-                        SourceSelBox.Items.Add(new ItemViewItem()
+                        SourceSelBox.Items.Add(new ListBoxItem()
                         {
-                            Content = item,
-                            Padding = new Thickness(8)
+                            Content = item
                         });
                     }
                 });
@@ -140,6 +137,28 @@ public partial class DialogGameInstallInfoContent : UserControl
             {
                 await ShowErrorDialog($"{i18n["MainWindow.Dialog.Error.Title"]}: {ex.Message}");
             }
+        });
+
+        Task.Run(async () =>
+        {
+            LoadersManager.AllLoaders.ForEach(entry =>
+            {
+                var loaderInstance = entry.Create();
+                Dispatcher.UIThread.Invoke(() =>
+                {
+                    ModLoadersBox.Items.Add(new ItemViewItem()
+                    {
+                        Content = new ModLoaderInstallItem(loaderInstance),
+                        Padding = new Thickness(12),
+                        IsEnabled = (entry.Key == "preload.net") ? true : entry.AbleToInstall(BuildInfo.ID)
+                    });
+                });
+            });
+            
+            Dispatcher.UIThread.Invoke(() =>
+            {
+                ModLoadersBox.SelectedIndex = 0;
+            });
         });
     }
 
@@ -155,46 +174,6 @@ public partial class DialogGameInstallInfoContent : UserControl
                 CloseAction = () => Models.Global.GlobalModel.MainWindow.CloseDraw()
             });
         });
-    }
-
-    private void InstallBtn_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (InstallFolder.Items.Count <= 0)
-        {
-            var dialog = new DialogAddGameFolderContent();
-            DialogHost.Show(new DialogInfo
-            {
-                Title = i18n["Download.Draw.AddFolder.Title"],
-                Content = dialog,
-                CloseButtonText = i18n["MainWindow.Common.Add"],
-                SecondaryButtonText = i18n["MainWindow.Common.Cancel"],
-                AccountButton = DialogButtons.CloseButton,
-                CloseAction = () =>
-                {
-                    if (Directory.Exists(dialog.FolderPath))
-                    {
-                        var name = string.IsNullOrEmpty(dialog.FolderName)
-                            ? Path.GetFileName(Path.GetDirectoryName(dialog.FolderPath))
-                            : dialog.FolderName;
-
-                        GlobalModel.Config.Data.GameFolders ??= new List<GameFolderInfo>();
-                        GlobalModel.Config.Data.GameFolders.Add(new GameFolderInfo
-                        {
-                            GameFolderPath = dialog.FolderPath,
-                            GameFolderName = name ?? "Minecraft"
-                        });
-                        GlobalModel.Config.Save();
-
-                        UpdateUI();
-                        ExecuteInstallTask();
-                    }
-                }
-            });
-        }
-        else
-        {
-            ExecuteInstallTask();
-        }
     }
 
     public void ExecuteInstallTask()

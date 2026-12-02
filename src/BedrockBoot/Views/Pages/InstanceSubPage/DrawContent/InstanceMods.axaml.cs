@@ -67,21 +67,18 @@ public partial class InstanceMods : ISetting
         IsEdit = false;
         ModsLoaderSelect.Items.Clear();
         InstalledModsLoader.Clear();
-        foreach (var loaderType in LoadersManager.ModsLoaders)
+        foreach (var entry in LoadersManager.AllLoaders)
         {
-            if (typeof(IModsLoader).IsAssignableFrom(loaderType))
+            var instance = entry.Create();
+            instance.OnUpdate = () => UpdateUI();
+            instance.InitLoader(VersionInfo);
+            if (instance.IsInstalled())
             {
-                var instance = (IModsLoader)Activator.CreateInstance(loaderType);
-                instance.OnUpdate = () => UpdateUI();
-                instance.InitLoader(VersionInfo);
-                if (instance.IsInstalled())
+                InstalledModsLoader.Add(instance);
+                ModsLoaderSelect.Items.Add(new ComboBoxItem()
                 {
-                    InstalledModsLoader.Add(instance);
-                    ModsLoaderSelect.Items.Add(new ComboBoxItem()
-                    {
-                        Content = instance.LoaderName
-                    });
-                }
+                    Content = instance.LoaderName
+                });
             }
         }
 

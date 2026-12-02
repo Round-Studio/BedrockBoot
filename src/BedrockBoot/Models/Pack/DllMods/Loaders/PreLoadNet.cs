@@ -44,8 +44,12 @@ public class PreLoadNet : IModsLoader
     }
 
     public static bool IsInstallModLoader(string path) => true;
+    public static bool IsAbleInstallModLoader(string gameVersion) => false;
     public string LoaderName => I18nManager.Instance["Pack.Loader.PreLoader.Name"];
     public string LoaderDescription => I18nManager.Instance["Pack.Loader.PreLoader.Desc"];
+    public string InstallName { get; } = "原版游戏 (仅原版加载器)";
+    public string InstallDescription { get; } = "仅支持加载热注入 dll 与预加载 dll";
+    public string? InstallIconUri { get; } = "avares://BedrockBoot/Assets/Icon/Logo/Grass.png";
     public string? LoaderWebsite { get; } = "https://github.com/Round-Studio/BedrockBoot";
     public string LoaderIntro => I18nManager.Instance["Pack.Loader.PreLoader.Intro"];
     public bool CanRemove { get; } = false;

@@ -17,14 +17,11 @@
  */
 
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using BedrockBoot.Models.Pack.DllMods;
 using BedrockBoot.Standard.Entity.Game;
-using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.Control.Items.Instance;
 
 namespace BedrockBoot.Views.Pages.InstanceSubPage.DrawContent;
@@ -32,7 +29,6 @@ namespace BedrockBoot.Views.Pages.InstanceSubPage.DrawContent;
 public partial class InstanceLoaders : UserControl
 {
     private readonly VersionConfig _versionInfo;
-    private readonly Dictionary<Type, IModsLoader> _loaderCache = new();
 
     public InstanceLoaders()
     {
@@ -48,22 +44,11 @@ public partial class InstanceLoaders : UserControl
     public void UpdateUi()
     {
         LoadersList.Children.Clear();
-        if (LoadersManager.ModsLoaders != null)
+        foreach (var entry in LoadersManager.AllLoaders)
         {
-            foreach (var loaderType in LoadersManager.ModsLoaders)
-            {
-                if (typeof(IModsLoader).IsAssignableFrom(loaderType))
-                {
-                    if (!_loaderCache.TryGetValue(loaderType, out var instance))
-                    {
-                        instance = (IModsLoader)Activator.CreateInstance(loaderType);
-                        _loaderCache[loaderType] = instance;
-                    }
-
-                    instance.OnUpdate = () => UpdateUi();
-                    LoadersList.Children.Add(new ModLoaderItem(_versionInfo, instance));
-                }
-            }
+            var instance = entry.Create();
+            instance.OnUpdate = () => UpdateUi();
+            LoadersList.Children.Add(new ModLoaderItem(_versionInfo, instance));
         }
     }
 }

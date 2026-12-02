@@ -24,9 +24,11 @@ using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Enum.Search;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
+using BedrockBoot.Models.Pack.DllMods;
 using BedrockBoot.Models.Pack.DllMods.Loaders;
 using BedrockBoot.Models.Pack.Game.Instance;
 using BedrockBoot.Standard.Interface;
+using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.DrawContent;
 using BedrockLauncher.Core;
 
@@ -153,8 +155,12 @@ public class MinecraftSearch : ISearch
                     }],
                     i.BuildType.ToString()
                 };
-                if (LeviLamina.IsAbleInstallModLoader(i.ID))
-                    tags.Add("LeviLamina");
+                
+                foreach (var entry in LoadersManager.AllLoaders)
+                {
+                    if (!entry.AbleToInstall(i.ID)) continue;
+                    tags.Add(entry.Create().LoaderName);
+                }
                 
                 items.Add(new SearchResultItemInfo
                 {

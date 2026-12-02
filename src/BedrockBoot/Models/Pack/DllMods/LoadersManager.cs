@@ -18,15 +18,34 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BedrockBoot.Models.Pack.DllMods.Loaders;
+using BedrockBoot.Standard.Interface.ModLoader;
 
 namespace BedrockBoot.Models.Pack.DllMods;
 
 public class LoadersManager
 {
-    public static List<Type> ModsLoaders { get; } = new List<Type>
+    public sealed class LoaderEntry
     {
-        typeof(PreLoadNet),
-        typeof(Loaders.LeviLamina)
-    };
+        public required string Key { get; init; }
+        public required Func<IModsLoader> Create { get; init; }
+        public required Func<string, bool> AbleToInstall { get; init; }
+    }
+
+    public static readonly List<LoaderEntry> AllLoaders =
+    [
+        new()
+        {
+            Key = "preload.net",
+            Create = () => new PreLoadNet(),
+            AbleToInstall = PreLoadNet.IsAbleInstallModLoader
+        },
+        new()
+        {
+            Key = "levilamina",
+            Create = () => new Loaders.LeviLamina(),
+            AbleToInstall = Loaders.LeviLamina.IsAbleInstallModLoader
+        }
+    ];
 }

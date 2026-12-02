@@ -270,10 +270,9 @@ public partial class DownloadSearch : UserControl
         if (IsNumberSequence(text))
             return SearchResourceType.Minecraft;
 
-        if (SearchDetailed != null)
-            if(SearchDetailed.ChooseType != _lastSearchType && 
-               SearchDetailed.ChooseType != SearchResourceType.Minecraft)
-                return SearchDetailed.ChooseType;
+        if (SearchFrame?.GetCurrentPage() is SearchDetailed detailed &&
+            detailed.ChooseType is not (SearchResourceType.Minecraft or SearchResourceType.Unknow))
+            return detailed.ChooseType;
 
         return SearchResourceType.ResourcePack;
     }

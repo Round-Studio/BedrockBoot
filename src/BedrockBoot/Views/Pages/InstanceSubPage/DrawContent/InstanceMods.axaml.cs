@@ -97,10 +97,12 @@ public partial class InstanceMods : ISetting
         NullBox.IsVisible = false;
         ResultBox.Children.Clear();
 
-        var mods = InstalledModsLoader[ModsLoaderSelect.SelectedIndex].ModsManager.GetAllMods();
+        var loader = InstalledModsLoader[ModsLoaderSelect.SelectedIndex];
+        var mods = loader.ModsManager.GetAllMods();
         var resultMods = new List<ModItemInfo>();
 
         IsNotEnableText.IsVisible = !InstalledModsLoader[ModsLoaderSelect.SelectedIndex].GetIsEnabled();
+        ModsUpdateBtn.IsVisible = loader.ModUpdater == null ? false : true;
 
         foreach (var info in mods)
             if (string.IsNullOrEmpty(SearchKey) ||
@@ -146,6 +148,15 @@ public partial class InstanceMods : ISetting
             VersionInfo.Config.ModsLoaderSelectIndex = ModsLoaderSelect.SelectedIndex;
             GameInfoHelper.SaveVersionConfig(VersionInfo);
             UpdateUI();
+        }
+    }
+
+    private void ModsUpdateBtn_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var loader = InstalledModsLoader[ModsLoaderSelect.SelectedIndex];
+        if(loader.ModUpdater != null)
+        {
+            loader.ModUpdater.UpdateMods();
         }
     }
 }

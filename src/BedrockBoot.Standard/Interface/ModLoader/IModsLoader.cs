@@ -23,6 +23,7 @@ namespace BedrockBoot.Standard.Interface.ModLoader;
 public interface IModsLoader
 {
     public static virtual bool IsInstallModLoader(string path) => false;
+    public IModsUpdater? ModUpdater { get; set; }
     public string LoaderName { get; }
     public string LoaderDescription { get; }
     public string? LoaderWebsite => null;
@@ -50,7 +51,7 @@ public interface IModsLoader
     {
     }
     public Action? OnUpdate { get; set; }
-    public IModsManager ModsManager { get; set; }
+    public IModsManager? ModsManager { get; set; }
     public bool GetIsEnabled();
     public void SetIsEnabled(bool isEnabled);
 }

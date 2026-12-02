@@ -31,6 +31,7 @@ using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Pack.DllMods.LeviLamina;
 using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using BedrockBoot.Models.Pack.DllMods.ModsManagers;
+using BedrockBoot.Models.Pack.DllMods.ModsUpdaters;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.DialogContent;
@@ -48,7 +49,8 @@ public class LeviLamina : IModsLoader
 {
     private ConfigEntity<LeviLaminaLoaderConfig> _configEntity;
     public Action? OnUpdate { get; set; }
-    public IModsManager ModsManager { get; set; }
+    public IModsManager? ModsManager { get; set; }
+    public IModsUpdater? ModUpdater { get; set; }
     public string LoaderName { get; } = "LeviLamina";
     public string LoaderDescription => I18nManager.Instance["Pack.Loader.LeviLamina.Desc"];
     public string? LoaderWebsite { get; } = "https://levimc.org/";
@@ -72,6 +74,9 @@ public class LeviLamina : IModsLoader
         GameInstance = instance;
         ModsManager = new LeviLaminaModsManager() { OnRefresh = OnUpdate };
         ModsManager.Init(GameInstance);
+        
+        ModUpdater = new LeviLaminaModsUpdater() { ModsManager = this.ModsManager };
+        ModUpdater.InitUpdater(GameInstance);
     }
 
     public void PreLaunch()

@@ -176,7 +176,7 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
         private static HttpClient CreateClient()
         {
             var client = new HttpClient();
-            client.DefaultRequestHeaders.UserAgent.TryParseAdd("BedrockBoot");
+            client.DefaultRequestHeaders.UserAgent.TryParseAdd($"BedrockBoot/{Global.GlobalModel.BodyVersion}");
             return client;
         }
 

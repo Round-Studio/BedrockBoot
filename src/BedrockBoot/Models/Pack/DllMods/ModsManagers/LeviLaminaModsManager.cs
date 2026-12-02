@@ -26,6 +26,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Standard.Interface.ModLoader;
@@ -57,6 +58,9 @@ public class LeviLaminaModsManager : IModsManager
             var conf = new ConfigEntity<LocalManifest>(manifestFile, false).Data;
             if (conf.Name != "LeviLamina")
             {
+                // 来源图标由安装/更新时拉到 .bb/icon.png；缺失时为 null，UI 显示默认字形
+                var iconPath = LeviModIconFetcher.GetIconPath(folder);
+
                 result.Add(new()
                 {
                     ModPath = Path.Combine(folder, conf.Entry),
@@ -64,7 +68,8 @@ public class LeviLaminaModsManager : IModsManager
                     ModInjectType = ModType.Native,
                     ModName = conf.Name,
                     ModLoaderType = typeof(Loaders.LeviLamina),
-                    ModDescription = conf.Description
+                    ModDescription = conf.Description,
+                    IconUri = File.Exists(iconPath) ? iconPath : null
                 });
             }
         });

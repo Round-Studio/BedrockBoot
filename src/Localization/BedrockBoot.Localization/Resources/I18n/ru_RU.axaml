@@ -465,6 +465,24 @@
     <x:String x:Key="Dialog.LeviLamina.Upgrade.Title">Обновление LeviLamina</x:String>
     <x:String x:Key="Dialog.LeviLamina.Upgrade.Content">Обновление с v{0} до v{1}.&#10;LeviLamina, PreLoader и данные среды выполнения будут переустановлены; все установленные файлы модов сохранятся.</x:String>
     <x:String x:Key="Dialog.LeviLamina.Upgrade.Latest">Уже установлена последняя версия</x:String>
+    <x:String x:Key="Dialog.ModUpdate.ChooseMatch.Title">Выбор источника модов</x:String>
+    <x:String x:Key="Dialog.ModUpdate.ChooseMatch.Desc">Для следующих модов найдено несколько удалённых источников. Выберите правильный для каждого мода и продолжите.</x:String>
+    <x:String x:Key="Dialog.ModUpdate.ChooseMatch.CardDesc">Локально v{0} · найдено совпадений: {1}</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.Title">Подтверждение обновления модов</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.Desc">Для следующих модов доступны обновления. Отметьте те, что нужно обновить, и подтвердите.</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.ExpanderDesc">v{0} → v{1}</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.SourceDesc">Источник: {0}</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.Update">Обновить</x:String>
+    <x:String x:Key="Dialog.ModUpdate.None.Title">Проверка завершена</x:String>
+    <x:String x:Key="Dialog.ModUpdate.None.Message">Все моды обновлены (или проверять нечего).</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Check.Title">Проверка обновлений модов</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Check.Matching">Сопоставление источников модов…</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Check.Count">Завершено {0} / {1}</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Check.Cancelling">Отмена…</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Check.Finishing">Сводка результатов…</x:String>
+    <x:String x:Key="Dialog.ModUpdate.CheckFailed.Title">Не удалось выполнить проверку</x:String>
+    <x:String x:Key="Dialog.ModUpdate.CheckFailed.Message">Не удалось проверить обновления модов: {0}</x:String>
+    <x:String x:Key="Dialog.ModUpdate.IndexUnreachable">Не удалось получить индекс модов с levimc.org. Проверьте сеть и повторите попытку.</x:String>
 
     <x:String x:Key="Task.CurseForge.Title">Скачать ресурсы</x:String>
     <x:String x:Key="Task.CurseForge.Step.File">Загрузка файла</x:String>
@@ -484,6 +502,10 @@
     <x:String x:Key="Task.Game.Step.Deploy">Развертывание игры</x:String>
     <x:String x:Key="Task.Game.Status.Preparing">Шаг: подготовка загрузки... ({0}%)</x:String>
     <x:String x:Key="Task.Game.Notice.Title">Установить игру</x:String>
+    <x:String x:Key="Task.LeviModUpdate.Title">Обновление модов LeviLamina</x:String>
+    <x:String x:Key="Task.LeviModUpdate.Title.Format">Обновление модов LeviLamina ({0})</x:String>
+    <x:String x:Key="Task.LeviModUpdate.Status.Completed">Обновление модов завершено</x:String>
+    <x:String x:Key="Task.LeviModUpdate.Status.DoneWithFailed">Обновление модов завершено, ошибок: {0}</x:String>
     <x:String x:Key="Task.Game.Notice.Added">Версия игры {0} добавлена в очередь загрузки.</x:String>
     <x:String x:Key="Task.Game.Notice.Success">Игра {0} успешно установлена!</x:String>
     <x:String x:Key="Task.Game.Notice.Failed">Не удалось установить игру {0}.</x:String>

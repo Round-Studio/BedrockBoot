@@ -35,7 +35,8 @@ namespace BedrockBoot.Models.Pack.DllMods.Loaders;
 public class PreLoadNet : IModsLoader
 {
     public Action? OnUpdate { get; set; }
-    public IModsManager ModsManager { get; set; }
+    public IModsManager? ModsManager { get; set; }
+    public IModsUpdater? ModUpdater { get; set; }
     public bool GetIsEnabled() => true;
 
     public void SetIsEnabled(bool isEnabled)

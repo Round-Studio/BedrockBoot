@@ -26,12 +26,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Core.Models.Download;
 using BedrockBoot.Models.Global;
-using BedrockBoot.Models.Pack.LeviLamina;
-using BedrockBoot.Models.Pack.Game.Loaders.LeviLamina;
-using BedrockBoot.Models.Pack.Game.Loaders.ModsManagers;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
+using BedrockBoot.Models.Pack.DllMods.ModsManagers;
+using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DialogContent.Loader;
@@ -42,7 +42,7 @@ using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using Round.SDK.Entity;
 using Round.SDK.Helper;
 
-namespace BedrockBoot.Models.Pack.Game.Loaders.LoaderInstance;
+namespace BedrockBoot.Models.Pack.DllMods.Loaders;
 
 public class LeviLamina : IModsLoader
 {

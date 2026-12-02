@@ -25,7 +25,7 @@ using Avalonia.Controls;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Entity.Info.Download;
 using BedrockBoot.Models.Helper;
-using BedrockBoot.Models.Pack.LeviLamina;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using BedrockBoot.Standard.Interface.Download;
 using BedrockBoot.Views.DialogContent.Loader.LeviLamina;
 using OnePointUI.Avalonia.Base.Entry;

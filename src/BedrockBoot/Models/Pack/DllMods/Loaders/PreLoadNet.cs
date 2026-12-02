@@ -18,19 +18,19 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Diagnostics;
+using System.IO;
 using System.Threading.Tasks;
-using BedrockBoot.Standard.Entity.Game;
-using BedrockBoot.Models.Pack.Game.Loaders.ModsManagers;
-using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Models.Pack.DllMods.ModsManagers;
+using BedrockBoot.Standard.Entity.Game;
+using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.DialogContent.Loader;
 using BedrockBoot.Views.DialogContent.Loader.PreLoad.NET;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
-namespace BedrockBoot.Models.Pack.Game.Loaders.LoaderInstance;
+namespace BedrockBoot.Models.Pack.DllMods.Loaders;
 
 public class PreLoadNet : IModsLoader
 {

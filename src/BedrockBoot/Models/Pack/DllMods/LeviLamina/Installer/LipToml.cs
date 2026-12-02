@@ -18,12 +18,11 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Tomlyn;
 using Tomlyn.Model;
 
-namespace BedrockBoot.Models.Pack.LeviLamina;
+namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 
 /// <summary>
 /// lip.toml（LiteLDev 新一代清单，format = 4）的解析与到 tooth.json 模型（LeviConfig）的映射。

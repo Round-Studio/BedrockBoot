@@ -26,7 +26,7 @@ using Avalonia.Platform.Storage;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Core.Models.Helper;
-using BedrockBoot.Models.Pack.LeviLamina;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 
 namespace BedrockBoot.Views.DialogContent.Loader.LeviLamina;
 
@@ -72,7 +72,7 @@ public partial class DialogChooseLeviLaminaModInstallInstanceContent : UserContr
         _ableInstance = new List<(VersionConfig conf, string llVersion)>();
         instances.ForEach(instance =>
         {
-            var loader = new Models.Pack.Game.Loaders.LoaderInstance.LeviLamina();
+            var loader = new Models.Pack.DllMods.Loaders.LeviLamina();
             loader.InitLoader(instance);
 
             if (loader.IsInstalled())

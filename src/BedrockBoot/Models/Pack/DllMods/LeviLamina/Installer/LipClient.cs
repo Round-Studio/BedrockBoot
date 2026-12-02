@@ -30,7 +30,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.Core.Models.Download;
 
-namespace BedrockBoot.Models.Pack.LeviLamina
+namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
 {
     public class LipClient
     {

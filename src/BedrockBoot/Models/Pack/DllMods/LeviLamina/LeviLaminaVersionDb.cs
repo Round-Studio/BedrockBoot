@@ -19,14 +19,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
 using BedrockBoot.Core.Models.Download;
-using BedrockBoot.Models.Global;
 
-namespace BedrockBoot.Models.Pack.Game.Loaders.LeviLamina;
+namespace BedrockBoot.Models.Pack.DllMods.LeviLamina;
 
 public class LeviLaminaVersionDb
 {

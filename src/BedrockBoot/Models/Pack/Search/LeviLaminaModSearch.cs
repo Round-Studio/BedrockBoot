@@ -24,7 +24,7 @@ using System.Threading.Tasks;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Enum.Search;
 using BedrockBoot.Models.Helper;
-using BedrockBoot.Models.Pack.LeviLamina;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using BedrockBoot.Models.Pack.Search;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.Pages.DownloadPage;

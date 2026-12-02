@@ -26,7 +26,7 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace BedrockBoot.Models.Pack.LeviLamina
+namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
 {
     // ==== levimc.org API v4 数据模型 ====
     // 索引：https://levimc.org/api/v4/mods/index.json

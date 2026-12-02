@@ -25,15 +25,15 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using BedrockBoot.Models.Global;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Enum.Type;
-using BedrockBoot.Models.Global;
 using BedrockBoot.Standard.Interface.ModLoader;
 using ICSharpCode.SharpZipLib.Zip;
 using Round.SDK.Entity;
 using Round.SDK.Helper;
 
-namespace BedrockBoot.Models.Pack.Game.Loaders.ModsManagers;
+namespace BedrockBoot.Models.Pack.DllMods.ModsManagers;
 
 public class LeviLaminaModsManager : IModsManager
 {
@@ -63,7 +63,7 @@ public class LeviLaminaModsManager : IModsManager
                     Version = conf.Version,
                     ModInjectType = ModType.Native,
                     ModName = conf.Name,
-                    ModLoaderType = typeof(LoaderInstance.LeviLamina),
+                    ModLoaderType = typeof(Loaders.LeviLamina),
                     ModDescription = conf.Description
                 });
             }

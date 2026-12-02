@@ -22,8 +22,8 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
+using BedrockBoot.Models.Pack.DllMods;
 using BedrockBoot.Standard.Entity.Game;
-using BedrockBoot.Models.Pack.Game.Loaders;
 using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.Control.Items.Instance;
 

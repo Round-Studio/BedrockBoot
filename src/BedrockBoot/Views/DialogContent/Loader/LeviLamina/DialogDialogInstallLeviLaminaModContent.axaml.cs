@@ -20,7 +20,7 @@ using System;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using BedrockBoot.Models.Pack.LeviLamina;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Views.DialogContent.Loader.LeviLamina;

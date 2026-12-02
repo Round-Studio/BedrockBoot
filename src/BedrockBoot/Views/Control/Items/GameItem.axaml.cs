@@ -30,7 +30,7 @@ using BedrockBoot.Localization;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
-using BedrockBoot.Models.Pack.Game.Loaders.LoaderInstance;
+using BedrockBoot.Models.Pack.DllMods.Loaders;
 using BedrockBoot.Views.DrawContent;
 using BedrockBoot.Views.TaskItem;
 using BedrockLauncher.Core;

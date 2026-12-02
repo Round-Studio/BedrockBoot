@@ -16,15 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-using System;
 using System.Threading.Tasks;
-using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
-using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DialogContent.Loader.LeviLamina;
 using OnePointUI.Avalonia.Base.Entry;
-using BedrockBoot.Models.Pack.LeviLamina;
+using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
-namespace BedrockBoot.Models.Pack.LeviLamina;
+namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 
 public class LeviLaminaModsInstaller
 {

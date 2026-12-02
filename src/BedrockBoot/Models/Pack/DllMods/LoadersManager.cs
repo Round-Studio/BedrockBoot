@@ -18,16 +18,15 @@
 
 using System;
 using System.Collections.Generic;
-using System.Reflection;
-using BedrockBoot.Models.Pack.Game.Loaders.LoaderInstance;
+using BedrockBoot.Models.Pack.DllMods.Loaders;
 
-namespace BedrockBoot.Models.Pack.Game.Loaders;
+namespace BedrockBoot.Models.Pack.DllMods;
 
 public class LoadersManager
 {
     public static List<Type> ModsLoaders { get; } = new List<Type>
     {
         typeof(PreLoadNet),
-        typeof(LoaderInstance.LeviLamina)
+        typeof(Loaders.LeviLamina)
     };
 }

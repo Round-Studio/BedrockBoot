@@ -44,6 +44,13 @@ public partial class DialogConfirmLeviModUpdateContent : UserControl
     {
         _items = items;
         _onConfirmed = onConfirmed;
+
+        // 存在被兼容性过滤挡掉的模组时，说明文案提示原因（这些项不会出现在下面的列表里）
+        var incompatible = items?.Count(x => x.IsRemoteIncompatible) ?? 0;
+        DescText.Text = incompatible > 0
+            ? string.Format(I18nManager.Instance["Dialog.ModUpdate.Confirm.DescWithIncompatible"], incompatible)
+            : I18nManager.Instance["Dialog.ModUpdate.Confirm.Desc"];
+
         BuildList();
     }
 

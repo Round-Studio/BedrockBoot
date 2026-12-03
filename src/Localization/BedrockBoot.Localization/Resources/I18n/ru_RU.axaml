@@ -476,6 +476,9 @@
     <x:String x:Key="Dialog.ModUpdate.Confirm.Update">Обновить</x:String>
     <x:String x:Key="Dialog.ModUpdate.None.Title">Проверка завершена</x:String>
     <x:String x:Key="Dialog.ModUpdate.None.Message">Все моды обновлены (или проверять нечего).</x:String>
+    <x:String x:Key="Dialog.ModUpdate.None.Incompatible">Все моды обновлены. Кроме того, новые удалённые версии {0} мод(ов) несовместимы с LeviLamina / версией игры этого экземпляра и были пропущены, чтобы не мешать запуску.</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Incompatible">Последняя удалённая версия требует более новый LeviLamina (несовместимо с текущей версией игры) — пропуск.</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.DescWithIncompatible">Для следующих модов доступны обновления. Отметьте те, что нужно обновить, и подтвердите. Кроме того, новые удалённые версии {0} мод(ов) несовместимы с LeviLamina / версией игры этого экземпляра и были пропущены автоматически.</x:String>
     <x:String x:Key="Dialog.ModUpdate.Check.Title">Проверка обновлений модов</x:String>
     <x:String x:Key="Dialog.ModUpdate.Check.Matching">Сопоставление источников модов…</x:String>
     <x:String x:Key="Dialog.ModUpdate.Check.Count">Завершено {0} / {1}</x:String>

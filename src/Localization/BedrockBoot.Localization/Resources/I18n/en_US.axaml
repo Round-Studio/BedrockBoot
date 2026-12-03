@@ -2156,6 +2156,9 @@
     <x:String x:Key="Dialog.ModUpdate.Confirm.Update">Update</x:String>
     <x:String x:Key="Dialog.ModUpdate.None.Title">Check Complete</x:String>
     <x:String x:Key="Dialog.ModUpdate.None.Message">All mods are up to date (or there is nothing to check).</x:String>
+    <x:String x:Key="Dialog.ModUpdate.None.Incompatible">All mods are up to date. In addition, new remote versions of {0} mod(s) are incompatible with this instance's LeviLamina / game version and were skipped to prevent startup failures.</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Incompatible">The latest remote version requires a newer LeviLamina (incompatible with the current game version) and was skipped.</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.DescWithIncompatible">Updates are available for the following mods. Check the ones to update and confirm. In addition, new remote versions of {0} mod(s) are incompatible with this instance's LeviLamina / game version and were skipped automatically.</x:String>
     <x:String x:Key="Dialog.ModUpdate.Check.Title">Checking Mod Updates</x:String>
     <x:String x:Key="Dialog.ModUpdate.Check.Matching">Matching mod sources…</x:String>
     <x:String x:Key="Dialog.ModUpdate.Check.Count">{0} / {1} completed</x:String>

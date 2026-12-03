@@ -111,6 +111,12 @@ public class ModUpdateInfo
     /// <summary>错误信息（State = Error 时）。</summary>
     public string? ErrorMessage { get; set; }
 
+    /// <summary>
+    ///     远端版本与当前实例已装的 LeviLamina 不兼容（全部候选版本均要求更高/不同的 LL）。
+    ///     此时不应提示用户更新——装上无法启动；UI 据此展示"无兼容更新"而非错误。
+    /// </summary>
+    public bool IsRemoteIncompatible { get; set; }
+
     /// <summary>版本比较结果是否构成升级（远端 > 本地）。</summary>
     public bool HasNewerRemote =>
         State == ModUpdateState.HasUpdate;

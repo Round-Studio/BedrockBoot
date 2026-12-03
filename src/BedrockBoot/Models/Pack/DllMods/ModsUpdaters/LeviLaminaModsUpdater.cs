@@ -24,6 +24,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina;
 using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using BedrockBoot.Models.Pack.DllMods.ModsManagers;
 using BedrockBoot.Standard.Entity.Game;
@@ -44,6 +45,10 @@ public class LeviLaminaModsUpdater : IModsUpdater
     public VersionConfig GameInstance { get; set; }
 
     private LeviModsIndexResponse _leviModsIndexResponse;
+
+    /// <summary>实例已安装的 LeviLamina 本体版本（null = 未装或读取失败，此时无法做兼容过滤）。
+    /// 每次检查开始时现读，保证用户中途升级 LL 后锚点不过期。</summary>
+    private string? _installedLlVersion;
 
     /// <summary>最近一次检查的完整结果，供 UI 与更新管线使用。</summary>
     private List<ModUpdateInfo> _results = new();
@@ -85,6 +90,9 @@ public class LeviLaminaModsUpdater : IModsUpdater
             return;
         }
         
+        // 兼容过滤锚点：现读实例已装的 LL 本体版本（用户中途升级 LL 后也不过期）
+        _installedLlVersion = GetInstalledLeviLaminaVersion();
+
         // 进度对话框先弹：索引拉取可能要几秒，不能让用户干等
         var progressContent = new DialogLeviModCheckProgressContent();
         DialogHost.Show(new DialogInfo
@@ -299,7 +307,8 @@ public class LeviLaminaModsUpdater : IModsUpdater
 
     // ==== 检查更新 ====
 
-    /// <summary>按已确定的来源取详情，比较本地与远端版本并标记状态。</summary>
+    /// <summary>按已确定的来源取详情，比较本地与远端版本并标记状态。
+    /// 远端候选先按「兼容实例已装的 LeviLamina 版本」过滤，避免把低版本游戏实例的模组更到只适配新 LL 的版本。</summary>
     private async Task CheckUpdateForMatchedAsync(ModUpdateInfo info)
     {
         var detail = await LeviModsSource.GetModDetailAsync(info.Matched!.Id);
@@ -310,12 +319,13 @@ public class LeviLaminaModsUpdater : IModsUpdater
             return;
         }
 
-        // 只在带客户端变体的版本里挑最新：启动器安装的就是客户端侧
-        var remoteVersion = PickLatestRemoteVersion(detail);
+        // 只在兼容当前实例的版本里挑最新（按 LL 依赖约束过滤），过滤后为空则报不兼容
+        var remoteVersion = PickLatestCompatibleVersion(detail, info, _installedLlVersion);
         if (string.IsNullOrEmpty(remoteVersion))
         {
             info.State = ModUpdateState.Error;
-            info.ErrorMessage = "远端无可用版本";
+            info.ErrorMessage = I18nManager.Instance["Dialog.ModUpdate.Incompatible"];
+            info.IsRemoteIncompatible = true;
             return;
         }
 
@@ -328,12 +338,16 @@ public class LeviLaminaModsUpdater : IModsUpdater
             $@"检查更新 {info.LocalName}: 本地 {info.LocalVersion} / 远端 {remoteVersion} → {info.State}");
     }
 
-    /// <summary>取详情里最新的可安装版本（含客户端变体的版本里按版本号降序取第一）。</summary>
-    private static string? PickLatestRemoteVersion(LeviModDetail detail)
+    /// <summary>
+    ///     取详情里最新的且兼容当前实例的版本：
+    ///     ① 有客户端变体（启动器只装客户端侧）；
+    ///     ② 该变体声明的 LeviLamina 依赖约束必须被实例已装的 LL 版本满足。
+    ///     LL 版本未知或版本未声明约束时无法判定，放行（保持旧行为）。
+    /// </summary>
+    private static string? PickLatestCompatibleVersion(LeviModDetail detail, ModUpdateInfo info, string? installedLlVersion)
     {
         var candidates = detail?.Versions?
             .Where(v => !string.IsNullOrEmpty(v.Version) && LeviModsSource.SelectClientVariantLabel(v) != null)
-            .Select(v => v.Version)
             .ToList();
 
         if (candidates is not { Count: > 0 })
@@ -341,18 +355,87 @@ public class LeviLaminaModsUpdater : IModsUpdater
             // 无客户端变体时退回全量版本表，仍能提示有更新（安装时再决定变体）
             candidates = detail?.Versions?
                 .Where(v => !string.IsNullOrEmpty(v.Version))
-                .Select(v => v.Version)
                 .ToList();
         }
 
         if (candidates is not { Count: > 0 }) return null;
 
-        string best = candidates[0];
-        foreach (var v in candidates.Skip(1))
-            if (CompareVersions(v, best) > 0)
-                best = v;
+        // 兼容过滤：锚点是实例已装的 LL 版本。LL 未知（未装/读不到）时不过滤——
+        // 没装 LL 的实例装模组本来就要先装 LL，此时以加载器安装链的目标为准
+        List<LeviModVersion> compatible;
+        if (string.IsNullOrEmpty(installedLlVersion))
+        {
+            compatible = candidates;
+        }
+        else
+        {
+            compatible = candidates
+                .Where(v => IsVersionCompatibleWithInstalledLl(v, info, installedLlVersion))
+                .ToList();
+
+            // 全部不兼容：不推荐任何版本（远端最新是给别的游戏版本用的，装上起不来）
+            if (compatible.Count == 0)
+            {
+                Console.WriteLine(
+                    $@"{info.LocalName}: 远端 {candidates.Count} 个版本均与已装 LeviLamina {installedLlVersion} 不兼容，不推荐更新");
+                return null;
+            }
+        }
+
+        string best = compatible[0].Version;
+        foreach (var v in compatible.Skip(1))
+            if (CompareVersions(v.Version, best) > 0)
+                best = v.Version;
 
         return best;
+    }
+
+    /// <summary>校验单个远端版本是否兼容实例已装的 LL：取其客户端变体声明的 LeviLamina 约束做区间匹配。
+    /// 未声明 LL 约束的版本无法判定，视为兼容。</summary>
+    private static bool IsVersionCompatibleWithInstalledLl(LeviModVersion version, ModUpdateInfo info, string installedLlVersion)
+    {
+        try
+        {
+            var label = LeviModsSource.SelectClientVariantLabel(version);
+            var asset = LeviModsSource.GetVariantAsset(version, label);
+            var llSpec = LeviModsSource.GetLeviLaminaSpec(asset);
+
+            // 没写 LL 依赖的版本（多为远古版本）没有不兼容证据，放行
+            if (string.IsNullOrWhiteSpace(llSpec)) return true;
+
+            var ok = LeviVersionSpec.Matches(installedLlVersion, llSpec);
+            if (!ok)
+                Console.WriteLine(
+                    $@"{info.LocalName} {version.Version} 需要 LeviLamina {llSpec}，当前实例为 {installedLlVersion}，跳过");
+            return ok;
+        }
+        catch (Exception ex)
+        {
+            // 约束解析出错时保守放行，不让单条脏数据阻塞整个检查
+            Console.WriteLine($@"校验版本兼容性失败 {info.LocalName} {version.Version}: {ex.Message}");
+            return true;
+        }
+    }
+
+    /// <summary>读实例已装的 LeviLamina 本体版本（与加载器 GetInstalledVersion 同源）。失败返回 null。</summary>
+    private string? GetInstalledLeviLaminaVersion()
+    {
+        try
+        {
+            var manifestFile = Path.Combine(
+                GameInstance.VersionPath!, "config", "BedrockBoot2", "levilamina", "ll.mods",
+                "LeviLamina", "manifest.json");
+
+            if (!File.Exists(manifestFile)) return null;
+
+            var conf = new ConfigEntity<LocalManifest>(manifestFile, false).Data;
+            return string.IsNullOrEmpty(conf?.Version) ? null : conf.Version;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"读取已装 LeviLamina 版本失败（跳过兼容过滤）: {ex.Message}");
+            return null;
+        }
     }
 
     // ==== source.json ====
@@ -566,15 +649,19 @@ public class LeviLaminaModsUpdater : IModsUpdater
         ShowConfirmDialog();
     }
 
-    /// <summary>弹出"确认更新"对话框；没有任何可更新项时改为提示一条通知。</summary>
+    /// <summary>弹出"确认更新"对话框；没有任何可更新项时改为提示一条通知。
+    /// 存在与当前实例不兼容的远端版本时，提示文案说明原因，避免"为什么没得更"的疑惑。</summary>
     private void ShowConfirmDialog()
     {
         var updatable = _results.Where(x => x.HasNewerRemote).ToList();
         if (updatable.Count == 0)
         {
+            var incompatibleCount = _results.Count(x => x.IsRemoteIncompatible);
             ShowSimpleDialog(
                 I18nManager.Instance["Dialog.ModUpdate.None.Title"],
-                I18nManager.Instance["Dialog.ModUpdate.None.Message"]);
+                incompatibleCount > 0
+                    ? string.Format(I18nManager.Instance["Dialog.ModUpdate.None.Incompatible"], incompatibleCount)
+                    : I18nManager.Instance["Dialog.ModUpdate.None.Message"]);
             return;
         }
 

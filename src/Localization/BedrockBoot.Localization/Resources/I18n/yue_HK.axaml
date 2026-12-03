@@ -468,6 +468,9 @@
     <x:String x:Key="Dialog.ModUpdate.Confirm.Update">更新</x:String>
     <x:String x:Key="Dialog.ModUpdate.None.Title">檢查完成</x:String>
     <x:String x:Key="Dialog.ModUpdate.None.Message">所有模組都已經係最新版本（或者冇模組可以檢查）。</x:String>
+    <x:String x:Key="Dialog.ModUpdate.None.Incompatible">所有模組都已經係最新版本。另外有 {0} 個模組嘅遠端新版本同目前實例嘅 LeviLamina / 遊戲版本唔相容，為咗避免啟動唔到已經跳咗過。</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Incompatible">遠端新版本需要更新版本嘅 LeviLamina（同目前遊戲版本唔相容），已經跳咗過。</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.DescWithIncompatible">以下模組有更新可以用，剔選需要更新嘅項目再確認。另外有 {0} 個模組嘅遠端新版本同目前實例嘅 LeviLamina / 遊戲版本唔相容，已經自動跳咗過。</x:String>
     <x:String x:Key="Dialog.ModUpdate.Check.Title">而家檢查緊模組更新</x:String>
     <x:String x:Key="Dialog.ModUpdate.Check.Matching">匹配緊模組來源…</x:String>
     <x:String x:Key="Dialog.ModUpdate.Check.Count">完成咗 {0} / {1}</x:String>

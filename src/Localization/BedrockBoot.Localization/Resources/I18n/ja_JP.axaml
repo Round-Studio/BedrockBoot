@@ -468,6 +468,9 @@
     <x:String x:Key="Dialog.ModUpdate.Confirm.Update">更新</x:String>
     <x:String x:Key="Dialog.ModUpdate.None.Title">確認完了</x:String>
     <x:String x:Key="Dialog.ModUpdate.None.Message">すべての Mod は最新です（または確認できる Mod がありません）。</x:String>
+    <x:String x:Key="Dialog.ModUpdate.None.Incompatible">すべての Mod は最新です。また、{0} 個の Mod のリモートの新バージョンは、このインスタンスの LeviLamina / ゲームバージョンと互換性がないため、起動できなくなるのを避けるためにスキップしました。</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Incompatible">リモートの最新バージョンはより新しい LeviLamina が必要です（現在のゲームバージョンと互換性がない）ため、スキップしました。</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.DescWithIncompatible">以下の Mod に更新があります。更新する項目にチェックを入れて確認してください。また、{0} 個の Mod のリモートの新バージョンは、このインスタンスの LeviLamina / ゲームバージョンと互換性がないため、自動的にスキップしました。</x:String>
     <x:String x:Key="Dialog.ModUpdate.Check.Title">Mod 更新を確認中</x:String>
     <x:String x:Key="Dialog.ModUpdate.Check.Matching">Mod のソースを照合中…</x:String>
     <x:String x:Key="Dialog.ModUpdate.Check.Count">{0} / {1} 完了</x:String>

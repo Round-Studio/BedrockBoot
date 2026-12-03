@@ -20,9 +20,6 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.Standard.Entity.Game;
-using BedrockBoot.Views.DialogContent.Loader.LeviLamina;
-using OnePointUI.Avalonia.Base.Entry;
-using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 
@@ -32,8 +29,7 @@ public class LeviLaminaModsInstaller
     private readonly LeviModVersion _version;
     private readonly string _label;
 
-    /// <summary>安装进度（0-100）。对话框路径由 DialogInstallLeviLaminaModContent 转接；
-    /// 任务项路径直接消费 int。</summary>
+    /// <summary>安装进度（0-100）。任务项路径直接消费 int。</summary>
     public IProgress<int>? Progress { get; set; }
 
     public LeviLaminaModsInstaller(LeviModEntry entry, LeviModVersion version, string label)
@@ -44,18 +40,16 @@ public class LeviLaminaModsInstaller
     }
 
     /// <summary>
-    ///     按 entry + 版本对象安装（下载页路径）：走对话框带进度条安装。
+    ///     按 entry + 版本对象安装（下载页路径）：走任务列表安装项（TaskInstallLeviModItem），
+    ///     不再占用 DialogHost。
     /// </summary>
     public async Task Install(string savePath)
     {
-        var dialogContent = new DialogInstallLeviLaminaModContent(BuildInstallString(), savePath, _version?.ManifestUrl);
-
-        DialogHost.Show(new DialogInfo
-        {
-            Title = string.Format(I18nManager.Instance["Pack.LeviLamina.InstallMod.Title"],
-                _entry?.Name ?? _entry?.Id ?? "", _version?.Version ?? ""),
-            Content = dialogContent
-        });
+        Views.TaskItem.TaskInstallLeviModItem.Install(
+            savePath,
+            BuildInstallString(),
+            _version?.ManifestUrl,
+            _entry?.Name ?? _entry?.Id ?? "");
     }
 
     /// <summary>

@@ -440,6 +440,7 @@
     <x:String x:Key="Draw.DownloadGame.Action.StartInstall">インストール開始</x:String>
 
     <x:String x:Key="Task.LeviLamina.Title">LeviLamina をインストールしています...</x:String>
+    <x:String x:Key="Task.LeviLamina.Title.Version.Format">LeviLamina v{0} をインストールしています...</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Manifest">マニフェストをダウンロード</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Core">本体をダウンロード</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Logger">ロガーをダウンロード</x:String>
@@ -500,6 +501,13 @@
     <x:String x:Key="Task.Game.Status.Preparing">ステップ：ダウンロード準備中... ({0}%)</x:String>
     <x:String x:Key="Task.Game.Notice.Title">ゲームをインストール</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title">LeviLamina Mod を更新</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Success">Mod のインストールが完了しました</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Added">インストール タスクをタスク リストに追加しました。</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Title">LeviLamina Mod のインストール</x:String>
+    <x:String x:Key="Task.LeviModInstall.Status.Failed.Format">Mod {0} のインストールに失敗しました</x:String>
+    <x:String x:Key="Task.LeviModInstall.Status.Completed">Mod のインストールが完了しました</x:String>
+    <x:String x:Key="Task.LeviModInstall.Title.Format">Mod をインストール: {0}</x:String>
+    <x:String x:Key="Task.LeviModInstall.Title">LeviLamina Mod をインストールしています...</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title.Format">LeviLamina Mod を更新中（{0} 件）</x:String>
     <x:String x:Key="Task.LeviModUpdate.Status.Completed">Mod の更新が完了しました</x:String>
     <x:String x:Key="Task.LeviModUpdate.Status.DoneWithFailed">Mod の更新が完了しました（{0} 件失敗）</x:String>

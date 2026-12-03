@@ -45,6 +45,7 @@ public class PreLoadNet : IModsLoader
 
     public static bool IsInstallModLoader(string path) => true;
     public static bool IsAbleInstallModLoader(string gameVersion) => false;
+    // 静态接口方法不参与继承隐藏，static virtual 的异步默认实现可被直接静态分派，无需重写
     public string LoaderName => I18nManager.Instance["Pack.Loader.PreLoader.Name"];
     public string LoaderDescription => I18nManager.Instance["Pack.Loader.PreLoader.Desc"];
     public string InstallName { get; } = "原版游戏 (仅原版加载器)";

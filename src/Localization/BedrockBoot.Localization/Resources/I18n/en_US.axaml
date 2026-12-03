@@ -582,6 +582,7 @@
     <x:String x:Key="Draw.DownloadGame.Action.StartInstall">Start Installation</x:String>
 
     <x:String x:Key="Task.LeviLamina.Title">Installing LeviLamina...</x:String>
+    <x:String x:Key="Task.LeviLamina.Title.Version.Format">Installing LeviLamina v{0}...</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Manifest">Downloading Manifest</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Core">Downloading Core</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Logger">Downloading Logger</x:String>
@@ -620,6 +621,13 @@
     <x:String x:Key="Task.Game.Status.Preparing">Step: Preparing download... ({0}%)</x:String>
     <x:String x:Key="Task.Game.Notice.Title">Install Game</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title">Update LeviLamina Mods</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Success">Mod installation completed</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Added">The installation task has been added to the task list.</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Title">Install LeviLamina Mod</x:String>
+    <x:String x:Key="Task.LeviModInstall.Status.Failed.Format">Mod {0} installation failed</x:String>
+    <x:String x:Key="Task.LeviModInstall.Status.Completed">Mod installation completed</x:String>
+    <x:String x:Key="Task.LeviModInstall.Title.Format">Install Mod: {0}</x:String>
+    <x:String x:Key="Task.LeviModInstall.Title">Installing LeviLamina Mod...</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title.Format">Updating LeviLamina Mods ({0})</x:String>
     <x:String x:Key="Task.LeviModUpdate.Status.Completed">Mod update completed</x:String>
     <x:String x:Key="Task.LeviModUpdate.Status.DoneWithFailed">Mod update completed, {0} failed</x:String>

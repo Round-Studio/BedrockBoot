@@ -17,11 +17,13 @@
  */
 
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Standard.Entity.Task;
@@ -275,7 +277,8 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         bool? isUsePack,
         string dir,
         string gameName,
-        Action? installedCallBack = null)
+        Action? installedCallBack = null,
+        string? installLeviLaminaVersion = null)
     {
         // 下载开始提示：任务入队后立刻给一次反馈
         ShowNotice(
@@ -298,6 +301,10 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
                 // 新版本落盘后立即刷新版本列表，避免要切页才看得到
                 RefreshVersionLists();
+
+                // 游戏本体就绪后接力安装 LeviLamina（选了加载器且拿到了有效版本号才走）
+                if (!string.IsNullOrEmpty(installLeviLaminaVersion))
+                    InstallLeviLaminaAfterGame(body, installLeviLaminaVersion);
             }
             else if (body.IsInstallCanceled)
             {
@@ -309,6 +316,34 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
             installedCallBack?.Invoke();
         }));
+    }
+
+    /// <summary>
+    ///     游戏安装成功后按所选版本安装 LeviLamina：走任务列表安装项（TaskInstallLeviLaminaItem）。
+    ///     安装目标路径与下载器落盘布局一致：游戏根目录/bedrock_versions|versions/实例名。
+    /// </summary>
+    private static void InstallLeviLaminaAfterGame(TaskDownloadGameItem body, string version)
+    {
+        try
+        {
+            var versionPath = Path.Combine(
+                body.InstallFolder,
+                GameInfoHelper.GetGameFolderRootName(body.InstallFolder),
+                body.GameName);
+
+            var instance = GameInfoHelper.GetVersionConfig(versionPath);
+            if (instance == null)
+            {
+                ShowNotice("游戏实例未就绪，已跳过 LeviLamina 安装", NoticeType.Error);
+                return;
+            }
+
+            TaskInstallLeviLaminaItem.Install(instance, version);
+        }
+        catch (Exception ex)
+        {
+            ShowNotice($"LeviLamina 安装启动失败：{ex.Message}", NoticeType.Error);
+        }
     }
 
     private static void ShowNotice(string message, NoticeType type)

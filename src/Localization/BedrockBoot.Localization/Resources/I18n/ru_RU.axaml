@@ -448,6 +448,7 @@
     <x:String x:Key="Draw.DownloadGame.Action.StartInstall">Начать установку</x:String>
 
     <x:String x:Key="Task.LeviLamina.Title">Установка ЛевиЛамины...</x:String>
+    <x:String x:Key="Task.LeviLamina.Title.Version.Format">Установка ЛевиЛамины v{0}...</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Manifest">Загрузка манифеста</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Core">Загрузка ядра</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Logger">Загрузка регистратора</x:String>
@@ -503,6 +504,13 @@
     <x:String x:Key="Task.Game.Status.Preparing">Шаг: подготовка загрузки... ({0}%)</x:String>
     <x:String x:Key="Task.Game.Notice.Title">Установить игру</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title">Обновление модов LeviLamina</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Success">Установка мода завершена</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Added">Задача установки добавлена в список задач.</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Title">Установка мода LeviLamina</x:String>
+    <x:String x:Key="Task.LeviModInstall.Status.Failed.Format">Не удалось установить мод {0}</x:String>
+    <x:String x:Key="Task.LeviModInstall.Status.Completed">Установка мода завершена</x:String>
+    <x:String x:Key="Task.LeviModInstall.Title.Format">Установка мода: {0}</x:String>
+    <x:String x:Key="Task.LeviModInstall.Title">Установка мода LeviLamina...</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title.Format">Обновление модов LeviLamina ({0})</x:String>
     <x:String x:Key="Task.LeviModUpdate.Status.Completed">Обновление модов завершено</x:String>
     <x:String x:Key="Task.LeviModUpdate.Status.DoneWithFailed">Обновление модов завершено, ошибок: {0}</x:String>

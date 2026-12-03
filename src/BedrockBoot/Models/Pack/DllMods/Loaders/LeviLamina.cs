@@ -33,6 +33,7 @@ using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using BedrockBoot.Models.Pack.DllMods.ModsManagers;
 using BedrockBoot.Models.Pack.DllMods.ModsUpdaters;
 using BedrockBoot.Standard.Entity.Game;
+using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DialogContent.Loader;
@@ -84,7 +85,15 @@ public class LeviLamina : IModsLoader
 
     public static bool IsAbleInstallModLoader(string gameVersion)
     {
+        // 同步版仅作兼容：缓存命中时零开销；未命中时是阻塞网络调用，
+        // UI 链路请一律走 IsAbleInstallModLoaderAsync
         var llDb = LeviLaminaVersionDb.Fetch().GetLeviLaminaVersions(gameVersion);
+        return llDb.Count > 0;
+    }
+
+    public static async Task<bool> IsAbleInstallModLoaderAsync(string gameVersion)
+    {
+        var llDb = (await LeviLaminaVersionDb.FetchAsync()).GetLeviLaminaVersions(gameVersion);
         return llDb.Count > 0;
     }
 
@@ -132,12 +141,25 @@ public class LeviLamina : IModsLoader
 
     public bool IsInstalled() => IsInstallModLoader(GameInstance.VersionPath!);
 
-    public void Install()
+    public async void Install()
     {
-        var versionDb = LeviLaminaVersionDb.Fetch();
-        var dialog = new DialogChooseLeviLaminaInstallVersionContent(versionDb.Versions[
-            versionDb.Versions.Keys.First(x =>
-                x.Replace(".", "").Replace("0", "") == GameInstance.Info.Version.Replace(".", "").Replace("0", ""))]);
+        // 版本库走异步拉取，UI 线程不做同步网络等待（未缓存时 Fetch() 会卡住界面）
+        var versionDb = await LeviLaminaVersionDb.FetchAsync();
+        var bedrockKey = versionDb.Versions?.Keys.FirstOrDefault(x =>
+            x.Replace(".", "").Replace("0", "") == GameInstance.Info.Version.Replace(".", "").Replace("0", ""));
+        if (bedrockKey == null || versionDb.Versions == null)
+        {
+            DialogHost.Show(new()
+            {
+                Title = I18nManager.Instance["Dialog.LeviLamina.ChooseVersion"],
+                Content = I18nManager.Instance["Download.Draw.Error.NoUrl"],
+                CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"],
+                AccountButton = DialogButtons.CloseButton
+            });
+            return;
+        }
+
+        var dialog = new DialogChooseLeviLaminaInstallVersionContent(versionDb.Versions[bedrockKey]);
         DialogHost.Show(new()
         {
             Title = I18nManager.Instance["Dialog.LeviLamina.ChooseVersion"],
@@ -148,13 +170,12 @@ public class LeviLamina : IModsLoader
         });
     }
 
-    // 按指定版本安装三件套（LeviLamina 本体 + PreLoader + bedrock-runtime-data），Install 与 Upgrade 共用。
+    // 按指定版本安装三件套（LeviLamina 本体 + PreLoader + bedrock-runtime-data），
+    // Install（自带版本选择对话框）与游戏安装完成后的接力安装共用。
     // 解压 LeviLamina 本体 zip 前只清空其自身的 LeviLamina 目录，ll.mods 下其余 mod 文件一律保留
-    private async Task InstallVersionAsync(string version)
+    public async Task InstallVersionAsync(string version)
     {
         Console.WriteLine($@"将要安装的 LeviLamina 版本：{version}");
-        var releaseUrl =
-            $"https://github.com/LiteLDev/LeviLamina/releases/download/v{version}/levilamina-v{version}-client-release-windows-x64.zip";
 
         // 拉取清单期间显示加载框，避免长时间无响应
         var loadingText = new TextBlock
@@ -184,107 +205,11 @@ public class LeviLamina : IModsLoader
 
         // 清单走启动器的 GitHub 加速源下载（与主程序下载一致），不使用 jsdelivr 直链；
         // lip.toml（新格式）与 tooth.json（旧格式）并行竞速，先成功者胜出
-        var tooth = await FetchToothJsonAsync(version);
+        var tooth = await InstallManifestAsync(version);
 
         Dispatcher.UIThread.Invoke(DialogHost.Close);
 
-        if (tooth != null)
-        {
-            // 新 lip.toml：变体共用空 label，靠 side = "client" 区分；旧 tooth.json：label = "client"
-            var clientDepens = tooth.Variants.First(x =>
-                (x.Side == "client" || x.Label == "client") && x.Platform == "win-x64");
-            var preLoad = clientDepens.Dependencies["github.com/LiteLDev/PreLoader"];
-            var bedrockRuntime = clientDepens.Dependencies["github.com/LiteLDev/bedrock-runtime-data"];
-
-            var preLoadUrl =
-                $"https://github.com/LiteLDev/PreLoader/releases/download/v{preLoad}/preloader-v{preLoad}-windows-x64.zip";
-            var bedrockRuntimeUrl =
-                $"https://github.com/LiteLDev/bedrock-runtime-data/releases/download/v{bedrockRuntime}/bedrock-runtime-data-v{bedrockRuntime}-windows-x64.zip";
-
-            Console.WriteLine(releaseUrl);
-            Console.WriteLine(preLoadUrl);
-            Console.WriteLine(bedrockRuntimeUrl);
-
-            var downloadDialog = new DialogDownloadManagerContent();
-
-            var filesToDownload = new List<DownloadFileTask>
-            {
-                new()
-                {
-                    Name = "LeviLamina",
-                    Url = releaseUrl,
-                    SavePath = Path.Combine(PathsList.TempPath,
-                        $"levilamina-v{version}-client-release-windows-x64.zip"),
-                    OnComplete = (path) =>
-                    {
-                        var llModsFolder = Path.Combine(GameInstance.VersionPath!, "config", "BedrockBoot2",
-                            "levilamina", "ll.mods");
-                        // 升级/重装前仅清空 LeviLamina 自身目录，保留 ll.mods 下其余 mod 文件
-                        var llCoreDir = Path.Combine(llModsFolder, "LeviLamina");
-                        try
-                        {
-                            if (Directory.Exists(llCoreDir)) Directory.Delete(llCoreDir, true);
-                        }
-                        catch
-                        {
-                        }
-                        ZipHelper.ExtractZipFile(path, llModsFolder, true);
-                    }
-                },
-                new()
-                {
-                    Name = "PreLoader",
-                    Url = preLoadUrl,
-                    SavePath = Path.Combine(PathsList.TempPath, $"preloader-v{preLoad}-windows-x64.zip"),
-                    OnComplete = (path) =>
-                    {
-                        ZipHelper.ExtractZipFile(path, Path.Combine(GameInstance.VersionPath!, "config",
-                            "BedrockBoot2",
-                            "levilamina",
-                            "preloader"), true);
-                    }
-                },
-                new()
-                {
-                    Name = "BedrockRuntime",
-                    Url = bedrockRuntimeUrl,
-                    SavePath = Path.Combine(PathsList.TempPath,
-                        $"bedrock-runtime-data-v{bedrockRuntime}-windows-x64.zip"),
-                    OnComplete = (path) =>
-                    {
-                        ZipHelper.ExtractZipFile(path, Path.Combine(GameInstance.VersionPath!, "config",
-                            "BedrockBoot2",
-                            "levilamina"), true);
-                    }
-                }
-            };
-
-            DialogHost.Show(new()
-            {
-                Title = I18nManager.Instance["Task.LeviLamina.Title"],
-                Content = downloadDialog
-            });
-
-            await downloadDialog.StartDownloadAsync(
-                filesToDownload,
-                async (url, savePath, progress) =>
-                {
-                    var downloader = new GithubFilesDownloader();
-                    return await downloader.DownloadAsync(url, savePath, progress);
-                },
-                (downloadedFiles) =>
-                {
-                    Console.WriteLine(@"所有文件下载完成!");
-                    Dispatcher.UIThread.Invoke(() =>
-                    {
-                        OnUpdate?.Invoke();
-                        DialogHost.Close();
-                    });
-                }
-            );
-            OnUpdate?.Invoke();
-        }
-        else
+        if (tooth == null)
         {
             // lip.toml 与 tooth.json 均获取失败
             DialogHost.Show(new()
@@ -294,7 +219,160 @@ public class LeviLamina : IModsLoader
                 CloseButtonText = "确定",
                 AccountButton = DialogButtons.CloseButton
             });
+            return;
         }
+
+        var downloadDialog = new DialogDownloadManagerContent();
+
+        DialogHost.Show(new()
+        {
+            Title = I18nManager.Instance["Task.LeviLamina.Title"],
+            Content = downloadDialog
+        });
+
+        await downloadDialog.StartDownloadAsync(
+            BuildInstallFiles(GameInstance, version, tooth),
+            async (url, savePath, progress) =>
+            {
+                var downloader = new GithubFilesDownloader();
+                return await downloader.DownloadAsync(url, savePath, progress);
+            },
+            (downloadedFiles) =>
+            {
+                Console.WriteLine(@"所有文件下载完成!");
+                Dispatcher.UIThread.Invoke(() =>
+                {
+                    OnUpdate?.Invoke();
+                    DialogHost.Close();
+                });
+            }
+        );
+        OnUpdate?.Invoke();
+    }
+
+    /// <summary>
+    ///     无 UI 安装：清单竞速（lip.toml/tooth.json）+ 三件套并行下载解压，
+    ///     进度经 onFileProgress(name, 0-100) 回调上报。任务项路径用，不碰 DialogHost。
+    /// </summary>
+    public static async Task<bool> InstallVersionCoreAsync(
+        VersionConfig instance, string version,
+        Action<string, double>? onFileProgress = null)
+    {
+        var tooth = await InstallManifestAsync(version);
+        if (tooth == null) return false;
+
+        var files = BuildInstallFiles(instance, version, tooth);
+        var downloader = new GithubFilesDownloader();
+        var anyFailed = false;
+
+        var tasks = files.Select(file => Task.Run(async () =>
+        {
+            try
+            {
+                var progress = new Progress<DownloadProgress>(p =>
+                    onFileProgress?.Invoke(file.Name, Math.Clamp(p.ProgressPercentage, 0, 100)));
+
+                var dir = Path.GetDirectoryName(file.SavePath);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                    Directory.CreateDirectory(dir);
+
+                var ok = await downloader.DownloadAsync(file.Url, file.SavePath, progress);
+                if (!ok) throw new Exception(I18nManager.Instance["Download.Mgr.DownloadFailed"]);
+
+                file.OnComplete?.Invoke(file.SavePath);
+            }
+            catch (Exception ex)
+            {
+                anyFailed = true;
+                Console.WriteLine($@"下载 {file.Name} 失败: {ex.Message}");
+            }
+        })).ToArray();
+
+        await Task.WhenAll(tasks);
+        return !anyFailed;
+    }
+
+    // 清单竞速：lip.toml（新格式）与 tooth.json（旧格式）并行，先成功者胜出；全失败返回 null。
+    // 纯数据获取，无任何 UI（对话框路径与任务项路径共用）
+    private static async Task<ToothJson> InstallManifestAsync(string version)
+    {
+        return await FetchToothJsonAsync(version);
+    }
+
+    // 组装三件套下载清单：LeviLamina 本体 + PreLoader + bedrock-runtime-data。
+    // 解压 LeviLamina 本体 zip 前只清空其自身目录，ll.mods 下其余 mod 文件一律保留。
+    // 纯数据组装，无任何 UI（对话框路径与任务项路径共用）
+    public static List<DownloadFileTask> BuildInstallFiles(
+        VersionConfig instance, string version, ToothJson tooth)
+    {
+        // 新 lip.toml：变体共用空 label，靠 side = "client" 区分；旧 tooth.json：label = "client"
+        var clientDepens = tooth.Variants.First(x =>
+            (x.Side == "client" || x.Label == "client") && x.Platform == "win-x64");
+        var preLoad = clientDepens.Dependencies["github.com/LiteLDev/PreLoader"];
+        var bedrockRuntime = clientDepens.Dependencies["github.com/LiteLDev/bedrock-runtime-data"];
+
+        var releaseUrl =
+            $"https://github.com/LiteLDev/LeviLamina/releases/download/v{version}/levilamina-v{version}-client-release-windows-x64.zip";
+        var preLoadUrl =
+            $"https://github.com/LiteLDev/PreLoader/releases/download/v{preLoad}/preloader-v{preLoad}-windows-x64.zip";
+        var bedrockRuntimeUrl =
+            $"https://github.com/LiteLDev/bedrock-runtime-data/releases/download/v{bedrockRuntime}/bedrock-runtime-data-v{bedrockRuntime}-windows-x64.zip";
+
+        Console.WriteLine(releaseUrl);
+        Console.WriteLine(preLoadUrl);
+        Console.WriteLine(bedrockRuntimeUrl);
+
+        return new List<DownloadFileTask>
+        {
+            new()
+            {
+                Name = "LeviLamina",
+                Url = releaseUrl,
+                SavePath = Path.Combine(PathsList.TempPath,
+                    $"levilamina-v{version}-client-release-windows-x64.zip"),
+                OnComplete = (path) =>
+                {
+                    var llModsFolder = Path.Combine(instance.VersionPath!, "config", "BedrockBoot2",
+                        "levilamina", "ll.mods");
+                    // 升级/重装前仅清空 LeviLamina 自身目录，保留 ll.mods 下其余 mod 文件
+                    var llCoreDir = Path.Combine(llModsFolder, "LeviLamina");
+                    try
+                    {
+                        if (Directory.Exists(llCoreDir)) Directory.Delete(llCoreDir, true);
+                    }
+                    catch
+                    {
+                    }
+                    ZipHelper.ExtractZipFile(path, llModsFolder, true);
+                }
+            },
+            new()
+            {
+                Name = "PreLoader",
+                Url = preLoadUrl,
+                SavePath = Path.Combine(PathsList.TempPath, $"preloader-v{preLoad}-windows-x64.zip"),
+                OnComplete = (path) =>
+                {
+                    ZipHelper.ExtractZipFile(path, Path.Combine(instance.VersionPath!, "config",
+                        "BedrockBoot2",
+                        "levilamina",
+                        "preloader"), true);
+                }
+            },
+            new()
+            {
+                Name = "BedrockRuntime",
+                Url = bedrockRuntimeUrl,
+                SavePath = Path.Combine(PathsList.TempPath,
+                    $"bedrock-runtime-data-v{bedrockRuntime}-windows-x64.zip"),
+                OnComplete = (path) =>
+                {
+                    ZipHelper.ExtractZipFile(path, Path.Combine(instance.VersionPath!, "config",
+                        "BedrockBoot2",
+                        "levilamina"), true);
+                }
+            }
+        };
     }
 
     // 拉取 LeviLamina 清单并解析：lip.toml（新格式）与 tooth.json（旧格式）并行竞速，先成功者胜出。
@@ -466,14 +544,15 @@ public class LeviLamina : IModsLoader
         return CompareVersions(latest, installed) > 0 ? latest : null;
     }
 
-    public void Upgrade()
+    public async void Upgrade()
     {
         if (!IsInstalled() || !CanUpgrade) return;
 
         var installed = GetInstalledVersion();
         if (string.IsNullOrEmpty(installed)) return;
 
-        var versionDb = LeviLaminaVersionDb.Fetch();
+        // 版本库走异步拉取，UI 线程不做同步网络等待
+        var versionDb = await LeviLaminaVersionDb.FetchAsync();
         var latest = versionDb?.Versions == null ? null : GetLatestCompatibleVersion(versionDb);
 
         // 版本库不可用、无适配版本或已是最新时只提示，不再进入安装流程

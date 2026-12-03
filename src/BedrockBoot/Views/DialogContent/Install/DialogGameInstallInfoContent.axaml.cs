@@ -30,6 +30,7 @@ using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Models.Pack.DllMods;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina;
 using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.Control.Items;
 using BedrockBoot.Views.TaskItem;
@@ -139,27 +140,100 @@ public partial class DialogGameInstallInfoContent : UserControl
             }
         });
 
-        Task.Run(async () =>
+        // 加载器列表纯异步填充：探测走 AbleToInstallAsync（版本库未缓存时是网络请求），
+        // 全程不阻塞 UI 线程，也不做后台→UI 的同步等待（Invoke 互等会死锁）
+        _ = Task.Run(async () =>
         {
-            LoadersManager.AllLoaders.ForEach(entry =>
+            await Dispatcher.UIThread.InvokeAsync(() =>
             {
+                ModLoadersBox.SelectedIndex = 0;
+            });
+            
+            foreach (var entry in LoadersManager.AllLoaders)
+            {
+                var enabled = entry.Key == "preload.net" || await entry.AbleToInstallAsync(BuildInfo.ID);
                 var loaderInstance = entry.Create();
-                Dispatcher.UIThread.Invoke(() =>
+
+                await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     ModLoadersBox.Items.Add(new ItemViewItem()
                     {
                         Content = new ModLoaderInstallItem(loaderInstance),
                         Padding = new Thickness(12),
-                        IsEnabled = (entry.Key == "preload.net") ? true : entry.AbleToInstall(BuildInfo.ID)
+                        Tag = entry.Key,
+                        IsEnabled = enabled
                     });
                 });
-            });
-            
-            Dispatcher.UIThread.Invoke(() =>
-            {
-                ModLoadersBox.SelectedIndex = 0;
-            });
+            }
         });
+
+        // 预取 LeviLamina 版本库：等用户真的选到 LeviLamina 时列表多半已就绪
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                _leviLaminaVersions = (await LeviLaminaVersionDb.FetchAsync())
+                    .GetLeviLaminaVersions(BuildInfo.ID);
+            }
+            catch
+            {
+                _leviLaminaVersions = new List<string>();
+            }
+        });
+    }
+
+    private List<string> _leviLaminaVersions = new();
+
+    /// <summary>用户选中的加载器注册键；null 表示走默认（不装加载器）。</summary>
+    public string? SelectedLoaderKey =>
+        (ModLoadersBox.SelectedItem as ItemViewItem)?.Tag as string;
+
+    /// <summary>选中的 LeviLamina 版本；仅 SelectedLoaderKey == "levilamina" 时有意义。</summary>
+    public string? SelectedLeviLaminaVersion =>
+        LeviLaminaVersionChooseBox.SelectedItem as string;
+
+    private void ModLoadersBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        var isLevi = SelectedLoaderKey == "levilamina";
+        ModLoaderVersionChoosePanel.IsVisible = isLevi;
+
+        if (!isLevi) return;
+
+        // 版本库还没取回来时先挂加载态，取回后在 UI 线程补填
+        if (_leviLaminaVersions.Count == 0)
+        {
+            LeviLaminaVersionChooseBox.IsEnabled = false;
+            Task.Run(async () =>
+            {
+                try
+                {
+                    _leviLaminaVersions = (await LeviLaminaVersionDb.FetchAsync())
+                        .GetLeviLaminaVersions(BuildInfo.ID);
+                }
+                catch
+                {
+                    _leviLaminaVersions = new List<string>();
+                }
+
+                await Dispatcher.UIThread.InvokeAsync(FillLeviLaminaVersions);
+            });
+        }
+        else
+        {
+            FillLeviLaminaVersions();
+        }
+    }
+
+    private void FillLeviLaminaVersions()
+    {
+        LeviLaminaVersionChooseBox.Items.Clear();
+        foreach (var version in _leviLaminaVersions)
+            LeviLaminaVersionChooseBox.Items.Add(version);
+
+        // 默认选最新（版本库按从旧到新排列）
+        if (_leviLaminaVersions.Count > 0)
+            LeviLaminaVersionChooseBox.SelectedIndex = _leviLaminaVersions.Count - 1;
+        LeviLaminaVersionChooseBox.IsEnabled = _leviLaminaVersions.Count > 0;
     }
 
     private async Task ShowErrorDialog(string message)
@@ -251,7 +325,11 @@ public partial class DialogGameInstallInfoContent : UserControl
             selectedUrl,
             usePack,
             targetPath,
-            InstallName.Text
+            InstallName.Text,
+            installedCallBack: null,
+            installLeviLaminaVersion: SelectedLoaderKey == "levilamina"
+                ? SelectedLeviLaminaVersion
+                : null
         );
     }
 

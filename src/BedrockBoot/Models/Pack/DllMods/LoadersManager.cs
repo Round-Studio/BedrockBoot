@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using BedrockBoot.Models.Pack.DllMods.Loaders;
 using BedrockBoot.Standard.Interface.ModLoader;
 
@@ -31,6 +32,8 @@ public class LoadersManager
         public required string Key { get; init; }
         public required Func<IModsLoader> Create { get; init; }
         public required Func<string, bool> AbleToInstall { get; init; }
+        /// <summary>异步版可安装性探测：UI 链路用这个，避免版本库未缓存时同步网络调用卡住调用线程。</summary>
+        public required Func<string, Task<bool>> AbleToInstallAsync { get; init; }
     }
 
     public static readonly List<LoaderEntry> AllLoaders =
@@ -39,13 +42,16 @@ public class LoadersManager
         {
             Key = "preload.net",
             Create = () => new PreLoadNet(),
-            AbleToInstall = PreLoadNet.IsAbleInstallModLoader
+            AbleToInstall = PreLoadNet.IsAbleInstallModLoader,
+            // PreLoadNet 未覆写异步探测，用本地实现（恒 false）
+            AbleToInstallAsync = _ => Task.FromResult(false)
         },
         new()
         {
             Key = "levilamina",
             Create = () => new Loaders.LeviLamina(),
-            AbleToInstall = Loaders.LeviLamina.IsAbleInstallModLoader
+            AbleToInstall = Loaders.LeviLamina.IsAbleInstallModLoader,
+            AbleToInstallAsync = Loaders.LeviLamina.IsAbleInstallModLoaderAsync
         }
     ];
 }

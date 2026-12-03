@@ -38,7 +38,7 @@ public class InstanceInstaller
         DialogHost.Show(new DialogInfo()
         {
             Content = dialog,
-            Title = I18nManager.Instance["Pack.Instance.Install.Title"],
+            Title = "下载游戏实例",
             CloseButtonText = I18nManager.Instance["Dialog.LoaderView.Action.Install"],
             PrimaryButtonText = I18nManager.Instance["Shared.Action.Cancel"],
             CloseAction = () => dialog.ExecuteInstallTask()

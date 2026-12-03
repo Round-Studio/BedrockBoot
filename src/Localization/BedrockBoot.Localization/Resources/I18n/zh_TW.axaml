@@ -440,6 +440,7 @@
     <x:String x:Key="Draw.DownloadGame.Action.StartInstall">開始安裝</x:String>
 
     <x:String x:Key="Task.LeviLamina.Title">正在安裝 LeviLamina...</x:String>
+    <x:String x:Key="Task.LeviLamina.Title.Version.Format">正在安裝 LeviLamina v{0}...</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Manifest">下載清單</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Core">下載本體</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Logger">下載日志記錄器</x:String>
@@ -500,6 +501,13 @@
     <x:String x:Key="Task.Game.Status.Preparing">步驟：下載準備中... ({0}%)</x:String>
     <x:String x:Key="Task.Game.Notice.Title">安裝游戲</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title">更新 LeviLamina 模組</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Success">模組安裝完成</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Added">已將其安裝任務添加至任務列表。</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Title">安裝 LeviLamina 模組</x:String>
+    <x:String x:Key="Task.LeviModInstall.Status.Failed.Format">模組 {0} 安裝失敗</x:String>
+    <x:String x:Key="Task.LeviModInstall.Status.Completed">模組安裝完成</x:String>
+    <x:String x:Key="Task.LeviModInstall.Title.Format">安裝模組：{0}</x:String>
+    <x:String x:Key="Task.LeviModInstall.Title">正在安裝 LeviLamina 模組...</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title.Format">更新 LeviLamina 模組（{0} 個）</x:String>
     <x:String x:Key="Task.LeviModUpdate.Status.Completed">模組更新完成</x:String>
     <x:String x:Key="Task.LeviModUpdate.Status.DoneWithFailed">模組更新完成，{0} 個失敗</x:String>

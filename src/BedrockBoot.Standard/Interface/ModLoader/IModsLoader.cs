@@ -24,6 +24,9 @@ public interface IModsLoader
 {
     public static virtual bool IsInstallModLoader(string path) => false;
     public static virtual bool IsAbleInstallModLoader(string gameVersion) => false;
+    /// <summary>可安装性探测的异步版：版本库等远端数据走 await，不阻塞调用线程。</summary>
+    public static virtual Task<bool> IsAbleInstallModLoaderAsync(string gameVersion)
+        => Task.FromResult(false);
     public IModsUpdater? ModUpdater { get; set; }
     public string LoaderName { get; }
     public string LoaderDescription { get; }

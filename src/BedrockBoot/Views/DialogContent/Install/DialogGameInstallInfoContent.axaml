@@ -64,8 +64,19 @@
                                Text="模组加载器" />
                     
                     <ListBox Margin="-4,0"
-                             Name="ModLoadersBox">
+                             Name="ModLoadersBox"
+                             SelectionChanged="ModLoadersBox_OnSelectionChanged">
                     </ListBox>
+
+                    <StackPanel Spacing="8"
+                                Name="ModLoaderVersionChoosePanel"
+                                IsVisible="False">
+                        <TextBlock FontWeight="Bold"
+                                   FontSize="14"
+                                   Text="加载器版本" />
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  Name="LeviLaminaVersionChooseBox"></ComboBox>
+                    </StackPanel>
                 </StackPanel>
             </Grid>
         </StackPanel>

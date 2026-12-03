@@ -144,11 +144,6 @@ public partial class DialogGameInstallInfoContent : UserControl
         // 全程不阻塞 UI 线程，也不做后台→UI 的同步等待（Invoke 互等会死锁）
         _ = Task.Run(async () =>
         {
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                ModLoadersBox.SelectedIndex = 0;
-            });
-            
             foreach (var entry in LoadersManager.AllLoaders)
             {
                 var enabled = entry.Key == "preload.net" || await entry.AbleToInstallAsync(BuildInfo.ID);
@@ -163,6 +158,7 @@ public partial class DialogGameInstallInfoContent : UserControl
                         Tag = entry.Key,
                         IsEnabled = enabled
                     });
+                    ModLoadersBox.SelectedIndex = 0;
                 });
             }
         });

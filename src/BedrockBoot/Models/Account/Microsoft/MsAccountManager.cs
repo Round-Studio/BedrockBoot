@@ -24,7 +24,6 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 using BedrockBoot.Models.Global;
-using BedrockBoot.MSAL;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.Windows;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
@@ -153,53 +152,27 @@ public static class MsAccountManager
                 bool isMsal = false;
                 string? msalHomeAccountId = null;
 
-                if (OperatingSystem.IsWindows() && Core.Global.GlobalModel.Config.Data.IsUseMSALAccount)
+                Console.WriteLine(@"开始设备代码登录流程...");
+
+                var client = new MsaDeviceCodeClient();
+
+                client.OnLoginCallback = (userCode, verificationUri) =>
                 {
-#if WINDOWS
-                    Console.WriteLine(@"开始 WAM 交互式登录...");
+                    _ = OnUI(() => dialog.SetCopyCode(verificationUri, userCode));
+                };
 
-                    var hwnd = GlobalModel.MainWindow.TryGetPlatformHandle()?.Handle ?? 0;
-                    var msal = new MSALCore(hwnd);
-                    var result = await msal.AcquireTokenInteractiveAsync().ConfigureAwait(false);
+                var progress = new Progress<string>(msg => { _ = OnUI(() => Console.WriteLine(msg)); });
 
-                    if (result == null || string.IsNullOrEmpty(result.AccessToken))
-                        throw new Exception(I18nManager.Instance["Auth.Login.FailedOrCancelled"]);
+                var (success, tokenData, userCode, verificationUri) =
+                    await client.RunDeviceCodeFlowAsync(progress, loginCts.Token)
+                        .ConfigureAwait(false);
 
-                    accessToken = result.AccessToken;
-                    refreshToken = null;
-                    expiresIn = (int)(result.ExpiresOn - DateTimeOffset.Now).TotalSeconds;
+                if (!success || tokenData == null || string.IsNullOrEmpty(tokenData.AccessToken))
+                    throw new Exception(I18nManager.Instance["Auth.Login.FailedOrCancelled"]);
 
-                    if (expiresIn <= 0) expiresIn = 3600;
-
-                    // 标记为 MSAL 账户：此类账户没有 refresh_token，刷新必须走 MSAL
-                    isMsal = true;
-                    msalHomeAccountId = result.Account?.HomeAccountId?.Identifier;
-#endif
-                }
-                else
-                {
-                    Console.WriteLine(@"开始设备代码登录流程...");
-
-                    var client = new MsaDeviceCodeClient();
-
-                    client.OnLoginCallback = (userCode, verificationUri) =>
-                    {
-                        _ = OnUI(() => dialog.SetCopyCode(verificationUri, userCode));
-                    };
-
-                    var progress = new Progress<string>(msg => { _ = OnUI(() => Console.WriteLine(msg)); });
-
-                    var (success, tokenData, userCode, verificationUri) =
-                        await client.RunDeviceCodeFlowAsync(progress, loginCts.Token)
-                            .ConfigureAwait(false);
-
-                    if (!success || tokenData == null || string.IsNullOrEmpty(tokenData.AccessToken))
-                        throw new Exception(I18nManager.Instance["Auth.Login.FailedOrCancelled"]);
-
-                    accessToken = tokenData.AccessToken;
-                    refreshToken = tokenData.RefreshToken;
-                    expiresIn = tokenData.ExpiresIn ?? 3600;
-                }
+                accessToken = tokenData.AccessToken;
+                refreshToken = tokenData.RefreshToken;
+                expiresIn = tokenData.ExpiresIn ?? 3600;
 
                 Console.WriteLine(@"开始获取 Xbox 用户凭证");
                 var xboxClient = new XboxAuthClient();

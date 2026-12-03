@@ -93,15 +93,6 @@
                               IsCheckedChanged="IsUseMultipleUsers_OnIsCheckedChanged">
                 </ToggleSwitch>
             </onePointControls:SettingCard>
-
-            <onePointControls:SettingCard Name="IsUseMSALAccountCard"
-                                          Header="{DynamicResource Settings.Account.MSAL.Title}"
-                                          Description="{DynamicResource Settings.Account.MSAL.Desc}"
-                                          Glyph="&#xF32A;">
-                <ToggleSwitch Name="IsUseMSALAccount"
-                              IsCheckedChanged="IsUseMSALAccount_OnIsCheckedChanged">
-                </ToggleSwitch>
-            </onePointControls:SettingCard>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -126,7 +126,6 @@ public partial class SettingAccount : ISettingPage
         NullCard.IsVisible = users.Count == 0;
         users.ForEach(user => AccountPanel.Children.Add(new AccountCard(user)));
         IsUseMultipleUsers.IsChecked = GlobalModel.Config.Data.IsUseMultipleUsers;
-        IsUseMSALAccount.IsChecked = GlobalModel.Config.Data.IsUseMSALAccount;
         IsAskMeBeforeLaunch.IsChecked = GlobalModel.Config.Data.IsChooseAccountBeforeLaunch;
         
         // 登录态以令牌管理器为准：短效令牌过期但还能自动续期时仍算已登录，
@@ -149,15 +148,6 @@ public partial class SettingAccount : ISettingPage
             GlobalModel.Config.Save();
 
             Models.Global.GlobalModel.MainWindow.SetReboot();
-        }
-    }
-
-    private void IsUseMSALAccount_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
-    {
-        if (IsEdit)
-        {
-            GlobalModel.Config.Data.IsUseMSALAccount = (bool)IsUseMSALAccount.IsChecked!;
-            GlobalModel.Config.Save();
         }
     }
 

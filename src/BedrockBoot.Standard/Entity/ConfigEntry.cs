@@ -153,8 +153,6 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isAutoBackupOnExit")]
         public bool IsAutoBackupOnExit { get; set; } = true;
 
-        [JsonPropertyName("isUseMSALAccount")] public bool IsUseMSALAccount { get; set; } = false;
-
         [JsonPropertyName("uiZoom")] public UIZoom UIZoom { get; set; } = UIZoom.Percent100;
     }
 

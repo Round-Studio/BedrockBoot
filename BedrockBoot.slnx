@@ -68,7 +68,6 @@
   <Project Path="src/BedrockBoot.GravityCone/BedrockBoot.GravityCone.csproj" />
   <Project Path="src/BedrockBoot.LevelDb/BedrockBoot.LevelDb.csproj" />
   <Project Path="src/BedrockBoot.LevelNbt/BedrockBoot.LevelNbt.csproj" />
-  <Project Path="src/BedrockBoot.MSAL/BedrockBoot.MSAL.csproj" />
   <Project Path="src/BedrockBoot.Standard/BedrockBoot.Standard.csproj" />
   <Project Path="src/BedrockBoot.Chunker/BedrockBoot.Chunker.csproj" />
   <Project Path="src/BedrockBoot.Core/BedrockBoot.Core.csproj" />

@@ -28,16 +28,18 @@ using Avalonia.Threading;
 using BedrockBoot.Service.Protocol.Routes;
 #if WINDOWS
 using Microsoft.Win32;
+using System.Runtime.InteropServices;
 #endif
 
-namespace BedrockBoot.Service.Protocol;
-
-/// <summary>
+namespace BedrockBoot.Service.Protocol;/// <summary>
 ///     BedrockBoot 自定义 URL 协议（bedrockboot://）的统一入口。
 ///     职责：注册/卸载协议、解析协议 URL、保证全局单实例、
 ///     并通过命名管道把协议请求转发给已经运行的实例。
 ///     单实例标识与 exe 名称无关（基于固定的产品级名称），
 ///     因此不同 exe 名称（如改名/开发版）之间也能互相兼容单实例。
+///     支持的路由（由 <see cref="ProtocolRoutes.RegisterAll"/> 集中注册）：
+///     - bedrockboot://about?from=home                          跳转关于页
+///     - bedrockboot://install/github.com/LiteLDev/Arke?version=0.1.9   安装 LeviLamina 模组
 /// </summary>
 public static class BedrockbootUrlProtocol
 {
@@ -100,6 +102,14 @@ public static class BedrockbootUrlProtocol
     /// </summary>
     private const int MaxPayloadLength = 64 * 1024;
 
+#if WINDOWS
+    private const int SHCNE_ASSOCCHANGED = 0x08000000;
+    private const uint SHCNF_IDLIST = 0x0000;
+
+    [DllImport("shell32.dll")]
+    private static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
+#endif
+
     private static readonly CancellationTokenSource IpcShutdown = new();
 
     /// <summary>
@@ -137,8 +147,12 @@ public static class BedrockbootUrlProtocol
 
         var payload = ExtractProtocolPayload(args);
 
-        // 每次启动都重写注册表指向当前 exe，避免改名/更新后协议失效
-        Register();
+        // 每次启动按配置自修复协议注册：启用则重写指向当前 exe（避免改名/更新后失效），
+        // 关闭则卸载残留注册（此前启用过、配置已关）
+        if (Core.Global.GlobalModel.Config.Data.IsUrlProtocolEnabled)
+            Register();
+        else
+            Unregister();
 
         if (!TryAcquireFirstInstance())
         {
@@ -161,7 +175,7 @@ public static class BedrockbootUrlProtocol
         // 成为唯一实例后立刻启动 IPC 服务，缩小协议唤醒的竞争窗口
         _ = ListenAsync(IpcShutdown.Token);
 
-        ProtocolRouteRegistry.Instance.RegisterRange(new IProtocolRoute[] { new AboutProtocolRoute() });
+        ProtocolRoutes.RegisterAll();
 
         if (!string.IsNullOrEmpty(payload))
         {
@@ -298,6 +312,15 @@ public static class BedrockbootUrlProtocol
                 return;
             }
 
+            // 散包调试（dotnet BedrockBoot.dll）时 ProcessPath 是 dotnet host，
+            // 写入它会让 shell 激活变成"dotnet.exe -bedrockboot url"（缺目标程序）静默退出。
+            // 此时跳过改写，保留上次 apphost exe（发布版/直接运行 exe）写入的正确命令。
+            if (IsDotNetHost(exePath))
+            {
+                Console.WriteLine($@"散包调试运行（{exePath}），跳过协议注册改写");
+                return;
+            }
+
             var protocolRoot = $@"Software\Classes\{Scheme}";
 
             using (var key = Registry.CurrentUser.CreateSubKey(protocolRoot))
@@ -318,12 +341,18 @@ public static class BedrockbootUrlProtocol
                 capabilities.SetValue("ApplicationName", ProtocolDescription);
                 capabilities.SetValue("ApplicationDescription", ProtocolDescription);
 
+                // URLAssociations 的值必须是 HKCU\Software\Classes 下真实存在的 ProgId 名，
+                // 写显示文本会让 shell 无法解析关联（ERROR_NO_ASSOCIATION）
                 using (var associations = capabilities.CreateSubKey("URLAssociations"))
-                    associations.SetValue(Scheme, ProtocolDescription);
+                    associations.SetValue(Scheme, Scheme);
             }
 
             using (var registeredApps = Registry.CurrentUser.CreateSubKey(RegisteredApplicationsPath))
                 registeredApps.SetValue(ProtocolDescription, CapabilitiesRegistryPath);
+
+            // 通知 shell 关联已变更，强制其重新扫描，否则本次会话内
+            // 浏览器/ShellExecute 激活协议可能仍命中缓存的旧关联而静默失败
+            NotifyShellAssociationChanged();
 
             Console.WriteLine($@"协议 {Scheme}:// 注册成功 ({exePath})");
         }
@@ -335,7 +364,8 @@ public static class BedrockbootUrlProtocol
     }
 
     /// <summary>
-    ///     移除协议注册（仅 Windows）
+    ///     移除协议注册（仅 Windows）。同时清理 Classes 键与默认应用关联 Capabilities，
+    ///     并通知 shell 刷新关联缓存，浏览器与系统即不再识别该协议。
     /// </summary>
     public static void Unregister()
     {
@@ -343,6 +373,13 @@ public static class BedrockbootUrlProtocol
         try
         {
             Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\{Scheme}", false);
+            Registry.CurrentUser.DeleteSubKeyTree(CapabilitiesRegistryPath, false);
+
+            using (var registeredApps = Registry.CurrentUser.OpenSubKey(RegisteredApplicationsPath, true))
+                registeredApps?.DeleteValue(ProtocolDescription, false);
+
+            NotifyShellAssociationChanged();
+
             Console.WriteLine($@"协议 {Scheme}:// 注册已移除");
         }
         catch (Exception ex)
@@ -350,6 +387,31 @@ public static class BedrockbootUrlProtocol
             Console.WriteLine($@"卸载协议失败: {ex.Message}");
         }
 #endif
+    }
+
+    /// <summary>
+    ///     通知 shell 文件关联已变更（SHCNE_ASSOCCHANGED），使其丢弃关联缓存。
+    /// </summary>
+    private static void NotifyShellAssociationChanged()
+    {
+        try
+        {
+            SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, IntPtr.Zero, IntPtr.Zero);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"关联变更通知发送失败（不影响注册）: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    ///     判断当前进程是否经由 dotnet host 启动（散包调试形态）。
+    ///     dotnet.exe / dotnet 是 host 本体名，apphost 启动时进程名与产品 exe 一致。
+    /// </summary>
+    private static bool IsDotNetHost(string processPath)
+    {
+        var fileName = Path.GetFileNameWithoutExtension(processPath);
+        return string.Equals(fileName, "dotnet", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? ExtractRemainderAfterScheme(string text)
@@ -440,17 +502,39 @@ public static class BedrockbootUrlProtocol
             NamedPipeServerStream server;
             try
             {
+                // CurrentUserOnly 仅 Windows 支持，跨平台重构后须按平台分支，避免 Linux 上构造直接抛异常。
+                // maxInstances 取 2：处理上一请求的实例仍存活时，循环要能立刻创建下一个实例等新连接；
+                // 取 1 会抛"所有的管道范例都在使用中"。
+#if WINDOWS
                 server = new NamedPipeServerStream(
                     PipeName,
                     PipeDirection.InOut,
-                    1,
+                    2,
                     PipeTransmissionMode.Byte,
                     PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+#else
+                server = new NamedPipeServerStream(
+                    PipeName,
+                    PipeDirection.InOut,
+                    2,
+                    PipeTransmissionMode.Byte,
+                    PipeOptions.Asynchronous);
+#endif
             }
             catch (Exception ex)
             {
-                Console.WriteLine($@"创建协议 IPC 管道失败: {ex.Message}");
-                return;
+                // 创建失败（如上一请求尚未释放实例）只代表本轮暂时无空闲实例，
+                // 绝不能退出：否则 IPC 服务永久死亡，之后所有协议激活全部静默失败
+                Console.WriteLine($@"创建协议 IPC 管道失败，稍后重试: {ex.Message}");
+                try
+                {
+                    await Task.Delay(300, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                continue;
             }
 
             try
@@ -530,11 +614,11 @@ public static class BedrockbootUrlProtocol
                 var ack = await ReadLineBytesAsync(client, ForwardDeadline).ConfigureAwait(false);
                 return ack == "ok";
             }
-            catch (OperationCanceledException) when (DateTime.UtcNow < deadline)
+            catch (OperationCanceledException)
             {
-                // 主实例可能仍在启动中，稍后重试
+                // 主实例可能仍在启动中，稍后重试；预算耗尽时由下方 deadline 检查统一返回失败
             }
-            catch (IOException) when (DateTime.UtcNow < deadline)
+            catch (IOException)
             {
             }
 

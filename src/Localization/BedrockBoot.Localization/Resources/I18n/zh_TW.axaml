@@ -924,6 +924,8 @@
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">設定安裝游戲 (GDK) 時是否啟用硬體解碼，啟用后可以提升安裝速度，部分型號的 CPU 不支援此功能</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Title">Beta 測試項</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Desc">啟用或關閉 BedrockBoot 的 Beta 測試項</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Title">BedrockBoot 協議</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Desc">啟用 bedrockboot:// 連結協議，可透過瀏覽器或外部應用一鍵安裝模組等資源；關閉後將從系統中解除安裝該協議</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Title">發行說明</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Desc">關于當前版本的發行說明</x:String>
     <x:String x:Key="Settings.Universal.Update.Changelog.Title">修改日志</x:String>

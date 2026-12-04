@@ -907,6 +907,8 @@
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">ゲーム (GDK) インストール時のハードウェアデコードを有効にするかを設定します。有効にするとインストール速度が向上しますが、一部の CPU モデルではサポートされていません</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Title">Beta テスト項目</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Desc">BedrockBoot の Beta テスト項目を有効または無効にします</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Title">BedrockBoot プロトコル</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Desc">bedrockboot:// リンクプロトコルを有効にすると、ブラウザや外部アプリからワンクリックでモッドなどのリソースをインストールできます。無効にすると、このプロトコルはシステムからアンインストールされます</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Title">リリースノート</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Desc">現在のバージョンのリリースノート</x:String>
     <x:String x:Key="Settings.Universal.Update.Changelog.Title">変更履歴</x:String>

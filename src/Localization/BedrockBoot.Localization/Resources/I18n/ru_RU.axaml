@@ -911,6 +911,8 @@
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">Установите, включать ли аппаратное декодирование при установке игры (GDK). Включение этой опции увеличивает скорость установки. Некоторые модели ЦП не поддерживают эту функцию.</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Title">Бета-функции</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Desc">Включить или отключить функции бета-версии BedrockBoot</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Title">Протокол BedrockBoot</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Desc">Включение протокола ссылок bedrockboot:// позволяет устанавливать моды и другие ресурсы одним щелчком из браузера или внешних приложений. После отключения протокол будет удалён из системы</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Title">Примечания к выпуску</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Desc">Примечания к выпуску текущей версии</x:String>
     <x:String x:Key="Settings.Universal.Update.Changelog.Title">Журнал изменений</x:String>

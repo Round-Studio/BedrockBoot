@@ -55,10 +55,12 @@ public partial class SettingUniversal : ISettingPage
         UseHardwareDecode.IsChecked = GlobalModel.Config.Data.IsUseHardwareDecode;
         CheckDeveloperModeAtStartup.IsChecked = GlobalModel.Config.Data.IsCheckDeveloperModeAtStartup;
         UseBetaUI.IsChecked = GlobalModel.Config.Data.IsUseBeta;
+        UseUrlProtocol.IsChecked = GlobalModel.Config.Data.IsUrlProtocolEnabled;
 
 #if LINUX
         JumpListCard.IsVisible = false;
         DeveloperModeCheckCard.IsVisible = false;
+        UrlProtocolCard.IsVisible = false;
         HelpInfo.IsVisible = false;
 #endif
 
@@ -110,6 +112,21 @@ public partial class SettingUniversal : ISettingPage
             GlobalModel.Config.Data.GatherInfo = (bool)GatInfo.IsChecked!;
             GlobalModel.Config.Save();
         }
+    }
+
+    private void UseUrlProtocol_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (!IsEdit)
+            return;
+
+        var enabled = UseUrlProtocol.IsChecked ?? false;
+        GlobalModel.Config.Data.IsUrlProtocolEnabled = enabled;
+        GlobalModel.Config.Save();
+
+        if (enabled)
+            Service.Protocol.BedrockbootUrlProtocol.Register();
+        else
+            Service.Protocol.BedrockbootUrlProtocol.Unregister();
     }
 
     private void LaunchBehaviorChoose_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)

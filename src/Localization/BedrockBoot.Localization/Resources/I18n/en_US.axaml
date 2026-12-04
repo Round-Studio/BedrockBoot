@@ -1093,6 +1093,8 @@
     <x:String x:Key="Settings.Universal.DeveloperModeCheck.Desc">Check Windows Developer Mode status when BedrockBoot starts. Without Developer Mode enabled, UWP builds of Minecraft cannot be installed or launched</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Title">Beta Features</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Desc">Enable or disable BedrockBoot Beta features</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Title">BedrockBoot Protocol</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Desc">Enable the bedrockboot:// link protocol to install mods and other resources with one click from browsers or external apps. When disabled, the protocol will be uninstalled from the system</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Title">Release Notes</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Desc">Release notes for the current version</x:String>
     <x:String x:Key="Settings.Universal.Update.Changelog.Title">Changelog</x:String>

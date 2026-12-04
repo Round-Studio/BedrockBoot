@@ -19,7 +19,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -350,17 +349,7 @@ public partial class SearchDefault : UserControl
 
     private void NavigateToResult(CurseForgeResponse.ModData mod)
     {
-        var item = new SearchResultItemInfo
-        {
-            Name = mod.Name, Id = mod.Id.ToString(), Description = mod.Summary,
-            DateUpdated = mod.DateReleased, Authors = mod.Authors.Select(a => a.Name).ToList(),
-            DownloadCount = (uint)mod.DownloadCount, IconUri = mod.Logo?.Url,
-            Labels = mod.Categories
-                .Select(category => CurseForgeSearch.TranslateCategory(category, mod.ClassId))
-                .ToList(),
-            SourceWebsite = mod.Links?.WebsiteUrl, JsonData = JsonSerializer.Serialize(mod),
-            ResourceType = SearchResourceType.ResourcePack
-        };
+        var item = CurseForgeSearch.ToSearchResult(mod);
         DownloadRoot.Instance.NavigateTo(new ResultRoot(item));
     }
 

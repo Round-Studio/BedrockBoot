@@ -18,6 +18,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Enum.Type;
@@ -186,14 +187,12 @@ public class DropFileHandler
             }
         });
     }
-    public void HandelPluginPacks()
+    public async void HandelPluginPacks()
     {
         Console.WriteLine(@"处理拖入的插件包文件");
         
-        _files.ForEach(f =>
-        {
-            _ = PluginLoader.Install(f);
-        });
+        var results = await Task.WhenAll(_files.Select(PluginLoader.Install));
+        if (results.Any(success => !success)) return;
         
         DialogHost.Show(new()
         {

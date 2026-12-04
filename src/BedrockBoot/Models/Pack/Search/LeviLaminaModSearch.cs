@@ -70,13 +70,7 @@ namespace BedrockBoot.Models.Pack.Search
 
         public async Task<SearchResultPage> SearchPageAsync(string keyword, int page, int pageSize)
         {
-            var index = await LeviModsSource.GetDataAsync();
-
-            // 启动器面向客户端实例安装，只保留带 client 端侧的模组
-            var clientMods = (index?.Mods ?? new List<LeviModEntry>())
-                .Where(mod => mod.Side?.Contains("client") == true)
-                .ToList();
-
+            var clientMods = await GetClientModsAsync();
             var filteredMods = clientMods
                 .Where(mod => IsLeviLaminaModMatch(mod, keyword))
                 .ToList();
@@ -92,44 +86,52 @@ namespace BedrockBoot.Models.Pack.Search
             }
 
             var currentIndex = (page - 1) * pageSize;
-            var currentPageMods = filteredMods
+            var items = filteredMods
                 .Skip(currentIndex)
                 .Take(pageSize)
+                .Select(ToSearchResult)
                 .ToList();
-
-            var items = new List<SearchResultItemInfo>();
-            foreach (var mod in currentPageMods)
-            {
-                var item = new SearchResultItemInfo
-                {
-                    Name = string.IsNullOrEmpty(mod.Name) ? mod.Id : mod.Name,
-                    Id = mod.Id,
-                    Description = mod.Description ?? string.Empty,
-                    Authors = new List<string> { mod.Owner ?? mod.Id },
-                    DownloadCount = (uint)Math.Max(0, mod.Downloads),
-                    IconUri = !string.IsNullOrWhiteSpace(mod.Logo)
-                        ? mod.Logo
-                        : "avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png",
-                    Labels = mod.Tags ?? new List<string>(),
-                    Images = null,
-                    SourceWebsite = mod.Url,
-                    JsonData = JsonSerializer.Serialize(mod),
-                    DateUpdated = mod.Updated,
-                    ResourceType = SearchResourceType.LeviLaminaMods
-                };
-
-                item.OnClick = s =>
-                {
-                    DownloadRoot.Instance.NavigateTo(new ResultRoot(item));
-                };
-                items.Add(item);
-            }
 
             return new SearchResultPage
             {
                 Items = items,
                 TotalCount = filteredMods.Count
             };
+        }
+
+        public async Task<SearchResultItemInfo?> GetByIdAsync(string id)
+        {
+            var mods = await GetClientModsAsync();
+            var mod = mods.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.OrdinalIgnoreCase));
+            return mod == null ? null : ToSearchResult(mod);
+        }
+
+        private static async Task<IEnumerable<LeviModEntry>> GetClientModsAsync()
+        {
+            var index = await LeviModsSource.GetDataAsync();
+            return index.Mods.Where(mod => mod.Side?.Contains("client") == true);
+        }
+
+        private static SearchResultItemInfo ToSearchResult(LeviModEntry mod)
+        {
+            var item = new SearchResultItemInfo
+            {
+                Name = string.IsNullOrEmpty(mod.Name) ? mod.Id : mod.Name,
+                Id = mod.Id,
+                Description = mod.Description ?? string.Empty,
+                Authors = [mod.Owner ?? mod.Id],
+                DownloadCount = (uint)Math.Max(0, mod.Downloads),
+                IconUri = !string.IsNullOrWhiteSpace(mod.Logo)
+                    ? mod.Logo
+                    : "avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png",
+                Labels = mod.Tags ?? [],
+                SourceWebsite = mod.Url,
+                JsonData = JsonSerializer.Serialize(mod),
+                DateUpdated = mod.Updated,
+                ResourceType = SearchResourceType.LeviLaminaMods
+            };
+            item.OnClick = _ => DownloadRoot.Instance.NavigateTo(new ResultRoot(item));
+            return item;
         }
 
         private bool IsLeviLaminaModMatch(LeviModEntry mod, string keyword)

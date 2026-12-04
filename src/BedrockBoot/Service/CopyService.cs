@@ -18,29 +18,28 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Enum;
 using BedrockBoot.Standard.Enum.Search;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Models.Global;
-using BedrockBoot.Models.Pack.Game.ResourcePack.CurseForge;
-using BedrockBoot.Views.DrawContent;
+using BedrockBoot.Models.Pack.Search;
 using OnePointUI.Avalonia.Base.Entry;
-using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Service;
 
 public class CopyService
 {
     private record ClipboardResult(ClipboardContentType ContentType, object? Data = null);
+    private static int _shareRequestVersion;
 
     private static readonly Dictionary<string, SearchResourceType> PrefixToType = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -64,6 +63,27 @@ public class CopyService
         await clipboard.SetTextAsync($"{shareContent}\nID: {typeStr}-{searchResultItemInfo.Id}");
     }
 
+    internal static async void PasteIntoSearchBox(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not TextBox box || e is not PastingFromClipboardEventArgs { Clipboard: { } clipboard }) return;
+        e.Handled = true;
+        try
+        {
+            var text = await clipboard.TryGetTextAsync();
+            if (string.IsNullOrEmpty(text)) return;
+
+            // 单行输入框默认只粘贴首行，完整分享文本的资源码在末尾。
+            if (text.Contains('\n') && ParseShareCode(text) is { } code)
+                text = $"{TypeToPrefix[code.Type]}-{code.Id}";
+
+            box.SelectedText = text;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"读取剪贴板失败: {ex.Message}");
+        }
+    }
+
     public static async Task HandleCopyAction()
     {
         var clipboard = GetClipboard();
@@ -83,7 +103,7 @@ public class CopyService
 
                 case ClipboardContentType.CustomText:
                     var (id, type) = ((string, SearchResourceType))result.Data!;
-                    await HandleCustomTextAction(id, type);
+                    await OpenSharedResourceAsync(id, type);
                     break;
 
                 case ClipboardContentType.None:
@@ -113,10 +133,9 @@ public class CopyService
         if (formats.Contains(DataFormat.Text))
         {
             var text = await clipboard.TryGetTextAsync();
-            var (id, type) = ParseIdAndType(text);
-            if (id != null && type.HasValue)
+            if (ParseShareCode(text) is { } code)
             {
-                return new ClipboardResult(ClipboardContentType.CustomText, (id, type.Value));
+                return new ClipboardResult(ClipboardContentType.CustomText, code);
             }
         }
 
@@ -139,38 +158,37 @@ public class CopyService
         await Task.CompletedTask;
     }
 
-    private static async Task HandleCustomTextAction(string id, SearchResourceType type)
+    internal static async Task OpenSharedResourceAsync(string id, SearchResourceType type)
     {
+        var version = ++_shareRequestVersion;
         GlobalModel.MainWindow.Notice.AddNotice(new NoticeInfo
         {
-            Title = I18nManager.Instance["Clipboard.Title"],
+            Title = I18nManager.Instance["Search.Action.OpenSharedResource"],
             Message = string.Format(I18nManager.Instance["CopyService.RecognizedId"], type, id)
         });
 
-        switch (type)
+        try
         {
-            case SearchResourceType.ResourcePack:
-                if (int.TryParse(id, out var numericId))
-                {
-                    await FetchCurseForgeInfo(numericId);
-                }
-                else
-                {
-                    GlobalModel.MainWindow.Notice.AddNotice(new NoticeInfo
-                    {
-                        Title = I18nManager.Instance["Clipboard.Title"],
-                        Message = string.Format(I18nManager.Instance["CopyService.ParseCurseForgeFailed"], id)
-                    });
-                }
+            var resource = await SearchFactory.GetSearch(type).GetByIdAsync(id);
+            if (version != _shareRequestVersion) return;
 
-                break;
-
-            case SearchResourceType.DllMods:
-            case SearchResourceType.LeviLaminaMods:
-            case SearchResourceType.PluginPack:
-                break;
+            if (resource != null)
+                GlobalModel.MainWindow.OpenSharedResource(resource);
+            else
+                ShowLookupError(I18nManager.Instance["Import.Error.NotFound"]);
+        }
+        catch (Exception ex)
+        {
+            if (version == _shareRequestVersion) ShowLookupError(ex.Message);
         }
     }
+
+    private static void ShowLookupError(string message) =>
+        GlobalModel.MainWindow.Notice.AddNotice(new NoticeInfo
+        {
+            Title = I18nManager.Instance["CopyService.GetFailed"],
+            Message = message
+        });
 
     #endregion
 
@@ -195,45 +213,19 @@ public class CopyService
         return paths.Count > 0 ? paths : null;
     }
 
-    private static (string? Id, SearchResourceType? Type) ParseIdAndType(string? text)
+    internal static (string Id, SearchResourceType Type)? ParseShareCode(string? text)
     {
-        if (string.IsNullOrEmpty(text)) return (null, null);
+        if (string.IsNullOrWhiteSpace(text)) return null;
 
-        var match = Regex.Match(
+        var lines = Regex.Matches(
             text,
-            @"^\s*ID:\s*(RC|DM|LI|PL)-(\S+)\s*$",
-            RegexOptions.IgnoreCase | RegexOptions.Multiline);
+            @"^[ \t]*(?:ID:[ \t]*)?(?<prefix>[a-z]+)-(?<id>\S+)[ \t]*\r?$",
+            RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.CultureInvariant);
+        foreach (Match line in lines)
+            if (PrefixToType.TryGetValue(line.Groups["prefix"].Value, out var type))
+                return (line.Groups["id"].Value, type);
 
-        if (!match.Success)
-            return (null, null);
-
-        var id = match.Groups[2].Value;
-        if (string.IsNullOrEmpty(id))
-            return (null, null);
-
-        if (!PrefixToType.TryGetValue(match.Groups[1].Value, out var type))
-            return (null, null);
-
-        return (id, type);
-    }
-
-    private static async Task FetchCurseForgeInfo(int id)
-    {
-        DialogHost.Show(new DialogInfo { Content = I18nManager.Instance["CopyService.WaitingCurseForge"], Title = I18nManager.Instance["CopyService.GetModInfo"] });
-        try
-        {
-            var apiClient = new CurseForgeApiClient(GlobalKeys.CurseForgeApiKey);
-            var info = await apiClient.GetModDetailsAsync(id);
-            GlobalModel.MainWindow.OpenDraw(new DrawDownloadCurseForgeResourceContent(info), string.Format(I18nManager.Instance["CopyService.DownloadResource"], info.Name));
-        }
-        catch (Exception ex)
-        {
-            GlobalModel.MainWindow.Notice.AddNotice(new NoticeInfo { Title = I18nManager.Instance["CopyService.GetFailed"], Message = ex.Message });
-        }
-        finally
-        {
-            DialogHost.Close();
-        }
+        return null;
     }
 
     private static IClipboard? GetClipboard() => TopLevel.GetTopLevel(GlobalModel.MainWindow)?.Clipboard;

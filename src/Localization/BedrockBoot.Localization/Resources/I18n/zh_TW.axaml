@@ -58,6 +58,7 @@
     <x:String x:Key="Search.Category.Aggregate">聚合搜尋</x:String>
     <x:String x:Key="Search.Action.Aggregate.Title">聚合搜尋 “{0}”</x:String>
     <x:String x:Key="Search.Action.Aggregate.Desc">在下載中心搜尋版本、資源包、插件與模組</x:String>
+    <x:String x:Key="Search.Action.OpenSharedResource">開啟分享的資源</x:String>
     <x:String x:Key="Search.Hint.Select">↑↓ 選擇 · Enter 打開 · Esc 關閉</x:String>
 
 
@@ -489,6 +490,8 @@
     <x:String x:Key="Task.CurseForge.Step.File">下載文件</x:String>
     <x:String x:Key="Task.CurseForge.Status.Preparing">步驟：下載準備中... ({0}%)</x:String>
     <x:String x:Key="Task.CurseForge.Status.Downloading">正在下載 {0}... ({1}%)</x:String>
+    <x:String x:Key="Resource.Notice.Installed">安裝完成</x:String>
+    <x:String x:Key="Resource.Notice.Downloaded">下載完成</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Title">下載資源</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Added">資源 {0} 已將其下載任務添加至任務列表。</x:String>
     <x:String x:Key="Task.CurseForge.Title.Format">下載資源：{0}</x:String>

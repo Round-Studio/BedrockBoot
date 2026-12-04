@@ -58,6 +58,7 @@
     <x:String x:Key="Search.Category.Aggregate">統合検索</x:String>
     <x:String x:Key="Search.Action.Aggregate.Title">統合検索 “{0}”</x:String>
     <x:String x:Key="Search.Action.Aggregate.Desc">ダウンロードセンターでバージョン・リソースパック・プラグイン・MOD を検索</x:String>
+    <x:String x:Key="Search.Action.OpenSharedResource">共有されたリソースを開く</x:String>
     <x:String x:Key="Search.Hint.Select">↑↓ 選択 · Enter で開く · Esc で閉じる</x:String>
 
 
@@ -489,6 +490,8 @@
     <x:String x:Key="Task.CurseForge.Step.File">ファイルをダウンロード</x:String>
     <x:String x:Key="Task.CurseForge.Status.Preparing">ステップ：ダウンロード準備中... ({0}%)</x:String>
     <x:String x:Key="Task.CurseForge.Status.Downloading">{0} をダウンロード中... ({1}%)</x:String>
+    <x:String x:Key="Resource.Notice.Installed">インストール完了</x:String>
+    <x:String x:Key="Resource.Notice.Downloaded">ダウンロード完了</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Title">リソースをダウンロード</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Added">リソース {0} のダウンロードタスクをタスクリストに追加しました。</x:String>
     <x:String x:Key="Task.CurseForge.Title.Format">リソースをダウンロード：{0}</x:String>

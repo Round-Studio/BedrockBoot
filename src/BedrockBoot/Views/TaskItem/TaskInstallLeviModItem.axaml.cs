@@ -124,10 +124,10 @@ public partial class TaskInstallLeviModItem : UserControl, ITaskItem
 
             GlobalModel.MainWindow?.Notice?.AddNotice(new NoticeInfo
             {
-                Title = I18nManager.Instance["Task.LeviModInstall.Notice.Title"],
+                Title = I18nManager.Instance[body._failed ? "Task.LeviModInstall.Notice.Title" : "Task.LeviModInstall.Notice.Success"],
                 Message = body._failed
                     ? string.Format(I18nManager.Instance["Task.LeviModInstall.Status.Failed.Format"], displayName)
-                    : I18nManager.Instance["Task.LeviModInstall.Notice.Success"],
+                    : displayName,
                 NoticeType = body._failed ? NoticeType.Error : NoticeType.Success
             });
         }));

@@ -226,9 +226,7 @@ public partial class DialogGameInstallInfoContent : UserControl
         foreach (var version in _leviLaminaVersions)
             LeviLaminaVersionChooseBox.Items.Add(version);
 
-        // 默认选最新（版本库按从旧到新排列）
-        if (_leviLaminaVersions.Count > 0)
-            LeviLaminaVersionChooseBox.SelectedIndex = _leviLaminaVersions.Count - 1;
+        LeviLaminaVersionChooseBox.SelectedIndex = _leviLaminaVersions.Count > 0 ? 0 : -1;
         LeviLaminaVersionChooseBox.IsEnabled = _leviLaminaVersions.Count > 0;
     }
 

@@ -78,9 +78,6 @@ internal sealed class Program
 
         AppUpdater.ProcessStartupArgs(args);
 
-        if (BedrockbootUrlProtocol.WakeUp(args))
-            return;
-
         PluginEnvironment.RunningProduct = ProductEnum.BedrockBoot;
         EnvironmentLabel.ClientId = $"BedrockBoot {Models.Global.GlobalModel.BodyVersion}";
 
@@ -107,6 +104,9 @@ internal sealed class Program
             $"[BedrockBoot.Logger] {DateTime.Now:yyyy.MM.dd HHmmss.fff}.log"));
         
         Console.WriteLine(@"日志模块初始化完毕");
+
+        if (BedrockbootUrlProtocol.WakeUp(args))
+	        return;
 
         var bedrockBootLogo = $"""
                                  ____           _                 _     ____              _

@@ -41,6 +41,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
+using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Entity.Manifest;
 using BedrockBoot.Standard.Enum;
 using BedrockBoot.Standard.Enum.Type;
@@ -67,6 +68,8 @@ using BedrockBoot.Views.Control.Widgets;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DrawContent;
 using BedrockBoot.Views.Pages;
+using BedrockBoot.Views.Pages.DownloadPage;
+using BedrockBoot.Views.Pages.DownloadPage.ResultSubPage;
 using BedrockBoot.Views.Pages.FullScreenPage;
 using BedrockBoot.Views.Pages.SetupPage;
 using BedrockBoot.Views.Windows.SubWindows;
@@ -595,6 +598,18 @@ public partial class MainWindow : Window
     public void CloseDraw()
     {
         SetBorderState(false);
+    }
+
+    internal void OpenSharedResource(SearchResultItemInfo resource)
+    {
+        if (MainFrame.GetCurrentPage() is not MainPage mainPage) return;
+
+        mainPage.SelectTagPage("main:download");
+        if (mainPage.MainFrame.GetCurrentPage() is DownloadRoot downloads)
+        {
+            if (BorderGrid.IsVisible) CloseDraw();
+            downloads.NavigateTo(new ResultRoot(resource));
+        }
     }
 
     public async void OpenDraw(object? page, string title, string iconGlyph = null)

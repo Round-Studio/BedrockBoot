@@ -24,6 +24,7 @@ namespace BedrockBoot.Standard.Interface;
 public interface ISearch
 {
     Task<SearchResultPage> SearchPageAsync(string keyword, int page, int pageSize);
+    Task<SearchResultItemInfo?> GetByIdAsync(string id) => Task.FromResult<SearchResultItemInfo?>(null);
     Task<List<SearchResultItemInfo>> GetRecommendAsync(int count = 2);
     SearchResourceType SearchType { get; }
     void SetExtraParameter(object parameter);

@@ -145,9 +145,10 @@ public class LeviLamina : IModsLoader
     {
         // 版本库走异步拉取，UI 线程不做同步网络等待（未缓存时 Fetch() 会卡住界面）
         var versionDb = await LeviLaminaVersionDb.FetchAsync();
-        var bedrockKey = versionDb.Versions?.Keys.FirstOrDefault(x =>
-            x.Replace(".", "").Replace("0", "") == GameInstance.Info.Version.Replace(".", "").Replace("0", ""));
-        if (bedrockKey == null || versionDb.Versions == null)
+        var bedrockKey = versionDb?.Versions?.Keys.FirstOrDefault(x =>
+            NormalizeBedrockVersion(x) == NormalizeBedrockVersion(GameInstance.Info.Version));
+        var versions = versionDb?.GetLeviLaminaVersions(bedrockKey);
+        if (versions is not { Count: > 0 })
         {
             DialogHost.Show(new()
             {
@@ -159,7 +160,7 @@ public class LeviLamina : IModsLoader
             return;
         }
 
-        var dialog = new DialogChooseLeviLaminaInstallVersionContent(versionDb.Versions[bedrockKey]);
+        var dialog = new DialogChooseLeviLaminaInstallVersionContent(versions);
         DialogHost.Show(new()
         {
             Title = I18nManager.Instance["Dialog.LeviLamina.ChooseVersion"],
@@ -541,7 +542,7 @@ public class LeviLamina : IModsLoader
         var latest = await GetLatestCompatibleVersionAsync();
         if (string.IsNullOrEmpty(latest)) return null;
 
-        return CompareVersions(latest, installed) > 0 ? latest : null;
+        return LeviLaminaVersionDb.CompareVersions(latest, installed) > 0 ? latest : null;
     }
 
     public async void Upgrade()
@@ -556,7 +557,7 @@ public class LeviLamina : IModsLoader
         var latest = versionDb?.Versions == null ? null : GetLatestCompatibleVersion(versionDb);
 
         // 版本库不可用、无适配版本或已是最新时只提示，不再进入安装流程
-        if (string.IsNullOrEmpty(latest) || CompareVersions(latest, installed) <= 0)
+        if (string.IsNullOrEmpty(latest) || LeviLaminaVersionDb.CompareVersions(latest, installed) <= 0)
         {
             DialogHost.Show(new()
             {
@@ -596,48 +597,6 @@ public class LeviLamina : IModsLoader
 
     private static string NormalizeBedrockVersion(string version) =>
         version.Replace(".", "").Replace("0", "");
-
-    // 版本比较：与 LipClient.GetLatestVersion 的解析规则一致（剥 v 前缀与 -预发布/+构建 后缀，按段数值比较）。
-    // 返回 >0 表示 a 更新，<0 表示 b 更新；数值相同时 stable（无预发布后缀）视为更新
-    private static int CompareVersions(string a, string b)
-    {
-        var (coreA, preA) = SplitPrerelease(a);
-        var (coreB, preB) = SplitPrerelease(b);
-
-        var segA = ParseCoreSegments(coreA);
-        var segB = ParseCoreSegments(coreB);
-
-        for (var i = 0; i < Math.Max(segA.Count, segB.Count); i++)
-        {
-            var x = i < segA.Count ? segA[i] : 0;
-            var y = i < segB.Count ? segB[i] : 0;
-            if (x != y) return x.CompareTo(y);
-        }
-
-        return (preA.Length > 0, preB.Length > 0) switch
-        {
-            (false, true) => 1,
-            (true, false) => -1,
-            _ => 0
-        };
-    }
-
-    private static (string Core, string Pre) SplitPrerelease(string version)
-    {
-        version = version.Trim().TrimStart('v', 'V');
-        var plus = version.IndexOf('+');
-        if (plus >= 0) version = version[..plus];
-        var dash = version.IndexOf('-');
-        return dash < 0 ? (version, string.Empty) : (version[..dash], version[(dash + 1)..]);
-    }
-
-    private static List<int> ParseCoreSegments(string core)
-    {
-        var segments = new List<int>();
-        foreach (var part in core.Split('.'))
-            segments.Add(int.TryParse(part, out var value) ? value : 0);
-        return segments;
-    }
 
     public void ViewInfo()
     {

@@ -38,6 +38,7 @@ public class LeviLaminaVersionDb
     private static DateTime _cacheTime;
     private static readonly TimeSpan _cacheDuration = TimeSpan.FromMinutes(30);
     private static readonly object _lock = new object();
+    private static readonly IComparer<string> VersionComparer = Comparer<string>.Create(CompareVersions);
 
     public static async Task<LeviLaminaVersionDb> FetchAsync(bool forceRefresh = false)
     {
@@ -105,7 +106,7 @@ public class LeviLaminaVersionDb
         }
     }
 
-    public List<string> GetLeviLaminaVersions(string bedrockVersion)
+    public List<string> GetLeviLaminaVersions(string? bedrockVersion)
     {
         if (Versions == null || string.IsNullOrEmpty(bedrockVersion))
             return new List<string>();
@@ -115,16 +116,68 @@ public class LeviLaminaVersionDb
         foreach (var pair in Versions)
         {
             if (pair.Key.Replace(".", "") == normalized)
-                return pair.Value;
+                return pair.Value.OrderDescending(VersionComparer).ToList();
         }
 
         return new List<string>();
     }
 
-    public string GetLatestLeviLaminaVersion(string bedrockVersion)
+    public string? GetLatestLeviLaminaVersion(string bedrockVersion)
     {
-        var versions = GetLeviLaminaVersions(bedrockVersion);
-        return versions.Count > 0 ? versions[versions.Count - 1] : null;
+        return GetLeviLaminaVersions(bedrockVersion).FirstOrDefault();
+    }
+
+    internal static int CompareVersions(string a, string b)
+    {
+        var (coreA, preA) = SplitPrerelease(a);
+        var (coreB, preB) = SplitPrerelease(b);
+
+        var segA = ParseCoreSegments(coreA);
+        var segB = ParseCoreSegments(coreB);
+
+        for (var i = 0; i < Math.Max(segA.Count, segB.Count); i++)
+        {
+            var x = i < segA.Count ? segA[i] : 0;
+            var y = i < segB.Count ? segB[i] : 0;
+            if (x != y) return x.CompareTo(y);
+        }
+
+        if (preA.Length == 0 || preB.Length == 0)
+            return (preA.Length == 0).CompareTo(preB.Length == 0);
+
+        var identifiersA = preA.Split('.');
+        var identifiersB = preB.Split('.');
+        for (var i = 0; i < Math.Min(identifiersA.Length, identifiersB.Length); i++)
+        {
+            var aPart = identifiersA[i];
+            var bPart = identifiersB[i];
+            var aNumeric = aPart.All(char.IsAsciiDigit);
+            var bNumeric = bPart.All(char.IsAsciiDigit);
+            if (aNumeric != bNumeric) return aNumeric ? -1 : 1;
+            if (aNumeric && aPart.Length != bPart.Length) return aPart.Length.CompareTo(bPart.Length);
+
+            var comparison = string.CompareOrdinal(aPart, bPart);
+            if (comparison != 0) return comparison;
+        }
+
+        return identifiersA.Length.CompareTo(identifiersB.Length);
+    }
+
+    private static (string Core, string Pre) SplitPrerelease(string version)
+    {
+        version = version.Trim().TrimStart('v', 'V');
+        var plus = version.IndexOf('+');
+        if (plus >= 0) version = version[..plus];
+        var dash = version.IndexOf('-');
+        return dash < 0 ? (version, string.Empty) : (version[..dash], version[(dash + 1)..]);
+    }
+
+    private static List<int> ParseCoreSegments(string core)
+    {
+        var segments = new List<int>();
+        foreach (var part in core.Split('.'))
+            segments.Add(int.TryParse(part, out var value) ? value : 0);
+        return segments;
     }
 
     public bool IsVersionCompatible(string bedrockVersion, string leviLaminaVersion)

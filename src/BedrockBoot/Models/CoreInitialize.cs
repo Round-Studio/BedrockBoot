@@ -327,14 +327,14 @@ public class CoreInitialize
         {
             Console.WriteLine($@"BedrockCore Init Error: {ex}");
 
-            if (ex.Message.Contains("Not Support Windows Version"))
+            /*if (ex.Message.Contains("Not Support Windows Version"))
                 await Dispatcher.UIThread.InvokeAsync(() => DialogHost.Show(new DialogInfo
                 {
                     Title = I18n["MainWindow.Dialog.UnsupportedSys.Title"],
                     Content = I18n["MainWindow.Dialog.UnsupportedSys.Content"],
                     CloseButtonText = I18n["MainWindow.Dialog.UnsupportedSys.Close"],
                     CloseAction = () => Environment.Exit(1)
-                }));
+                }));*/
         }
     }
 

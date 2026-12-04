@@ -48,6 +48,7 @@ public static class SMTCHelper
     /// </summary>
     public static void Initialize()
     {
+        return;
         if (_isStarted) return;
 
         _mediaManager = new MediaManager();

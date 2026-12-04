@@ -25,10 +25,15 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using BedrockBoot.Models.Global;
+using SkiaSharp;
+using Svg;
+using Svg.Model;
+using Svg.Skia;
 
 namespace BedrockBoot.Models.Helper;
 
@@ -158,72 +163,56 @@ public class ImageLoader : IDisposable
         {
             if (useCache && TryGetFromCache(cacheKey, out cached)) return cached;
 
-            byte[]? imageData = null;
             var localPath = GetLocalFilePath(imageUrl);
-
             if (useCache && File.Exists(localPath))
                 try
                 {
-                    imageData = await File.ReadAllBytesAsync(localPath).ConfigureAwait(false);
+                    var data = await File.ReadAllBytesAsync(localPath).ConfigureAwait(false);
+                    var cachedBitmap = await Task.Run(() => DecodeImage(data, decodeWidth)).ConfigureAwait(false);
+                    if (cachedBitmap != null)
+                    {
+                        AddToCache(cacheKey, cachedBitmap);
+                        return cachedBitmap;
+                    }
                 }
                 catch (Exception ex)
                 {
                     Console.WriteLine($@"读取磁盘缓存失败: {ex.Message}");
                 }
 
-            if (imageData == null)
+            var isGithubRaw = Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri) &&
+                              uri.Scheme == "https" && uri.Host == "raw.githubusercontent.com";
+            IReadOnlyList<string> candidates = isGithubRaw ? GithubMirrorUrls.Expand(imageUrl) : [imageUrl];
+            using var budget = new CancellationTokenSource(_httpClient.Timeout);
+            foreach (var candidate in candidates)
             {
-                imageData = await _httpClient.GetByteArrayAsync(imageUrl).ConfigureAwait(false);
-                if (useCache && imageData != null)
+                if (budget.IsCancellationRequested || _disposed) break;
+                using var request = CancellationTokenSource.CreateLinkedTokenSource(budget.Token);
+                if (isGithubRaw) request.CancelAfter(TimeSpan.FromSeconds(5));
+
+                try
                 {
-                    try
+                    var data = await _httpClient.GetByteArrayAsync(candidate, request.Token).ConfigureAwait(false);
+                    var bitmap = await Task.Run(() => DecodeImage(data, decodeWidth)).ConfigureAwait(false);
+                    if (bitmap == null) continue;
+                    if (useCache)
                     {
-                        _ = File.WriteAllBytesAsync(localPath, imageData);
+                        AddToCache(cacheKey, bitmap);
+                        try { await File.WriteAllBytesAsync(localPath, data).ConfigureAwait(false); }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        {
+                            Console.WriteLine($@"写入图片缓存失败: {ex.Message}");
+                        }
                     }
-                    catch
-                    {
-                        /* 忽略磁盘写入失败 */
-                    }
+                    return bitmap;
+                }
+                catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+                {
+                    Console.WriteLine($@"图片请求失败: {candidate}, {ex.Message}");
                 }
             }
 
-            if (imageData == null) return null;
-
-            // 在后台线程解码：解码是 CPU 密集操作，放在 UI 线程会阻塞渲染，导致加载圈动画卡顿
-            var bitmap = await Task.Run(() =>
-            {
-                try
-                {
-                    using var ms = new MemoryStream(imageData);
-                    if (decodeWidth is not > 0) return new Bitmap(ms);
-
-                    var targetWidth = decodeWidth.Value;
-                    try
-                    {
-                        var imageInfo = SixLabors.ImageSharp.Image.Identify(ms);
-                        if (imageInfo is { Width: > 0 } && imageInfo.Width < targetWidth)
-                            targetWidth = imageInfo.Width;
-                    }
-                    catch
-                    {
-                        /* 探测失败时按请求宽度解码 */
-                    }
-
-                    ms.Seek(0, SeekOrigin.Begin);
-                    return Bitmap.DecodeToWidth(ms, targetWidth);
-                }
-                catch
-                {
-                    return null;
-                }
-            });
-
-            if (bitmap == null)
-                return await LoadIconAsync("avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png");
-
-            if (useCache) AddToCache(cacheKey, bitmap);
-
-            return bitmap;
+            return _disposed ? null : await LoadIconAsync("avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png");
         }
         catch (Exception ex) when (ex is OperationCanceledException || _disposed)
         {
@@ -234,7 +223,6 @@ public class ImageLoader : IDisposable
         {
             Console.WriteLine($@"加载图片失败: {imageUrl}, 错误: {ex.Message}");
             return await LoadIconAsync("avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png");
-            ;
         }
         finally
         {
@@ -247,6 +235,67 @@ public class ImageLoader : IDisposable
             catch (ObjectDisposedException)
             {
             }
+        }
+    }
+
+    private static Bitmap? DecodeImage(byte[] data, int? decodeWidth)
+    {
+        using var stream = new MemoryStream(data);
+        try
+        {
+            if (decodeWidth is not > 0) return new Bitmap(stream);
+            var width = decodeWidth.Value;
+            try
+            {
+                var info = SixLabors.ImageSharp.Image.Identify(stream);
+                if (info is { Width: > 0 }) width = Math.Min(width, info.Width);
+            }
+            catch { /* 交给平台解码器探测格式 */ }
+            stream.Position = 0;
+            return Bitmap.DecodeToWidth(stream, width);
+        }
+        catch
+        {
+            stream.Position = 0;
+            return DecodeSvg(stream, decodeWidth);
+        }
+    }
+
+    private static Bitmap? DecodeSvg(Stream stream, int? decodeWidth)
+    {
+        try
+        {
+            using var xml = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore });
+            if (xml.MoveToContent() != XmlNodeType.Element || xml.LocalName != "svg") return null;
+            stream.Position = 0;
+            using var svg = new SKSvg();
+            var options = new SvgDocumentLoadOptions
+            {
+                ProcessingMode = SvgProcessingMode.SecureStatic,
+                ExternalResources = SvgExternalResourcePolicy.Disabled
+            };
+            var picture = svg.Load(stream, new SvgParameters { LoadOptions = options });
+            if (picture == null) return null;
+            var bounds = picture.CullRect;
+            if (bounds.Width <= 0 || bounds.Height <= 0 ||
+                !float.IsFinite(bounds.Width) || !float.IsFinite(bounds.Height)) return null;
+
+            // 保持纵横比，同时限制远程矢量图的栅格化尺寸。
+            var scale = Math.Min(1f, Math.Min(Math.Clamp(decodeWidth ?? 2048, 1, 2048) / bounds.Width,
+                2048f / bounds.Height));
+            using var pixels = new SKBitmap(Math.Max(1, (int)Math.Ceiling(bounds.Width * scale)),
+                Math.Max(1, (int)Math.Ceiling(bounds.Height * scale)), SKColorType.Bgra8888, SKAlphaType.Premul);
+            using var canvas = new SKCanvas(pixels);
+            canvas.Clear(SKColors.Transparent);
+            canvas.Scale(scale);
+            canvas.Translate(-bounds.Left, -bounds.Top);
+            canvas.DrawPicture(picture);
+            return new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Premul, pixels.GetPixels(),
+                new Avalonia.PixelSize(pixels.Width, pixels.Height), new Avalonia.Vector(96, 96), pixels.RowBytes);
+        }
+        catch (Exception)
+        {
+            return null;
         }
     }
 

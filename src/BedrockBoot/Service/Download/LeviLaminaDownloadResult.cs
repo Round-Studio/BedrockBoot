@@ -64,8 +64,36 @@ public class LeviLaminaDownloadResult : IDownloadResult
 
     public async Task<List<Control>?> DescriptionControls()
     {
-        var html = await GetDescriptionHtml();
-        return HtmlToControlConverter.ConvertHtmlToControls(html);
+        var detail = await GetDetailAsync();
+        var readme = PickReadme(detail?.Readmes);
+        return HtmlToControlConverter.ConvertHtmlToControls(readme?.Text,
+            src => ResolveReadmeImage(src, detail?.Repository, readme?.File));
+    }
+
+    internal static string? ResolveReadmeImage(string source, string? repository, string? readmeFile)
+    {
+        source = source.Trim();
+        if (source.Length == 0 || source.StartsWith('#')) return null;
+        if (source.StartsWith("//", StringComparison.Ordinal)) source = "https:" + source;
+
+        if (!source.StartsWith('/') && Uri.TryCreate(source, UriKind.Absolute, out var absolute))
+        {
+            if (absolute.Scheme is not ("http" or "https")) return null;
+            var path = absolute.AbsolutePath.Split('/', 4, StringSplitOptions.RemoveEmptyEntries);
+            if (absolute.Host == "github.com" && path.Length == 4 && path[2] is "blob" or "raw")
+                return $"https://raw.githubusercontent.com/{path[0]}/{path[1]}/{path[3]}{absolute.Query}";
+            return absolute.AbsoluteUri;
+        }
+
+        if (!Uri.TryCreate(repository, UriKind.Absolute, out var repo) || repo.Host != "github.com")
+            return null;
+
+        var root = new Uri($"https://raw.githubusercontent.com/{repo.AbsolutePath.Trim('/')}/HEAD/");
+        if (!Uri.TryCreate(root, readmeFile?.TrimStart('/') ?? "", out var document)) return null;
+        var anchor = source.StartsWith('/') ? root : document;
+        return Uri.TryCreate(anchor, source.TrimStart('/'), out var image) && root.IsBaseOf(image)
+            ? image.AbsoluteUri
+            : null;
     }
 
     // 索引里自带全量下载计数，无需再请求 GitHub Releases

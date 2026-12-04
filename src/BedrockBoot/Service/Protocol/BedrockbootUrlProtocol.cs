@@ -26,49 +26,33 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using BedrockBoot.Service.Protocol.Routes;
-#if WINDOWS
-using Microsoft.Win32;
-using System.Runtime.InteropServices;
-#endif
+using BedrockBoot.Service.Protocol.Schemes;
 
-namespace BedrockBoot.Service.Protocol;/// <summary>
-///     BedrockBoot 自定义 URL 协议（bedrockboot://）的统一入口。
-///     职责：注册/卸载协议、解析协议 URL、保证全局单实例、
-///     并通过命名管道把协议请求转发给已经运行的实例。
-///     单实例标识与 exe 名称无关（基于固定的产品级名称），
-///     因此不同 exe 名称（如改名/开发版）之间也能互相兼容单实例。
-///     支持的路由（由 <see cref="ProtocolRoutes.RegisterAll"/> 集中注册）：
-///     - bedrockboot://about?from=home                          跳转关于页
-///     - bedrockboot://install/github.com/LiteLDev/Arke?version=0.1.9   安装 LeviLamina 模组
+namespace BedrockBoot.Service.Protocol;
+
+/// <summary>
+///     URL 协议宿主：所有协议头（bedrockboot://、levilauncher:// 等）共用的
+///     单实例管理、IPC 转发、URL 解析与路由分发入口。
+///     协议头的注册表注册已拆分到 <see cref="UrlSchemeRegistry"/>（按 <see cref="IUrlScheme"/> 清单驱动）；
+///     路由由 <see cref="ProtocolRoutes.RegisterAll"/> 集中注册，所有协议头共享同一张路由表：
+///     - {scheme}://about?from=home                          跳转关于页
+///     - {scheme}://install/github.com/LiteLDev/Arke?version=0.1.9   安装 LeviLamina 模组
 /// </summary>
 public static class BedrockbootUrlProtocol
 {
     /// <summary>
-    ///     协议名称（浏览器中表现为 bedrockboot://）
+    ///     协议头清单：每个协议头一份 <see cref="IUrlScheme"/>，独立注册、独立开关
+    /// </summary>
+    public static readonly IUrlScheme[] Schemes =
+    {
+        new BedrockbootScheme(),
+        new LeviLauncherScheme()
+    };
+
+    /// <summary>
+    ///     主协议头名，仅用于日志展示；实际解析按 <see cref="Schemes"/> 逐一匹配
     /// </summary>
     public const string Scheme = "bedrockboot";
-
-    /// <summary>
-    ///     注册表命令行开关，浏览器打开协议时以此参数拉起本程序
-    /// </summary>
-    public const string CliSwitch = "-bedrockboot";
-
-    /// <summary>
-    ///     兼容旧版本注册表残留的 -shell 开关
-    /// </summary>
-    private const string LegacyCliSwitch = "-shell";
-
-    private const string ProtocolDescription = "BedrockBoot - Minecraft 基岩版启动器";
-
-    /// <summary>
-    ///     Windows 11/10 默认应用关联的固定注册表位置。
-    ///     所有（无论 name 是否为 BedrockBoot.exe）进程都写入同一位置，
-    ///     以便改名后的进程能互相接管协议关联。
-    /// </summary>
-#if WINDOWS
-    private const string CapabilitiesRegistryPath = @"Software\RoundStudio\BedrockBoot\Capabilities";
-    private const string RegisteredApplicationsPath = @"Software\RegisteredApplications";
-#endif
 
     /// <summary>
     ///     命名管道名称：与 exe 名称无关，改名前缀的多个进程共用同一条管道
@@ -101,14 +85,6 @@ public static class BedrockbootUrlProtocol
     ///     单条协议请求的最大长度，防止内存被异常数据撑爆
     /// </summary>
     private const int MaxPayloadLength = 64 * 1024;
-
-#if WINDOWS
-    private const int SHCNE_ASSOCCHANGED = 0x08000000;
-    private const uint SHCNF_IDLIST = 0x0000;
-
-    [DllImport("shell32.dll")]
-    private static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
-#endif
 
     private static readonly CancellationTokenSource IpcShutdown = new();
 
@@ -147,12 +123,15 @@ public static class BedrockbootUrlProtocol
 
         var payload = ExtractProtocolPayload(args);
 
-        // 每次启动按配置自修复协议注册：启用则重写指向当前 exe（避免改名/更新后失效），
-        // 关闭则卸载残留注册（此前启用过、配置已关）
-        if (Core.Global.GlobalModel.Config.Data.IsUrlProtocolEnabled)
-            Register();
-        else
-            Unregister();
+        // 每次启动按各协议头清单自修复注册：启用则重写指向当前 exe（避免改名/更新后失效），
+        // 关闭则卸载残留注册（此前启用过、配置已关）。各协议头开关独立。
+        foreach (var scheme in Schemes)
+        {
+            if (scheme.IsEnabled)
+                UrlSchemeRegistry.Register(scheme);
+            else
+                UrlSchemeRegistry.Unregister(scheme);
+        }
 
         if (!TryAcquireFirstInstance())
         {
@@ -195,17 +174,17 @@ public static class BedrockbootUrlProtocol
     }
 
     /// <summary>
-    ///     解析 bedrockboot:// URL
+    ///     解析协议 URL（接受清单内任意协议头：bedrockboot://、levilauncher:// 等）
     /// </summary>
     /// <param name="url">原始协议 URL，如 bedrockboot://about?from=home</param>
-    /// <returns>解析出的协议请求；不是本协议时返回 null</returns>
+    /// <returns>解析出的协议请求；不属于任何已清单协议头时返回 null</returns>
     public static ProtocolRequest? Parse(string? url)
     {
         if (string.IsNullOrWhiteSpace(url))
             return null;
 
         var text = url.Trim();
-        var rest = ExtractRemainderAfterScheme(text);
+        var rest = ExtractRemainderAfterScheme(text, out var scheme);
         if (rest == null)
             return null;
 
@@ -230,6 +209,7 @@ public static class BedrockbootUrlProtocol
         return new ProtocolRequest
         {
             Raw = url,
+            Scheme = scheme,
             Route = route,
             Segments = segments.ToArray(),
             Query = ParseQueryString(queryText)
@@ -250,13 +230,13 @@ public static class BedrockbootUrlProtocol
         var route = ProtocolRouteRegistry.Instance.Get(request.Route);
         if (route == null)
         {
-            Console.WriteLine($@"未注册的路由: {Scheme}://{request.Route}");
+            Console.WriteLine($@"未注册的路由: {request.Scheme}://{request.Route}");
             Console.WriteLine($@"已注册的路由: {string.Join(", ", ProtocolRouteRegistry.Instance.GetRegisteredRouteNames())}");
             return;
         }
 
         var target = request.Segments.Length > 0 ? string.Join("/", request.Segments) : "";
-        Console.WriteLine($@"执行协议路由: {Scheme}://{request.Route}/{(target.Length > 0 ? target : "")}");
+        Console.WriteLine($@"执行协议路由: {request.Scheme}://{request.Route}/{(target.Length > 0 ? target : "")}");
         Dispatcher.UIThread.Post(() => { _ = route.ExecuteAsync(request.Segments, request.Query); });
     }
 
@@ -282,13 +262,16 @@ public static class BedrockbootUrlProtocol
         for (var i = 0; i < args.Count; i++)
         {
             var arg = args[i];
-            if (arg == CliSwitch || arg == LegacyCliSwitch)
+
+            // 各协议头的命令行开关（含遗留兼容开关）与其后紧跟的协议 URL
+            if (IsAnySchemeSwitch(arg))
             {
-                i++; // 同时跳过紧随其后的协议 URL
+                i++;
                 continue;
             }
 
-            if (arg.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase))
+            // 裸协议 URL 参数（无开关前缀直接传入）
+            if (StartsWithAnyScheme(arg))
                 continue;
 
             result.Add(arg);
@@ -298,130 +281,70 @@ public static class BedrockbootUrlProtocol
     }
 
     /// <summary>
-    ///     注册协议到注册表（仅 Windows，幂等，可在每次启动时调用以自修复）
+    ///     判断参数是否为任意清单内协议头的命令行开关（含遗留兼容开关）
     /// </summary>
-    public static void Register()
+    private static bool IsAnySchemeSwitch(string arg)
     {
-#if WINDOWS
-        try
+        foreach (var scheme in Schemes)
         {
-            var exePath = Environment.ProcessPath;
-            if (string.IsNullOrWhiteSpace(exePath))
-            {
-                Console.WriteLine(@"无法获取可执行文件路径，协议注册失败");
-                return;
-            }
+            if (string.Equals(arg, scheme.CliSwitch, StringComparison.OrdinalIgnoreCase))
+                return true;
 
-            // 散包调试（dotnet BedrockBoot.dll）时 ProcessPath 是 dotnet host，
-            // 写入它会让 shell 激活变成"dotnet.exe -bedrockboot url"（缺目标程序）静默退出。
-            // 此时跳过改写，保留上次 apphost exe（发布版/直接运行 exe）写入的正确命令。
-            if (IsDotNetHost(exePath))
-            {
-                Console.WriteLine($@"散包调试运行（{exePath}），跳过协议注册改写");
-                return;
-            }
-
-            var protocolRoot = $@"Software\Classes\{Scheme}";
-
-            using (var key = Registry.CurrentUser.CreateSubKey(protocolRoot))
-            {
-                key.SetValue("", ProtocolDescription);
-                key.SetValue("URL Protocol", "");
-
-                using (var defaultIcon = key.CreateSubKey("DefaultIcon"))
-                    defaultIcon.SetValue("", $"\"{exePath}\",0");
-
-                using (var command = key.CreateSubKey(@"shell\open\command"))
-                    command.SetValue("", $"\"{exePath}\" {CliSwitch} \"%1\"");
-            }
-
-            // Windows 10/11 默认应用关联（固定位置，多个 exe 名互相接管）
-            using (var capabilities = Registry.CurrentUser.CreateSubKey(CapabilitiesRegistryPath))
-            {
-                capabilities.SetValue("ApplicationName", ProtocolDescription);
-                capabilities.SetValue("ApplicationDescription", ProtocolDescription);
-
-                // URLAssociations 的值必须是 HKCU\Software\Classes 下真实存在的 ProgId 名，
-                // 写显示文本会让 shell 无法解析关联（ERROR_NO_ASSOCIATION）
-                using (var associations = capabilities.CreateSubKey("URLAssociations"))
-                    associations.SetValue(Scheme, Scheme);
-            }
-
-            using (var registeredApps = Registry.CurrentUser.CreateSubKey(RegisteredApplicationsPath))
-                registeredApps.SetValue(ProtocolDescription, CapabilitiesRegistryPath);
-
-            // 通知 shell 关联已变更，强制其重新扫描，否则本次会话内
-            // 浏览器/ShellExecute 激活协议可能仍命中缓存的旧关联而静默失败
-            NotifyShellAssociationChanged();
-
-            Console.WriteLine($@"协议 {Scheme}:// 注册成功 ({exePath})");
+            foreach (var legacy in scheme.LegacyCliSwitches)
+                if (string.Equals(arg, legacy, StringComparison.OrdinalIgnoreCase))
+                    return true;
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"协议 {Scheme}:// 注册失败: {ex.Message}");
-        }
-#endif
+
+        return false;
     }
 
     /// <summary>
-    ///     移除协议注册（仅 Windows）。同时清理 Classes 键与默认应用关联 Capabilities，
-    ///     并通知 shell 刷新关联缓存，浏览器与系统即不再识别该协议。
+    ///     判断参数是否以任意清单内协议头开头（裸 URL 形态）
     /// </summary>
-    public static void Unregister()
+    private static bool StartsWithAnyScheme(string arg)
     {
-#if WINDOWS
-        try
-        {
-            Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\{Scheme}", false);
-            Registry.CurrentUser.DeleteSubKeyTree(CapabilitiesRegistryPath, false);
+        foreach (var scheme in Schemes)
+            if (arg.StartsWith(scheme.Scheme + ":", StringComparison.OrdinalIgnoreCase))
+                return true;
 
-            using (var registeredApps = Registry.CurrentUser.OpenSubKey(RegisteredApplicationsPath, true))
-                registeredApps?.DeleteValue(ProtocolDescription, false);
-
-            NotifyShellAssociationChanged();
-
-            Console.WriteLine($@"协议 {Scheme}:// 注册已移除");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"卸载协议失败: {ex.Message}");
-        }
-#endif
+        return false;
     }
 
     /// <summary>
-    ///     通知 shell 文件关联已变更（SHCNE_ASSOCCHANGED），使其丢弃关联缓存。
+    ///     提取命令行中的协议 URL 载荷：匹配任意清单内协议头的开关及其后紧跟的 URL
     /// </summary>
-    private static void NotifyShellAssociationChanged()
+    private static string? ExtractProtocolPayload(IReadOnlyList<string> args)
     {
-        try
-        {
-            SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, IntPtr.Zero, IntPtr.Zero);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"关联变更通知发送失败（不影响注册）: {ex.Message}");
-        }
+        for (var i = 0; i + 1 < args.Count; i++)
+            if (IsAnySchemeSwitch(args[i]))
+                return args[i + 1];
+
+        return null;
     }
 
     /// <summary>
-    ///     判断当前进程是否经由 dotnet host 启动（散包调试形态）。
-    ///     dotnet.exe / dotnet 是 host 本体名，apphost 启动时进程名与产品 exe 一致。
+    ///     剥离 URL 的协议头部分，返回剩余内容与识别到的协议头名。
+    ///     按清单逐一匹配所有协议头（如 bedrockboot://、levilauncher://）。
     /// </summary>
-    private static bool IsDotNetHost(string processPath)
+    private static string? ExtractRemainderAfterScheme(string text, out string scheme)
     {
-        var fileName = Path.GetFileNameWithoutExtension(processPath);
-        return string.Equals(fileName, "dotnet", StringComparison.OrdinalIgnoreCase);
-    }
+        scheme = string.Empty;
 
-    private static string? ExtractRemainderAfterScheme(string text)
-    {
-        var prefix = Scheme + "://";
-        if (text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            return text[prefix.Length..];
+        foreach (var candidate in Schemes)
+        {
+            var prefix = candidate.Scheme + "://";
+            if (text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                scheme = candidate.Scheme;
+                return text[prefix.Length..];
+            }
 
-        if (text.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase))
-            return text[(Scheme.Length + 1)..];
+            if (text.StartsWith(candidate.Scheme + ":", StringComparison.OrdinalIgnoreCase))
+            {
+                scheme = candidate.Scheme;
+                return text[(candidate.Scheme.Length + 1)..];
+            }
+        }
 
         return null;
     }
@@ -455,15 +378,6 @@ public static class BedrockbootUrlProtocol
         };
 
         return args.Any(arg => specialModes.Contains(arg, StringComparer.OrdinalIgnoreCase));
-    }
-
-    private static string? ExtractProtocolPayload(IReadOnlyList<string> args)
-    {
-        for (var i = 0; i + 1 < args.Count; i++)
-            if (args[i] == CliSwitch || args[i] == LegacyCliSwitch)
-                return args[i + 1];
-
-        return null;
     }
 
     private static bool TryAcquireFirstInstance()
@@ -662,11 +576,14 @@ public static class BedrockbootUrlProtocol
 }
 
 /// <summary>
-///     解析后的协议请求：路由 + 路径段 + 查询参数
+///     解析后的协议请求：来源协议头 + 路由 + 路径段 + 查询参数
 /// </summary>
 public sealed class ProtocolRequest
 {
     public required string Raw { get; init; }
+
+    /// <summary>识别到的来源协议头名（如 "bedrockboot"、"levilauncher"）</summary>
+    public required string Scheme { get; init; }
     public required string Route { get; init; }
     public required string[] Segments { get; init; }
     public required IReadOnlyDictionary<string, string> Query { get; init; }

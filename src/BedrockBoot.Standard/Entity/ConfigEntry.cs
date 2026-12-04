@@ -72,9 +72,8 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isPlayBackgroundMusic")]
         public bool IsPlayBackgroundMusic { get; set; } = true;
 
-        /// <summary>是否注册 bedrockboot:// URL 协议（关闭时从注册表卸载，浏览器与系统不再识别）。</summary>
-        [JsonPropertyName("isUrlProtocolEnabled")]
-        public bool IsUrlProtocolEnabled { get; set; } = true;
+        [JsonPropertyName("isUrlProtocolEnabled")] public bool IsUrlProtocolEnabled { get; set; } = true;
+        [JsonPropertyName("isLeviLauncherProtocolEnabled")] public bool IsLeviLauncherProtocolEnabled { get; set; } = true;
 
         [JsonPropertyName("isEnableFuzzySearch")]
         public bool IsEnableFuzzySearch { get; set; } = true;

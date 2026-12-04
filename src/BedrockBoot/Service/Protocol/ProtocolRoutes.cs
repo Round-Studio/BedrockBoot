@@ -34,7 +34,6 @@ public static class ProtocolRoutes
     {
         RegisterRange(new IProtocolRoute[]
         {
-            new AboutProtocolRoute(),
             new InstallProtocolRoute()
         });
     }

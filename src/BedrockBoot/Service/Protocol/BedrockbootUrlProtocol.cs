@@ -237,7 +237,34 @@ public static class BedrockbootUrlProtocol
 
         var target = request.Segments.Length > 0 ? string.Join("/", request.Segments) : "";
         Console.WriteLine($@"执行协议路由: {request.Scheme}://{request.Route}/{(target.Length > 0 ? target : "")}");
-        Dispatcher.UIThread.Post(() => { _ = route.ExecuteAsync(request.Segments, request.Query); });
+        Dispatcher.UIThread.Post(() =>
+        {
+            FlashMainWindow();
+            _ = route.ExecuteAsync(request.Segments, request.Query);
+        });
+    }
+
+    /// <summary>
+    ///     将主窗口短暂置顶后立刻取消，一瞬间覆盖当前前台窗口，
+    ///     提示用户协议请求已被启动器接收。
+    /// </summary>
+    private static void FlashMainWindow()
+    {
+        try
+        {
+            var window = Models.Global.GlobalModel.MainWindow;
+            if (window == null)
+                return;
+
+            // 先激活确保窗口获得前台身份，再短暂置顶压过当前前台窗口，随后还原
+            window.Activate();
+            window.Topmost = true;
+            window.Topmost = false;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"协议唤醒置顶主窗口失败（不影响路由执行）: {ex.Message}");
+        }
     }
 
     /// <summary>

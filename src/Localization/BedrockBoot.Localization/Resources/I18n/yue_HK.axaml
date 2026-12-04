@@ -58,6 +58,7 @@
     <x:String x:Key="Search.Category.Aggregate">聚合搜尋</x:String>
     <x:String x:Key="Search.Action.Aggregate.Title">聚合搜尋 “{0}”</x:String>
     <x:String x:Key="Search.Action.Aggregate.Desc">喺下載中心搜尋版本、資源包、插件同模組</x:String>
+    <x:String x:Key="Search.Action.OpenSharedResource">開啟分享嘅資源</x:String>
     <x:String x:Key="Search.Hint.Select">↑↓ 揀 · Enter 打開 · Esc 閂</x:String>
 
 

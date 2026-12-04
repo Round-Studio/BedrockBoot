@@ -58,6 +58,7 @@
     <x:String x:Key="Search.Category.Aggregate">Агрегированный поиск</x:String>
     <x:String x:Key="Search.Action.Aggregate.Title">Искать «{0}»</x:String>
     <x:String x:Key="Search.Action.Aggregate.Desc">Поиск версий, пакетов ресурсов, плагинов и модов в центре загрузок</x:String>
+    <x:String x:Key="Search.Action.OpenSharedResource">Открыть ресурс по коду</x:String>
     <x:String x:Key="Search.Hint.Select">↑↓ навигация · Enter открыть · Esc закрыть</x:String>
 
 

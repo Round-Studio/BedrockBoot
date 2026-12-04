@@ -113,6 +113,7 @@
     <x:String x:Key="Search.Category.Aggregate">聚合搜索</x:String>
     <x:String x:Key="Search.Action.Aggregate.Title">聚合搜索 “{0}”</x:String>
     <x:String x:Key="Search.Action.Aggregate.Desc">在下载中心搜索版本、资源包、插件与模组</x:String>
+    <x:String x:Key="Search.Action.OpenSharedResource">打开分享的资源</x:String>
     <x:String x:Key="Search.Hint.Select">↑↓ 选择 · Enter 打开 · Esc 关闭</x:String>
 
 

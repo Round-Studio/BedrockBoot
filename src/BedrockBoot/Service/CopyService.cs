@@ -24,6 +24,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Enum;
@@ -62,6 +63,27 @@ public class CopyService
         await clipboard.SetTextAsync($"{shareContent}\nID: {typeStr}-{searchResultItemInfo.Id}");
     }
 
+    internal static async void PasteIntoSearchBox(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not TextBox box || e is not PastingFromClipboardEventArgs { Clipboard: { } clipboard }) return;
+        e.Handled = true;
+        try
+        {
+            var text = await clipboard.TryGetTextAsync();
+            if (string.IsNullOrEmpty(text)) return;
+
+            // 单行输入框默认只粘贴首行，完整分享文本的资源码在末尾。
+            if (text.Contains('\n') && ParseShareCode(text) is { } code)
+                text = $"{TypeToPrefix[code.Type]}-{code.Id}";
+
+            box.SelectedText = text;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"读取剪贴板失败: {ex.Message}");
+        }
+    }
+
     public static async Task HandleCopyAction()
     {
         var clipboard = GetClipboard();
@@ -81,7 +103,7 @@ public class CopyService
 
                 case ClipboardContentType.CustomText:
                     var (id, type) = ((string, SearchResourceType))result.Data!;
-                    await HandleCustomTextAction(id, type);
+                    await OpenSharedResourceAsync(id, type);
                     break;
 
                 case ClipboardContentType.None:
@@ -111,10 +133,9 @@ public class CopyService
         if (formats.Contains(DataFormat.Text))
         {
             var text = await clipboard.TryGetTextAsync();
-            var (id, type) = ParseIdAndType(text);
-            if (id != null && type.HasValue)
+            if (ParseShareCode(text) is { } code)
             {
-                return new ClipboardResult(ClipboardContentType.CustomText, (id, type.Value));
+                return new ClipboardResult(ClipboardContentType.CustomText, code);
             }
         }
 
@@ -137,12 +158,12 @@ public class CopyService
         await Task.CompletedTask;
     }
 
-    private static async Task HandleCustomTextAction(string id, SearchResourceType type)
+    internal static async Task OpenSharedResourceAsync(string id, SearchResourceType type)
     {
         var version = ++_shareRequestVersion;
         GlobalModel.MainWindow.Notice.AddNotice(new NoticeInfo
         {
-            Title = I18nManager.Instance["Clipboard.Title"],
+            Title = I18nManager.Instance["Search.Action.OpenSharedResource"],
             Message = string.Format(I18nManager.Instance["CopyService.RecognizedId"], type, id)
         });
 
@@ -192,9 +213,9 @@ public class CopyService
         return paths.Count > 0 ? paths : null;
     }
 
-    private static (string? Id, SearchResourceType? Type) ParseIdAndType(string? text)
+    internal static (string Id, SearchResourceType Type)? ParseShareCode(string? text)
     {
-        if (string.IsNullOrWhiteSpace(text)) return (null, null);
+        if (string.IsNullOrWhiteSpace(text)) return null;
 
         var lines = Regex.Matches(
             text,
@@ -204,7 +225,7 @@ public class CopyService
             if (PrefixToType.TryGetValue(line.Groups["prefix"].Value, out var type))
                 return (line.Groups["id"].Value, type);
 
-        return (null, null);
+        return null;
     }
 
     private static IClipboard? GetClipboard() => TopLevel.GetTopLevel(GlobalModel.MainWindow)?.Clipboard;

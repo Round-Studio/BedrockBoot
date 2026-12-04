@@ -58,6 +58,7 @@
     <x:String x:Key="Search.Category.Aggregate">統合検索</x:String>
     <x:String x:Key="Search.Action.Aggregate.Title">統合検索 “{0}”</x:String>
     <x:String x:Key="Search.Action.Aggregate.Desc">ダウンロードセンターでバージョン・リソースパック・プラグイン・MOD を検索</x:String>
+    <x:String x:Key="Search.Action.OpenSharedResource">共有されたリソースを開く</x:String>
     <x:String x:Key="Search.Hint.Select">↑↓ 選択 · Enter で開く · Esc で閉じる</x:String>
 
 

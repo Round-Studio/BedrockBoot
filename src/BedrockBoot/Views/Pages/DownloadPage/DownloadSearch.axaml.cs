@@ -23,6 +23,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using BedrockBoot.Service;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Enum.Search;
 using BedrockBoot.Views.Pages.DownloadPage.SearchSubPage;
@@ -100,6 +101,7 @@ public partial class DownloadSearch : UserControl
                 _versionSearchTimer.Start();
         };
 
+        KeyBox.PastingFromClipboard += CopyService.PasteIntoSearchBox;
         KeyBox.KeyDown += (sender, e) =>
         {
             if (e.Key == Key.Enter) SearchBtn_OnClick(null, null);
@@ -227,12 +229,17 @@ public partial class DownloadSearch : UserControl
         NavigateInnerFrame(new SearchDetailed(new SearchInfo { Key = key, Type = type }));
     }
 
-    private void SearchBtn_OnClick(object? sender, RoutedEventArgs e)
+    private async void SearchBtn_OnClick(object? sender, RoutedEventArgs e)
     {
         _versionSearchTimer.Stop();
-        if (!EnsureSearchDetailed()) return;
-
         var searchKey = KeyBox.Text;
+        if (CopyService.ParseShareCode(searchKey) is { } code)
+        {
+            await CopyService.OpenSharedResourceAsync(code.Id, code.Type);
+            return;
+        }
+
+        if (!EnsureSearchDetailed()) return;
         var searchType = Classify(searchKey);
 
         // 保存搜索状态

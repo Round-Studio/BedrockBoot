@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Service;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.DrawContent;
@@ -79,6 +80,16 @@ public class SearchEngine
 
         var results = new List<SearchResult>();
         if (query.Length == 0) return results;
+
+        if (CopyService.ParseShareCode(query) is { } code)
+            return [new SearchResult
+            {
+                Title = i18n["Search.Action.OpenSharedResource"],
+                Description = code.Id,
+                Category = i18n["MainPage.Nav.Download"],
+                Glyph = "\uE71B",
+                Execute = () => _ = CopyService.OpenSharedResourceAsync(code.Id, code.Type)
+            }];
 
         foreach (var entry in _entries)
         {

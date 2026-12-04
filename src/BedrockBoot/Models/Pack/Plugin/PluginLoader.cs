@@ -25,7 +25,9 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Service.Download;
 using BedrockBoot.Plugin;
 using Round.SDK.Entry;
 using Round.SDK.Plugin.BedrockBoot;
@@ -132,17 +134,31 @@ public class PluginLoader
 
     public static async Task<bool> Install(string filePath)
     {
+        try
+        {
+            var config = await InstallPackageAsync(filePath);
+            ResourceNotice.Installed(config.PackName);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            ResourceNotice.Failed(Path.GetFileName(filePath), ex);
+            return false;
+        }
+    }
+
+    internal static async Task<PackConfig> InstallPackageAsync(string filePath)
+    {
+        PackConfig conf;
         await _loadSemaphore.WaitAsync();
         try
         {
-            if (!File.Exists(filePath)) return false;
-
+            conf = PluginHelper.ReadPackConfig(filePath);
+            Directory.CreateDirectory(PathsList.PluginPath);
             var fileName = Path.GetFileName(filePath);
             var targetPath = Path.Combine(PathsList.PluginPath, fileName);
 
             File.Copy(filePath, targetPath, true);
-
-            var conf = PluginHelper.ReadPackConfig(targetPath);
             conf.PackFile = targetPath;
 
             lock (_pluginListLock)
@@ -153,18 +169,14 @@ public class PluginLoader
                 conf.IsEnable = true;
                 Plugins.Add(conf);
             }
-
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"导入插件失败: {ex.Message}");
-            return false;
         }
         finally
         {
             _loadSemaphore.Release();
         }
+
+        await Dispatcher.UIThread.InvokeAsync(() => GlobalModel.MainWindow?.SetReboot());
+        return conf;
     }
 
     public static void TogglePlugin(PackConfig config, bool enable)

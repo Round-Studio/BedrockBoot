@@ -490,6 +490,8 @@
     <x:String x:Key="Task.CurseForge.Step.File">ファイルをダウンロード</x:String>
     <x:String x:Key="Task.CurseForge.Status.Preparing">ステップ：ダウンロード準備中... ({0}%)</x:String>
     <x:String x:Key="Task.CurseForge.Status.Downloading">{0} をダウンロード中... ({1}%)</x:String>
+    <x:String x:Key="Resource.Notice.Installed">インストール完了</x:String>
+    <x:String x:Key="Resource.Notice.Downloaded">ダウンロード完了</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Title">リソースをダウンロード</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Added">リソース {0} のダウンロードタスクをタスクリストに追加しました。</x:String>
     <x:String x:Key="Task.CurseForge.Title.Format">リソースをダウンロード：{0}</x:String>

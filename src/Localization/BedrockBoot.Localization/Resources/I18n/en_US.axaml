@@ -607,6 +607,8 @@
     <x:String x:Key="Task.CurseForge.Step.File">Downloading File</x:String>
     <x:String x:Key="Task.CurseForge.Status.Preparing">Step: Preparing download... ({0}%)</x:String>
     <x:String x:Key="Task.CurseForge.Status.Downloading">Downloading {0}... ({1}%)</x:String>
+    <x:String x:Key="Resource.Notice.Installed">Installation complete</x:String>
+    <x:String x:Key="Resource.Notice.Downloaded">Download complete</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Title">Download Resources</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Added">Resource {0} download task added to the list.</x:String>
     <x:String x:Key="Task.CurseForge.Title.Format">Downloading Resource: {0}</x:String>

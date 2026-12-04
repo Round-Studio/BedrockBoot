@@ -606,6 +606,8 @@
     <x:String x:Key="Task.CurseForge.Step.File">下载文件</x:String>
     <x:String x:Key="Task.CurseForge.Status.Preparing">步骤：下载准备中... ({0}%)</x:String>
     <x:String x:Key="Task.CurseForge.Status.Downloading">正在下载 {0}... ({1}%)</x:String>
+    <x:String x:Key="Resource.Notice.Installed">安装完成</x:String>
+    <x:String x:Key="Resource.Notice.Downloaded">下载完成</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Title">下载资源</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Added">资源 {0} 已将其下载任务添加至任务列表。</x:String>
     <x:String x:Key="Task.CurseForge.Title.Format">下载资源：{0}</x:String>

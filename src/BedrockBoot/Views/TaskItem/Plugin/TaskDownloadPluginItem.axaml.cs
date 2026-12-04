@@ -17,22 +17,19 @@
  */
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Avalonia;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
-using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Pack.Market;
 using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Standard.Entity.Task;
 using BedrockBoot.Core.Models.Download;
-using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Pack.Plugin;
 using BedrockBoot.Plugin;
+using BedrockBoot.Service.Download;
 using Octokit;
 using OnePointUI.Avalonia.Base.Entry;
 
@@ -62,7 +59,6 @@ public partial class TaskDownloadPluginItem : UserControl, ITaskItem
         _taskProgress = progress;
         _taskStatusText = statusText;
         _taskIsIndeterminate = isIndeterminate;
-        if (progress >= 100) _taskIsCompleted = true;
         ProgressUpdated?.Invoke(this);
     }
 
@@ -83,42 +79,63 @@ public partial class TaskDownloadPluginItem : UserControl, ITaskItem
         throw new System.NotImplementedException();
     }
 
-    public void Install(Action finish)
+    public async void Install(Action finish)
     {
         Finish = finish;
-        var fileList = new List<string>();
-        _release.Assets.ToList().ForEach(async x =>
+        try
         {
-            var fileUrl = x.BrowserDownloadUrl;
-            var randomFolder = Path.Combine(PathsList.TempPath, Guid.NewGuid().ToString("N"));
-            var fileName = Path.Combine(randomFolder, $"{_pluginInfo.Username}.{_pluginInfo.PluginName}.({Path.GetFileName(fileUrl)})");
-
-            await new GithubFilesDownloader().DownloadAsync(fileUrl, fileName, new Progress<DownloadProgress>(p =>
+            if (_release.Assets.Count == 0)
             {
-                ReportProgress(p.ProgressPercentage, $"{p.ProgressPercentage:F2} %");
-                Dispatcher.UIThread.Invoke(() =>
+                ResourceNotice.Failed(_pluginInfo.PluginName);
+                return;
+            }
+
+            var percentages = new double[_release.Assets.Count];
+            var downloads = _release.Assets.Select((asset, index) =>
+            {
+                var progress = new Progress<DownloadProgress>(p =>
                 {
-                    ProgressText.Text = $"{p.ProgressPercentage:F2} %";
-                    ProgressBar.Value = (int)p.ProgressPercentage;
+                    if (IsCompleted) return;
+                    percentages[index] = p.ProgressPercentage;
+                    var total = percentages.Average();
+                    ReportProgress(total, $"{total:F2} %");
+                    ProgressText.Text = StatusText;
+                    ProgressBar.Value = total;
                     ProgressBar.IsIndeterminate = false;
                 });
-            }));
+                return DownloadPackageAsync(asset, progress);
+            });
 
-            fileList.Add(fileName);
+            var packages = await Task.WhenAll(downloads);
+            foreach (var package in packages)
+                await PluginLoader.InstallPackageAsync(package);
 
-            if (fileList.Count == _release.Assets.Count)
-            {
-                fileList.ForEach(f =>
-                {
-                    var conf = PluginHelper.ReadPackConfig(fileName);
-                    var newFileName = Path.Combine(randomFolder,
-                        $"{_pluginInfo.Username}.{_pluginInfo.PluginName}@{conf.PackVersion}({Path.GetFileName(fileUrl)}).rplck");
-                    File.Copy(f, newFileName, true);
-                    PluginLoader.Install(newFileName).Wait();
-                });
-                Finish?.Invoke();
-            }
-        });
+            _taskIsCompleted = true;
+            ReportProgress(100, I18nManager.Instance["Resource.Notice.Installed"]);
+            ResourceNotice.Installed(_pluginInfo.PluginName);
+        }
+        catch (Exception ex)
+        {
+            ResourceNotice.Failed(_pluginInfo.PluginName, ex);
+        }
+        finally
+        {
+            Finish?.Invoke();
+        }
+    }
+
+    private async Task<string> DownloadPackageAsync(ReleaseAsset asset, IProgress<DownloadProgress> progress)
+    {
+        var folder = Path.Combine(PathsList.TempPath, Guid.NewGuid().ToString("N"));
+        var assetName = Path.GetFileName(asset.BrowserDownloadUrl);
+        var downloaded = Path.Combine(folder, assetName);
+        if (!await new GithubFilesDownloader().DownloadAsync(asset.BrowserDownloadUrl, downloaded, progress))
+            throw new IOException(I18nManager.Instance["Download.Mgr.DownloadFailed"]);
+
+        var config = PluginHelper.ReadPackConfig(downloaded);
+        var package = Path.Combine(folder, $"{_pluginInfo.Username}.{_pluginInfo.PluginName}@{config.PackVersion}({assetName}).rplck");
+        File.Move(downloaded, package);
+        return package;
     }
 
     public static void Install(Release release, MarketResponse.PluginInfo pluginInfo)

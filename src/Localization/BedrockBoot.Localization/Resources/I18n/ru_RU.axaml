@@ -493,6 +493,8 @@
     <x:String x:Key="Task.CurseForge.Step.File">Загрузка файла</x:String>
     <x:String x:Key="Task.CurseForge.Status.Preparing">Шаг: подготовка загрузки... ({0}%)</x:String>
     <x:String x:Key="Task.CurseForge.Status.Downloading">Загрузка {0}... ({1}%)</x:String>
+    <x:String x:Key="Resource.Notice.Installed">Установка завершена</x:String>
+    <x:String x:Key="Resource.Notice.Downloaded">Скачивание завершено</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Title">Скачать ресурсы</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Added">Задача загрузки ресурса {0} добавлена в список.</x:String>
     <x:String x:Key="Task.CurseForge.Title.Format">Загрузка ресурса: {0}</x:String>

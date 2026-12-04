@@ -490,6 +490,8 @@
     <x:String x:Key="Task.CurseForge.Step.File">下載檔案</x:String>
     <x:String x:Key="Task.CurseForge.Status.Preparing">步驟：下載準備中... ({0}%)</x:String>
     <x:String x:Key="Task.CurseForge.Status.Downloading">下載緊 {0}... ({1}%)</x:String>
+    <x:String x:Key="Resource.Notice.Installed">安裝完成</x:String>
+    <x:String x:Key="Resource.Notice.Downloaded">下載完成</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Title">下載資源</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Added">資源 {0} 已經將下載任務加入任務清單。</x:String>
     <x:String x:Key="Task.CurseForge.Title.Format">下載資源：{0}</x:String>

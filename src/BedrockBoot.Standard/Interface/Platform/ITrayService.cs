@@ -44,7 +44,11 @@ public interface ITrayService
 /// </summary>
 public sealed class TrayMenuItem
 {
-    public required string Text { get; init; }
+    /// <summary>菜单项文本；IsSeparator 时可为 null。</summary>
+    public string? Text { get; init; }
+
+    /// <summary>为 true 时渲染为分割线，忽略 Text 与 OnClick。</summary>
+    public bool IsSeparator { get; init; }
 
     /// <summary>点击菜单项时触发，已在独立线程回调，调用方自行切换到 UI 线程。</summary>
     public Action? OnClick { get; init; }

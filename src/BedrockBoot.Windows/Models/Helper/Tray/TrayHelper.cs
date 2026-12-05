@@ -53,6 +53,15 @@ public class TrayHelper : ITrayService
     private const uint TPM_RIGHTALIGN = 0x8;
     private const uint TPM_BOTTOMALIGN = 0x20;
 
+    private const uint MF_SEPARATOR = 0x800;
+
+    private const string PersonalizeKeyPath =
+        @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+
+    // uxtheme 序号导出（Win10 1903+）：让 TrackPopupMenu 原生按深/浅色渲染
+    private const int PreferredAppMode_ForceLight = 3;
+    private const int PreferredAppMode_ForceDark = 2;
+
     private static readonly object Sync = new();
     private static readonly WndProcDelegate WndProcKeepAlive = WndProc;
     private static IntPtr _ownerWindow;
@@ -146,6 +155,9 @@ public class TrayHelper : ITrayService
         if (!SetForegroundWindow(_ownerWindow))
             Console.WriteLine(@"托盘菜单：设置前台窗口失败");
 
+        // 菜单主题按线程生效，须与 TrackPopupMenuEx 同线程、在菜单窗口创建前声明
+        ApplySystemMenuTheme();
+
         var menu = CreatePopupMenu();
         if (menu == IntPtr.Zero)
         {
@@ -155,10 +167,21 @@ public class TrayHelper : ITrayService
 
         try
         {
+            // 分割线不占用命令 ID 区间，可点击项按自身序号编址
+            uint commandIndex = 0;
             for (var i = 0; i < items.Count; i++)
             {
-                if (!AppendMenu(menu, 0, WM_COMMAND_MENU_BASE + (uint)i, items[i].Text))
-                    Console.WriteLine($@"托盘菜单：追加菜单项失败（{items[i].Text}）");
+                var item = items[i];
+                if (item.IsSeparator)
+                {
+                    if (!AppendMenu(menu, MF_SEPARATOR, 0, null))
+                        Console.WriteLine(@"托盘菜单：追加分割线失败");
+                    continue;
+                }
+
+                if (!AppendMenu(menu, 0, WM_COMMAND_MENU_BASE + commandIndex, item.Text))
+                    Console.WriteLine($@"托盘菜单：追加菜单项失败（{item.Text}）");
+                commandIndex++;
             }
 
             if (!GetCursorPos(out var point)) point = default;
@@ -174,6 +197,36 @@ public class TrayHelper : ITrayService
         }
     }
 
+    /// <summary>按系统深浅色声明菜单渲染模式（uxtheme 未公开 API，低版本系统缺失时静默回退浅色）。</summary>
+    private static void ApplySystemMenuTheme()
+    {
+        var dark = IsSystemDarkMode();
+        try
+        {
+            SetPreferredAppMode(dark ? PreferredAppMode_ForceDark : PreferredAppMode_ForceLight);
+            FlushMenuThemes();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"设置菜单深浅色失败（系统过旧或 API 缺失），回退默认浅色：{ex.Message}");
+        }
+    }
+
+    /// <summary>读取系统个性化设置判断深浅色模式（AppsUseLightTheme：1=浅色 0=深色）。</summary>
+    private static bool IsSystemDarkMode()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(PersonalizeKeyPath);
+            if (key?.GetValue("AppsUseLightTheme") is int value) return value == 0;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"读取系统主题失败，菜单回退浅色：{ex.Message}");
+        }
+        return false;
+    }
+
     private static void HandleMenuCommand(IntPtr wParam)
     {
         var commandId = (uint)(wParam.ToInt64() & 0xFFFF);
@@ -184,16 +237,24 @@ public class TrayHelper : ITrayService
             items = _menuItems;
         }
 
+        // 命令 ID 按可点击项顺序编址（分割线不占用），须跳过分割线反查
         var index = (int)(commandId - WM_COMMAND_MENU_BASE);
-        if (index < 0 || index >= items.Count) return;
+        if (index < 0) return;
 
-        try
+        for (var i = 0; i < items.Count; i++)
         {
-            items[index].OnClick?.Invoke();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"托盘菜单项执行失败：{ex}");
+            if (items[i].IsSeparator) continue;
+            if (index-- != 0) continue;
+
+            try
+            {
+                items[i].OnClick?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($@"托盘菜单项执行失败：{ex}");
+            }
+            return;
         }
     }
 
@@ -372,4 +433,11 @@ public class TrayHelper : ITrayService
 
     [DllImport("user32.dll")]
     private static extern bool GetCursorPos(out POINT lpPoint);
+
+    // uxtheme 未公开 API：按序号导入，Win10 1903 (18362) 起存在
+    [DllImport("uxtheme.dll", EntryPoint = "#135")]
+    private static extern void SetPreferredAppMode(int preferredAppMode);
+
+    [DllImport("uxtheme.dll", EntryPoint = "#136")]
+    private static extern void FlushMenuThemes();
 }

@@ -357,6 +357,23 @@ public class CoreInitialize
                     Text = I18n["Tray.Menu.OpenMainWindow"],
                     OnClick = () => Dispatcher.UIThread.Post(ShowMainWindowFromTray)
                 },
+                new() { IsSeparator = true },
+                new()
+                {
+                    Text = "官方网站",
+                    OnClick = () => PlatformCore.OpenFolder.Open("https://bb.roundstudio.top/")
+                },
+                new()
+                {
+                    Text = "开源仓库",
+                    OnClick = () => PlatformCore.OpenFolder.Open("https://github.com/Round-Studio/BedrockBoot")
+                },
+                new()
+                {
+                    Text = "Bug 反馈",
+                    OnClick = () => PlatformCore.OpenFolder.Open("https://github.com/Round-Studio/BedrockBoot/issues")
+                },
+                new() { IsSeparator = true },
                 new()
                 {
                     Text = I18n["Tray.Menu.Exit"],

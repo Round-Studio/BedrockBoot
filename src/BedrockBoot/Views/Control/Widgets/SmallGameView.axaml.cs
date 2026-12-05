@@ -18,6 +18,7 @@
 
 using System;
 using Avalonia.Controls;
+using BedrockBoot.Standard.Entity.Info;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls;
@@ -47,14 +48,13 @@ public partial class SmallGameView : UserControl
         set => DescriptionText.Text = value;
     }
 
-    public System.Collections.Generic.List<string> Labels
+    public void SetLabels(SearchResultItemInfo info)
     {
-        set
-        {
-            LabelsPanel.Children.Clear();
-            foreach (var label in value)
-                LabelsPanel.Children.Add(new LabelBox { Text = label });
-        }
+        LabelsPanel.Children.Clear();
+        foreach (var label in info.VersionTypeLabels)
+            LabelsPanel.Children.Add(new LabelBox { Text = label });
+        foreach (var label in info.Labels)
+            LabelsPanel.Children.Add(new LabelBox { Text = label });
     }
 
     public IImage Icon

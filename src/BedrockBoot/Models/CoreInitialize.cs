@@ -23,6 +23,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Entity.Manifest;
@@ -37,6 +39,7 @@ using BedrockBoot.Models.Pack.Game.Options;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Interface.ModLoader;
+using BedrockBoot.Standard.Interface.Platform;
 using BedrockBoot.Views.Control.Widgets.DesktopWidgets;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DrawContent;
@@ -342,7 +345,39 @@ public class CoreInitialize
     private static async Task InitBedrockCoreAsync()
     {
         await InitPlatformAsync();
-        PlatformCore.Tray?.Initialize();
+
+        // 托盘右键菜单：打开主窗口 + 退出
+        var tray = PlatformCore.Tray;
+        if (tray != null)
+        {
+            tray.SetMenuItems(new List<TrayMenuItem>
+            {
+                new()
+                {
+                    Text = I18n["Tray.Menu.OpenMainWindow"],
+                    OnClick = () => Dispatcher.UIThread.Post(ShowMainWindowFromTray)
+                },
+                new()
+                {
+                    Text = I18n["Tray.Menu.Exit"],
+                    OnClick = () => Dispatcher.UIThread.Post(() => Environment.Exit(0))
+                }
+            });
+        }
+
+        tray?.Initialize();
+    }
+
+    /// <summary>从托盘菜单恢复主窗口显示。</summary>
+    private static void ShowMainWindowFromTray()
+    {
+        var window = GlobalModel.MainWindow;
+        if (window == null) return;
+
+        if (window.WindowState == WindowState.Minimized)
+            window.WindowState = WindowState.Normal;
+        window.Show();
+        window.Activate();
     }
 
     private static void CheckUserAgreement()

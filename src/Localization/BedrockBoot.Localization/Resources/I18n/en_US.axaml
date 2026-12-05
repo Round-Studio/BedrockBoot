@@ -1344,6 +1344,8 @@
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">No Usable Configuration</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">No config files from third-party Bedrock launchers found on the system</x:String>
 
+    <x:String x:Key="Tray.Menu.OpenMainWindow">Open Main Window</x:String>
+    <x:String x:Key="Tray.Menu.Exit">Exit</x:String>
     <x:String x:Key="MainWindow.Dialog.Error.Title">Error</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Title">System Not Supported</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Content">Based on our minimum support standards, your system version must be 19041 or higher.&#x0a;Please try again after upgrading your system.</x:String>

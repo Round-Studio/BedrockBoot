@@ -1142,6 +1142,8 @@
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">沒有可用配置</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">當前系統中沒有可用的第三方基巖版啟動器配置文件</x:String>
 
+    <x:String x:Key="Tray.Menu.OpenMainWindow">開啟主視窗</x:String>
+    <x:String x:Key="Tray.Menu.Exit">結束</x:String>
     <x:String x:Key="MainWindow.Dialog.Error.Title">錯誤</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Title">當前系統不支援</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Content">根據我們的最低支援標準，系統版本號需要大于等于 19041&#x0a;請嘗試升級系統后再次嘗試</x:String>

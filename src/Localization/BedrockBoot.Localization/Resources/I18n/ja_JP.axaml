@@ -1125,6 +1125,8 @@
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">利用可能な設定がありません</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">現在のシステムには、利用可能なサードパーティ製Bedrockランチャーの設定ファイルがありません</x:String>
 
+    <x:String x:Key="Tray.Menu.OpenMainWindow">メインウィンドウを開く</x:String>
+    <x:String x:Key="Tray.Menu.Exit">終了</x:String>
     <x:String x:Key="MainWindow.Dialog.Error.Title">エラー</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Title">現在のシステムはサポートされていません</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Content">弊社の最小サポート基準によると、システムバージョン番号は19041以上である必要があります。&#x0a;システムをアップグレードしてから再度お試しください</x:String>

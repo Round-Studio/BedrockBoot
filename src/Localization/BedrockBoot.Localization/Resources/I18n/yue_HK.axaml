@@ -1142,6 +1142,8 @@
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">冇可用設定</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">目前系統入面冇可用嘅第三方基岩版啟動器設定檔</x:String>
 
+    <x:String x:Key="Tray.Menu.OpenMainWindow">打開主窗口</x:String>
+    <x:String x:Key="Tray.Menu.Exit">退出</x:String>
     <x:String x:Key="MainWindow.Dialog.Error.Title">錯誤</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Title">目前系統唔支援</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Content">根據我哋嘅最低支援標準，系統版本號需要大過或者等於 19041&#x0a;請嘗試升級系統之後再試</x:String>

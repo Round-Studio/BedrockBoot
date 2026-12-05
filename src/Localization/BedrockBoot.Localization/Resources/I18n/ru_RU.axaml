@@ -1131,6 +1131,8 @@
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">Нет полезной конфигурации</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">В системе не обнаружено файлов конфигурации сторонних лаунчеров Bedrock.</x:String>
 
+    <x:String x:Key="Tray.Menu.OpenMainWindow">Открыть главное окно</x:String>
+    <x:String x:Key="Tray.Menu.Exit">Выход</x:String>
     <x:String x:Key="MainWindow.Dialog.Error.Title">Ошибка</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Title">Система не поддерживается</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Content">Согласно нашим минимальным стандартам поддержки, версия вашей системы должна быть 19041 или выше.

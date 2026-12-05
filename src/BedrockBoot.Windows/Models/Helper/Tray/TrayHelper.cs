@@ -17,6 +17,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using BedrockBoot.Standard.Interface.Platform;
 
@@ -29,6 +30,7 @@ public class TrayHelper : ITrayService
 
     private const uint NIM_ADD = 0x0;
     private const uint NIM_MODIFY = 0x1;
+    private const uint NIF_MESSAGE = 0x1;
     private const uint NIF_ICON = 0x2;
     private const uint NIF_TIP = 0x4;
     private const uint NIF_INFO = 0x10;
@@ -37,12 +39,27 @@ public class TrayHelper : ITrayService
     private const int SM_CXSMICON = 49;
     private const int SM_CYSMICON = 50;
 
+    // 托盘回调消息（WM_APP 区段，避免与其他消息冲突）
+    private const uint WM_TRAY_CALLBACK = 0x8000; // WM_APP
+    // 菜单命令消息区间基址
+    private const uint WM_COMMAND_MENU_BASE = 0x8100;
+
+    private const uint WM_COMMAND = 0x0111;
+    private const uint WM_CONTEXTMENU = 0x007B;
+    private const uint WM_LBUTTONDBLCLK = 0x0203;
+    private const uint WM_RBUTTONUP = 0x0205;
+
+    private const uint TPM_RIGHTBUTTON = 0x2;
+    private const uint TPM_RIGHTALIGN = 0x8;
+    private const uint TPM_BOTTOMALIGN = 0x20;
+
     private static readonly object Sync = new();
     private static readonly WndProcDelegate WndProcKeepAlive = WndProc;
     private static IntPtr _ownerWindow;
     private static IntPtr _iconHandle;
     private static bool _initialized;
     private static bool _added;
+    private static IReadOnlyList<TrayMenuItem> _menuItems = Array.Empty<TrayMenuItem>();
 
     public void Initialize()
     {
@@ -62,7 +79,8 @@ public class TrayHelper : ITrayService
             if (_iconHandle == IntPtr.Zero) Console.WriteLine(@"托盘图标为空图标");
 
             var data = CreateData();
-            data.uFlags = NIF_ICON | NIF_TIP;
+            data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+            data.uCallbackMessage = WM_TRAY_CALLBACK;
             data.szTip = ToolTip;
 
             _added = Shell_NotifyIcon(NIM_ADD, ref data);
@@ -70,6 +88,14 @@ public class TrayHelper : ITrayService
                 Console.WriteLine(@"托盘图标已创建");
             else
                 Console.WriteLine(@"创建托盘图标失败");
+        }
+    }
+
+    public void SetMenuItems(IReadOnlyList<TrayMenuItem> items)
+    {
+        lock (Sync)
+        {
+            _menuItems = items ?? Array.Empty<TrayMenuItem>();
         }
     }
 
@@ -93,6 +119,81 @@ public class TrayHelper : ITrayService
                 Console.WriteLine(@"显示托盘通知失败");
             else
                 Console.WriteLine(@"已通过托盘显示通知");
+        }
+    }
+
+    private static void HandleTrayCallback(IntPtr lParam)
+    {
+        var message = (uint)(lParam.ToInt64() & 0xFFFFFFFF);
+
+        // 左键双击 / 右键抬起都打开菜单；如需左键直接恢复窗口再拆分
+        if (message != WM_RBUTTONUP && message != WM_LBUTTONDBLCLK && message != WM_CONTEXTMENU) return;
+
+        IReadOnlyList<TrayMenuItem> items;
+        lock (Sync)
+        {
+            items = _menuItems;
+        }
+
+        if (items.Count == 0) return;
+
+        ShowContextMenu(items);
+    }
+
+    private static void ShowContextMenu(IReadOnlyList<TrayMenuItem> items)
+    {
+        // TrackPopupMenuEx 要求承载窗口为前台窗口，否则菜单外的点击无法关闭菜单
+        if (!SetForegroundWindow(_ownerWindow))
+            Console.WriteLine(@"托盘菜单：设置前台窗口失败");
+
+        var menu = CreatePopupMenu();
+        if (menu == IntPtr.Zero)
+        {
+            Console.WriteLine(@"托盘菜单：创建菜单失败");
+            return;
+        }
+
+        try
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (!AppendMenu(menu, 0, WM_COMMAND_MENU_BASE + (uint)i, items[i].Text))
+                    Console.WriteLine($@"托盘菜单：追加菜单项失败（{items[i].Text}）");
+            }
+
+            if (!GetCursorPos(out var point)) point = default;
+
+            // 阻塞至菜单关闭，随后的 WM_COMMAND 在同一线程派发
+            if (!TrackPopupMenuEx(menu, TPM_RIGHTBUTTON | TPM_RIGHTALIGN | TPM_BOTTOMALIGN,
+                    point.X, point.Y, _ownerWindow, IntPtr.Zero))
+                Console.WriteLine(@"托盘菜单：弹出菜单失败");
+        }
+        finally
+        {
+            DestroyMenu(menu);
+        }
+    }
+
+    private static void HandleMenuCommand(IntPtr wParam)
+    {
+        var commandId = (uint)(wParam.ToInt64() & 0xFFFF);
+
+        IReadOnlyList<TrayMenuItem> items;
+        lock (Sync)
+        {
+            items = _menuItems;
+        }
+
+        var index = (int)(commandId - WM_COMMAND_MENU_BASE);
+        if (index < 0 || index >= items.Count) return;
+
+        try
+        {
+            items[index].OnClick?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"托盘菜单项执行失败：{ex}");
         }
     }
 
@@ -133,7 +234,19 @@ public class TrayHelper : ITrayService
     }
 
     private static IntPtr WndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
-        => DefWindowProc(hWnd, msg, wParam, lParam);
+    {
+        switch (msg)
+        {
+            case WM_TRAY_CALLBACK:
+                HandleTrayCallback(lParam);
+                return IntPtr.Zero;
+            case WM_COMMAND:
+                HandleMenuCommand(wParam);
+                return IntPtr.Zero;
+            default:
+                return DefWindowProc(hWnd, msg, wParam, lParam);
+        }
+    }
 
     private static IntPtr LoadTrayIcon()
     {
@@ -207,6 +320,13 @@ public class TrayHelper : ITrayService
         public IntPtr hBalloonIcon;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X;
+        public int Y;
+    }
+
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool Shell_NotifyIcon(uint dwMessage, ref NOTIFYICONDATAW lpData);
 
@@ -233,4 +353,23 @@ public class TrayHelper : ITrayService
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr GetModuleHandle(string? lpModuleName);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr CreatePopupMenu();
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool AppendMenu(IntPtr hMenu, uint uFlags, uint uIDNewItem, string lpNewItem);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool TrackPopupMenuEx(IntPtr hMenu, uint uFlags, int x, int y, IntPtr hWnd,
+        IntPtr lptpm);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool DestroyMenu(IntPtr hMenu);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out POINT lpPoint);
 }

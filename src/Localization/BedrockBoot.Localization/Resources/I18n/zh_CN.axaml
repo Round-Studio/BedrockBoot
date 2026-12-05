@@ -1363,6 +1363,8 @@
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">没有可用配置</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">当前系统中没有可用的第三方基岩版启动器配置文件</x:String>
 
+    <x:String x:Key="Tray.Menu.OpenMainWindow">打开主窗口</x:String>
+    <x:String x:Key="Tray.Menu.Exit">退出</x:String>
     <x:String x:Key="MainWindow.Dialog.Error.Title">错误</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Title">当前系统不支持</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Content">根据我们的最低支持标准，系统版本号需要大于等于 19041&#x0a;请尝试升级系统后再次尝试</x:String>

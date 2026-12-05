@@ -17,6 +17,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 
 namespace BedrockBoot.Standard.Interface.Platform;
 
@@ -31,4 +32,20 @@ public interface ITrayService
     ///     通过托盘显示一条通知。
     /// </summary>
     void ShowNotification(string title, string message);
+
+    /// <summary>
+    ///     注册托盘右键菜单项，须在 Initialize 之前调用。
+    /// </summary>
+    void SetMenuItems(IReadOnlyList<TrayMenuItem> items);
+}
+
+/// <summary>
+///     托盘右键菜单项。
+/// </summary>
+public sealed class TrayMenuItem
+{
+    public required string Text { get; init; }
+
+    /// <summary>点击菜单项时触发，已在独立线程回调，调用方自行切换到 UI 线程。</summary>
+    public Action? OnClick { get; init; }
 }

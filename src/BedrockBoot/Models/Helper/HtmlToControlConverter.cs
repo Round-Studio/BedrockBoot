@@ -179,7 +179,7 @@ public class HtmlToControlConverter
             case "h4":
             case "h5":
             case "h6":
-                return CreateHeading(node, node.Name[1] - '0');
+                return CreateHeading(node, node.Name[1] - '0', inlineStyle);
 
             case "ul":
             case "ol":
@@ -197,24 +197,8 @@ public class HtmlToControlConverter
             case "hr":
                 return CreateDivider();
 
-            case "img":
-                return BuildLinkedImage(node);
-
             case "iframe":
                 return CreateVideoCard(node);
-
-            case "center":
-                // 居中容器：内容递归后整体居中（文本还要设 TextAlignment，否则 Stretch 宽度下不生效）
-                var centered = new StackPanel();
-                centered.Children.AddRange(RenderBlocks(node.ChildNodes, inlineStyle));
-                if (centered.Children.Count == 0) return null;
-                foreach (var child in centered.Children)
-                {
-                    if (child is TextBlock text) text.TextAlignment = TextAlignment.Center;
-                    if (child.HorizontalAlignment == HorizontalAlignment.Stretch)
-                        child.HorizontalAlignment = HorizontalAlignment.Center;
-                }
-                return centered;
 
             case "figure":
                 // figure = 图片/标题组合；figcaption 渲染为下方小字说明
@@ -253,7 +237,7 @@ public class HtmlToControlConverter
 
                 if (summary != null)
                 {
-                    var heading = CreateHeading(summary, 4);
+                    var heading = CreateHeading(summary, 4, ApplySpanStyle(summary, inlineStyle));
                     if (heading != null) detailsPanel.Children.Add(heading);
                 }
 
@@ -271,25 +255,6 @@ public class HtmlToControlConverter
 
     private static Control? BuildParagraphControl(IEnumerable<HtmlNode> nodes, InlineStyle inlineStyle)
     {
-        var nodeList = nodes.ToList();
-
-        // 段落里只有图片（或包在 <a> 里的图库）→ 渲染为独立的图片块
-        var elements = nodeList.Where(n => n.NodeType == HtmlNodeType.Element).ToList();
-        if (elements.Count > 0 && elements.All(IsImageishNode))
-        {
-            // float:left/right 的图片是网页端装饰元素（侧边装饰条等），桌面端模拟 float
-            // 会把布局挤坏，直接忽略；剩下的图片正常纵排
-            var images = new StackPanel { Margin = new Thickness(0, 8), Spacing = 8 };
-            foreach (var element in elements)
-            {
-                if (GetFloatSide(element) != null) continue;
-                var image = BuildLinkedImage(element);
-                if (image != null) images.Children.Add(image);
-            }
-
-            return images.Children.Count > 0 ? images : null;
-        }
-
         var textBlock = new TextBlock
         {
             TextWrapping = TextWrapping.Wrap,
@@ -299,13 +264,13 @@ public class HtmlToControlConverter
         if (inlineStyle.Alignment is { } alignment) textBlock.TextAlignment = alignment;
         if (inlineStyle.FontSize is { } paragraphSize) textBlock.FontSize = paragraphSize;
         textBlock.Inlines ??= new InlineCollection();
-        BuildInlines(nodeList, textBlock.Inlines, inlineStyle);
+        BuildInlines(nodes, textBlock.Inlines, inlineStyle);
         TrimInlineEdges(textBlock.Inlines);
 
         return HasVisibleInline(textBlock.Inlines) ? textBlock : null;
     }
 
-    private static Control? CreateHeading(HtmlNode node, int level)
+    private static Control? CreateHeading(HtmlNode node, int level, InlineStyle style)
     {
         var textBlock = new TextBlock
         {
@@ -315,7 +280,6 @@ public class HtmlToControlConverter
             TextWrapping = TextWrapping.Wrap
         };
         // 标题自身的 style（text-align:center / font-size:40px）覆盖默认值
-        var style = ApplySpanStyle(node, default);
         if (style.Alignment is { } headingAlignment) textBlock.TextAlignment = headingAlignment;
         if (style.FontSize is { } headingSize) textBlock.FontSize = headingSize;
         textBlock.Inlines ??= new InlineCollection();
@@ -539,10 +503,8 @@ public class HtmlToControlConverter
     /// </summary>
     private static Control? BuildLinkedImage(HtmlNode node)
     {
-        var img = node.Name.ToLowerInvariant() == "img"
-            ? node
-            : node.Descendants("img").FirstOrDefault();
-        if (img == null) return null;
+        var img = node.Name == "img" ? node : node.Descendants("img").Single();
+        if (GetFloatSide(img) != null) return null;
 
         var src = img.GetAttributeValue("src", "");
         if (string.IsNullOrWhiteSpace(src)) return null;
@@ -557,26 +519,14 @@ public class HtmlToControlConverter
             return CreateLinkButton(string.IsNullOrWhiteSpace(alt) ? href : alt, href);
         }
 
-        var image = CreateFlowImage(img, src, double.PositiveInfinity);
+        var image = CreateFlowImage(img, src);
         var link = node.Name.ToLowerInvariant() == "a"
             ? ResolveRelativeLink(node.GetAttributeValue("href", "")) ?? node.GetAttributeValue("href", "")
-            : GetAncestorLink(node);
+            : null;
         if (!string.IsNullOrWhiteSpace(link) && Uri.TryCreate(link, UriKind.Absolute, out var uri))
             return new HyperlinkButton { Content = image, NavigateUri = uri, Padding = new Thickness(0) };
 
         return image;
-    }
-
-    private static string? GetAncestorLink(HtmlNode node)
-    {
-        for (var parent = node.ParentNode; parent != null; parent = parent.ParentNode)
-        {
-            if (parent.Name.ToLowerInvariant() != "a") continue;
-            var href = parent.GetAttributeValue("href", "");
-            return string.IsNullOrWhiteSpace(href) ? null : href;
-        }
-
-        return null;
     }
 
     /// <summary>读 img 的 float 样式（left/right），含包裹元素传递的值；返回非 null 即视为装饰图不渲染。</summary>
@@ -681,15 +631,17 @@ public class HtmlToControlConverter
                 AppendText(inlines, node.InnerText, style with { IsCode = true });
                 break;
 
+            case "img":
+            case "a" when IsImageishNode(node) && node.Descendants("img").Count() == 1:
+                var image = BuildLinkedImage(node);
+                if (image != null) inlines.Add(new InlineUIContainer(image));
+                break;
+
             case "a":
                 AppendLinkInline(node, inlines, style);
                 break;
 
-            case "img" or "picture" or "source":
-                if (node.Name.ToLowerInvariant() == "img") AppendImageInline(node, inlines);
-                else BuildInlines(node.ChildNodes, inlines, style);
-                break;
-
+            case "picture" or "source":
             case "sub" or "sup" or "small" or "big" or "mark" or "abbr" or "time" or "bdi" or "bdo"
                 or "label" or "button" or "font" or "span":
                 BuildInlines(node.ChildNodes, inlines, ApplySpanStyle(node, style));
@@ -785,28 +737,8 @@ public class HtmlToControlConverter
         return href.StartsWith('/') ? $"https://www.curseforge.com{href}" : null;
     }
 
-    private static void AppendImageInline(HtmlNode node, InlineCollection inlines)
-    {
-        // float 装饰图统一忽略（桌面端无法还原环绕布局，渲染出来只会挤坏排版）
-        if (GetFloatSide(node) != null) return;
-
-        var src = node.GetAttributeValue("src", "");
-        if (string.IsNullOrWhiteSpace(src)) return;
-
-        if (!IsImageUrl(src))
-        {
-            var alt = node.GetAttributeValue("alt", "");
-            var href = ResolveRelativeLink(src) ?? src;
-            var link = CreateLinkButton(string.IsNullOrWhiteSpace(alt) ? href : alt, href);
-            if (link != null) inlines.Add(new InlineUIContainer(link));
-            return;
-        }
-
-        inlines.Add(new InlineUIContainer(CreateFlowImage(node, src, 220)));
-    }
-
     /// <summary>按 img 的 style="width:N%" 限制图片显示宽度（CurseForge 描述的横幅图常用）。</summary>
-    private static FlowImage CreateFlowImage(HtmlNode node, string src, double maxDisplayHeight)
+    private static FlowImage CreateFlowImage(HtmlNode node, string src)
     {
         var style = node.GetAttributeValue("style", "");
         var percent = Regex.Match(style, @"(?:^|;)\s*width\s*:\s*(\d+(?:\.\d+)?)%");
@@ -826,7 +758,7 @@ public class HtmlToControlConverter
             DocumentWidth = documentWidth,
             DocumentHeight = documentHeight,
             MaxDisplayWidthPercent = widthPercent ?? 0,
-            MaxDisplayHeight = documentWidth.HasValue || documentHeight.HasValue ? double.PositiveInfinity : maxDisplayHeight
+            MaxDisplayHeight = double.PositiveInfinity
         };
 
         return image;
@@ -858,7 +790,11 @@ public class HtmlToControlConverter
                 }
             };
 
-        // text-align 只对块级容器有意义，记进样式供块渲染时读取
+        if (node.Name == "center") style = style with { Alignment = TextAlignment.Center };
+        if (node.Attributes["align"] is { } align)
+            style = style with { Alignment = ParseAlignment(align.Value) };
+
+        // CSS text-align 优先于 HTML align 属性。
         if (Regex.Match(styleAttr, @"(?:^|;)\s*text-align\s*:\s*(\w+)") is { Success: true } alignMatch)
             style = style with { Alignment = ParseAlignment(alignMatch.Groups[1].Value) };
 
@@ -869,7 +805,7 @@ public class HtmlToControlConverter
         return style;
     }
 
-    private static TextAlignment ParseAlignment(string value) => value switch
+    private static TextAlignment ParseAlignment(string value) => value.Trim().ToLowerInvariant() switch
     {
         "center" => TextAlignment.Center,
         "right" or "end" => TextAlignment.Right,
@@ -965,7 +901,7 @@ public class HtmlToControlConverter
         "a" or "span" or "font" or "strong" or "b" or "em" or "i" or "u" or "s" or "del"
             or "strike" or "ins" or "code" or "kbd" or "samp" or "tt" or "small" or "big"
             or "sub" or "sup" or "mark" or "abbr" or "cite" or "q" or "time" or "bdi"
-            or "bdo" or "label" or "picture" or "source" or "button" => true,
+            or "bdo" or "label" or "img" or "picture" or "source" or "button" => true,
         _ => false
     };
 
@@ -977,7 +913,7 @@ public class HtmlToControlConverter
             or "blockquote" or "pre" or "hr" or "div" or "section" or "article" or "aside"
             or "header" or "footer" or "nav" or "main" or "figure" or "figcaption"
             or "details" or "summary" or "dl" or "dt" or "dd" or "center"
-            or "form" or "fieldset" or "iframe" or "img" or "body" or "html" => true,
+            or "form" or "fieldset" or "iframe" or "body" or "html" => true,
         _ => false
     };
 

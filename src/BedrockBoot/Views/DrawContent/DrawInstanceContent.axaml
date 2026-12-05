@@ -67,15 +67,31 @@
             </ScrollViewer>
 
             <StackPanel Grid.Row="1"
+                        Orientation="Horizontal"
                         Spacing="8"
                         Margin="5">
-                <Button Padding="8,10"
+                <Button Classes="NoBorder"
+                        Name="LaunchBtn"
+                        IsVisible="True"
+                        Background="{DynamicResource AccentBackgroundBrush}"
+                        Padding="12,10"
+                        Click="LaunchBtn_OnClick">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="6">
+                        <onePointControls:FontIcon FontSize="16"
+                                                   Glyph="&#xE768;" />
+                        <TextBlock Text="{DynamicResource Draw.Instance.Action.Launch}"></TextBlock>
+                    </StackPanel>
+                </Button>
+                
+                <Button Padding="8"
+                        Width="32" Height="32"
                         Name="BrowseDirBtn"
                         Classes="NoBorder">
                     <StackPanel Orientation="Horizontal"
                                 Spacing="12">
                         <onePointControls:FontIcon FontSize="16"
-                                                   Glyph="&#xE8B7;" />
+                                                   Glyph="&#xE700;" />
                         <TextBlock Text="{DynamicResource Draw.Instance.Folder.Browse}"></TextBlock>
                     </StackPanel>
 
@@ -155,20 +171,6 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                </Button>
-
-                <Button Classes="NoBorder"
-                        Name="LaunchBtn"
-                        IsVisible="False"
-                        Background="{DynamicResource AccentBackgroundBrush}"
-                        Padding="8,10"
-                        Click="LaunchBtn_OnClick">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="12">
-                        <onePointControls:FontIcon FontSize="16"
-                                                   Glyph="&#xE768;" />
-                        <TextBlock Text="{DynamicResource Draw.Instance.Action.Launch}"></TextBlock>
-                    </StackPanel>
                 </Button>
             </StackPanel>
         </Grid>

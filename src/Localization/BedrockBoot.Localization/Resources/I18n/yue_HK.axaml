@@ -941,6 +941,12 @@
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.NotInstalled">未安裝</x:String>
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.CheckFailed">檢查更新失敗</x:String>
     <x:String x:Key="Task.PreLoad.Update.Title">PreLoad.NET 元件更新</x:String>
+    <x:String x:Key="Task.AccountRefresh.Title">重新整理微軟帳戶憑證</x:String>
+    <x:String x:Key="Task.AccountRefresh.Refreshing">正在重新整理帳戶憑證...</x:String>
+    <x:String x:Key="Task.AccountRefresh.Done">帳戶憑證已更新</x:String>
+    <x:String x:Key="Task.AccountRefresh.Skipped">憑證仍然有效，本次跳過重新整理</x:String>
+    <x:String x:Key="Task.AccountRefresh.Failed">帳戶憑證重新整理失敗，請檢查網絡後喺帳戶管理頁面重試</x:String>
+    <x:String x:Key="Task.AccountRefresh.Failed.Title">帳戶重新整理失敗</x:String>
     <x:String x:Key="Task.PreLoad.Notice.StartupFailedTitle">啟動失敗</x:String>
     <x:String x:Key="Task.PreLoad.Notice.CheckFailedTitle">檢查更新失敗</x:String>
     <x:String x:Key="Task.PreLoad.Update.Notice.Message">正在下載 PreLoad.NET 元件更新...</x:String>

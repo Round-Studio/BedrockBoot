@@ -1126,6 +1126,12 @@
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.NotInstalled">未安装</x:String>
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.CheckFailed">检查更新失败</x:String>
     <x:String x:Key="Task.PreLoad.Update.Title">PreLoad.NET 组件更新</x:String>
+    <x:String x:Key="Task.AccountRefresh.Title">刷新微软账户凭证</x:String>
+    <x:String x:Key="Task.AccountRefresh.Refreshing">刷新凭证</x:String>
+    <x:String x:Key="Task.AccountRefresh.Done">凭证已更新</x:String>
+    <x:String x:Key="Task.AccountRefresh.Skipped">有效，跳过刷新</x:String>
+    <x:String x:Key="Task.AccountRefresh.Failed">账户凭证刷新失败，请检查网络后在账户管理页重试</x:String>
+    <x:String x:Key="Task.AccountRefresh.Failed.Title">账户刷新失败</x:String>
     <x:String x:Key="Task.PreLoad.Notice.StartupFailedTitle">启动失败</x:String>
     <x:String x:Key="Task.PreLoad.Notice.CheckFailedTitle">检查更新失败</x:String>
     <x:String x:Key="Task.PreLoad.Update.Notice.Message">正在下载 PreLoad.NET 组件更新...</x:String>

@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Avalonia;
@@ -64,6 +65,7 @@ public class HtmlToControlConverter
         if (string.IsNullOrWhiteSpace(url)) return false;
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return true;
 
+        if (uri.Host == "img.shields.io") return true;
         var extension = Path.GetExtension(uri.AbsolutePath);
         return string.IsNullOrEmpty(extension) || ImageExtensions.Contains(extension);
     }
@@ -555,7 +557,7 @@ public class HtmlToControlConverter
             return CreateLinkButton(string.IsNullOrWhiteSpace(alt) ? href : alt, href);
         }
 
-        var image = CreateFlowImage(img, src, 380);
+        var image = CreateFlowImage(img, src, double.PositiveInfinity);
         var link = node.Name.ToLowerInvariant() == "a"
             ? ResolveRelativeLink(node.GetAttributeValue("href", "")) ?? node.GetAttributeValue("href", "")
             : GetAncestorLink(node);
@@ -806,20 +808,26 @@ public class HtmlToControlConverter
     /// <summary>按 img 的 style="width:N%" 限制图片显示宽度（CurseForge 描述的横幅图常用）。</summary>
     private static FlowImage CreateFlowImage(HtmlNode node, string src, double maxDisplayHeight)
     {
-        var image = new FlowImage(src) { MaxDisplayHeight = maxDisplayHeight };
+        var style = node.GetAttributeValue("style", "");
+        var percent = Regex.Match(style, @"(?:^|;)\s*width\s*:\s*(\d+(?:\.\d+)?)%");
+        var width = node.GetAttributeValue("width", "").Trim();
+        var height = node.GetAttributeValue("height", "").Trim();
 
-        var styleAttr = node.GetAttributeValue("style", "");
-        var widthMatch = Regex.Match(styleAttr, @"(?:^|;)\s*width\s*:\s*(\d+(?:\.\d+)?)%");
-        if (widthMatch.Success)
-            image.MaxDisplayWidthPercent = double.Parse(widthMatch.Groups[1].Value);
+        static double? PositiveNumber(string value) =>
+            double.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var n)
+            && double.IsFinite(n) && n > 0 ? n : null;
 
-        // HTML 里写了固定 width/height 的窄长图（装饰条、分隔柱）按作者意图保持原始尺寸，
-        // 不参与小图放大，避免被撑到模糊失真
-        var htmlWidth = node.GetAttributeValue("width", "");
-        var htmlHeight = node.GetAttributeValue("height", "");
-        if (int.TryParse(htmlWidth, out var w) && int.TryParse(htmlHeight, out var h) &&
-            Math.Max(w, h) / (double)Math.Max(1, Math.Min(w, h)) > 3)
-            image.KeepNaturalSize = true;
+        var widthPercent = percent.Success ? PositiveNumber(percent.Groups[1].Value)
+            : width.EndsWith('%') ? PositiveNumber(width[..^1]) : null;
+        var documentWidth = PositiveNumber(width);
+        var documentHeight = PositiveNumber(height);
+        var image = new FlowImage(src)
+        {
+            DocumentWidth = documentWidth,
+            DocumentHeight = documentHeight,
+            MaxDisplayWidthPercent = widthPercent ?? 0,
+            MaxDisplayHeight = documentWidth.HasValue || documentHeight.HasValue ? double.PositiveInfinity : maxDisplayHeight
+        };
 
         return image;
     }

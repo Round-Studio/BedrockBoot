@@ -22,6 +22,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using BedrockBoot.Localization;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Entity.Info.Download;
 using BedrockBoot.Models.Helper;
@@ -67,10 +68,10 @@ public class LeviLaminaDownloadResult : IDownloadResult
         var detail = await GetDetailAsync();
         var readme = PickReadme(detail?.Readmes);
         return HtmlToControlConverter.ConvertHtmlToControls(readme?.Text,
-            src => ResolveReadmeImage(src, detail?.Repository, readme?.File));
+            src => ResolveReadmeImage(src, detail?.Repository, readme?.File, detail?.Latest?.Version));
     }
 
-    internal static string? ResolveReadmeImage(string source, string? repository, string? readmeFile)
+    internal static string? ResolveReadmeImage(string source, string? repository, string? readmeFile, string? version)
     {
         source = source.Trim();
         if (source.Length == 0 || source.StartsWith('#')) return null;
@@ -88,7 +89,8 @@ public class LeviLaminaDownloadResult : IDownloadResult
         if (!Uri.TryCreate(repository, UriKind.Absolute, out var repo) || repo.Host != "github.com")
             return null;
 
-        var root = new Uri($"https://raw.githubusercontent.com/{repo.AbsolutePath.Trim('/')}/HEAD/");
+        var revision = string.IsNullOrWhiteSpace(version) ? "HEAD" : "v" + Uri.EscapeDataString(version);
+        var root = new Uri($"https://raw.githubusercontent.com/{repo.AbsolutePath.Trim('/')}/{revision}/");
         if (!Uri.TryCreate(root, readmeFile?.TrimStart('/') ?? "", out var document)) return null;
         var anchor = source.StartsWith('/') ? root : document;
         return Uri.TryCreate(anchor, source.TrimStart('/'), out var image) && root.IsBaseOf(image)
@@ -185,17 +187,41 @@ public class LeviLaminaDownloadResult : IDownloadResult
         return LeviModsSource.GetModDetailAsync(modId);
     }
 
-    // readme 多语言：优先当前界面语言，其次英文，最后取第一个
-    private static LeviReadme PickReadme(List<LeviReadme> readmes)
+    private static string ReadmeLanguage(string culture) => culture.Replace('_', '-').ToLowerInvariant() switch
     {
-        if (readmes == null || readmes.Count == 0) return null;
+        "zh-cn" or "zh-sg" or "zh-hans" or "zh" => "zh-Hans",
+        "zh-tw" or "zh-hk" or "zh-mo" or "zh-hant" or "yue-hk" => "zh-Hant",
+        var tag => tag.Split('-')[0]
+    };
 
-        var language = BedrockBoot.Core.Global.GlobalModel.Config.Data.Language;
-        var prefix = (language ?? string.Empty).Split('-')[0].ToLowerInvariant();
+    internal static Uri LocalizeWebsite(Uri uri)
+    {
+        if (uri.Host != "levimc.org" || !uri.AbsolutePath.StartsWith("/mods/", StringComparison.Ordinal))
+            return uri;
 
-        return readmes.FirstOrDefault(r => string.Equals(r.Lang, language, StringComparison.OrdinalIgnoreCase))
-               ?? readmes.FirstOrDefault(r => r.Lang != null && r.Lang.ToLowerInvariant().StartsWith(prefix))
-               ?? readmes.FirstOrDefault(r => string.Equals(r.Lang, "en", StringComparison.OrdinalIgnoreCase))
-               ?? readmes[0];
+        var language = ReadmeLanguage(Localizer.Culture);
+        return language is "zh-Hans" or "zh-Hant"
+            ? new UriBuilder(uri) { Path = "/" + language + uri.AbsolutePath }.Uri
+            : uri;
+    }
+
+    private static LeviReadme? PickReadme(List<LeviReadme>? readmes)
+    {
+        if (readmes == null) return null;
+        var available = readmes.Where(r => !string.IsNullOrWhiteSpace(r.Text)).ToList();
+        var language = ReadmeLanguage(Localizer.Culture);
+        string[] preferences = language switch
+        {
+            "zh-Hans" => ["zh-Hans", "zh-Hant", "en"],
+            "zh-Hant" => ["zh-Hant", "zh-Hans", "en"],
+            _ => [language, "en"]
+        };
+
+        foreach (var preference in preferences)
+        {
+            var match = available.FirstOrDefault(r => r.Lang != null && ReadmeLanguage(r.Lang) == preference);
+            if (match != null) return match;
+        }
+        return available.FirstOrDefault();
     }
 }

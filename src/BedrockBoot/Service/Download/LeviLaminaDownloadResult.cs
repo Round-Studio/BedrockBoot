@@ -67,8 +67,11 @@ public class LeviLaminaDownloadResult : IDownloadResult
     {
         var detail = await GetDetailAsync();
         var readme = PickReadme(detail?.Readmes);
-        return HtmlToControlConverter.ConvertHtmlToControls(readme?.Text,
-            src => ResolveReadmeImage(src, detail?.Repository, readme?.File, detail?.Latest?.Version));
+        var revision = string.IsNullOrWhiteSpace(detail?.Latest?.Version) ? "HEAD" : "v" + detail.Latest.Version;
+        Uri.TryCreate($"{detail?.Repository}/blob/{Uri.EscapeDataString(revision)}/", UriKind.Absolute, out var root);
+        Uri.TryCreate(root, readme?.File ?? "README.md", out var document);
+        return HtmlToControlConverter.ConvertHtmlToControls(readme?.Text, document,
+            src => ResolveReadmeImage(src, detail?.Repository, readme?.File, detail?.Latest?.Version), root);
     }
 
     internal static string? ResolveReadmeImage(string source, string? repository, string? readmeFile, string? version)

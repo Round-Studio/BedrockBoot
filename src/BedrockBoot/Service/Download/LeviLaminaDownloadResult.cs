@@ -190,7 +190,8 @@ public class LeviLaminaDownloadResult : IDownloadResult
     {
         if (readmes == null || readmes.Count == 0) return null;
 
-        var language = BedrockBoot.Core.Global.GlobalModel.Config.Data.Language;
+        // 配置里可能存的是 "auto"（跟随系统），选 README 前先解析成真实语言代码
+        var language = I18nManager.ResolveLanguage(BedrockBoot.Core.Global.GlobalModel.Config.Data.Language);
         var prefix = (language ?? string.Empty).Split('-')[0].ToLowerInvariant();
 
         return readmes.FirstOrDefault(r => string.Equals(r.Lang, language, StringComparison.OrdinalIgnoreCase))

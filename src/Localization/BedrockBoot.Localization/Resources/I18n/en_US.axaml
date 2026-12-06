@@ -1597,6 +1597,7 @@
     <x:String x:Key="Setting.Language.Header.Contribute">Submit a Pull Request</x:String>
     <x:String x:Key="Setting.Language.Title">Language / 语言</x:String>
     <x:String x:Key="Setting.Language.Description">BedrockBoot supports languages from multiple regions and countries.</x:String>
+    <x:String x:Key="Setting.Language.FollowSystem">Follow System</x:String>
     <x:String x:Key="Setting.Language.MissingKey.Title">Untranslated Text Display</x:String>
     <x:String x:Key="Setting.Language.MissingKey.Description">When a string has no translation for the current language it falls back to the fallback language. Silent fallback is the default, so nothing is marked during normal use; switch to a marked mode while reviewing translations to spot what is still missing.</x:String>
     <x:String x:Key="Setting.Language.MissingKey.Silent">Silent fallback (show fallback text)</x:String>
@@ -1631,6 +1632,15 @@
     <x:String x:Key="Setup.Root.Title">First-Run Setup</x:String>
     <x:String x:Key="Setup.Root.WelcomeTitle">Welcome to BedrockBoot</x:String>
     <x:String x:Key="Setup.Root.WelcomeMessage">Click “Next” to continue</x:String>
+    <x:String x:Key="Setup.Step.Language.Title">Language / 语言</x:String>
+    <x:String x:Key="Setup.Step.Language.Message">Choose the display language of the launcher</x:String>
+    <x:String x:Key="Setup.Language.Title">Language / 语言</x:String>
+    <x:String x:Key="Setup.Language.Description">Choose your preferred display language; you can change it anytime in Settings later</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Title">User Agreement</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Message">Read and accept the user agreement to continue</x:String>
+    <x:String x:Key="Setup.Agreement.Title">User Agreement</x:String>
+    <x:String x:Key="Setup.Agreement.Description">Please read and accept the following agreement before you start</x:String>
+    <x:String x:Key="Setup.Agreement.Check">I have read and agree to the terms above</x:String>
     <x:String x:Key="Setup.Step.Style.Title">Personalization</x:String>
     <x:String x:Key="Setup.Step.Style.Message">Choose your preferred personalization options</x:String>
     <x:String x:Key="Setup.Step.Layout.Title">Choose a Layout</x:String>

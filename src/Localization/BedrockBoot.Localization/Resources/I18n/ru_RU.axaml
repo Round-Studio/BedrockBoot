@@ -1313,4 +1313,22 @@
     <x:String x:Key="Settings.Account.Github.Logout">Выйти из Github</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutConfirm">Выйти из текущего аккаунта Github?&#x0a;После выхода функции, требующие входа (например, скачивание обновлений Commit), станут недоступны.</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutAction">Выйти</x:String>
+
+    <x:String x:Key="Overlay.Title">Оверлей игры</x:String>
+    <x:String x:Key="Overlay.Monitor.Title">Мониторинг процесса и производительности</x:String>
+    <x:String x:Key="Overlay.Monitor.Running">Работает</x:String>
+    <x:String x:Key="Overlay.Monitor.Exited">Завершён</x:String>
+    <x:String x:Key="Overlay.Monitor.Cpu">Загрузка ЦП</x:String>
+    <x:String x:Key="Overlay.Monitor.Memory">Память игры (рабочий набор)</x:String>
+    <x:String x:Key="Overlay.Monitor.MemoryDetail">Частная {0} · Пик {1}</x:String>
+    <x:String x:Key="Overlay.Monitor.SystemMemory">ОЗУ системы</x:String>
+    <x:String x:Key="Overlay.Monitor.Threads">Потоки</x:String>
+    <x:String x:Key="Overlay.Monitor.Handles">Дескрипторы</x:String>
+    <x:String x:Key="Overlay.Actions.Title">Быстрые действия</x:String>
+    <x:String x:Key="Overlay.Actions.ResumeGame">Вернуться в игру</x:String>
+    <x:String x:Key="Overlay.Actions.OpenFolder">Открыть папку экземпляра</x:String>
+    <x:String x:Key="Overlay.Actions.TrimMemory">Очистить рабочий набор</x:String>
+    <x:String x:Key="Overlay.Actions.TrimMemory.Done">Отправлен запрос на освобождение неиспользуемой памяти</x:String>
+    <x:String x:Key="Overlay.Actions.KillGame">Принудительно закрыть игру</x:String>
+    <x:String x:Key="Overlay.Actions.KillGame.Confirm">Нажмите ещё раз для завершения процесса</x:String>
 </ResourceDictionary>

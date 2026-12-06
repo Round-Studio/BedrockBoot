@@ -28,6 +28,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Standard.Entity.Game;
 
 namespace BedrockBoot.Views.Windows.SubWindows;
 
@@ -82,7 +83,7 @@ public partial class OverlayWindow : Window
     private IntPtr _targetHwnd = IntPtr.Zero;
     private string _targetProcessName = string.Empty;
 
-    public OverlayWindow(Process targetProcess, string expectedVersion)
+    public OverlayWindow(Process targetProcess, string expectedVersion, VersionConfig? versionConfig = null)
     {
 #if LINUX
         Console.WriteLine("Linux 无法开启窗口覆盖");
@@ -96,6 +97,17 @@ public partial class OverlayWindow : Window
         _expectedVersion = expectedVersion;
 
         VersionBox.Text = $"Game Overlay (Ver.{GlobalModel.BodyVersion})";
+        OverlayMainView.AttachContext(targetProcess, expectedVersion, versionConfig, () => SetOverlayState(false));
+
+        try
+        {
+            targetProcess.EnableRaisingEvents = true;
+            targetProcess.Exited += OnTargetProcessExited;
+        }
+        catch
+        {
+            // 进程可能已退出或无权限监听退出事件
+        }
 
         _proc = HookCallback;
 
@@ -697,10 +709,17 @@ public partial class OverlayWindow : Window
         return CallNextHookEx(_hookID, nCode, wParam, lParam);
     }
 
+    private void OnTargetProcessExited(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(Close);
+    }
+
     private void OnWindowClosed(object? sender, EventArgs e)
     {
         _syncTimer?.Stop();
         if (_hookID != IntPtr.Zero) UnhookWindowsHookEx(_hookID);
+        if (_targetProcess != null) _targetProcess.Exited -= OnTargetProcessExited;
+        OverlayMainView.Detach();
     }
 
     private void CloseBtn_OnClick(object? sender, RoutedEventArgs e)

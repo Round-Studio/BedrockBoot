@@ -233,6 +233,8 @@ public partial class DownloadSearch : UserControl
     {
         _versionSearchTimer.Stop();
         var searchKey = KeyBox.Text;
+        if (string.IsNullOrWhiteSpace(searchKey)) return;
+
         if (CopyService.ParseShareCode(searchKey) is { } code)
         {
             await CopyService.OpenSharedResourceAsync(code.Id, code.Type);

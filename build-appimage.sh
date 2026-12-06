@@ -105,9 +105,10 @@ publish_if_needed() {
             APP_NAME="${PROJECT_NAME}"
         fi
         
-        # 构建发布命令
+        # 构建发布命令（-f 指定 Linux 桌面 TFM，多目标项目必须显式选择）
         PUBLISH_CMD="dotnet publish \"${INPUT_PATH}\" \
             -c ${CONFIGURATION} \
+            -f net10.0 \
             -r ${RUNTIME} \
             --self-contained true \
             -p:PublishSingleFile=true \

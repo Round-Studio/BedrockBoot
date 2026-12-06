@@ -1,26 +1,48 @@
 <Project Sdk="Microsoft.NET.Sdk">
+    <!-- 多目标项目：
+         - net10.0-windows10.0.19041.0 : 桌面 Windows 可执行（CI/本地 publish 用 -f 指定）
+         - net10.0                     : Linux 桌面可执行 + Android 头项目（BedrockBoot.Android）引用的库形态
+         NuGet restore 会按引用方的 TFM 自动选择兼容面，VS / 命令行都不需要额外开关。
+         编译期宏：net10.0-windows10.0.19041.0 → WINDOWS；
+         net10.0 → Linux 主机为 LINUX（桌面 AppImage），其余主机（= Android 构建场景）为 ANDROID;MOBILE；
+         显式 -p:BedrockBootMobile=true / =false 可强制覆盖。 -->
     <PropertyGroup>
+        <TargetFrameworks>net10.0-windows10.0.19041.0;net10.0</TargetFrameworks>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
         <OutputType>WinExe</OutputType>
         <Nullable>enable</Nullable>
         <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
-        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <DefineConstants>WINDOWS</DefineConstants>
+        <UseWindowsForms>true</UseWindowsForms>
         <Authors>Round-Studio</Authors>
         <Company>Round-Studio</Company>
     </PropertyGroup>
 
+    <!-- net10.0 双形态判定：移动构建开关 > 构建主机 OS -->
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <_IsMobileBuild Condition="'$(BedrockBootMobile)' == 'true'">true</_IsMobileBuild>
+        <_IsMobileBuild Condition="'$(BedrockBootMobile)' != 'true' AND '$(TargetFramework)' == 'net10.0' AND $([MSBuild]::IsOSPlatform('Linux')) != true">true</_IsMobileBuild>
+        <_IsMobileBuild Condition="'$(_IsMobileBuild)' == ''">false</_IsMobileBuild>
     </PropertyGroup>
 
-    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
-        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
-        <DefineConstants>WINDOWS</DefineConstants>
-        <UseWindowsForms>true</UseWindowsForms>
+    <!-- 移动形态：库，供 Android 头项目引用 -->
+    <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0' AND '$(_IsMobileBuild)' == 'true'">
+        <OutputType>Library</OutputType>
     </PropertyGroup>
-
-    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
-        <TargetFramework>net10.0</TargetFramework>
+    <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0' AND '$(_IsMobileBuild)' == 'true'">
+        <DefineConstants>ANDROID;MOBILE</DefineConstants>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0' AND '$(_IsMobileBuild)' != 'true'">
         <DefineConstants>LINUX</DefineConstants>
+        <OutputType>WinExe</OutputType>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <Nullable>enable</Nullable>
+        <Authors>Round-Studio</Authors>
+        <Company>Round-Studio</Company>
     </PropertyGroup>
 
     <PropertyGroup>
@@ -40,17 +62,15 @@
         <TrimmerRootAssembly Include="Octokit" />
     </ItemGroup>
 
-    <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
         <TrimmerRootAssembly Include="BedrockBoot.Windows" />
         <TrimmerRootAssembly Include="System.Windows.Forms" />
     </ItemGroup>
 
-    <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
-        <TrimmerRootAssembly Include="BedrockBoot.Linux" />
-    </ItemGroup>
-
-    <PropertyGroup>
+    <PropertyGroup Condition="'$(_IsMobileBuild)' != 'true'">
         <BuildTimestamp>$([System.DateTime]::Now.ToString("yyyy-MM-dd HH:mm:ss"))</BuildTimestamp>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
         <Win32Resource>Manifest.res</Win32Resource>
     </PropertyGroup>
     <ItemGroup>
@@ -78,7 +98,8 @@
         <Folder Include="Assets\Svg\"/>
     </ItemGroup>
 
-    <ItemGroup>
+    <!-- 桌面 Windows 包集（含 Avalonia.Desktop / NAudio 等）；共享包两组都要 -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
         <PackageReference Include="Avalonia" Version="12.2.0"/>
         <PackageReference Include="Avalonia.Desktop" Version="12.2.0"/>
         <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="12.2.0"/>
@@ -92,7 +113,24 @@
         <PackageReference Include="Tomlyn" Version="0.20.0" />
     </ItemGroup>
 
-    <ItemGroup>
+    <!-- net10.0：Linux 桌面需要 NAudio/Avalonia.Desktop，Android 移动不需要 -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+        <PackageReference Include="Avalonia" Version="12.2.0"/>
+        <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="12.2.0"/>
+        <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.0"/>
+        <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.0"/>
+        <PackageReference Include="HtmlAgilityPack" Version="1.11.71"/>
+        <PackageReference Include="Markdig" Version="1.2.0" />
+        <PackageReference Include="Octokit" Version="14.0.0"/>
+        <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.15" />
+        <PackageReference Include="Tomlyn" Version="0.20.0" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0' AND '$(_IsMobileBuild)' != 'true'">
+        <PackageReference Include="Avalonia.Desktop" Version="12.2.0"/>
+        <PackageReference Include="NAudio" Version="2.2.1" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
         <ProjectReference Include="..\AvaMotion\src\AvaMotion\AvaMotion.csproj" />
         <ProjectReference Include="..\Localization\BedrockBoot.Localization.Avalonia\BedrockBoot.Localization.Avalonia.csproj" />
         <ProjectReference Include="..\BedrockBoot.Standard\BedrockBoot.Standard.csproj" />
@@ -111,14 +149,32 @@
         <ProjectReference Include="..\Round.SDK\Round.SDK.Avalonia\Round.SDK.Avalonia.csproj"/>
         <ProjectReference Include="..\Round.SDK\Round.SDK\Round.SDK.csproj"/>
         <ProjectReference Include="..\Wallpaper.Avalonia\Wallpaper.Avalonia.csproj" />
+        <ProjectReference Include="..\BedrockBoot.Windows\BedrockBoot.Windows.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-        <ProjectReference Include="..\BedrockBoot.Windows\BedrockBoot.Windows.csproj"
-                          Condition="$([MSBuild]::IsOSPlatform('Windows'))"/>
-
+    <!-- 移动形态的引用集：不带 BedrockBoot.Windows / 平台专属子项目 -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+        <ProjectReference Include="..\AvaMotion\src\AvaMotion\AvaMotion.csproj" />
+        <ProjectReference Include="..\Localization\BedrockBoot.Localization.Avalonia\BedrockBoot.Localization.Avalonia.csproj" />
+        <ProjectReference Include="..\BedrockBoot.Standard\BedrockBoot.Standard.csproj" />
+        <ProjectReference Include="..\BedrockBoot.Chunker\BedrockBoot.Chunker.csproj"/>
+        <ProjectReference Include="..\BedrockBoot.Core\BedrockBoot.Core.csproj"/>
+        <ProjectReference Include="..\BedrockBoot.GravityCone\BedrockBoot.GravityCone.csproj" />
+        <ProjectReference Include="..\BedrockBoot.LevelNbt\BedrockBoot.LevelNbt.csproj"/>
+        <ProjectReference Include="..\BedrockBoot.LevelDb\BedrockBoot.LevelDb.csproj"/>
+        <ProjectReference Include="..\BedrockBoot.Proton\BedrockBoot.Proton.csproj" />
+        <ProjectReference Include="..\BedrockBoot.WatchDog\BedrockBoot.WatchDog.csproj" />
+        <ProjectReference Include="..\LiteSkinViewer\LiteSkinViewer.2D\LiteSkinViewer.2D.csproj" />
+        <ProjectReference Include="..\LiteSkinViewer\LiteSkinViewer.3D\LiteSkinViewer.3D.csproj" />
+        <ProjectReference Include="..\OnePointUI.Avalonia\src\OnePointUI.Avalonia\OnePointUI.Avalonia.csproj"/>
+        <ProjectReference Include="..\PaperConnect\src\PaperConnect.Core\PaperConnect.Core.csproj"/>
+        <ProjectReference Include="..\ResourcePackConvert\ResourcePackConvert.Core\ResourcePackConvert.Core.csproj" />
+        <ProjectReference Include="..\Round.SDK\Round.SDK.Avalonia\Round.SDK.Avalonia.csproj"/>
+        <ProjectReference Include="..\Round.SDK\Round.SDK\Round.SDK.csproj"/>
+        <ProjectReference Include="..\Wallpaper.Avalonia\Wallpaper.Avalonia.csproj" />
+        <!-- Linux 桌面专用平台实现（Proton）；Android 同为 net10.0 但平台标识不同，不会引用 -->
         <ProjectReference Include="..\BedrockBoot.Linux\BedrockBoot.Linux.csproj"
-                          Condition="$([MSBuild]::IsOSPlatform('Linux'))"/>
+                          Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
     </ItemGroup>
 
     <Target Name="ExcludePdbFromPublish" AfterTargets="ComputeFilesToPublish">
@@ -127,7 +183,8 @@
         </ItemGroup>
     </Target>
 
-    <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+    <!-- fsi 在多目标/移动上下文不可靠，仅在桌面 TFM 下运行 changelog 还原 -->
+    <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
         <Exec Command="dotnet fsi BuildChain/RestoreChangLog.fsx" />
     </Target>
 

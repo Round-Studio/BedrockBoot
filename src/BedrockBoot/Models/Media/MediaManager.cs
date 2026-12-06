@@ -19,7 +19,9 @@
 using System;
 using System.IO;
 using System.Threading;
+#if !MOBILE
 using NAudio.Wave;
+#endif
 
 namespace BedrockBoot.Models.Media;
 
@@ -35,8 +37,10 @@ public class MediaManager : IDisposable
     /// </summary>
     private readonly object _gate = new();
 
+#if !MOBILE
     private WaveOutEvent? _waveOut;
     private AudioFileReader? _audioFile;
+#endif
     private float _volume = 1.0f;
     private bool _enabled = true;
 
@@ -58,7 +62,11 @@ public class MediaManager : IDisposable
         }
     }
 
+#if !MOBILE
     public bool IsPlaying => _waveOut?.PlaybackState == PlaybackState.Playing;
+#else
+    public bool IsPlaying => false;
+#endif
     public string? CurrentFilePath { get; private set; }
     public bool Loop { get; set; } = true; // 循环播放属性
 
@@ -70,10 +78,12 @@ public class MediaManager : IDisposable
             lock (_gate)
             {
                 _volume = Math.Clamp(value, 0.0f, 1.0f);
+#if !MOBILE
                 if (_audioFile != null)
                 {
                     _audioFile.Volume = _volume;
                 }
+#endif
             }
         }
     }
@@ -89,6 +99,7 @@ public class MediaManager : IDisposable
             if (!_enabled) return;
             if (!File.Exists(filePath)) return;
 
+#if !MOBILE
             try
             {
                 _audioFile = new AudioFileReader(filePath)
@@ -108,9 +119,14 @@ public class MediaManager : IDisposable
                 Console.WriteLine($@"播放音乐出错: {ex.Message}");
                 DisposeResources();
             }
+#else
+            // 移动端暂无音频输出实现：保留 API，播放请求静默跳过
+            CurrentFilePath = filePath;
+#endif
         }
     }
 
+#if !MOBILE
     private void OnPlaybackStopped(object? sender, StoppedEventArgs e)
     {
         // 使用 TryEnter 而非 lock：
@@ -143,13 +159,16 @@ public class MediaManager : IDisposable
             Monitor.Exit(_gate);
         }
     }
+#endif
 
     public void Pause()
     {
         lock (_gate)
         {
+#if !MOBILE
             if (!_enabled || _waveOut == null) return;
             _waveOut.Pause();
+#endif
         }
     }
 
@@ -157,8 +176,10 @@ public class MediaManager : IDisposable
     {
         lock (_gate)
         {
+#if !MOBILE
             if (!_enabled || _waveOut == null) return;
             _waveOut.Play();
+#endif
         }
     }
 
@@ -173,6 +194,7 @@ public class MediaManager : IDisposable
     /// <summary>停止并释放播放器。必须在持有 _gate 的情况下调用。</summary>
     private void StopInternal()
     {
+#if !MOBILE
         if (_waveOut != null)
         {
             _waveOut.PlaybackStopped -= OnPlaybackStopped; // 移除事件监听
@@ -180,6 +202,9 @@ public class MediaManager : IDisposable
             DisposeResources();
             CurrentFilePath = null;
         }
+#else
+        CurrentFilePath = null;
+#endif
     }
 
     public void TogglePlayPause()
@@ -188,6 +213,7 @@ public class MediaManager : IDisposable
         {
             if (!_enabled) return;
 
+#if !MOBILE
             if (_waveOut?.PlaybackState == PlaybackState.Playing)
             {
                 _waveOut.Pause();
@@ -196,9 +222,11 @@ public class MediaManager : IDisposable
             {
                 _waveOut.Play();
             }
+#endif
         }
     }
 
+#if !MOBILE
     private void DisposeResources()
     {
         _waveOut?.Dispose();
@@ -207,6 +235,7 @@ public class MediaManager : IDisposable
         _audioFile?.Dispose();
         _audioFile = null;
     }
+#endif
 
     public void Dispose()
     {

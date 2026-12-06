@@ -37,11 +37,13 @@ public class XboxLoginStatusChecker
     
     public async Task<XboxStatus> GetDetailedXboxStatus()
     {
-#if LINUX
+#if !WINDOWS
+        // Linux / Android 无 Xbox 服务检测；保持异步签名以免编译警告
+        await Task.CompletedTask;
         return null;
-#endif
+#else
         var status = new XboxStatus();
-        
+
         Console.WriteLine(@"正在检测 Xbox 登录状态...");
         
         // 方法1：检查服务
@@ -66,11 +68,12 @@ public class XboxLoginStatusChecker
         
         // 方法7：获取详细的用户信息（如果可能）
         status.XboxUserInfo = GetXboxUserInfo();
-        
+
         // 综合判断（更准确的逻辑）
         status.IsLoggedIn = DetermineLoginStatus(status);
-        
+
         return status;
+#endif
     }
     
     private bool IsServiceRunning(string serviceName)

@@ -308,6 +308,8 @@ public class CoreInitialize
             var mouseLockerType = typeof(BedrockBoot.Windows.Models.Helper.ProcessMouseLocker);
             Func<BuildInfo, Task<List<GameDownloadUrlInfo>>> packageUrlsProvider =
                 BedrockBoot.Windows.Models.Game.EasyDownload.GetPackageUrls;
+            await InstallPlatformFrameAsync(coreInitUnit, launcherType, downloaderType, noticeType,
+                openFolderType, jumpListType, trayType, mouseLockerType, packageUrlsProvider);
 #elif LINUX
             var coreInitUnit =  new LinuxCoreInit();
             var launcherType = typeof(BedrockBoot.Linux.Models.Game.EasyLauncher);
@@ -319,21 +321,13 @@ public class CoreInitialize
             var mouseLockerType = typeof(BedrockBoot.Linux.Models.Helper.ProcessMouseLocker);
             Func<BuildInfo, Task<List<GameDownloadUrlInfo>>> packageUrlsProvider =
                 BedrockBoot.Linux.Models.Game.EasyDownload.GetPackageUrls;
+            await InstallPlatformFrameAsync(coreInitUnit, launcherType, downloaderType, noticeType,
+                openFolderType, jumpListType, trayType, mouseLockerType, packageUrlsProvider);
+#else
+            // Android 等移动平台：后端尚未接线，本阶段不装配平台服务。
+            // 后续按 BedrockBoot.Standard/Interface/Platform 的接口实现后在此分支补齐 Type 表。
+            Console.WriteLine(@"移动平台：平台服务装配尚未实现，跳过 InitPlatformAsync");
 #endif
-            await PlatformCore.InstallAsync(new PlatformInitFrame()
-            {
-                CoreInit = coreInitUnit,
-                LauncherType = launcherType,
-                DownloaderType = downloaderType,
-                NoticeServiceType = noticeType,
-                OpenFolderServiceType = openFolderType,
-                JumpListServiceType = jumpListType,
-                TrayServiceType = trayType,
-                MouseLockerType = mouseLockerType,
-                PackageUrlsProvider = packageUrlsProvider
-            });
-            PlatformCore.CoreInit?.UpdateUseHardwareDecode(Core.Global.GlobalModel.Config.Data.IsUseHardwareDecode);
-            PlatformCore.CoreInit?.UpdateUseNeoLaunch(Core.Global.GlobalModel.Config.Data.IsUseNeoLaunch);
         }
         catch (Exception ex)
         {
@@ -348,6 +342,34 @@ public class CoreInitialize
                     CloseAction = () => Environment.Exit(1)
                 }));
         }
+    }
+
+    /// <summary>把各平台的实现 Type 表喂给 PlatformCore，并应用解码/启动开关。三平台装配共用。</summary>
+    private static async Task InstallPlatformFrameAsync(
+        ICoreInit coreInitUnit,
+        Type launcherType,
+        Type downloaderType,
+        Type noticeType,
+        Type openFolderType,
+        Type jumpListType,
+        Type trayType,
+        Type mouseLockerType,
+        Func<BuildInfo, Task<List<GameDownloadUrlInfo>>> packageUrlsProvider)
+    {
+        await PlatformCore.InstallAsync(new PlatformInitFrame()
+        {
+            CoreInit = coreInitUnit,
+            LauncherType = launcherType,
+            DownloaderType = downloaderType,
+            NoticeServiceType = noticeType,
+            OpenFolderServiceType = openFolderType,
+            JumpListServiceType = jumpListType,
+            TrayServiceType = trayType,
+            MouseLockerType = mouseLockerType,
+            PackageUrlsProvider = packageUrlsProvider
+        });
+        PlatformCore.CoreInit?.UpdateUseHardwareDecode(Core.Global.GlobalModel.Config.Data.IsUseHardwareDecode);
+        PlatformCore.CoreInit?.UpdateUseNeoLaunch(Core.Global.GlobalModel.Config.Data.IsUseNeoLaunch);
     }
 
     /// <summary>

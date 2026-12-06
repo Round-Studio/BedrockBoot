@@ -5,29 +5,39 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
+    <!-- 多目标：restore 时按引用方 TFM 自动选择兼容面（桌面 Windows / 移动 Android），
+         编译期宏按当前 TFM 切换 -->
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFrameworks>net10.0-windows10.0.19041.0;net10.0</TargetFrameworks>
     </PropertyGroup>
 
-    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
-        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
         <DefineConstants>WINDOWS</DefineConstants>
     </PropertyGroup>
 
-    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
-        <TargetFramework>net10.0</TargetFramework>
+    <!-- net10.0 双形态判定：移动构建开关 > 构建主机 OS（Linux 主机 = Linux 桌面） -->
+    <PropertyGroup>
+        <_IsMobileBuild Condition="'$(BedrockBootMobile)' == 'true'">true</_IsMobileBuild>
+        <_IsMobileBuild Condition="'$(BedrockBootMobile)' != 'true' AND '$(TargetFramework)' == 'net10.0' AND $([MSBuild]::IsOSPlatform('Linux')) != true">true</_IsMobileBuild>
+        <_IsMobileBuild Condition="'$(_IsMobileBuild)' == ''">false</_IsMobileBuild>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0' AND '$(_IsMobileBuild)' == 'true'">
+        <DefineConstants>ANDROID</DefineConstants>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0' AND '$(_IsMobileBuild)' != 'true'">
         <DefineConstants>LINUX</DefineConstants>
     </PropertyGroup>
 
     <ItemGroup>
       <PackageReference Include="Avalonia" Version="12.2.0" />
     </ItemGroup>
-    
-    <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
         <PackageReference Include="BedrockLauncher.Core" Version="2.0.4.9" />
     </ItemGroup>
-    
-    <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
+
+    <!-- Linux 包是纯托管程序集，net10.0（Linux 桌面 / Android 移动）都复用它提供 BuildInfo 等接口签名类型 -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
         <PackageReference Include="BedrockLauncher.Core.Linux" Version="1.0.0.4" />
     </ItemGroup>
 

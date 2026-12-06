@@ -49,6 +49,10 @@
       <Platform Project="Win32" />
     </Project>
   </Folder>
+  <Folder Name="/Level/">
+    <Project Path="src/BedrockBoot.LevelDb/BedrockBoot.LevelDb.csproj" />
+    <Project Path="src/BedrockBoot.LevelNbt/BedrockBoot.LevelNbt.csproj" />
+  </Folder>
   <Folder Name="/Localization/">
     <Project Path="src/Localization/BedrockBoot.Localization/BedrockBoot.Localization.csproj" />
     <Project Path="src/Localization/BedrockBoot.Localization.Avalonia/BedrockBoot.Localization.Avalonia.csproj" />
@@ -66,11 +70,10 @@
   </Folder>
   <Project Path="src/BedrockBoot.Dependence/BedrockBoot.Dependence.csproj" />
   <Project Path="src/BedrockBoot.GravityCone/BedrockBoot.GravityCone.csproj" />
-  <Project Path="src/BedrockBoot.LevelDb/BedrockBoot.LevelDb.csproj" />
-  <Project Path="src/BedrockBoot.LevelNbt/BedrockBoot.LevelNbt.csproj" />
   <Project Path="src/BedrockBoot.Standard/BedrockBoot.Standard.csproj" />
   <Project Path="src/BedrockBoot.Chunker/BedrockBoot.Chunker.csproj" />
   <Project Path="src/BedrockBoot.Core/BedrockBoot.Core.csproj" />
   <Project Path="src/BedrockBoot.WatchDog/BedrockBoot.WatchDog.csproj" />
   <Project Path="src/BedrockBoot/BedrockBoot.csproj" />
+  <Project Path="src/BedrockBoot.Android/BedrockBoot.Android.csproj" />
 </Solution>

@@ -34,6 +34,7 @@ using BedrockBoot.Entity;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Style;
 using BedrockBoot.Service.Protocol;
+using BedrockBoot.Views.Pages;
 using BedrockBoot.Views.Windows;
 using BedrockBoot.Views.Windows.SystemMethod;
 using BedrockBoot.WatchDog.Entity;
@@ -53,6 +54,29 @@ public class App : Application
 {
     public override void Initialize()
     {
+#if ANDROID
+        // Android：无 Program.Main，也没有桌面那套配置/日志基础设施。
+        // PathsList 的桌面路径在设备上不可靠，配置体系尚未适配移动端：
+        // 用 isSave:false 的内存配置撑住 UI 链路的读取，不落盘。
+        if (GlobalModel.Config == null)
+            GlobalModel.Config = new ConfigEntity<ConfigEntry>(Path.Combine(Path.GetTempPath(), "BedrockBoot.Config.json"), isSave: false);
+
+        ThemeManager.Initialize(this);
+        AvaloniaXamlLoader.Load(this);
+
+        I18nManager.AddLanguage();
+        I18nManager.Instance.SystemLanguage("zh-CN");
+
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            LogException(e.ExceptionObject as Exception, "AppDomain");
+        TaskScheduler.UnobservedTaskException += (_, e) => e.SetObserved();
+        Dispatcher.UIThread.UnhandledException += (_, e) =>
+        {
+            LogException(e.Exception, "UI Thread");
+            e.Handled = true;
+        };
+        return;
+#else
         if (GlobalModel.Config == null)
         {
             GlobalModel.Config = new ConfigEntity<ConfigEntry>(PathsList.ConfigPath);
@@ -89,6 +113,7 @@ public class App : Application
         {
             _ = Task.Run(() => ArchiveAutoBackupHelper.AutoBackupModifiedArchivesAsync(version, AutoBackupTriggerTiming.Exit));
         };
+#endif
     }
 
     private void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
@@ -142,6 +167,17 @@ public class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+#if ANDROID
+        // Android 单视图生命周期：MainView 用主界面本体（MainPage 是 UserControl）。
+        // MainWindow 是桌面壳（托盘/任务栏/热键/DragDrop），移动端不实例化。
+        if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
+        {
+            singleView.MainView = new MainPage();
+        }
+
+        base.OnFrameworkInitializationCompleted();
+        return;
+#else
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             // Avalonia 12 removed BindingPlugins.DataValidators; the data annotations
@@ -182,6 +218,7 @@ public class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+#endif
     }
 
     public static void LoadColor(string colorCode,ThemeModelEnum theme)

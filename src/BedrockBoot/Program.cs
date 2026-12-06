@@ -53,7 +53,7 @@ namespace BedrockBoot;
 internal sealed class Program
 {
     public static List<string> Args { get; private set; }
-    
+
 #if WINDOWS
     [DllImport("kernel32.dll")]
     private static extern bool AllocConsole();
@@ -102,11 +102,11 @@ internal sealed class Program
 
         var consoleRedirector = new ConsoleRedirector(Path.Combine(PathsList.LogPath,
             $"[BedrockBoot.Logger] {DateTime.Now:yyyy.MM.dd HHmmss.fff}.log"));
-        
+
         Console.WriteLine(@"日志模块初始化完毕");
 
         if (BedrockbootUrlProtocol.WakeUp(args))
-	        return;
+            return;
 
         var bedrockBootLogo = $"""
                                  ____           _                 _     ____              _
@@ -143,96 +143,91 @@ internal sealed class Program
 #endif
 
 #if WINDOWS
-		var primemthrd = new Thread((() =>
-		{
-			string GetInstanceNameByPid(string processName, int pid)
-			{
-				PerformanceCounterCategory category = new PerformanceCounterCategory("Process");
+        var primemthrd = new Thread(() =>
+        {
+            string GetInstanceNameByPid(string processName, int pid)
+            {
+                var category = new PerformanceCounterCategory("Process");
 
-				string[] instanceNames = category.GetInstanceNames();
+                string[] instanceNames = category.GetInstanceNames();
 
-				var matchedInstances = instanceNames
-					.Where(name => name.StartsWith(processName, StringComparison.OrdinalIgnoreCase));
+                var matchedInstances = instanceNames
+                    .Where(name => name.StartsWith(processName, StringComparison.OrdinalIgnoreCase));
 
-				foreach (string instance in matchedInstances)
-				{
-					using (PerformanceCounter pidCounter = new PerformanceCounter(
-						"Process",
-						"ID Process",
-						instance,
-						true))
-					{
-						try
-						{
-							int instancePid = (int)pidCounter.RawValue;
-							if (instancePid == pid)
-							{
-								return instance;
-							}
-						}
-						catch (InvalidOperationException)
-						{
-							continue;
-						}
-					}
-				}
+                foreach (var instance in matchedInstances)
+                    using (var pidCounter = new PerformanceCounter(
+                               "Process",
+                               "ID Process",
+                               instance,
+                               true))
+                    {
+                        try
+                        {
+                            var instancePid = (int)pidCounter.RawValue;
+                            if (instancePid == pid) return instance;
+                        }
+                        catch (InvalidOperationException)
+                        {
+                            continue;
+                        }
+                    }
 
-				return null;
-			}
-			using (Process currentProcess = Process.GetCurrentProcess())
-			{
-				string processName = currentProcess.ProcessName;
-				int pid = currentProcess.Id;
+                return null;
+            }
+
+            using (var currentProcess = Process.GetCurrentProcess())
+            {
+                var processName = currentProcess.ProcessName;
+                var pid = currentProcess.Id;
 
 
-				string instanceName = GetInstanceNameByPid(processName, pid);
+                var instanceName = GetInstanceNameByPid(processName, pid);
 
-				if (string.IsNullOrEmpty(instanceName))
-				{
-					Console.WriteLine(@"无法找到当前进程的性能计数器实例。");
-					return;
-				}
+                if (string.IsNullOrEmpty(instanceName))
+                {
+                    Console.WriteLine(@"无法找到当前进程的性能计数器实例。");
+                    return;
+                }
 
-				Console.WriteLine($@"当前进程实例名: {instanceName} (PID: {pid})");
+                Console.WriteLine($@"当前进程实例名: {instanceName} (PID: {pid})");
 
 
-				using (PerformanceCounter memoryCounter = new PerformanceCounter(
-					"Process",
-					"Working Set - Private",
-					instanceName,
-					true))
-				{
-					while (true)
-					{
-						try
-						{
-							long value = memoryCounter.RawValue;
-							double mb = value / 1024.0 / 1024.0;
-							if (IsStartMemClean == false && mb >= 95)
-							{
-								IsStartMemClean = true;
-								BedrockBoot.Windows.Models.ProcessMemoryTrimmer.TrimProcess();
-								Console.WriteLine(@"Memory Cleaned");
-							}
-							
-						}
-						catch (Exception ex)
-						{
-							Console.WriteLine($@"读取内存失败: {ex.Message}");
-						}
+                using (var memoryCounter = new PerformanceCounter(
+                           "Process",
+                           "Working Set - Private",
+                           instanceName,
+                           true))
+                {
+                    while (true)
+                    {
+                        try
+                        {
+                            var value = memoryCounter.RawValue;
+                            var mb = value / 1024.0 / 1024.0;
+                            if (IsStartMemClean == false && mb >= 95)
+                            {
+                                IsStartMemClean = true;
+                                Windows.Models.ProcessMemoryTrimmer.TrimProcess();
+                                Console.WriteLine(@"Memory Cleaned");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($@"读取内存失败: {ex.Message}");
+                        }
 
-						Thread.Sleep(2000);
-					}
-				}
-			}
-		}));
-		primemthrd.Name = "PriMemeWorkingSetMonitor";
-		// 必须是后台线程：Main 返回后若还有前台线程（本线程 while(true) 永不退出），
-		// 进程会一直残留不退出（-jump 快捷启动关窗后卡进程的根因）
-		primemthrd.IsBackground = true;
-		primemthrd.Start();
+                        Thread.Sleep(2000);
+                    }
+                }
+            }
+        });
+        primemthrd.Name = "PriMemeWorkingSetMonitor";
+        // 必须是后台线程：Main 返回后若还有前台线程（本线程 while(true) 永不退出），
+        // 进程会一直残留不退出（-jump 快捷启动关窗后卡进程的根因）
+        primemthrd.IsBackground = true;
+        primemthrd.Start();
 #endif
-		var appArgs = BedrockbootUrlProtocol.FilterStartupArgs(args).ToArray();
+        var appArgs = BedrockbootUrlProtocol.FilterStartupArgs(args).ToArray();
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(appArgs);
     }
 
@@ -319,7 +314,6 @@ internal sealed class Program
 
             var candidatePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"{assemblyName.Name}.dll");
             if (File.Exists(candidatePath))
-            {
                 try
                 {
                     return context.LoadFromAssemblyPath(candidatePath);
@@ -328,7 +322,7 @@ internal sealed class Program
                 {
                     // ignored
                 }
-            }
+
             return null;
         };
 
@@ -343,7 +337,6 @@ internal sealed class Program
 
             var candidatePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"{requestedName.Name}.dll");
             if (File.Exists(candidatePath))
-            {
                 try
                 {
                     return System.Reflection.Assembly.LoadFrom(candidatePath);
@@ -352,7 +345,7 @@ internal sealed class Program
                 {
                     // ignored
                 }
-            }
+
             return null;
         };
     }

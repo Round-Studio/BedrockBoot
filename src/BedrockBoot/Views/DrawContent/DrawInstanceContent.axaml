@@ -70,7 +70,7 @@
                         Orientation="Horizontal"
                         Spacing="8"
                         Margin="5">
-                <Button Classes="NoBorder"
+                <Button Classes="AccentFill NoBorder"
                         Name="LaunchBtn"
                         IsVisible="True"
                         Background="{DynamicResource AccentBackgroundBrush}"

@@ -5,6 +5,11 @@
              xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
              mc:Ignorable="d" d:DesignWidth="400"
              x:Class="BedrockBoot.Views.Control.Items.GameItem">
+    <UserControl.Styles>
+        <Style Selector="onePointControls|LabelBox.VersionMetadata">
+            <Setter Property="Background" Value="{DynamicResource InstanceVersionLabelBrush}" />
+        </Style>
+    </UserControl.Styles>
     <onePointControls:SettingCard IsClickable="True"
                                   Name="Card"
                                   Glyph="&#xE7FC;"
@@ -29,11 +34,10 @@
                 </StackPanel>
 
                 <onePointControls:LabelBox Text="{DynamicResource Manager.GameItem.EditModel}"
-                                           Foreground="White"
                                            Background="Purple"
                                            Name="EditModule"
                                            IsVisible="False"
-                                           VerticalAlignment="Center" />
+                                           VerticalAlignment="Center" Foreground="{DynamicResource AccentWhiteTextBrush}" />
             </StackPanel>
         </onePointControls:SettingCard.Header>
 
@@ -56,7 +60,7 @@
             </Button>
 
             <Button Padding="16,8"
-                    Classes="NoBorder"
+                    Classes="AccentFill NoBorder"
                     Background="{DynamicResource AccentBackgroundBrush}"
                     Name="LaunchBtn"
                     Click="LaunchBtn_OnClick">

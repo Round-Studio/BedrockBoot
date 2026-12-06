@@ -55,7 +55,7 @@
             </Button>
 
             <Button Height="32"
-                    Classes="NoBorder"
+                    Classes="AccentFill NoBorder"
                     IsVisible="False"
                     Background="{DynamicResource AccentBackgroundBrush}"
                     Name="LaunchBtn"

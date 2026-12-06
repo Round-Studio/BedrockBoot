@@ -67,7 +67,7 @@
                 <Button Margin="5"
                         Padding="28,0"
                         Height="48"
-                        Classes="NoBorder"
+                        Classes="AccentFill NoBorder"
                         Name="InstallBtn"
                         IsEnabled="False"
                         Click="InstallBtn_OnClick"

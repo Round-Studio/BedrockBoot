@@ -1288,4 +1288,16 @@
     <x:String x:Key="Settings.Account.Github.Logout">Github からログアウト</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutConfirm">現在ログインしている Github アカウントからログアウトしますか？&#x0a;ログアウトすると、Commit 版の更新のダウンロードなど、ログインが必要な機能は使用できなくなります。</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutAction">ログアウト</x:String>
+    <x:String x:Key="Settings.Color.Theme.System">システム設定に従う</x:String>
+    <x:String x:Key="Settings.Color.Current">現在のアクセントカラー</x:String>
+    <x:String x:Key="Settings.Color.SystemAccent">システムのアクセントカラーを使用</x:String>
+    <x:String x:Key="Settings.Color.Presets">アクセントカラーのプリセット</x:String>
+    <x:String x:Key="Settings.Color.Custom">カスタム色</x:String>
+    <x:String x:Key="Settings.Color.ChooseColor">色を選択</x:String>
+    <x:String x:Key="Settings.Color.Preview.Switch">スイッチのプレビュー</x:String>
+    <x:String x:Key="Settings.Color.Preview.Disabled">無効</x:String>
+    <x:String x:Key="Settings.Color.Preview.Text">アクセントカラーの文字</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">アクセントカラーを自動調整</x:String>
+    <x:String x:Key="Setup.Step.Accent.Title">アクセントカラーを選択</x:String>
+    <x:String x:Key="Setup.Step.Accent.Message">ランチャーで使うアクセントカラーを選択します。</x:String>
 </ResourceDictionary>

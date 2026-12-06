@@ -144,7 +144,7 @@ public class MinecraftSearch : ISearch
             var items = new List<SearchResultItemInfo>();
             currentPageVersions.ForEach(i =>
             {
-                var tags = new List<string>()
+                var versionLabels = new List<string>
                 {
                     I18nManager.Instance[i.Type switch
                     {
@@ -156,6 +156,7 @@ public class MinecraftSearch : ISearch
                     i.BuildType.ToString()
                 };
                 
+                var tags = new List<string>();
                 foreach (var entry in LoadersManager.AllLoaders)
                 {
                     if (!entry.AbleToInstall(i.ID)) continue;
@@ -166,6 +167,7 @@ public class MinecraftSearch : ISearch
                 {
                     Name = i.Key,
                     Description = $"{i.ID}, {Convert.ToDateTime(i.Date):yyyy-MM-dd}",
+                    VersionLabels = versionLabels,
                     HeaderLabels = tags,
                     IconUri = i.Type == MinecraftGameTypeVersion.Release
                         ? "avares://BedrockBoot/Assets/Icon/Logo/Grass.png"

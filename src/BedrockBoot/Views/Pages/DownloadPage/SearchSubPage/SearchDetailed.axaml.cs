@@ -418,6 +418,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
                     !left.Authors.SequenceEqual(right.Authors) ||
                     !left.Labels.SequenceEqual(right.Labels) ||
                     !left.HeaderLabels.SequenceEqual(right.HeaderLabels) ||
+                    !left.VersionLabels.SequenceEqual(right.VersionLabels) ||
                     !(left.Images ?? new List<string>()).SequenceEqual(right.Images ?? new List<string>()))
                     return false;
             }

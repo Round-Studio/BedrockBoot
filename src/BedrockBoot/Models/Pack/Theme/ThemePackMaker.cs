@@ -53,8 +53,8 @@ namespace BedrockBoot.Models.Pack.Theme
             endConf.BackgroundImageFileName = GlobalModel.Config.Data.StyleConfig.BackgroundImage;
             endConf.BackgroundMusicFileName = GlobalModel.Config.Data.StyleConfig.BackgroundMusic;
 
-            endConf.ThemeType = GlobalModel.Config.Data.StyleConfig.LightThemeType;
-            endConf.ThemeColor = AccentColor.Colors[GlobalModel.Config.Data.StyleConfig.AccentColorIndex];
+            endConf.ThemeType = App.AccentTheme.EffectiveMode;
+            endConf.ThemeColor = AccentThemeService.Hex(App.AccentTheme.CurrentColor);
 
             if (File.Exists(endConf.PackIconFileName))
             {

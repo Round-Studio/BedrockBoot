@@ -2347,4 +2347,16 @@
     <x:String x:Key="UI.Page.Multiplayer.XboxService">Xbox 服务</x:String>
     <x:String x:Key="UI.Page.Multiplayer.XboxStatusUnavailable">无法获取 Xbox 登录状态，可能会导致无法进行多人游戏</x:String>
     <x:String x:Key="WebServer.HttpListenerNotSupported">需要 Windows XP SP2 或 Server 2003 以上系统。</x:String>
+    <x:String x:Key="Settings.Color.Theme.System">跟随系统</x:String>
+    <x:String x:Key="Settings.Color.Current">当前强调色</x:String>
+    <x:String x:Key="Settings.Color.SystemAccent">使用系统强调色</x:String>
+    <x:String x:Key="Settings.Color.Presets">预设强调色</x:String>
+    <x:String x:Key="Settings.Color.Custom">自定义颜色</x:String>
+    <x:String x:Key="Settings.Color.ChooseColor">选择颜色</x:String>
+    <x:String x:Key="Settings.Color.Preview.Switch">开关预览</x:String>
+    <x:String x:Key="Settings.Color.Preview.Disabled">已禁用</x:String>
+    <x:String x:Key="Settings.Color.Preview.Text">强调色文字</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">自动适配强调色</x:String>
+    <x:String x:Key="Setup.Step.Accent.Title">选择主题色</x:String>
+    <x:String x:Key="Setup.Step.Accent.Message">选择一种用于启动器界面的强调色。</x:String>
 </ResourceDictionary>

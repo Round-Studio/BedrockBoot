@@ -148,7 +148,7 @@
                     Width="180"
                     HorizontalContentAlignment="Stretch"
                     CornerRadius="6"
-                    Classes="NoBorder"
+                    Classes="AccentFill NoBorder"
                     HorizontalAlignment="Left"
                     VerticalAlignment="Bottom"
                     Click="GameLaunchBtn_OnClick"

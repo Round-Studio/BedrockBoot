@@ -22,12 +22,11 @@
                 <StackPanel Orientation="Horizontal">
                     <onePointControls:LabelBox Text="{DynamicResource Task.Launch.Tag.Edit}"
                                                FontSize="14"
-                                               Foreground="White"
                                                Background="Purple"
                                                Name="EditModule"
                                                IsVisible="False"
                                                Margin="0,0,8,0"
-                                               VerticalAlignment="Center" />
+                                               VerticalAlignment="Center" Foreground="{DynamicResource AccentWhiteTextBrush}" />
 
                     <TextBlock FontSize="16"
                                Name="CardTitle"

@@ -1288,4 +1288,16 @@
     <x:String x:Key="Settings.Account.Github.LogoutConfirm">你確定要登出而家登入緊嘅 Github 帳號？&#x0a;登出之後，下載 Commit 版本更新等要登入嘅功能就用唔到。</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutAction">登出</x:String>
 
+    <x:String x:Key="Settings.Color.Theme.System">跟隨系統</x:String>
+    <x:String x:Key="Settings.Color.Current">而家嘅輔助色</x:String>
+    <x:String x:Key="Settings.Color.SystemAccent">用系統輔助色</x:String>
+    <x:String x:Key="Settings.Color.Presets">預設輔助色</x:String>
+    <x:String x:Key="Settings.Color.Custom">自訂顏色</x:String>
+    <x:String x:Key="Settings.Color.ChooseColor">揀顏色</x:String>
+    <x:String x:Key="Settings.Color.Preview.Switch">開關預覽</x:String>
+    <x:String x:Key="Settings.Color.Preview.Disabled">已停用</x:String>
+    <x:String x:Key="Settings.Color.Preview.Text">輔助色文字</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">自動調整輔助色</x:String>
+    <x:String x:Key="Setup.Step.Accent.Title">揀主題色</x:String>
+    <x:String x:Key="Setup.Step.Accent.Message">揀一款啟動器介面用嘅輔助色。</x:String>
 </ResourceDictionary>

@@ -49,9 +49,11 @@ public partial class SearchItem : UserControl
         Authors.Text = string.Join(", ", info.Authors);
 
         if (info.Labels.Count > 0) LabelsPanel.IsVisible = true;
-        if (info.HeaderLabels.Count > 0) HeaderLabelsPanel.IsVisible = true;
+        if (info.VersionLabels.Count > 0 || info.HeaderLabels.Count > 0) HeaderLabelsPanel.IsVisible = true;
 
         info.Labels.ForEach(s => LabelsPanel.Children.Add(new LabelBox { Text = s }));
+        foreach (var label in info.VersionLabels)
+            HeaderLabelsPanel.Children.Add(new LabelBox { Text = label, Classes = { "VersionMetadata" } });
         info.HeaderLabels.ForEach(s => HeaderLabelsPanel.Children.Add(new LabelBox { Text = s }));
 
         Update();

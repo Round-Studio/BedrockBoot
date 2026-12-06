@@ -1313,4 +1313,16 @@
     <x:String x:Key="Settings.Account.Github.Logout">Выйти из Github</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutConfirm">Выйти из текущего аккаунта Github?&#x0a;После выхода функции, требующие входа (например, скачивание обновлений Commit), станут недоступны.</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutAction">Выйти</x:String>
+    <x:String x:Key="Settings.Color.Theme.System">Как в системе</x:String>
+    <x:String x:Key="Settings.Color.Current">Текущий цвет акцента</x:String>
+    <x:String x:Key="Settings.Color.SystemAccent">Использовать системный цвет акцента</x:String>
+    <x:String x:Key="Settings.Color.Presets">Готовые цвета акцента</x:String>
+    <x:String x:Key="Settings.Color.Custom">Пользовательский цвет</x:String>
+    <x:String x:Key="Settings.Color.ChooseColor">Выбрать цвет</x:String>
+    <x:String x:Key="Settings.Color.Preview.Switch">Пример переключателя</x:String>
+    <x:String x:Key="Settings.Color.Preview.Disabled">Отключено</x:String>
+    <x:String x:Key="Settings.Color.Preview.Text">Текст цвета акцента</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">Автоматически адаптировать цвет акцента</x:String>
+    <x:String x:Key="Setup.Step.Accent.Title">Выбор цвета акцента</x:String>
+    <x:String x:Key="Setup.Step.Accent.Message">Выберите цвет акцента для лаунчера.</x:String>
 </ResourceDictionary>

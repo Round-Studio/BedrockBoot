@@ -111,7 +111,10 @@ public partial class ResultFiles : UserControl
         if (_selectedGroup == index &&
             Application.Current?.TryFindResource("AccentBackgroundBrush", Application.Current.ActualThemeVariant, out var accent) == true &&
             accent is Brush accentBrush)
+        {
+            pill.Classes.Add("AccentFill");
             pill.Background = accentBrush;
+        }
 
         pill.Click += (s, e) =>
         {

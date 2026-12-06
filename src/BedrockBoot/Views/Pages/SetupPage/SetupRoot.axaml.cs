@@ -67,6 +67,12 @@ public partial class SetupRoot : UserControl
             },
             new()
             {
+                Content = typeof(SetupAccent),
+                SmallTitleKey = "Setup.Step.Accent.Title",
+                SmallMessageKey = "Setup.Step.Accent.Message"
+            },
+            new()
+            {
                 Content = typeof(SetupLayout),
                 IsAutoShowNextBtn = true,
                 IsAutoShowLastBtn = true,

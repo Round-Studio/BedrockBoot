@@ -1,0 +1,63 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:accent="using:BedrockBoot.Models.Style"
+        xmlns:onePoint="using:OnePointUI.Avalonia.Styling.Controls.OnePointControls"
+        xmlns:leftNav="using:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Navigation.LeftSelectBar">
+    <Style Selector=":is(TopLevel)">
+        <Setter Property="accent:AccentStyle.IsAdaptive" Value="{DynamicResource UseAdaptiveAccentColors}" />
+    </Style>
+    <Style Selector="leftNav|LeftSelectBarItem:selected[(accent|AccentStyle.IsAdaptive)=True] /template/ TextBlock#PART_Text,
+                     leftNav|LeftSelectBarItem:selected[(accent|AccentStyle.IsAdaptive)=True] /template/ onePoint|FontIcon#PART_Icon,
+                     :is(Control).AccentSurface[(accent|AccentStyle.IsAdaptive)=True] :is(TextBlock), :is(Control).AccentSurface[(accent|AccentStyle.IsAdaptive)=True] onePoint|FontIcon">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+    </Style>
+    <Style Selector=":is(Button).Accent[(accent|AccentStyle.IsAdaptive)=True], :is(Button).AccentFill[(accent|AccentStyle.IsAdaptive)=True], :is(Button).AccentBorder[(accent|AccentStyle.IsAdaptive)=True],
+                     :is(Button).ColorFill[(accent|AccentStyle.IsAdaptive)=True], ToggleButton[(accent|AccentStyle.IsAdaptive)=True]:checked:not(.Expander)">
+        <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+        <Style Selector="^ :is(TextBlock), ^ /template/ ContentPresenter > :is(TextBlock), ^ onePoint|FontIcon">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+        </Style>
+    </Style>
+    <Style Selector="Button.Accent:disabled[(accent|AccentStyle.IsAdaptive)=True] :is(TextBlock),
+                     Button.Accent:disabled[(accent|AccentStyle.IsAdaptive)=True] /template/ ContentPresenter > :is(TextBlock),
+                     Button.Accent:disabled[(accent|AccentStyle.IsAdaptive)=True] onePoint|FontIcon">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentDisabledForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.Accent:pointerover[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#Path_Background">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.Accent:pressed[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#Path_Background">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Button.Accent:pressed[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#Path_Border">
+        <Setter Property="Background" Value="{DynamicResource AccentBackgroundPressedBrush}" />
+    </Style>
+    <Style Selector="Button.Accent:disabled[(accent|AccentStyle.IsAdaptive)=True]">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentDisabledForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.Accent:disabled[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#Path_Border">
+        <Setter Property="Background" Value="{DynamicResource AccentBackgroundDisabledBrush}" />
+    </Style>
+    <Style Selector="Button.Subtle[(accent|AccentStyle.IsAdaptive)=True], Button.NoBorderAccent[(accent|AccentStyle.IsAdaptive)=True]">
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+    </Style>
+    <Style Selector="ToggleSwitch:checked[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#PART_Knob_Net">
+        <Setter Property="Background" Value="{DynamicResource AccentForegroundBrush}" />
+    </Style>
+    <Style Selector="ToggleSwitch:checked:pointerover[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#Path_Background, CheckBox:checked:pointerover[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#Path_Background">
+        <Setter Property="Background" Value="{DynamicResource AccentBackgroundHoverBrush}" />
+    </Style>
+    <Style Selector="ToggleSwitch:checked:pressed[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#Path_Background, CheckBox:checked:pressed[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#Path_Background">
+        <Setter Property="Background" Value="{DynamicResource AccentBackgroundPressedBrush}" />
+    </Style>
+    <Style Selector="ToggleSwitch:checked:disabled[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#Path_Background, CheckBox:checked:disabled[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#Path_Background">
+        <Setter Property="Background" Value="{DynamicResource AccentBackgroundDisabledBrush}" />
+    </Style>
+    <Style Selector="ToggleSwitch:checked:disabled[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#PART_Knob_Net">
+        <Setter Property="Background" Value="{DynamicResource AccentDisabledForegroundBrush}" />
+    </Style>
+    <Style Selector="CheckBox:checked:disabled[(accent|AccentStyle.IsAdaptive)=True]">
+        <Setter Property="Foreground" Value="{DynamicResource AccentDisabledForegroundBrush}" />
+    </Style>
+</Styles>

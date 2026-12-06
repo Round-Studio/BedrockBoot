@@ -32,8 +32,7 @@
             <StackPanel Orientation="Horizontal"
                         Spacing="4">
                 <onePointControls:LabelBox Text="GDK"
-                                           Name="GameBuildType"
-                                           Foreground="White" />
+                                           Name="GameBuildType" Foreground="{DynamicResource AccentWhiteTextBrush}" />
                 <TextBlock Text="GameInfo"
                            Name="GameInfo"
                            VerticalAlignment="Center"

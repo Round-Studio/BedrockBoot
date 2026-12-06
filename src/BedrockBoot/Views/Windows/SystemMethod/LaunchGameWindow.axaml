@@ -41,7 +41,7 @@
                 <Button Name="UwpCancelBtn"
                         Content="{DynamicResource LaunchWindow.Status.UWP.Cancel}"
                         Padding="8"
-                        Classes="NoBorder"
+                        Classes="NoBorder ColorFill"
                         Background="{DynamicResource SystemFillColorCriticalBrush}"
                         Click="OnUwpCancelClick"/>
             </StackPanel>
@@ -52,7 +52,7 @@
                     Content="{DynamicResource LaunchWindow.Action.EndProcess}"
                     Padding="8"
                     Background="{DynamicResource SystemFillColorCriticalBrush}"
-                    Classes="NoBorder"
+                    Classes="NoBorder ColorFill"
                     IsEnabled="False"
                     Click="OnKillButtonClick"/>
         </StackPanel>

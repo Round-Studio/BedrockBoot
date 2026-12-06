@@ -928,6 +928,12 @@
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.NotInstalled">Не установлено</x:String>
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.CheckFailed">Не удалось проверить обновления</x:String>
     <x:String x:Key="Task.PreLoad.Update.Title">Обновление компонента PreLoad.NET</x:String>
+    <x:String x:Key="Task.AccountRefresh.Title">Обновление учётных данных Microsoft</x:String>
+    <x:String x:Key="Task.AccountRefresh.Refreshing">Обновление учётных данных...</x:String>
+    <x:String x:Key="Task.AccountRefresh.Done">Учётные данные обновлены</x:String>
+    <x:String x:Key="Task.AccountRefresh.Skipped">Данные ещё действительны, обновление пропущено</x:String>
+    <x:String x:Key="Task.AccountRefresh.Failed">Не удалось обновить учётные данные. Проверьте сеть и повторите попытку на странице управления аккаунтами</x:String>
+    <x:String x:Key="Task.AccountRefresh.Failed.Title">Ошибка обновления аккаунта</x:String>
     <x:String x:Key="Task.PreLoad.Notice.StartupFailedTitle">Не удалось запустить</x:String>
     <x:String x:Key="Task.PreLoad.Notice.CheckFailedTitle">Не удалось проверить обновления</x:String>
     <x:String x:Key="Task.PreLoad.Update.Notice.Message">Скачивание обновления компонента PreLoad.NET...</x:String>

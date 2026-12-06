@@ -43,6 +43,7 @@ using BedrockBoot.Standard.Interface.Platform;
 using BedrockBoot.Views.Control.Widgets.DesktopWidgets;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DrawContent;
+using BedrockBoot.Views.TaskItem;
 using BedrockLauncher.Core;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Base.Enum;
@@ -183,6 +184,11 @@ public class CoreInitialize
             GameInfoHelper.SaveVersionConfig(conf);
         });
 
+        // 多账户模式下启动器打开就刷新默认账户的凭证，与"启动前选择账户"开关无关；
+        // 上次刷新在阈值内时任务项自己会跳过网络请求
+        if (Core.Global.GlobalModel.Config.Data.IsUseMultipleUsers)
+            _ = RefreshDefaultAccountOnStartup();
+
         RegisterService.API.LaunchingEvent.Add(path =>
         {
             var conf = GameInfoHelper.GetVersionConfig(path);
@@ -280,8 +286,11 @@ public class CoreInitialize
                             x.BUID == MsAccountManager.Accounts.SelectUserBUID);
                 }
 
+                if (account == null) return null;
+
+                // 启动前的刷新走任务项：任务列表可见、失败弹对话框，与启动器启动时共用同一入口
                 Console.WriteLine(@"正在刷新账户凭证...");
-                var refreshed = await MsAccountManager.RefreshAccountAsync(account);
+                var refreshed = await TaskRefreshAccountItem.StartRefreshAndWait(account);
                 Console.WriteLine(@"刷新完毕。");
 
                 return refreshed;
@@ -341,6 +350,26 @@ public class CoreInitialize
         }
     }
 
+    /// <summary>
+    ///     启动器启动时后台刷新默认账户凭证（多账户模式）。走任务项展示进度，
+    ///     刷新失败由任务项自己弹 DialogHost 提示，不阻塞主窗口继续初始化。
+    /// </summary>
+    private static async Task RefreshDefaultAccountOnStartup()
+    {
+        try
+        {
+            var accounts = MsAccountManager.Accounts;
+            var account = accounts?.Accounts.Find(x => x.BUID == accounts?.SelectUserBUID);
+            if (account?.AuthResult == null) return;
+
+            await TaskRefreshAccountItem.StartRefreshAndWait(account);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"启动时刷新账户凭证失败：{ex}");
+        }
+    }
+
     /// <summary>主窗口路径的完整核心初始化：平台装配 + 托盘图标。</summary>
     private static async Task InitBedrockCoreAsync()
     {
@@ -357,6 +386,23 @@ public class CoreInitialize
                     Text = I18n["Tray.Menu.OpenMainWindow"],
                     OnClick = () => Dispatcher.UIThread.Post(ShowMainWindowFromTray)
                 },
+                new() { IsSeparator = true },
+                new()
+                {
+                    Text = "官方网站",
+                    OnClick = () => PlatformCore.OpenFolder.Open("https://bb.roundstudio.top/")
+                },
+                new()
+                {
+                    Text = "开源仓库",
+                    OnClick = () => PlatformCore.OpenFolder.Open("https://github.com/Round-Studio/BedrockBoot")
+                },
+                new()
+                {
+                    Text = "Bug 反馈",
+                    OnClick = () => PlatformCore.OpenFolder.Open("https://github.com/Round-Studio/BedrockBoot/issues")
+                },
+                new() { IsSeparator = true },
                 new()
                 {
                     Text = I18n["Tray.Menu.Exit"],

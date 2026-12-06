@@ -924,6 +924,12 @@
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.NotInstalled">未インストール</x:String>
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.CheckFailed">更新の確認に失敗しました</x:String>
     <x:String x:Key="Task.PreLoad.Update.Title">PreLoad.NET コンポーネントの更新</x:String>
+    <x:String x:Key="Task.AccountRefresh.Title">Microsoft アカウント資格情報の更新</x:String>
+    <x:String x:Key="Task.AccountRefresh.Refreshing">アカウント資格情報を更新しています...</x:String>
+    <x:String x:Key="Task.AccountRefresh.Done">アカウント資格情報を更新しました</x:String>
+    <x:String x:Key="Task.AccountRefresh.Skipped">資格情報は有効なため、更新をスキップしました</x:String>
+    <x:String x:Key="Task.AccountRefresh.Failed">アカウント資格情報の更新に失敗しました。ネットワークを確認し、アカウント管理ページから再試行してください</x:String>
+    <x:String x:Key="Task.AccountRefresh.Failed.Title">アカウント更新失敗</x:String>
     <x:String x:Key="Task.PreLoad.Notice.StartupFailedTitle">起動に失敗しました</x:String>
     <x:String x:Key="Task.PreLoad.Notice.CheckFailedTitle">更新の確認に失敗しました</x:String>
     <x:String x:Key="Task.PreLoad.Update.Notice.Message">PreLoad.NET コンポーネントの更新をダウンロード中...</x:String>

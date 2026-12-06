@@ -1110,6 +1110,12 @@
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.NotInstalled">Not installed</x:String>
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.CheckFailed">Update check failed</x:String>
     <x:String x:Key="Task.PreLoad.Update.Title">PreLoad.NET Component Update</x:String>
+    <x:String x:Key="Task.AccountRefresh.Title">Refresh Microsoft Account Credentials</x:String>
+    <x:String x:Key="Task.AccountRefresh.Refreshing">Refreshing account credentials...</x:String>
+    <x:String x:Key="Task.AccountRefresh.Done">Account credentials updated</x:String>
+    <x:String x:Key="Task.AccountRefresh.Skipped">Credentials are still valid, refresh skipped</x:String>
+    <x:String x:Key="Task.AccountRefresh.Failed">Failed to refresh account credentials. Check your network and retry from Account Management.</x:String>
+    <x:String x:Key="Task.AccountRefresh.Failed.Title">Account Refresh Failed</x:String>
     <x:String x:Key="Task.PreLoad.Notice.StartupFailedTitle">Launch failed</x:String>
     <x:String x:Key="Task.PreLoad.Notice.CheckFailedTitle">Update check failed</x:String>
     <x:String x:Key="Task.PreLoad.Update.Notice.Message">Downloading PreLoad.NET component update...</x:String>

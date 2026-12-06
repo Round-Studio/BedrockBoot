@@ -51,8 +51,9 @@ public partial class GameFolderItem : UserControl
 
     private void UpdateUI()
     {
-        FolderPathBox.Text = GameFolderInfo.GameFolderPath;
-        FolderNameBox.Text = GameFolderInfo.GameFolderName;
+        FolderPathBox.Text = GameFolderHelper.GetDisplayPath(GameFolderInfo);
+        ToolTip.SetTip(FolderPathBox, FolderPathBox.Text);
+        FolderNameBox.Text = GameFolderHelper.GetDisplayName(GameFolderInfo);
         FolderType.Text = GameFolderInfo.GameFolderType.ToString();
         FolderType.IsVisible = GameFolderInfo.GameFolderType != GameFolderType.BedrockBoot;
     }
@@ -104,7 +105,7 @@ public partial class GameFolderItem : UserControl
                     GlobalModel.Config.Save();
 
                     // 通知主界面或管理页更新 UI
-                    MainManager.Instance.UpdateUI();
+                    MainManager.Instance?.UpdateUI();
                 }
             }
         });

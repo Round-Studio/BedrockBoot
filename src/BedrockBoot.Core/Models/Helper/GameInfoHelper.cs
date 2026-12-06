@@ -24,6 +24,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
+using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Core.Global;
@@ -38,14 +39,67 @@ public static class GameInfoHelper
     private const string ConfigFileName = "config.json";
     private const string IndexFileName = "index.json";
 
+    public const string LauncherDirectoryEntry = ".";
+
+    public static bool IsLauncherDirectoryEntry(string? path) =>
+        Path.TrimEndingDirectorySeparator(path ?? string.Empty) == LauncherDirectoryEntry;
+
+    private static string LauncherDirectory
+    {
+        get
+        {
+            if (OperatingSystem.IsLinux() &&
+                Environment.GetEnvironmentVariable("APPIMAGE") is { Length: > 0 } appImage &&
+                Path.IsPathFullyQualified(appImage))
+                return Path.GetDirectoryName(appImage) ?? AppContext.BaseDirectory;
+
+            return AppContext.BaseDirectory;
+        }
+    }
+
     public static string ResolveGamePath(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return path;
 
-        // AppImage 安装目录可能只读，Linux 继续以工作目录解析相对路径。
-        return OperatingSystem.IsWindows()
-            ? Path.GetFullPath(path, AppContext.BaseDirectory)
-            : Path.GetFullPath(path);
+        // “.” 表示启动器所在目录，AppImage 解包目录不适合保存游戏。
+        if (IsLauncherDirectoryEntry(path) || OperatingSystem.IsWindows())
+            return Path.GetFullPath(path, LauncherDirectory);
+
+        return Path.GetFullPath(path);
+    }
+
+    private static string? NormalizeGamePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+
+        try
+        {
+            return Path.TrimEndingDirectorySeparator(ResolveGamePath(path));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    public static string? GetExistingGameDirectory(string? path)
+    {
+        var fullPath = NormalizeGamePath(path);
+        return Directory.Exists(fullPath) ? fullPath : null;
+    }
+
+    public static bool IsGameFolderRegistered(string path) => FindGameFolder(path) != null;
+
+    private static GameFolderInfo? FindGameFolder(string path)
+    {
+        var folders = GlobalModel.Config.Data.GameFolders;
+        if (folders == null) return null;
+        var exactMatch = folders.Find(folder => folder.GameFolderPath == path);
+        if (exactMatch != null) return exactMatch;
+
+        var fullPath = NormalizeGamePath(path);
+        return fullPath == null ? null : folders.Find(folder =>
+            string.Equals(NormalizeGamePath(folder.GameFolderPath), fullPath, GamePathComparison));
     }
 
     public static string GetVersionsPath(string gameFolder) =>
@@ -56,17 +110,7 @@ public static class GameInfoHelper
 
     public static string GetGameFolderRootName(string gameFolder)
     {
-        var folders = GlobalModel.Config.Data.GameFolders;
-        var folder = folders.Find(x => x.GameFolderPath == gameFolder);
-        if (folder == null)
-        {
-            var fullPath = Path.TrimEndingDirectorySeparator(ResolveGamePath(gameFolder));
-            folder = folders.Find(x => !string.IsNullOrWhiteSpace(x.GameFolderPath) &&
-                string.Equals(Path.TrimEndingDirectorySeparator(ResolveGamePath(x.GameFolderPath)),
-                    fullPath, GamePathComparison));
-        }
-
-        var type = folder?.GameFolderType ?? GameFolderType.BedrockBoot;
+        var type = FindGameFolder(gameFolder)?.GameFolderType ?? GameFolderType.BedrockBoot;
         var bedrockVersionsPath = type == GameFolderType.BedrockBoot
             ? "bedrock_versions"
             : "versions";
@@ -324,9 +368,8 @@ public static class GameInfoHelper
         var versionPath = ResolveGamePath(config.VersionPath);
         var gameFolder = GlobalModel.Config.Data.GameFolders.Find(x =>
         {
-            if (string.IsNullOrWhiteSpace(x.GameFolderPath)) return false;
-
-            var folderPath = ResolveGamePath(x.GameFolderPath);
+            var folderPath = NormalizeGamePath(x.GameFolderPath);
+            if (folderPath == null) return false;
             if (!Path.EndsInDirectorySeparator(folderPath)) folderPath += Path.DirectorySeparatorChar;
             return versionPath.StartsWith(folderPath, GamePathComparison);
         });

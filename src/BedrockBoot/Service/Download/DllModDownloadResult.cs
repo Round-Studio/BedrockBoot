@@ -105,9 +105,12 @@ public class DllModDownloadResult : IDownloadResult
                         FileSize = (uint)asset.Size,
                         Version = release.TagName,
                         VersionGroup = release.TagName,
-                        OnDownload = (s) =>
+                        OnDownload = async (s) =>
                         {
-                            var chooseInstanceDialog = new DialogChooseGameContent();
+                            var folderIndex = await DownloadPrerequisites.RequireInstalledGameAsync();
+                            if (folderIndex == null) return;
+
+                            var chooseInstanceDialog = new DialogChooseGameContent(folderIndex);
                             DialogHost.Show(new()
                             {
                                 Content = chooseInstanceDialog,
@@ -117,6 +120,7 @@ public class DllModDownloadResult : IDownloadResult
                                 CloseAction = () =>
                                 {
                                     var conf = chooseInstanceDialog.VersionConfig;
+                                    if (conf == null) return;
                                     var fileInfo = info?.Files[asset.Name];
                                     fileInfo?.Url = fileInfo.Url.Replace("{{tag}}", release.TagName);
 

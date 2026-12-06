@@ -33,6 +33,7 @@ using BedrockBoot.Models.Pack.Game.Archive;
 using BedrockBoot.Models.Pack.Game.ResourcePack;
 using BedrockBoot.Views.Control.Items;
 using GlobalModel = BedrockBoot.Core.Global.GlobalModel;
+using BedrockBoot.Models.Helper;
 
 namespace BedrockBoot.Views.Windows.SystemMethod;
 
@@ -63,7 +64,7 @@ public partial class ImportTemplatePack : Window
         var folders = GlobalModel.Config.Data.GameFolders;
         if (folders == null || folders.Count <= 0) return;
 
-        FolderComboBox.ItemsSource = folders.Select(f => $"{f.GameFolderName} - {f.GameFolderPath}").ToList();
+        FolderComboBox.ItemsSource = folders.Select(f => GameFolderHelper.GetDisplayLabel(f)).ToList();
 
         if (GlobalModel.Config.Data.GameFolderSelIndex < folders.Count)
             FolderComboBox.SelectedIndex = GlobalModel.Config.Data.GameFolderSelIndex;

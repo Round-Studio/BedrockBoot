@@ -36,6 +36,7 @@ using BedrockBoot.Views.Pages.SettingSubPage.SettingPluginPages;
 using BedrockBoot.Views.Pages.SettingSubPage.SettingUniversalPages;
 using CoreGlobal = BedrockBoot.Core.Global.GlobalModel;
 using UiGlobal = BedrockBoot.Models.Global.GlobalModel;
+using BedrockBoot.Models.Helper;
 
 namespace BedrockBoot.Models.Search;
 
@@ -177,9 +178,9 @@ public class SearchEngine
 
                     foreach (var version in GameInfoHelper.GetVersionConfigs(folder.GameFolderPath))
                     {
-                        version.FolderName = string.IsNullOrEmpty(folder.GameFolderName)
-                            ? System.IO.Path.GetFileName(folder.GameFolderPath)
-                            : folder.GameFolderName;
+                        version.FolderName = string.IsNullOrEmpty(GameFolderHelper.GetDisplayName(folder))
+                            ? System.IO.Path.GetFileName(GameFolderHelper.GetDisplayPath(folder))
+                            : GameFolderHelper.GetDisplayName(folder);
                         list.Add(version);
                     }
                 }

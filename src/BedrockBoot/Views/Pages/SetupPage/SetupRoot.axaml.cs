@@ -47,6 +47,7 @@ public partial class SetupRoot : UserControl
     private Stack<NewSetupStepItem> _stepStack = new();
     private NewSetupStepItem? _currentStep;
     private NewSetupStepItem? _rootStep;
+    private readonly Action? _returnFromDirectorySetup;
 
     public static NewSetupStepItem StepRoot { get; } = new()
     {
@@ -92,13 +93,25 @@ public partial class SetupRoot : UserControl
         }
     };
 
-    public SetupRoot()
+    public SetupRoot() : this(null)
+    {
+    }
+
+    internal SetupRoot(Action? returnFromDirectorySetup)
     {
         Instance = this;
         InitializeComponent();
-        _rootStep = StepRoot;
-        SetParentReferences(StepRoot, null);
-        StepTo(StepRoot);
+        _returnFromDirectorySetup = returnFromDirectorySetup;
+        var firstStep = returnFromDirectorySetup == null ? StepRoot : new NewSetupStepItem
+        {
+            Content = typeof(SetupImport),
+            LastBtnKey = "Shared.Action.Cancel",
+            SmallTitleKey = "Setup.Step.Import.Title",
+            SmallMessageKey = "Setup.Step.Import.Message"
+        };
+        _rootStep = firstStep;
+        SetParentReferences(firstStep, null);
+        StepTo(firstStep);
     }
 
     private void SetParentReferences(NewSetupStepItem node, NewSetupStepItem? parent)
@@ -118,6 +131,7 @@ public partial class SetupRoot : UserControl
         _currentStep = item;
 
         NextBtn.IsVisible = item.IsAutoShowNextBtn;
+        RefreshNextButton();
         LastBtn.IsVisible = item.IsAutoShowLastBtn;
         NextBtn.Content = I18nManager.Instance[item.NextBtnKey];
         LastBtn.Content = I18nManager.Instance[item.LastBtnKey];
@@ -158,9 +172,19 @@ public partial class SetupRoot : UserControl
         }
     }
 
+    private bool CanGoToNextStep => _currentStep?.Content != typeof(SetupImport) || SetupImport.HasGameFolders;
+
+    internal void RefreshNextButton() => NextBtn.IsEnabled = CanGoToNextStep;
+
     public void GoToNextStep()
     {
-        if (_currentStep == null) return;
+        if (_currentStep == null || !CanGoToNextStep) return;
+
+        if (_returnFromDirectorySetup != null)
+        {
+            _returnFromDirectorySetup();
+            return;
+        }
 
         if (_currentStep.Nodes != null && _currentStep.Nodes.Any())
         {
@@ -219,6 +243,12 @@ public partial class SetupRoot : UserControl
 
     public void GoToPreviousStep()
     {
+        if (_returnFromDirectorySetup != null)
+        {
+            _returnFromDirectorySetup();
+            return;
+        }
+
         if (_currentStep == null) return;
 
         var prevSibling = GetPreviousSibling(_currentStep);

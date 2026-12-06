@@ -18,6 +18,7 @@
 
 using System.Collections.Generic;
 using System.IO;
+using BedrockBoot.Service.Download;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -99,6 +100,7 @@ public partial class CurseForgeModBuildFileItem : UserControl
     /// </summary>
     private async void SaveBtn_OnClick(object? sender, RoutedEventArgs e)
     {
+        if (await DownloadPrerequisites.RequireInstalledGameAsync() == null) return;
         var topLevel = TopLevel.GetTopLevel(this);
         if (topLevel == null) return;
 
@@ -130,9 +132,12 @@ public partial class CurseForgeModBuildFileItem : UserControl
     /// <summary>
     ///     下载到实例：弹出对话框选择目标游戏实例
     /// </summary>
-    private void DownloadBtn_OnClick(object? sender, RoutedEventArgs e)
+    private async void DownloadBtn_OnClick(object? sender, RoutedEventArgs e)
     {
-        var dialog = new DialogChooseGameContent();
+        var folderIndex = await DownloadPrerequisites.RequireInstalledGameAsync();
+        if (folderIndex == null) return;
+
+        var dialog = new DialogChooseGameContent(folderIndex);
 
         DialogHost.Show(new DialogInfo
         {

@@ -72,6 +72,13 @@ public partial class DrawInstanceContent : UserControl
         Update();
     }
 
+    internal void SelectLoaders() => InstanceTabControl.SelectedItem = Loaders;
+
+    internal void RefreshLoaders()
+    {
+        if (InstanceFrame.GetCurrentPage() is InstanceLoaders loaders) loaders.UpdateUi();
+    }
+
     public VersionConfig VersionInfo { get; set; }
     public bool IsEditMode { get; set; }
 

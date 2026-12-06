@@ -121,18 +121,16 @@
                               IsCheckedChanged="IsUseSystemWindow_OnIsCheckedChanged" />
             </onePointControls:SettingCard>
 
-			<onePointControls:SettingCard Header="{DynamicResource Settings.Personalization.LaunchBtnPosition.Title}"
+            <onePointControls:SettingCard Header="{DynamicResource Settings.Personalization.LaunchBtnPosition.Title}"
                                           Description="{DynamicResource Settings.Personalization.LaunchBtnPosition.Desc}"
-                                          IsClickable="True"
-                                          IsShowActionIcon="False"
                                           Glyph="&#xF7ED;">
-				<ComboBox Width="200"
-                          Name="IsRightLaunchButton"
-                          SelectionChanged="IsRightLaunchButton_OnSelectionChanged">
-					<ComboBoxItem Content="{DynamicResource Settings.Personalization.LaunchBtnPosition.Left}" />
-					<ComboBoxItem Content="{DynamicResource Settings.Personalization.LaunchBtnPosition.Right}" />
-				</ComboBox>
-			</onePointControls:SettingCard>
+                <ListBox Name="IsRightLaunchButton" Classes="Segmented"
+                         AutomationProperties.Name="{DynamicResource Settings.Personalization.LaunchBtnPosition.Title}"
+                         SelectionChanged="IsRightLaunchButton_OnSelectionChanged">
+                    <ListBoxItem Classes="Segmented" Content="{DynamicResource Setup.Layout.Left}" />
+                    <ListBoxItem Classes="Segmented" Content="{DynamicResource Setup.Layout.Right}" />
+                </ListBox>
+            </onePointControls:SettingCard>
 
             <StackPanel Name="HomePanel"
                         Spacing="8">

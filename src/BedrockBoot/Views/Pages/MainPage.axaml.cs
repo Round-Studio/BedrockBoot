@@ -363,7 +363,6 @@ public partial class MainPage : UserControl
                 if (tag.Contains("main:home"))
                 {
                     VersionChooseCard.Margin = new(8);
-                    BackgroundBorder.CornerRadius = new(8);
                     BottomCard.Margin = new(8);
                     BottomBarCenter.IsVisible = true;
                     BottomBarFull.Opacity = 0;
@@ -374,7 +373,6 @@ public partial class MainPage : UserControl
                 else
                 {
                     VersionChooseCard.Margin = new(0, 0, -1, -1);
-                    BackgroundBorder.CornerRadius = new(8,0,0,0);
                     BottomCard.Margin = new(0);
                     BottomBarCenter.IsVisible = false;
                     BottomBarFull.Opacity = 1;
@@ -382,6 +380,8 @@ public partial class MainPage : UserControl
                     InstanceDesc.IsVisible = false;
                     GameLaunchBtn.Padding = new(8, 0);
                 }
+
+                UpdateLaunchLayout();
             }
             catch { }
     }
@@ -460,7 +460,6 @@ public partial class MainPage : UserControl
             VersionChooseCard.HorizontalAlignment = HorizontalAlignment.Left;
             VersionChooseCard.CornerRadius = new CornerRadius(0, 12, 0, 0);
             BackgroundBackBorder.CornerRadius = new CornerRadius(0, 12, 0, 0);
-            BackgroundBorder.CornerRadius = new CornerRadius(0, 8, 0, 0);
         }
         else
         {
@@ -468,8 +467,14 @@ public partial class MainPage : UserControl
             VersionChooseCard.HorizontalAlignment = HorizontalAlignment.Right;
             VersionChooseCard.CornerRadius = new CornerRadius(12, 0, 0, 0);
             BackgroundBackBorder.CornerRadius = new CornerRadius(12, 0, 0, 0);
-            BackgroundBorder.CornerRadius = new CornerRadius(8, 0, 0, 0);
         }
+
+        var isHomePage = SelTag.SelectedItem is SelectBarItem { Tag: string tag } && tag.Contains("main:home");
+        BackgroundBorder.CornerRadius = isHomePage
+            ? new CornerRadius(8)
+            : GlobalModel.Config.Data.IsRightLaunchButton
+                ? new CornerRadius(0, 8, 0, 0)
+                : new CornerRadius(8, 0, 0, 0);
     }
 
     public async Task UpdateUIAsync()

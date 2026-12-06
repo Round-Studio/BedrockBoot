@@ -501,10 +501,10 @@ public class LeviLamina : IModsLoader
         {
             Title = I18nManager.Instance["LeviLamina.Delete.Title"],
             Content = I18nManager.Instance["LeviLamina.Delete.Content"],
-            CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"],
-            PrimaryButtonText = I18nManager.Instance["Shared.Action.Cancel"],
-            AccountButton = DialogButtons.CloseButton,
-            CloseAction = () =>
+            PrimaryButtonText = I18nManager.Instance["Shared.Action.Delete"],
+            CloseButtonText = I18nManager.Instance["Shared.Action.Cancel"],
+            AccountButton = DialogButtons.PrimaryButton,
+            PrimaryAction = () =>
             {
                 var llModsFolder = Path.Combine(GameInstance.VersionPath!, "config", "BedrockBoot2", "levilamina");
                 var localModsFolder = Path.Combine(GameInstance.VersionPath!, "mods");

@@ -83,17 +83,17 @@ public partial class AccountXbox : ISettingPage
         {
             Title = I18nManager.Instance["Account.Delete.Confirm.Title"],
             Content = I18nManager.Instance["Account.Delete.Confirm.Content"],
-            CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"],
-            PrimaryButtonText = I18nManager.Instance["Shared.Action.Cancel"],
-            CloseAction = () =>
+            PrimaryButtonText = I18nManager.Instance["Shared.Action.Delete"],
+            CloseButtonText = I18nManager.Instance["Shared.Action.Cancel"],
+            AccountButton = DialogButtons.PrimaryButton,
+            PrimaryAction = () =>
             {
                 MsAccountManager.AccountConfigEntity!.Data.Accounts.RemoveAt(
                     MsAccountManager.Accounts!.Accounts.FindIndex(x => x.BUID == _msUserConfig.BUID));
                 MsAccountManager.SaveAccounts();
                 MainSettingPage.NavigateTo(new SettingAccount());
                 Models.Global.GlobalModel.MainWindow.UpdateAccount();
-            },
-            AccountButton = DialogButtons.CloseButton
+            }
         });
     }
 

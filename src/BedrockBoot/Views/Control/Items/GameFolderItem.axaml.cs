@@ -83,10 +83,10 @@ public partial class GameFolderItem : UserControl
         {
             Title = i18n["Setting.Folder.Delete.Title"],
             Content = i18n["Setting.Folder.Delete.Content"],
-            SecondaryButtonText = i18n["MainWindow.Common.Cancel"],
-            CloseButtonText = i18n["MainWindow.Common.Delete"],
-            AccountButton = DialogButtons.SecondaryButton,
-            CloseAction = () =>
+            PrimaryButtonText = i18n["MainWindow.Common.Delete"],
+            CloseButtonText = i18n["MainWindow.Common.Cancel"],
+            AccountButton = DialogButtons.CloseButton,
+            PrimaryAction = () =>
             {
                 var folders = GlobalModel.Config.Data.GameFolders;
                 var itemToRemove = folders.Find(x =>

@@ -38,6 +38,7 @@ using BedrockBoot.Views.DrawContent;
 using BedrockBoot.Views.Pages.DownloadPage.ResultSubPage;
 using BedrockLauncher.Core;
 using OnePointUI.Avalonia.Base.Entry;
+using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using Round.SDK.Entity;
 
@@ -397,9 +398,10 @@ public partial class SearchDefault : UserControl
         {
             Content = i18n["Download.Search.History.Clear.Confirm.Content"],
             Title = i18n["Download.Search.History.Clear.Confirm.Title"],
-            CloseButtonText = i18n["Shared.Action.Confirm"],
-            PrimaryButtonText = i18n["Shared.Action.Cancel"],
-            CloseAction = () =>
+            PrimaryButtonText = i18n["Shared.Action.Confirm"],
+            CloseButtonText = i18n["Shared.Action.Cancel"],
+            AccountButton = DialogButtons.PrimaryButton,
+            PrimaryAction = () =>
             {
                 var searchHis = new ConfigEntity<List<SearchInfo>>(PathsList.HistoryPath);
                 searchHis.Data.Clear();

@@ -60,9 +60,8 @@ public partial class SearchDefault : UserControl
         LoadSearchHistory();
         _ = FetchLatestVersions();
         _ = LoadFeaturedResourcesAsync();
-        _ = LoadPluginAsync();
         _ = LoadLeviLaminaModsAsync();
-        _ = LoadDllModsAsync();
+        _ = LoadRegionGatedCardsAsync();
     }
 
     private static I18nManager i18n => I18nManager.Instance;
@@ -91,7 +90,7 @@ public partial class SearchDefault : UserControl
         searchHis.Data.Reverse();
         searchHis.Data.ForEach(his => HistoryList.Items.Add(new SearchHistoryItem(his)
         {
-            SearchAction = info => { DownloadSearch.NavigateInnerFrame(new SearchDetailed(info)); }
+            SearchAction = info => { DownloadSearch.SearchFromHistory(info); }
         }));
         HistoryList.IsVisible = true;
         HistoryListScrollViewer.IsVisible = true;
@@ -168,13 +167,15 @@ public partial class SearchDefault : UserControl
                 if (release != null)
                 {
                     ReleaseBtn.Version = release.Name;
-                    ReleaseBtn.Description = $"{release.Id}, {release.DateUpdated}, Release";
+                    ReleaseBtn.Description = $"{release.Id}, {release.DateUpdated:yyyy-MM-dd}";
+                    ReleaseBtn.Labels = release.Labels;
                 }
 
                 if (preview != null)
                 {
                     PreviewBtn.Version = preview.Name;
-                    PreviewBtn.Description = $"{preview.Id}, {preview.DateUpdated}, Preview";
+                    PreviewBtn.Description = $"{preview.Id}, {preview.DateUpdated:yyyy-MM-dd}";
+                    PreviewBtn.Labels = preview.Labels;
                 }
 
                 RecommendationPanel.IsVisible = true;
@@ -231,6 +232,23 @@ public partial class SearchDefault : UserControl
         {
             LeviLaminaModCard.IsVisible = false;
         }
+    }
+
+    private async Task LoadRegionGatedCardsAsync()
+    {
+        // 境外设备（不含港澳台）直接隐藏启动器插件与 Dll 模组板块，不发起加载、不弹窗提示
+        if (!await RegionDetector.IsInChinaAsync())
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                PluginCard.IsVisible = false;
+                DllModCard.IsVisible = false;
+            });
+            return;
+        }
+
+        _ = LoadPluginAsync();
+        _ = LoadDllModsAsync();
     }
 
     private async Task LoadDllModsAsync()
@@ -316,7 +334,9 @@ public partial class SearchDefault : UserControl
         BigResourceBtn.DownloadCount = mod.DownloadCount.ToString();
         BigResourceBtn.IconUrl = mod.Logo?.ThumbnailUrl;
         BigResourceBtn.UpdateDate = DateHelper.GetRelativeTime(mod.DateReleased);
-        BigResourceBtn.Labels = mod.Categories.Select(x => x.Name).ToList();
+        BigResourceBtn.Labels = mod.Categories
+            .Select(category => CurseForgeSearch.TranslateCategory(category, mod.ClassId))
+            .ToList();
         BigResourceBtn.Click += (s, e) => NavigateToResult(mod);
     }
 
@@ -335,7 +355,9 @@ public partial class SearchDefault : UserControl
             Name = mod.Name, Id = mod.Id.ToString(), Description = mod.Summary,
             DateUpdated = mod.DateReleased, Authors = mod.Authors.Select(a => a.Name).ToList(),
             DownloadCount = (uint)mod.DownloadCount, IconUri = mod.Logo?.Url,
-            Labels = mod.Categories.Select(c => c.Name).ToList(),
+            Labels = mod.Categories
+                .Select(category => CurseForgeSearch.TranslateCategory(category, mod.ClassId))
+                .ToList(),
             SourceWebsite = mod.Links?.WebsiteUrl, JsonData = JsonSerializer.Serialize(mod),
             ResourceType = SearchResourceType.ResourcePack
         };

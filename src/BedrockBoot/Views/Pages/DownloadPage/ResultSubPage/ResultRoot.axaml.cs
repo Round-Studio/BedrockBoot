@@ -17,7 +17,9 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -28,9 +30,11 @@ using BedrockBoot.Standard.Enum;
 using BedrockBoot.Standard.Enum.Search;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
+using BedrockBoot.Models.Translate;
 using BedrockBoot.Service;
 using BedrockBoot.Service.Download;
 using BedrockBoot.Standard.Interface.Download;
+using BedrockBoot.Views.Helper;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls;
 
@@ -66,6 +70,12 @@ public partial class ResultRoot : UserControl
 
     public SearchResultItemInfo SearchResultItemInfo { get; set; } = null!;
     private IDownloadResult _downloadService;
+    private ResultDescription? _descriptionPage;
+
+    private int _githubErrorShown;
+    private bool _isDescriptionTranslated;
+    private bool _isTranslating;
+    private string? _translatedBrief;
 
     public async Task UpdateAsync()
     {
@@ -107,22 +117,36 @@ public partial class ResultRoot : UserControl
 
         _ = Task.Run(async () =>
         {
-            var count = await _downloadService.GetDownloadCount();
-            Avalonia.Threading.Dispatcher.UIThread.Invoke(() =>
+            try
             {
-                DownloadCountText.Text = count.ToString("N0");
-                DownloadCountPanel.IsVisible = true;
-            });
+                var count = await _downloadService.GetDownloadCount();
+                Avalonia.Threading.Dispatcher.UIThread.Invoke(() =>
+                {
+                    DownloadCountText.Text = count.ToString("N0");
+                    DownloadCountPanel.IsVisible = true;
+                });
+            }
+            catch (Exception ex)
+            {
+                await ShowGitHubErrorOnce(ex);
+            }
         });
 
         _ = Task.Run(async () =>
         {
-            var installed = await _downloadService.IsInstalled();
-            Avalonia.Threading.Dispatcher.UIThread.Invoke(() =>
+            try
             {
-                InstalledBox.IsVisible = installed;
-                GetResourceBtn.IsVisible = !installed;
-            });
+                var installed = await _downloadService.IsInstalled();
+                Avalonia.Threading.Dispatcher.UIThread.Invoke(() =>
+                {
+                    InstalledBox.IsVisible = installed;
+                    GetResourceBtn.IsVisible = !installed;
+                });
+            }
+            catch (Exception ex)
+            {
+                await ShowGitHubErrorOnce(ex);
+            }
         });
 
         // 详情页主图标显示 90x90，按 180 宽解码（兼容 2x）
@@ -135,6 +159,14 @@ public partial class ResultRoot : UserControl
             ResourceIconIcon.IsVisible = false;
             IconFont.IsVisible = false;
         }
+    }
+
+    private async Task ShowGitHubErrorOnce(Exception exception)
+    {
+        if ((SearchResultItemInfo.ResourceType is SearchResourceType.PluginPack or
+             SearchResourceType.LeviLaminaMods or SearchResourceType.DllMods) &&
+            Interlocked.Exchange(ref _githubErrorShown, 1) == 0)
+            await GitHubErrorDialog.ShowAsync(exception);
     }
 
     private void GetResourceBtn_OnClick(object? sender, RoutedEventArgs e)
@@ -202,7 +234,120 @@ public partial class ResultRoot : UserControl
             "Files" => new ResultFiles(_downloadService)
         };
 
+        _descriptionPage = page as ResultDescription;
         NavigationFrame.NavigateTo(page);
+    }
+
+    private async void TranslateBtn_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (_isTranslating || _downloadService == null || SearchResultItemInfo == null) return;
+
+        _isTranslating = true;
+        TranslateBtn.IsEnabled = false;
+        try
+        {
+            if (!_isDescriptionTranslated)
+            {
+                TranslateBtnText.Text = i18n["Download.Result.Translate.Processing"];
+
+                var target = BedrockBoot.Core.Global.GlobalModel.Config.Data.Language;
+                var translator = new MicrosoftTranslateService();
+
+                // 批量翻译 + 本地缓存：先查缓存，未命中的才走接口，结果统一回填缓存
+                Func<IReadOnlyList<string>, Task<IReadOnlyList<string>?>> translateBatch = async texts =>
+                {
+                    var cached = TranslationCache.GetOrVisit(texts, target);
+                    var missTexts = new List<string>();
+                    var missIndexes = new List<int>();
+                    for (var i = 0; i < texts.Count; i++)
+                        if (cached[i] == null)
+                        {
+                            missIndexes.Add(i);
+                            missTexts.Add(texts[i]);
+                        }
+
+                    var results = new string[texts.Count];
+                    for (var i = 0; i < texts.Count; i++)
+                        results[i] = cached[i] ?? texts[i];
+
+                    if (missTexts.Count > 0)
+                    {
+                        var fetched = await translator.TranslateTextBatchAsync(missTexts, "auto", target);
+                        if (fetched == null) return null;
+
+                        var fresh = new Dictionary<string, string>();
+                        for (var i = 0; i < missTexts.Count; i++)
+                        {
+                            // 接口对不可译内容原样返回，空结果不入缓存
+                            if (string.IsNullOrWhiteSpace(fetched[i]) ||
+                                string.Equals(fetched[i], missTexts[i], StringComparison.Ordinal))
+                                continue;
+
+                            results[missIndexes[i]] = fetched[i];
+                            fresh[missTexts[i]] = fetched[i];
+                        }
+
+                        TranslationCache.Put(fresh);
+                    }
+
+                    return results;
+                };
+
+                // 页面顶部的简介短文本
+                var brief = SearchResultItemInfo.Description;
+                if (!string.IsNullOrWhiteSpace(brief))
+                {
+                    var briefResult = await translateBatch(new[] { brief });
+                    if (briefResult != null && !string.Equals(briefResult[0], brief, StringComparison.Ordinal))
+                        _translatedBrief = briefResult[0];
+                }
+
+                var done = false;
+                if (_descriptionPage != null)
+                    done = await _descriptionPage.TranslateContentAsync(translateBatch,
+                        (doneCount, total) =>
+                        {
+                            // 进度只在按钮仍处于「翻译中」时刷新，
+                            // 避免排队的进度回调把完成态的「显示原文」覆盖掉
+                            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                            {
+                                if (_isTranslating)
+                                    TranslateBtnText.Text =
+                                        string.Format(i18n["Download.Result.Translate.Progress"], doneCount, total);
+                            });
+                        });
+
+                if (_translatedBrief != null) DescriptionText.Text = _translatedBrief;
+                if (done)
+                {
+                    _isDescriptionTranslated = true;
+                    TranslateBtnText.Text = i18n["Download.Result.Translate.Restore"];
+                }
+                else
+                {
+                    TranslateBtnText.Text = i18n["Download.Result.Translate.Action"];
+                }
+            }
+            else
+            {
+                _isDescriptionTranslated = false;
+                DescriptionText.Text = SearchResultItemInfo.Description;
+                _descriptionPage?.RestoreOriginal();
+                TranslateBtnText.Text = i18n["Download.Result.Translate.Action"];
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"Failed to translate resource description: {ex.Message}");
+            TranslateBtnText.Text = i18n[_isDescriptionTranslated
+                ? "Download.Result.Translate.Restore"
+                : "Download.Result.Translate.Action"];
+        }
+        finally
+        {
+            _isTranslating = false;
+            TranslateBtn.IsEnabled = true;
+        }
     }
 
     private void DeleteBtn_OnClick(object? sender, RoutedEventArgs e)

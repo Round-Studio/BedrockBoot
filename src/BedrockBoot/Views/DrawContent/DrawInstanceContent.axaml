@@ -12,10 +12,12 @@
               MinWidth="120"
               RowDefinitions="*,Auto"
               Margin="10,0,0,10">
-            <leftSelectBar:LeftSelectBar Grid.Row="0"
-                                         Name="InstanceTabControl"
-                                         SelectedIndex="0"
-                                         SelectionChanged="InstanceTabControl_OnSelectionChanged">
+            <ScrollViewer Grid.Row="0"
+                          Padding="0,0,10,0"
+                          HorizontalScrollBarVisibility="Hidden">
+                <leftSelectBar:LeftSelectBar Name="InstanceTabControl"
+                                             SelectedIndex="0"
+                                             SelectionChanged="InstanceTabControl_OnSelectionChanged">
                 <leftSelectBar:LeftSelectBarItem ItemText="{DynamicResource Draw.Instance.Tab.Detail}"
                                                  Glyph="&#xE946;"
                                                  Tag="Info"
@@ -24,18 +26,22 @@
                                                  Glyph="&#xE713;"
                                                  Tag="Setting"
                                                  Name="Setting" />
-                <leftSelectBar:LeftSelectBarItem ItemText="{DynamicResource Draw.Instance.Tab.Mods}"
-                                                 Glyph="&#xE74C;"
-                                                 Tag="Mods"
-                                                 Name="Mods" />
                 <leftSelectBar:LeftSelectBarItem ItemText="加载器"
                                                  Glyph="&#xEA86;"
                                                  Tag="Loaders"
                                                  Name="Loaders" />
+                <leftSelectBar:LeftSelectBarItem ItemText="{DynamicResource Draw.Instance.Tab.Mods}"
+                                                 Glyph="&#xE74C;"
+                                                 Tag="Mods"
+                                                 Name="Mods" />
                 <leftSelectBar:LeftSelectBarItem ItemText="包管理"
                                                  Glyph="&#xE7B8;"
                                                  Tag="Pack"
                                                  Name="Pack" />
+                <leftSelectBar:LeftSelectBarItem ItemText="披风包"
+                                                 Glyph="&#xECAD;"
+                                                 Tag="Capes"
+                                                 Name="Capes" />
                 <leftSelectBar:LeftSelectBarItem ItemText="{DynamicResource Draw.Instance.Tab.Archive}"
                                                  Glyph="&#xE74E;"
                                                  Tag="Save"
@@ -57,6 +63,7 @@
                                                  Tag="Information"
                                                  Name="Information" />
             </leftSelectBar:LeftSelectBar>
+            </ScrollViewer>
 
             <StackPanel Grid.Row="1"
                         Spacing="8"
@@ -166,7 +173,6 @@
         </Grid>
 
         <navigation:NavigationFrame Grid.Column="1"
-                                    Margin="0,0,10,0"
                                     Name="InstanceFrame" />
     </Grid>
 </UserControl>

@@ -17,10 +17,14 @@
  */
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Markup.Xaml;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Interface.Download;
 using BedrockBoot.Views.Control.Widgets;
 
@@ -29,6 +33,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.ResultSubPage;
 public partial class ResultDescription : UserControl
 {
     private readonly IDownloadResult _service;
+    private bool _loaded;
     public Action? NotFountDescription;
 
     public ResultDescription()
@@ -59,8 +64,34 @@ public partial class ResultDescription : UserControl
             return;
         }
 
-        ;
         DescControls.Children.AddRange(controls);
         DescCard.IsVisible = controls.Count > 0;
+        _loaded = true;
+    }
+
+    /// <summary>
+    /// 翻译当前控件树里的全部文本。控件结构与样式不动，只改写 Run.Text。
+    /// 还原走 RestoreOriginal 重新渲染原始 HTML（原地改写不可逆）。
+    /// </summary>
+    public async Task<bool> TranslateContentAsync(
+        Func<IReadOnlyList<string>, Task<IReadOnlyList<string>?>> translateBatch,
+        Action<int, int>? progress = null)
+    {
+        if (!_loaded || DescControls.Children.Count == 0) return false;
+
+        return await ControlTextTranslator.TranslateControlsAsync(
+            DescControls.Children.ToList(), translateBatch, progress);
+    }
+
+    /// <summary>还原为原文渲染：从服务重新取 HTML 重建控件树（翻译是原地改写，无法直接回退）。</summary>
+    public async void RestoreOriginal()
+    {
+        if (!_loaded) return;
+
+        DescControls.Children.Clear();
+        var controls = await _service.DescriptionControls();
+        if (controls == null || controls.Count <= 0) return;
+
+        DescControls.Children.AddRange(controls);
     }
 }

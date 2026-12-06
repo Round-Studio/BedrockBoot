@@ -77,6 +77,9 @@
     <x:String x:Key="MainWindow.TaskView.NoneTitle">太棒啦！</x:String>
     <x:String x:Key="MainWindow.TaskView.NoneMessage">任务列表中没有任何一项任务</x:String>
     <x:String x:Key="MainWindow.Task.CountInfo">当前有 {0} 项任务</x:String>
+    <x:String x:Key="MainWindow.Media.NowPlaying">{0} 正在播放</x:String>
+    <x:String x:Key="MainWindow.Media.LauncherMuted">启动器已静音</x:String>
+    <x:String x:Key="MainWindow.Media.UnknownApp">未知程序</x:String>
 
     <x:String x:Key="Manager.Title">实例管理</x:String>
     <x:String x:Key="Manager.IncludeGame">导入游戏</x:String>
@@ -250,6 +253,14 @@
     <x:String x:Key="LevelSettings.Backup.Action.Create">新建备份</x:String>
     <x:String x:Key="LevelSettings.Backup.Empty.Message">还没有任何一个备份</x:String>
     <x:String x:Key="LevelSettings.Backup.Loading.Message">加载备份中</x:String>
+    <x:String x:Key="LevelSettings.Root.Tab.Structure">结构管理</x:String>
+    <x:String x:Key="LevelSettings.Structure.Title">结构管理</x:String>
+    <x:String x:Key="LevelSettings.Structure.Action.Import">导入结构</x:String>
+    <x:String x:Key="LevelSettings.Structure.Empty.Message">还没有任何结构。在游戏中使用结构方块保存，或在此导入 .mcstructure 文件</x:String>
+    <x:String x:Key="LevelSettings.Structure.Loading.Message">加载结构中</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Picker.Title">导入 Minecraft 结构</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Picker.Type">Minecraft 结构文件 (*.mcstructure)</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Success">已成功导入 {0} 个结构！</x:String>
     <x:String x:Key="LevelSettings.Editor.Title">存档编辑器</x:String>
     <x:String x:Key="LevelSettings.Editor.Action.SaveChanges">保存更改</x:String>
     <x:String x:Key="LevelSettings.Editor.Section.WorldInfo">存档信息</x:String>
@@ -347,7 +358,7 @@
     <x:String x:Key="Plugin.LeviLamina.NotSupport">该实例版本过低或不兼容，无法安装 LeviLamina。</x:String>
 
     <x:String x:Key="Download.Title">下载</x:String>
-    <x:String x:Key="Download.Tab.Assets">资源包</x:String>
+    <x:String x:Key="Download.Tab.Assets">CurseForge 资源</x:String>
     <x:String x:Key="Download.List.Empty">未找到符合条件的版本</x:String>
 
     <x:String x:Key="Download.Action.GetResource">下载资源</x:String>
@@ -356,6 +367,83 @@
     <x:String x:Key="Download.Game.Type.Release">正式版</x:String>
     <x:String x:Key="Download.Game.Type.Preview">预览版</x:String>
     <x:String x:Key="Download.Game.Type.Beta">Beta 版</x:String>
+    <x:String x:Key="Download.Game.Type.All">全部</x:String>
+    <x:String x:Key="Download.CurseForge.File.ReleaseType.Alpha">Alpha 版</x:String>
+    <x:String x:Key="Download.CurseForge.File.DownloadCount">下载次数</x:String>
+    <x:String x:Key="Download.CurseForge.File.FileName">文件名</x:String>
+    <x:String x:Key="Download.CurseForge.File.SupportedVersions">支持的 Minecraft 版本</x:String>
+    <x:String x:Key="Download.CurseForge.Category.All">全部分类</x:String>
+    <x:String x:Key="Download.CurseForge.ResourceType.All">全部类型</x:String>
+    <x:String x:Key="Download.CurseForge.Filter.ResourceType">资源分类</x:String>
+    <x:String x:Key="Download.CurseForge.Filter.Category">分类</x:String>
+    <x:String x:Key="Download.CurseForge.ResourceType.Addons">附加包</x:String>
+    <x:String x:Key="Download.CurseForge.ResourceType.Maps">地图</x:String>
+    <x:String x:Key="Download.CurseForge.ResourceType.TexturePacks">材质包</x:String>
+    <x:String x:Key="Download.CurseForge.ResourceType.Scripts">脚本包</x:String>
+    <x:String x:Key="Download.CurseForge.ResourceType.Skins">皮肤包</x:String>
+
+    <x:String x:Key="CurseForge.Tag.Addons.Armor, Tools, and Weapons">盔甲、工具与武器</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Cosmetics">外观装饰</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Data Packs">数据包</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Fantasy">奇幻</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Food">食物</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Horror">恐怖</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Magic">魔法</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Maps">地图</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Minecraft Addon Maker">Minecraft 附加包制作器</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.ModJam 2025">ModJam 2025</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Multiplayer">多人游戏</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Performance">性能优化</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Roleplay">角色扮演</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Skins">皮肤</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Mobs">生物</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Players">玩家</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Survival">生存</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Technology">科技</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Texture Packs">材质包</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Miscellaneous">其他</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.PvP">PvP</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Realistic">写实</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Simplistic">简约</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Themed">主题风格</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Utility">实用工具</x:String>
+    <x:String x:Key="CurseForge.Tag.Addons.Vanilla+">原版增强</x:String>
+
+    <x:String x:Key="CurseForge.Tag.Maps.Adventure">冒险</x:String>
+    <x:String x:Key="CurseForge.Tag.Maps.Creation">创造</x:String>
+    <x:String x:Key="CurseForge.Tag.Maps.CTM">完成纪念碑（CTM）</x:String>
+    <x:String x:Key="CurseForge.Tag.Maps.Custom Terrain">自定义地形</x:String>
+    <x:String x:Key="CurseForge.Tag.Maps.Minigame">小游戏</x:String>
+    <x:String x:Key="CurseForge.Tag.Maps.Parkour">跑酷</x:String>
+    <x:String x:Key="CurseForge.Tag.Maps.Puzzle">解谜</x:String>
+    <x:String x:Key="CurseForge.Tag.Maps.PvP">PvP</x:String>
+    <x:String x:Key="CurseForge.Tag.Maps.Redstone">红石</x:String>
+    <x:String x:Key="CurseForge.Tag.Maps.Rollercoaster">过山车</x:String>
+    <x:String x:Key="CurseForge.Tag.Maps.Survival">生存</x:String>
+
+    <x:String x:Key="CurseForge.Tag.TexturePacks.Enhanced Visuals">视觉增强</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.GUI">GUI</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.3D Packs">3D 材质包</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.Miscellaneous">其他</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.ModJam 2025">ModJam 2025</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.Performance">性能优化</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.PvP">PvP</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.Realistic">写实</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.Shaders">光影</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.Simplistic">简约</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.Themed">主题风格</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.Utility">实用工具</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.x128">128x</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.x16">16x</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.x32">32x</x:String>
+    <x:String x:Key="CurseForge.Tag.TexturePacks.x64">64x</x:String>
+
+    <x:String x:Key="CurseForge.Tag.Scripts.Scripts">脚本</x:String>
+    <x:String x:Key="CurseForge.Tag.Scripts.Utility">实用工具</x:String>
+
+    <x:String x:Key="CurseForge.Tag.Skins.Mobs">生物</x:String>
+    <x:String x:Key="CurseForge.Tag.Skins.Players">玩家</x:String>
+    <x:String x:Key="CurseForge.Tag.Skins.Skin Packs">皮肤包</x:String>
 
     <x:String x:Key="Download.Assets.Status.Loading.Title">收集电子中...</x:String>
     <x:String x:Key="Download.Assets.Status.Loading.Message">全体电子，列队！</x:String>
@@ -392,6 +480,11 @@
     <x:String x:Key="Download.Result.Action.Share">分享资源</x:String>
     <x:String x:Key="Download.Result.Group.Preview">预览</x:String>
     <x:String x:Key="Download.Result.Group.Details">详细介绍</x:String>
+    <x:String x:Key="Download.Result.Translate.Tip">将简介与详情页翻译为当前界面语言</x:String>
+    <x:String x:Key="Download.Result.Translate.Action">翻译</x:String>
+    <x:String x:Key="Download.Result.Translate.Processing">翻译中...</x:String>
+    <x:String x:Key="Download.Result.Translate.Progress">翻译中 {0}/{1}</x:String>
+    <x:String x:Key="Download.Result.Translate.Restore">显示原文</x:String>
     <x:String x:Key="Download.Result.Error.LoadDescription">加载描述时出错</x:String>
     <x:String x:Key="Download.Result.Share.Format">你的好友向你推荐了一个资源【{0}】&#x0a;资源主页：{1}&#x0a;前往「BedrockBoot」或「BMCBL」，Ctrl+V 即可获取该资源</x:String>
     <x:String x:Key="Download.Result.Share.Success">分享内容已复制，在 BedrockBoot 内按下 Ctrl+V 即可查看该资源</x:String>
@@ -682,6 +775,8 @@
     <x:String x:Key="Settings.Game.Group.Accessibility">辅助功能</x:String>
     <x:String x:Key="Settings.Game.Overlay.Title">游戏叠层</x:String>
     <x:String x:Key="Settings.Game.Overlay.Desc">在游戏窗口内按下 Shift+Tab 以打开游戏叠层</x:String>
+    <x:String x:Key="Settings.Game.UwpCheck.Title">UWP 依赖检测</x:String>
+    <x:String x:Key="Settings.Game.UwpCheck.Desc">在启动游戏前检测 UWP 运行库依赖，缺失时询问是否自动补全或仍要启动</x:String>
     <x:String x:Key="Settings.Game.Group.Global">全局</x:String>
     <x:String x:Key="Settings.Game.PublicSync.Title">全局配置</x:String>
     <x:String x:Key="Settings.Game.PublicSync.Desc">全局实例的游戏设置 (options.txt) 文件来源的设置</x:String>
@@ -856,6 +951,8 @@
     <x:String x:Key="Settings.Universal.LaunchBehavior.Exit">启动后退出启动器</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Title">硬件解码</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">设置安装游戏 (GDK) 时是否启用硬件解码，启用后可以提升安装速度，部分型号的 CPU 不支持此功能</x:String>
+    <x:String x:Key="Settings.Universal.DeveloperModeCheck.Title">启动启动器时检查 Windows 开发人员模式</x:String>
+    <x:String x:Key="Settings.Universal.DeveloperModeCheck.Desc">启动 BedrockBoot 时检查 Windows 开发人员模式状态，未开启 Windows 开发人员模式无法安装或启动 UWP 类型构建的 Minecraft</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Title">Beta 测试项</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Desc">启用或关闭 BedrockBoot 的 Beta 测试项</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Title">发行说明</x:String>
@@ -864,6 +961,16 @@
     <x:String x:Key="Settings.Universal.Update.Changelog.Desc">当前版本与上个版本直接的修改日志</x:String>
     <x:String x:Key="Settings.Universal.Update.Dependency.Title">依赖更新</x:String>
     <x:String x:Key="Settings.Universal.Update.Dependency.Desc">检查并更新联机组件（EasyTier / GravityCone）</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.Group">游戏运行组件</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.Check">检查更新</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.Latest">已是最新版本</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.NotInstalled">未安装</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.CheckFailed">检查更新失败，私有仓库需登录 GitHub 账号</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Title">PreLoad.NET 组件更新</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Notice.Message">正在下载 PreLoad.NET 组件更新...</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Done">完成，下次启动游戏生效</x:String>
+    <x:String x:Key="Task.PreLoad.Guard.FetchFailed">PreLoad.NET 组件缺失且无法获取版本信息，已阻止启动游戏（请检查网络连接）</x:String>
+    <x:String x:Key="Task.PreLoad.Guard.DownloadFailed">PreLoad.NET 组件下载失败，已阻止启动游戏</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Group.Dependencies">联机依赖组件</x:String>
     <x:String x:Key="Settings.Universal.Dependency.ReadingVersion">正在读取版本信息...</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Check.Title">检查更新</x:String>
@@ -872,6 +979,46 @@
     <x:String x:Key="Settings.Universal.Dependency.Update.Title">更新依赖</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Update.Desc">下载并安装最新版本的联机组件（更新期间联机功能将被关闭）</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Update.Action">立即更新</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Status.NotInstalled">未安装</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Status.MissingVersion">已安装（无版本记录，建议更新一次以补齐记录）</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Status.InstalledVersion">已安装版本：{0}</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Status.LatestVersion">最新：{0}</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Install.Title">安装依赖</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Install.Desc">存在未安装的联机组件，点击下载安装最新版本</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Update.AvailableDesc">检测到新版本，点击下载并安装（更新期间联机功能将被关闭）</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Notice.Title">依赖更新</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Notice.Latest">所有联机组件均为最新版本</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Notice.Completed">联机组件已更新完成</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Update.DialogTitle">更新联机依赖</x:String>
+    <x:String x:Key="GitHub.Error.Title">GitHub 请求失败</x:String>
+    <x:String x:Key="GitHub.Error.Prefix">无法从 GitHub 获取信息，请检查网络后重试。</x:String>
+    <x:String x:Key="GitHub.Error.CheckUpdate">检查更新失败</x:String>
+    <x:String x:Key="GitHub.Error.DependencyDownload">依赖下载失败</x:String>
+    <x:String x:Key="GitHub.Error.Network">网络错误</x:String>
+	<x:String x:Key="GitHub.Error.RateLimit">GitHub API rate limit exceeded for your IP&#x0a;&#x0a;若不理解此错误含义，请优先检查网络连接。&#x0a;&#x0a;若理解此错误含义并接受，可以在 设置 → 账户与档案 登录 GitHub 账户解除该限制。</x:String>
+	
+    <!--这些在简体中文别翻，毕竟国人网络问题靠自己解决（）-->
+    <x:String x:Key="GitHub.Error.HttpRequest">"Http Request Exception</x:String>
+    <x:String x:Key="GitHub.Error.Unauthorized">Unauthorized</x:String>
+    <x:String x:Key="GitHub.Error.Forbidden">Forbidden</x:String>
+    <x:String x:Key="GitHub.Error.NotFound">Not Found</x:String>
+    <x:String x:Key="GitHub.Error.ApiError">API Error</x:String>
+    <x:String x:Key="GitHub.Error.Unknown">Unknown Error</x:String>
+	
+    <x:String x:Key="Multiplayer.Dep.Status.FetchingReleases">正在获取最新版本信息...</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Downloading">开始并行下载...</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.DownloadProgress.EasyTier">下载 EasyTier ({0:F1}%)</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.DownloadProgress.GravityCone">下载 GravityCone ({0:F1}%)</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Extracting">下载完成，正在解压...</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Extract.EasyTier">解压 EasyTier...</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Extract.GravityCone">解压 GravityCone...</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Installed.EasyTier">EasyTier 安装完成</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Installed.GravityCone">GravityCone 安装完成</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.DownloadFailed">下载失败：{0}</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Completed">所有依赖下载安装完成</x:String>
+    <x:String x:Key="Multiplayer.Dep.Error.AssetNotFound.EasyTier">未找到 EasyTier {0} 版本下载包</x:String>
+    <x:String x:Key="Multiplayer.Dep.Error.AssetNotFound.GravityCone">未找到 GravityCone {0} CLI 版本下载包</x:String>
+    <x:String x:Key="Multiplayer.Dep.Error.UnsupportedArchive">GravityCone 发布包为 7z 格式，当前不支持解压。请添加 7z 支持或联系开发者改用 zip 格式。</x:String>
 
     <x:String x:Key="Settings.Plugin.Manager.Title">插件管理</x:String>
     <x:String x:Key="Settings.Plugin.Manager.Desc">管理已安装的插件</x:String>
@@ -910,6 +1057,7 @@
 
     <x:String x:Key="MainPage.Update.Title">检查更新</x:String>
     <x:String x:Key="MainPage.Update.NewVersion">更新 {0}</x:String>
+    <x:String x:Key="MainPage.Update.CommitNeedLogin">当前更新通道为 Commit（提交版），需要先登录 Github 账户。&#x0a;请前往 设置 → 账户与档案 中登录 Github。</x:String>
     <x:String x:Key="MainPage.Update.Content">我们有新的更新：\n\n{0}</x:String>
     <x:String x:Key="MainPage.Update.Action.Now">现在更新</x:String>
     <x:String x:Key="MainPage.Update.Action.Latest">当前已是最新版本</x:String>
@@ -1054,6 +1202,15 @@
     <x:String x:Key="Dialog.AddServer.Label.Address">服务器地址：</x:String>
     <x:String x:Key="Dialog.AddServer.Label.Port">服务器端口：</x:String>
     <x:String x:Key="Dialog.AddServer.DefaultName">第三方服务器</x:String>
+
+    <x:String x:Key="Dialog.LoaderView.Title">加载器详细信息</x:String>
+    <x:String x:Key="Dialog.LoaderView.Website">官方网站</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.Title">安装状态</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.Installed">已安装</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">未安装</x:String>
+    <x:String x:Key="Dialog.LoaderView.Mods.Count">模组数量</x:String>
+    <x:String x:Key="Dialog.LoaderView.Intro.Title">功能简述</x:String>
+    <x:String x:Key="Dialog.LoaderView.Action.Install">安装</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">实例：</x:String>
 

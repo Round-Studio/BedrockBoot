@@ -25,14 +25,19 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
+using Avalonia.Data;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Info;
+using BedrockBoot.Standard.Entity.Game.Pack.ResourcePack.CurseForge;
 using BedrockBoot.Standard.Enum.Search;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.Search;
+using BedrockBoot.Models.Pack.Game.ResourcePack.CurseForge;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.Control.Items;
 using BedrockBoot.Views.DrawContent;
@@ -49,17 +54,55 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
         private static SearchResourceType _lastSearchType = SearchResourceType.Unknow;
         private ISearch _currentSearch;
         private bool _isSearching;
+        private SearchInfo? _pendingSearch;
+        private bool _pendingSearchSaveHistory = true;
+        private SearchResultPage? _displayedResult;
+        private int _displayedPage;
+        private int _displayedTotalPages;
         private int _currentPage = 1;
         private int _totalPages;
+        private List<CurseForgeResponse.Category> _curseForgeCategories = new();
+        private bool _isUpdatingCurseForgeFilters = true;
+        private bool _isRebuildingTypeItems;
+        private static readonly Dictionary<int, string> CurseForgeClassNames = new()
+        {
+            [4984] = "Download.CurseForge.ResourceType.Addons",
+            [6913] = "Download.CurseForge.ResourceType.Maps",
+            [6929] = "Download.CurseForge.ResourceType.TexturePacks",
+            [6940] = "Download.CurseForge.ResourceType.Scripts",
+            [6925] = "Download.CurseForge.ResourceType.Skins"
+        };
 
-        public SearchResourceType ChooseType => (SearchResourceType)ResourceTypeBox.SelectedIndex;
+        /// <summary>
+        ///     类型下拉框当前展示的类型集合，顺序即下拉顺序。
+        ///     境外设备会移除"插件"与"Dll 模组"，SelectedIndex 与枚举值的映射随本集合适配。
+        /// </summary>
+        private List<SearchResourceType> _visibleTypes = new()
+        {
+            SearchResourceType.Minecraft,
+            SearchResourceType.ResourcePack,
+            SearchResourceType.PluginPack,
+            SearchResourceType.LeviLaminaMods,
+            SearchResourceType.DllMods
+        };
+
+        private SearchResourceType IndexToType(int index) =>
+            index >= 0 && index < _visibleTypes.Count ? _visibleTypes[index] : SearchResourceType.Unknow;
+
+        private int TypeToIndex(SearchResourceType type) => _visibleTypes.IndexOf(type);
+
+        public SearchResourceType ChooseType => IndexToType(ResourceTypeBox.SelectedIndex);
 
         public SearchDetailed()
         {
             InitializeComponent();
+            UpdateCurseForgeCategoryOptions();
+            _isUpdatingCurseForgeFilters = false;
             DownloadSearch.SearchDetailed = this;
             RestoreLastSearchType();
             SetupPaginationActions();
+            _ = LoadCurseForgeCategoriesAsync();
+            _ = ApplyRegionGateAsync();
         }
 
         public SearchDetailed(SearchInfo info) : this()
@@ -71,8 +114,75 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
 
         private void RestoreLastSearchType()
         {
-            if (ResourceTypeBox != null && _lastSearchType != SearchResourceType.Unknow)
-                ResourceTypeBox.SelectedIndex = (int)_lastSearchType;
+            if (ResourceTypeBox == null || _lastSearchType == SearchResourceType.Unknow) return;
+
+            var index = TypeToIndex(_lastSearchType);
+            if (index >= 0) ResourceTypeBox.SelectedIndex = index;
+        }
+
+        /// <summary>
+        ///     境外设备（不含港澳台）从类型下拉框中移除"插件"与"Dll 模组"，
+        ///     重建下拉项并适配 SelectedIndex 与枚举的映射（_visibleTypes）。
+        /// </summary>
+        private async Task ApplyRegionGateAsync()
+        {
+            if (await RegionDetector.IsInChinaAsync()) return;
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                _visibleTypes.Remove(SearchResourceType.PluginPack);
+                _visibleTypes.Remove(SearchResourceType.DllMods);
+                RebuildTypeItems();
+            });
+        }
+
+        private void RebuildTypeItems()
+        {
+            if (ResourceTypeBox == null) return;
+
+            _isRebuildingTypeItems = true;
+            try
+            {
+                // 记住当前选中的类型；若它被移除则回落到第一项
+                var selected = IndexToType(ResourceTypeBox.SelectedIndex);
+
+                ResourceTypeBox.Items.Clear();
+                foreach (var type in _visibleTypes)
+                    ResourceTypeBox.Items.Add(MakeTypeItem(type));
+
+                var index = TypeToIndex(selected);
+                ResourceTypeBox.SelectedIndex = index >= 0 ? index : 0;
+            }
+            finally
+            {
+                _isRebuildingTypeItems = false;
+            }
+        }
+
+        private static ComboBoxItem MakeTypeItem(SearchResourceType type)
+        {
+            var item = new ComboBoxItem();
+            switch (type)
+            {
+                case SearchResourceType.ResourcePack:
+                    item.Bind(ContentProperty,
+                        Application.Current!.Resources.GetResourceObservable("Download.Tab.Assets"));
+                    break;
+                case SearchResourceType.PluginPack:
+                    item.Content = "插件";
+                    break;
+                case SearchResourceType.LeviLaminaMods:
+                    item.Content = "LeviLamina 模组";
+                    break;
+                case SearchResourceType.DllMods:
+                    item.Content = "Dll 模组";
+                    break;
+                default:
+                    item.Content = "Minecraft";
+                    break;
+            }
+
+            return item;
         }
 
         private void SetupPaginationActions()
@@ -88,10 +198,19 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
             };
         }
 
-        public void OnSearch(SearchInfo info)
+        public void OnSearch(SearchInfo info, bool saveHistory = true)
         {
             SaveSearchType(info.Type);
-            SaveSearchHistory(info);
+            if (saveHistory)
+                SaveSearchHistory(info);
+
+            if (_isSearching)
+            {
+                _pendingSearch = info;
+                _pendingSearchSaveHistory = saveHistory;
+                return;
+            }
+
             _currentPage = 1;
             _totalPages = 1;
             ExecuteSearch(info);
@@ -102,8 +221,9 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
             if (type != SearchResourceType.Unknow)
             {
                 _lastSearchType = type;
-                if (ResourceTypeBox != null && ResourceTypeBox.SelectedIndex != (int)type)
-                    ResourceTypeBox.SelectedIndex = (int)type;
+                var index = TypeToIndex(type);
+                if (ResourceTypeBox != null && index >= 0 && ResourceTypeBox.SelectedIndex != index)
+                    ResourceTypeBox.SelectedIndex = index;
             }
         }
 
@@ -140,6 +260,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
 
             _isSearching = true;
             LoadingRing.IsVisible = true;
+            ResultPage.IsVisible = false;
             NoneBox.IsVisible = false;
 
             Task.Run(() => PerformSearchAsync(info));
@@ -153,26 +274,35 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
             }
             else if (_currentSearch.SearchType == SearchResourceType.ResourcePack)
             {
-                _currentSearch.SetExtraParameter(CurseForgeResTypeBox.SelectedIndex);
+                var selectedClass = (CurseForgeClassBox.SelectedItem as ComboBoxItem)?.Tag as CurseForgeResponse.Category;
+                var selectedCategory = (CurseForgeCategoryBox.SelectedItem as ComboBoxItem)?.Tag as CurseForgeResponse.Category;
+                _currentSearch.SetExtraParameter(new CurseForgeSearch.CurseForgeSearchFilter(
+                    selectedClass?.Id,
+                    selectedCategory?.Id));
             }
         }
 
         private void PrepareSearchUI(SearchInfo info)
         {
             IsEdit = false;
-            ResultPage.IsVisible = false;
 
             MinecraftTypePanel.IsVisible = info.Type == SearchResourceType.Minecraft;
             CurseForgeResTypePanel.IsVisible = info.Type == SearchResourceType.ResourcePack;
 
             if (info.Type != SearchResourceType.Unknow)
-                ResourceTypeBox.SelectedIndex = (int)info.Type;
+            {
+                var index = TypeToIndex(info.Type);
+                if (index >= 0) ResourceTypeBox.SelectedIndex = index;
+            }
             else
-                info.Type = (SearchResourceType)ResourceTypeBox.SelectedIndex;
+                info.Type = IndexToType(ResourceTypeBox.SelectedIndex);
 
             if (info.Type != SearchResourceType.ResourcePack)
             {
-                CurseForgeResTypeBox.SelectedIndex = 0;
+                _isUpdatingCurseForgeFilters = true;
+                CurseForgeClassBox.SelectedIndex = 0;
+                UpdateCurseForgeCategoryOptions();
+                _isUpdatingCurseForgeFilters = false;
             }
 
             info.Key ??= "";
@@ -197,6 +327,16 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
                 _isSearching = false;
                 IsEdit = true;
 
+                if (_pendingSearch != null)
+                {
+                    var pendingSearch = _pendingSearch;
+                    var saveHistory = _pendingSearchSaveHistory;
+                    _pendingSearch = null;
+                    _pendingSearchSaveHistory = true;
+                    OnSearch(pendingSearch, saveHistory);
+                    return;
+                }
+
                 if (error != null)
                     UpdateUIWithError(error);
                 else if (result != null)
@@ -216,6 +356,18 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
                 return;
             }
 
+            if (ResultsMatch(_displayedResult, result) &&
+                _displayedPage == _currentPage && _displayedTotalPages == _totalPages)
+            {
+                LoadingRing.IsVisible = false;
+                ResultPage.IsVisible = result.Items.Count > 0;
+                NoneBox.IsVisible = result.Items.Count == 0;
+                return;
+            }
+
+            _displayedResult = result;
+            _displayedPage = _currentPage;
+            _displayedTotalPages = _totalPages;
             if (result.Items.Count > 0)
             {
                 ResultPage.Update(CreateResultsView(result.Items), _totalPages, _currentPage);
@@ -228,6 +380,45 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
                 ResultPage.IsVisible = false;
                 NoneBox.IsVisible = true;
             }
+        }
+
+        /// <summary>
+        ///     从详情页返回时重建结果列表：进详情页会让本页脱离视觉树，
+        ///     内部 NavigationFrame 卸载时自毁内容（分页文字保留，列表被清空），
+        ///     这里用缓存的上一页结果原地重建，不重新请求网络。
+        /// </summary>
+        public void RestoreDisplayedResults()
+        {
+            if (_isSearching) return;
+            if (_displayedResult == null || _displayedResult.Items.Count == 0) return;
+
+            ResultPage.Update(CreateResultsView(_displayedResult.Items), _displayedTotalPages, _displayedPage);
+        }
+
+        private static bool ResultsMatch(SearchResultPage? current, SearchResultPage updated)
+        {
+            if (current == null || current.TotalCount != updated.TotalCount ||
+                current.Items.Count != updated.Items.Count)
+                return false;
+
+            for (var i = 0; i < current.Items.Count; i++)
+            {
+                var left = current.Items[i];
+                var right = updated.Items[i];
+                if (left.Id != right.Id || left.Name != right.Name ||
+                    left.Description != right.Description || left.IconUri != right.IconUri ||
+                    left.DownloadCount != right.DownloadCount || left.DateUpdated != right.DateUpdated ||
+                    left.DateCreated != right.DateCreated || left.SourceWebsite != right.SourceWebsite ||
+                    left.ResourceType != right.ResourceType || left.DataType != right.DataType ||
+                    left.JsonData != right.JsonData ||
+                    !left.Authors.SequenceEqual(right.Authors) ||
+                    !left.Labels.SequenceEqual(right.Labels) ||
+                    !left.HeaderLabels.SequenceEqual(right.HeaderLabels) ||
+                    !(left.Images ?? new List<string>()).SequenceEqual(right.Images ?? new List<string>()))
+                    return false;
+            }
+
+            return true;
         }
 
         private void UpdateUIWithError(Exception ex)
@@ -315,7 +506,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
             if (!IsEdit) return;
 
             SearchInfo.Key = DownloadSearch.DownloadSearchView.SearchKey;
-            SearchInfo.Type = (SearchResourceType)ResourceTypeBox.SelectedIndex;
+            SearchInfo.Type = IndexToType(ResourceTypeBox.SelectedIndex);
             _lastSearchType = SearchInfo.Type;
 
             OnSearch(SearchInfo);
@@ -323,28 +514,114 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
 
         private void ResourceTypeBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            if (!IsEdit) return;
+            if (!IsEdit || _isRebuildingTypeItems) return;
 
             SearchInfo.Key = DownloadSearch.DownloadSearchView.SearchKey;
-            SearchInfo.Type = (SearchResourceType)ResourceTypeBox.SelectedIndex;
+            SearchInfo.Type = IndexToType(ResourceTypeBox.SelectedIndex);
             _lastSearchType = SearchInfo.Type;
 
             MinecraftTypePanel.IsVisible = SearchInfo.Type == SearchResourceType.Minecraft;
             CurseForgeResTypePanel.IsVisible = SearchInfo.Type == SearchResourceType.ResourcePack;
 
             if (SearchInfo.Type != SearchResourceType.ResourcePack)
-                CurseForgeResTypeBox.SelectedIndex = 0;
+            {
+                CurseForgeClassBox.SelectedIndex = 0;
+                CurseForgeCategoryBox.SelectedIndex = 0;
+            }
 
             OnSearch(SearchInfo);
         }
 
-        private void CurseForgeResTypeBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+        private async Task LoadCurseForgeCategoriesAsync()
         {
-            if (!IsEdit) return;
+            try
+            {
+                var api = new CurseForgeApiClient(GlobalKeys.CurseForgeApiKey);
+                _curseForgeCategories = await api.GetCategoriesAsync();
+                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    _isUpdatingCurseForgeFilters = true;
+                    foreach (var category in _curseForgeCategories.Where(x => x.IsClass).OrderBy(x => x.Name))
+                        CurseForgeClassBox.Items.Add(new ComboBoxItem
+                        {
+                            Content = GetCurseForgeClassName(category),
+                            Tag = category
+                        });
+                    CurseForgeClassBox.SelectedIndex = 0;
+                    UpdateCurseForgeCategoryOptions();
+                    _isUpdatingCurseForgeFilters = false;
+                });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"加载 CurseForge 分类失败: {ex.Message}");
+            }
+        }
+
+        private static string GetCurseForgeClassName(CurseForgeResponse.Category category)
+        {
+            return CurseForgeClassNames.TryGetValue(category.Id, out var key)
+                ? I18nManager.Instance[key]
+                : category.Name;
+        }
+
+        private void UpdateCurseForgeCategoryOptions()
+        {
+            var selectedClass = CurseForgeClassBox.SelectedIndex > 0
+                ? (CurseForgeClassBox.SelectedItem as ComboBoxItem)?.Tag as CurseForgeResponse.Category
+                : null;
+            CurseForgeCategoryBox.Items.Clear();
+            var hasSelectedType = selectedClass != null;
+            CurseForgeCategoryLabel.IsVisible = hasSelectedType;
+            CurseForgeCategoryBox.IsVisible = hasSelectedType;
+            if (!hasSelectedType)
+            {
+                CurseForgeCategoryBox.IsEnabled = false;
+                CurseForgeCategoryBox.SelectedIndex = -1;
+                return;
+            }
+
+            CurseForgeCategoryBox.Items.Add(new ComboBoxItem { Content = I18nManager.Instance["Download.CurseForge.Category.All"] });
+            foreach (var category in _curseForgeCategories
+                         .Where(x => !x.IsClass && x.ClassId == selectedClass!.Id && x.ParentCategoryId == selectedClass.Id)
+                         .OrderBy(x => x.Name))
+                    CurseForgeCategoryBox.Items.Add(new ComboBoxItem
+                    {
+                        Content = CurseForgeSearch.TranslateCategory(category),
+                        Tag = category
+                    });
+
+            CurseForgeCategoryBox.SelectedIndex = 0;
+            CurseForgeCategoryBox.IsEnabled = CurseForgeCategoryBox.ItemCount > 1;
+        }
+
+        private void SearchCurseForgeWithCurrentFilters()
+        {
+            if (!IsEdit || ResourceTypeBox.SelectedIndex != TypeToIndex(SearchResourceType.ResourcePack))
+                return;
 
             SearchInfo.Key = DownloadSearch.DownloadSearchView.SearchKey;
-            SearchInfo.Type = (SearchResourceType)ResourceTypeBox.SelectedIndex;
+            SearchInfo.Type = SearchResourceType.ResourcePack;
             OnSearch(SearchInfo);
+        }
+
+        private void CurseForgeClassBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (_isUpdatingCurseForgeFilters)
+                return;
+
+            _isUpdatingCurseForgeFilters = true;
+            UpdateCurseForgeCategoryOptions();
+            _isUpdatingCurseForgeFilters = false;
+            SearchCurseForgeWithCurrentFilters();
+        }
+
+        private void CurseForgeCategoryBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (_isUpdatingCurseForgeFilters)
+                return;
+
+            SearchCurseForgeWithCurrentFilters();
         }
     }
 }

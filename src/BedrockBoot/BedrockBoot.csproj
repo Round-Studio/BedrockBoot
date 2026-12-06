@@ -36,6 +36,7 @@
         <TrimmerRootAssembly Include="BedrockBoot.Standard" />
         <TrimmerRootAssembly Include="BedrockBoot.Core" />
         <TrimmerRootAssembly Include="Round.SDK" />
+        <TrimmerRootAssembly Include="Octokit" />
     </ItemGroup>
 
     <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
@@ -72,6 +73,7 @@
         <AvaloniaResource Include="Assets\Web\LoginFinish.html" />
         <AvaloniaResource Include="Assets\Text\ChangLog.txt" />
         <AvaloniaResource Include="Manifest\DefaultCustomManifest.json" />
+        <Folder Include="Assets\Image\Contributors\" />
         <Folder Include="Assets\Svg\"/>
         <AvaloniaXaml Include="I18n\**"/>
         <Folder Include="Entity\" />
@@ -83,7 +85,6 @@
         <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="12.1.4"/>
         <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.4"/>
         <PackageReference Include="Avalonia.HarfBuzz" Version="12.1.4"/>
-        <PackageReference Include="Interop.IWshRuntimeLibrary" Version="1.0.1"/>
         <PackageReference Include="HtmlAgilityPack" Version="1.11.71"/>
         <PackageReference Include="Markdig" Version="1.2.0" />
         <PackageReference Include="NAudio" Version="2.2.1" />
@@ -98,6 +99,7 @@
         <ProjectReference Include="..\BedrockBoot.Core\BedrockBoot.Core.csproj"/>
         <ProjectReference Include="..\BedrockBoot.GravityCone\BedrockBoot.GravityCone.csproj" />
         <ProjectReference Include="..\BedrockBoot.LevelNbt\BedrockBoot.LevelNbt.csproj"/>
+        <ProjectReference Include="..\BedrockBoot.LevelDb\BedrockBoot.LevelDb.csproj"/>
         <ProjectReference Include="..\BedrockBoot.MSAL\BedrockBoot.MSAL.csproj"/>
         <ProjectReference Include="..\BedrockBoot.Proton\BedrockBoot.Proton.csproj" />
         <ProjectReference Include="..\BedrockBoot.WatchDog\BedrockBoot.WatchDog.csproj" />
@@ -126,6 +128,10 @@
         <ItemGroup>
             <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'"/>
         </ItemGroup>
+    </Target>
+
+    <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+        <Exec Command="dotnet fsi BuildChain/RestoreChangLog.fsx" />
     </Target>
 
     <Import Project="Build/GenerateChangeLog.targets"

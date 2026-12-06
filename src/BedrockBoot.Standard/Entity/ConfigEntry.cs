@@ -18,6 +18,7 @@
 
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using Avalonia.Media;
 using BedrockBoot.Standard.Enum;
 using BedrockBoot.Standard.Enum.Config;
 
@@ -56,6 +57,12 @@ namespace BedrockBoot.Standard.Entity
 
         [JsonPropertyName("isUseHardwareDecode")]
         public bool IsUseHardwareDecode { get; set; } = true;
+
+        [JsonPropertyName("isCheckDeveloperModeAtStartup")]
+        public bool IsCheckDeveloperModeAtStartup { get; set; } = true;
+
+        [JsonPropertyName("isCheckUwpDependenceAtLaunch")]
+        public bool IsCheckUwpDependenceAtLaunch { get; set; } = true;
 
         [JsonPropertyName("isPlayBackgroundMusic")]
         public bool IsPlayBackgroundMusic { get; set; } = true;
@@ -190,14 +197,12 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("liveBlur")] public bool LiveBlur { get; set; } = false;
         [JsonPropertyName("styleType")] public StyleType StyleType { get; set; } = StyleType.Default;
         [JsonPropertyName("accentColorIndex")] public int AccentColorIndex { get; set; } = 36;
-
-        [JsonPropertyName("mediaSource")]
-        public MediaSourceEnum MediaSource { get; set; } = MediaSourceEnum.PriorityThemePack;
-
+        [JsonPropertyName("mediaSource")] public MediaSourceEnum MediaSource { get; set; } = MediaSourceEnum.PriorityThemePack;
         [JsonPropertyName("mainFont")] public string MainFont { get; set; } = "DINPro";
         [JsonPropertyName("fallbackFont")] public string FallbackFont { get; set; } = "Noto Sans SC";
         [JsonPropertyName("imageQuality")] public ImageQuality ImageQuality { get; set; } = ImageQuality.Medium;
         [JsonPropertyName("micaType")] public MicaType MicaType { get; set; } = MicaType.MicaAlt;
+        [JsonPropertyName("isBlackTextForegroundColor")] public bool IsBlackTextForegroundColor { get; set; } = true;
     }
 
     public class HomeConfig

@@ -46,10 +46,15 @@ public class CurseForgeDownloadResult : IDownloadResult
     private static I18nManager i18n => I18nManager.Instance;
     public bool IsHasManyFiles { get; } = true;
 
-    public async Task<List<Control>?> DescriptionControls()
+    public async Task<string?> GetDescriptionHtml()
     {
         var apiClient = new CurseForgeApiClient(GlobalKeys.CurseForgeApiKey);
-        var descriptionHtml = await apiClient.GetModDescriptionAsync(int.Parse(SearchInfo.Id));
+        return await apiClient.GetModDescriptionAsync(int.Parse(SearchInfo.Id));
+    }
+
+    public async Task<List<Control>?> DescriptionControls()
+    {
+        var descriptionHtml = await GetDescriptionHtml();
 
         if (!string.IsNullOrEmpty(descriptionHtml))
         {
@@ -74,7 +79,14 @@ public class CurseForgeDownloadResult : IDownloadResult
         return files.Data.Select(x => new ResourceFileInfo()
         {
             FileName = x.FileName,
+            DisplayName = x.DisplayName,
             Description = x.FileDate.ToString("yyyy-MM-dd HH:mm:ss"),
+            ReleaseType = x.ReleaseType,
+            DownloadCount = x.DownloadCount,
+            GameVersions = x.SortableGameVersions
+                .OrderByDescending(version => version.GameVersionReleaseDate)
+                .Select(version => version.GameVersionName)
+                .ToList(),
             Version = string.Join('.', x.GameVersions),
             FileSize = (uint)x.FileLength,
             IsEnableSaveAs = true,

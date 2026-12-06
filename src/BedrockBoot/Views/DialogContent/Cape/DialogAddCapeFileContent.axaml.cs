@@ -16,25 +16,26 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-namespace BedrockBoot.Windows.Entity;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Markup.Xaml;
+using BedrockBoot.Models.Pack.Game.Capes;
+using BedrockBoot.Standard.Entity.Game.Pack.Capes;
 
-public class GameDumpStackFrame
+namespace BedrockBoot.Views.DialogContent.Cape;
+
+public partial class DialogAddCapeFileContent : UserControl
 {
-    public int Index { get; set; }
-
-    public ulong Address { get; set; }
-
-    public string? ModulePath { get; set; }
-
-    public string? ModuleName =>
-        string.IsNullOrEmpty(ModulePath) ? null : Path.GetFileName(ModulePath);
-
-    public string? SymbolName { get; set; }
-
-    public ulong? SymbolDisplacement { get; set; }
-
-    public string Display =>
-        SymbolName != null ? $"{SymbolName}+0x{SymbolDisplacement:X}"
-        : ModuleName != null ? $"0x{Address:X} [{ModuleName}]"
-        : $"0x{Address:X}";
+    public string CapeNameStr => CapeName.Text;
+    public CapeFileType CapeFileType => (CapeFileType)CapeType.SelectedIndex;
+    public DialogAddCapeFileContent()
+    {
+        InitializeComponent();
+    }
+    
+    public DialogAddCapeFileContent(string capeFilePath) : this()
+    {
+        var icon = CapeImageHelper.PatchCapeIcon(capeFilePath);
+        CapePreview.Source = icon;
+    }
 }

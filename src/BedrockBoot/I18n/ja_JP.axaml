@@ -77,6 +77,9 @@
     <x:String x:Key="MainWindow.TaskView.NoneTitle">素晴らしい！</x:String>
     <x:String x:Key="MainWindow.TaskView.NoneMessage">タスクリストには何もありません</x:String>
     <x:String x:Key="MainWindow.Task.CountInfo">現在 {0} 件のタスクがあります</x:String>
+    <x:String x:Key="MainWindow.Media.NowPlaying">{0} が再生中</x:String>
+    <x:String x:Key="MainWindow.Media.LauncherMuted">ランチャーはミュート中</x:String>
+    <x:String x:Key="MainWindow.Media.UnknownApp">不明なアプリ</x:String>
 
     <x:String x:Key="Manager.Title">インスタンス管理</x:String>
     <x:String x:Key="Manager.IncludeGame">ゲームをインポート</x:String>
@@ -250,6 +253,14 @@
     <x:String x:Key="LevelSettings.Backup.Action.Create">バックアップを作成</x:String>
     <x:String x:Key="LevelSettings.Backup.Empty.Message">バックアップはまだありません</x:String>
     <x:String x:Key="LevelSettings.Backup.Loading.Message">バックアップを読み込んでいます</x:String>
+    <x:String x:Key="LevelSettings.Root.Tab.Structure">構造管理</x:String>
+    <x:String x:Key="LevelSettings.Structure.Title">構造管理</x:String>
+    <x:String x:Key="LevelSettings.Structure.Action.Import">構造をインポート</x:String>
+    <x:String x:Key="LevelSettings.Structure.Empty.Message">まだ構造がありません。ゲーム内で構造ブロックを使って保存するか、ここで .mcstructure ファイルをインポートしてください</x:String>
+    <x:String x:Key="LevelSettings.Structure.Loading.Message">構造を読み込んでいます</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Picker.Title">Minecraft 構造をインポート</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Picker.Type">Minecraft 構造ファイル (*.mcstructure)</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Success">{0} 個の構造をインポートしました！</x:String>
     <x:String x:Key="LevelSettings.Editor.Title">ワールドエディター</x:String>
     <x:String x:Key="LevelSettings.Editor.Action.SaveChanges">変更を保存</x:String>
     <x:String x:Key="LevelSettings.Editor.Section.WorldInfo">ワールド情報</x:String>
@@ -356,6 +367,7 @@
     <x:String x:Key="Download.Game.Type.Release">正式版</x:String>
     <x:String x:Key="Download.Game.Type.Preview">プレビュー版</x:String>
     <x:String x:Key="Download.Game.Type.Beta">Beta 版</x:String>
+    <x:String x:Key="Download.Game.Type.All">すべて</x:String>
 
     <x:String x:Key="Download.Assets.Status.Loading.Title">データを収集中...</x:String>
     <x:String x:Key="Download.Assets.Status.Loading.Message">全データ、整列！</x:String>
@@ -392,6 +404,11 @@
     <x:String x:Key="Download.Result.Action.Share">リソースを共有</x:String>
     <x:String x:Key="Download.Result.Group.Preview">プレビュー</x:String>
     <x:String x:Key="Download.Result.Group.Details">詳細紹介</x:String>
+    <x:String x:Key="Download.Result.Translate.Tip">説明と詳細ページを現在の表示言語に翻訳します</x:String>
+    <x:String x:Key="Download.Result.Translate.Action">翻訳</x:String>
+    <x:String x:Key="Download.Result.Translate.Processing">翻訳中...</x:String>
+    <x:String x:Key="Download.Result.Translate.Progress">翻訳中 {0}/{1}</x:String>
+    <x:String x:Key="Download.Result.Translate.Restore">原文を表示</x:String>
     <x:String x:Key="Download.Result.Error.LoadDescription">説明の読み込み中にエラーが発生しました</x:String>
     <x:String x:Key="Download.Result.Share.Format">友達からリソース【{0}】をおすすめされました&#x0a;アドレス：{1}&#x0a;「BedrockBoot」 で Ctrl+V を押すとこのリソースを取得できます</x:String>
     <x:String x:Key="Download.Result.Share.Success">共有内容をコピーしました。BedrockBoot 内で Ctrl+V を押すとこのリソースを表示できます</x:String>
@@ -682,6 +699,8 @@
     <x:String x:Key="Settings.Game.Group.Accessibility">アクセシビリティ</x:String>
     <x:String x:Key="Settings.Game.Overlay.Title">ゲームオーバーレイ</x:String>
     <x:String x:Key="Settings.Game.Overlay.Desc">ゲームウィンドウ内で Shift+Tab を押してゲームオーバーレイを開きます</x:String>
+    <x:String x:Key="Settings.Game.UwpCheck.Title">UWP 依存関係のチェック</x:String>
+    <x:String x:Key="Settings.Game.UwpCheck.Desc">ゲーム起動前に UWP ランタイム依存関係を確認し、不足している場合はインストールするか起動するかを選択できます</x:String>
     <x:String x:Key="Settings.Game.Group.Global">グローバル</x:String>
     <x:String x:Key="Settings.Game.PublicSync.Title">グローバル設定</x:String>
     <x:String x:Key="Settings.Game.PublicSync.Desc">グローバルインスタンスのゲーム設定 (options.txt) の参照元を設定します</x:String>
@@ -847,6 +866,16 @@
     <x:String x:Key="Settings.Universal.Update.Changelog.Desc">現在のバージョンと前のバージョンの間の変更履歴</x:String>
     <x:String x:Key="Settings.Universal.Update.Dependency.Title">依存関係の更新</x:String>
     <x:String x:Key="Settings.Universal.Update.Dependency.Desc">マルチプレイコンポーネント（EasyTier / GravityCone）を確認および更新します</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.Group">ゲーム実行コンポーネント</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.Check">更新を確認</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.Latest">最新バージョンです</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.NotInstalled">未インストール</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.CheckFailed">更新の確認に失敗しました。プライベートリポジトリには GitHub ログインが必要です</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Title">PreLoad.NET コンポーネントの更新</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Notice.Message">PreLoad.NET コンポーネントの更新をダウンロード中...</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Done">完了。次回のゲーム起動時に有効になります</x:String>
+    <x:String x:Key="Task.PreLoad.Guard.FetchFailed">PreLoad.NET コンポーネントが不足しておりバージョン情報を取得できません。ゲームの起動をブロックしました（ネットワーク接続を確認してください）</x:String>
+    <x:String x:Key="Task.PreLoad.Guard.DownloadFailed">PreLoad.NET コンポーネントのダウンロードに失敗しました。ゲームの起動をブロックしました</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Group.Dependencies">マルチプレイ依存コンポーネント</x:String>
     <x:String x:Key="Settings.Universal.Dependency.ReadingVersion">バージョン情報を取得中...</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Check.Title">更新を確認</x:String>
@@ -893,6 +922,7 @@
 
     <x:String x:Key="MainPage.Update.Title">アップデートを確認</x:String>
     <x:String x:Key="MainPage.Update.NewVersion">{0} にアップデート</x:String>
+    <x:String x:Key="MainPage.Update.CommitNeedLogin">更新チャンネルが Commit（提出版）に設定されています。先に GitHub アカウントにログインしてください。&#x0a;設定 → アカウント からログインできます。</x:String>
     <x:String x:Key="MainPage.Update.Content">新しいアップデートがあります：\n\n{0}</x:String>
     <x:String x:Key="MainPage.Update.Action.Now">今すぐアップデート</x:String>
     <x:String x:Key="MainPage.Update.Action.Latest">現在最新バージョンです</x:String>
@@ -1037,6 +1067,15 @@
     <x:String x:Key="Dialog.AddServer.Label.Address">サーバーアドレス：</x:String>
     <x:String x:Key="Dialog.AddServer.Label.Port">サーバーポート：</x:String>
     <x:String x:Key="Dialog.AddServer.DefaultName">サードパーティサーバー</x:String>
+
+    <x:String x:Key="Dialog.LoaderView.Title">ローダーの詳細</x:String>
+    <x:String x:Key="Dialog.LoaderView.Website">公式サイト</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.Title">インストール状態</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.Installed">インストール済み</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">未インストール</x:String>
+    <x:String x:Key="Dialog.LoaderView.Mods.Count">Mod数</x:String>
+    <x:String x:Key="Dialog.LoaderView.Intro.Title">概要</x:String>
+    <x:String x:Key="Dialog.LoaderView.Action.Install">インストール</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">インスタンス：</x:String>
 

@@ -17,16 +17,22 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Models.Pack.Game.Loaders.ModsManagers;
 using BedrockBoot.Standard.Interface.ModLoader;
+using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Views.DialogContent.Loader;
+using BedrockBoot.Views.DialogContent.Loader.PreLoad.NET;
+using OnePointUI.Avalonia.Base.Entry;
+using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Models.Pack.Game.Loaders.LoaderInstance;
 
-public class PreLoaderNet : IModsLoader
+public class PreLoadNet : IModsLoader
 {
     public Action? OnUpdate { get; set; }
     public IModsManager ModsManager { get; set; }
@@ -39,10 +45,37 @@ public class PreLoaderNet : IModsLoader
     public static bool IsInstallModLoader(string path) => true;
     public string LoaderName { get; } = "原版加载器";
     public string LoaderDescription { get; } = "BedrockBoot 原版加载器 (PreLoad.NET)";
+    public string? LoaderWebsite { get; } = "https://github.com/Round-Studio/BedrockBoot";
+    public string LoaderIntro { get; } =
+        "BedrockBoot 内置的原版模组加载器（PreLoad.NET）。它在游戏进程启动前自动注入由 BedrockBoot " +
+        "托管的预加载模组与注入式模组，为实例提供基础的 Mod 加载能力。" +
+        "该加载器随实例内置，无需单独安装，也无法移除。";
     public bool CanRemove { get; } = false;
     public bool IsAllowDisabling { get; } = false;
     public string? IconUri { get; } = "avares://BedrockBoot/Assets/Icon/BedrockBoot.Icon.256x.png";
     public string ModsFolder => Path.Combine(GameInstance.VersionPath!, "config", "BedrockBoot2", "mods");
+
+    public List<AddonEvent> AddonEvents { get; set; } = new()
+    {
+        new()
+        {
+            TagHeader = "新功能前瞻",
+            TagDescription = "PreLoad.NET 一些前瞻性功能，在此处可提前体验新功能。",
+            Glyph = "\uF196",
+            EventCallBack = instance =>
+            {
+                var dialog = new DialogPreviewFunctionContent(instance);
+                DialogHost.Show(new DialogInfo()
+                {
+                    Title = "PreLoad.NET 新功能预览",
+                    Content = dialog,
+                    CloseButtonText = "确定",
+                    PrimaryButtonText = "取消",
+                    CloseAction = () => dialog.Save()
+                });
+            }
+        }
+    };
     public VersionConfig GameInstance { get; set; }
 
     public void InitLoader(VersionConfig instance)
@@ -60,16 +93,17 @@ public class PreLoaderNet : IModsLoader
 
     public string GetInstalledVersion()
     {
-        try
-        {
-            File.WriteAllBytes(Path.Combine(GameInstance.VersionPath!, "PreLoad.NET.dll"),
-                Dependence.Dependence.GetResource("BedrockBoot.Dependence.Dependence.PreLoad.NET.dll"));
+        if (PreLoadDllStore.HasUpdatedDll())
+            try
+            {
+                File.WriteAllBytes(Path.Combine(GameInstance.VersionPath!, "PreLoad.NET.dll"),
+                    PreLoadDllStore.GetDllBytes());
 
-            Console.WriteLine(@"PreLoad.NET.dll 释放完毕");
-        }
-        catch
-        {
-        }
+                Console.WriteLine(@"PreLoad.NET.dll 释放完毕");
+            }
+            catch
+            {
+            }
 
         return GetAllInstalledVersion();
     }
@@ -88,6 +122,7 @@ public class PreLoaderNet : IModsLoader
 
     public void ViewInfo()
     {
+        DialogLoaderViewContent.Show(this);
     }
 
     private string? GetAllInstalledVersion()

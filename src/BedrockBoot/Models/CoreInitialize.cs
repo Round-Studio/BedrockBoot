@@ -102,13 +102,34 @@ public class CoreInitialize
 
         // 核心引擎异步初始化
         _ = InitBedrockCoreAsync();
+#if WINDOWS
+        // GDK 实例的原生崩溃捕获（PreLoad.NET 进程内报告），仅 Windows 有该流程
         GameCrashReportWatcher.CrashReportGenerated += args =>
         {
             Dispatcher.UIThread.Invoke(() =>
             {
-                GlobalModel.MainWindow.OpenDraw(new DrawGameCrashContent(args), "BedrockBoot 游戏错误追踪器", "\uE81F");
+                if (args.Report == null)
+                {
+                    return;
+                }
+
+                try
+                {
+                    GlobalModel.MainWindow.OpenDraw(new DrawGameCrashContent(args), "BedrockBoot 游戏错误追踪器", "\uE81F");
+                }
+                catch (Exception ex)
+                {
+                    // 追踪界面打不开时至少要让用户知道游戏异常退出了
+                    Console.WriteLine($@"游戏错误追踪器打开失败：{ex}");
+                    GlobalModel.MainWindow?.Notice.AddNotice(new NoticeInfo
+                    {
+                        Title = "游戏异常退出",
+                        Message = $"退出码 0x{args.ExitCode:X8}，错误追踪界面打开失败：{ex.Message}"
+                    });
+                }
             });
         };
+#endif
 
 #if WINDOWS
         // 注册文件关联
@@ -117,7 +138,7 @@ public class CoreInitialize
         Task.Run(() =>
         {
             _ = GetDevelopMode();
-            CheckUwpDependence();
+            _ = PreLoadDependencyHelper.CheckAndUpdateAsync();
         });
 
         RegisterService.API.LaunchingEvent.Add(path =>
@@ -149,6 +170,14 @@ public class CoreInitialize
                     });
                 }
             }
+        });
+
+        RegisterService.API.LaunchingEvent.Add(path =>
+        {
+            var conf = GameInfoHelper.GetVersionConfig(path);
+
+            conf.Config.IsNativeException = true;
+            GameInfoHelper.SaveVersionConfig(conf);
         });
 
         RegisterService.API.LaunchingEvent.Add(path =>
@@ -210,7 +239,9 @@ public class CoreInitialize
 #endif
     }
 
-    private static async Task InitBedrockCoreAsync()
+    /// <summary>装配平台框架：账户回调接线 + PlatformCore.InstallAsync + 解码/启动开关。
+    /// -jump 快捷启动等无主窗口场景可在启动游戏前单独调用。</summary>
+    public static async Task InitPlatformAsync()
     {
         try
         {
@@ -295,7 +326,6 @@ public class CoreInitialize
                 MouseLockerType = mouseLockerType,
                 PackageUrlsProvider = packageUrlsProvider
             });
-            PlatformCore.Tray?.Initialize();
             PlatformCore.CoreInit?.UpdateUseHardwareDecode(Core.Global.GlobalModel.Config.Data.IsUseHardwareDecode);
             PlatformCore.CoreInit?.UpdateUseNeoLaunch(Core.Global.GlobalModel.Config.Data.IsUseNeoLaunch);
         }
@@ -312,6 +342,13 @@ public class CoreInitialize
                     CloseAction = () => Environment.Exit(1)
                 }));
         }
+    }
+
+    /// <summary>主窗口路径的完整核心初始化：平台装配 + 托盘图标。</summary>
+    private static async Task InitBedrockCoreAsync()
+    {
+        await InitPlatformAsync();
+        PlatformCore.Tray?.Initialize();
     }
 
     private static void CheckUserAgreement()
@@ -349,9 +386,14 @@ public class CoreInitialize
     private static async Task GetDevelopMode()
     {
 #if WINDOWS
-        var devMod = DeveloperModeHelper.IsDeveloperModeViaPowerShell();
-        if (!devMod)
-            DeveloperModeHelper.ShowNotice();
+        if (!BedrockBoot.Core.Global.GlobalModel.Config.Data.IsCheckDeveloperModeAtStartup)
+            return;
+
+        var devModeCheck = DeveloperModeHelper.IsDeveloperModeViaPowerShell();
+        if (devModeCheck.Status == DeveloperModeHelper.DeveloperModeCheckStatus.Disabled)
+            await DeveloperModeHelper.ShowNotice();
+        else if (devModeCheck.Status == DeveloperModeHelper.DeveloperModeCheckStatus.Failed)
+            await DeveloperModeHelper.ShowNotice(checkFailed: true);
 #endif
     }
 
@@ -390,29 +432,6 @@ public class CoreInitialize
                 CloseButtonText = "确定"
             });
         }
-#endif
-    }
-
-    private static void CheckUwpDependence()
-    {
-#if WINDOWS
-        Task.Run(() =>
-        {
-            Thread.Sleep(1000);
-            var depList = UwpDependencyChecker.GetMissingDependencies();
-            if (depList.Count > 0)
-            {
-                Console.WriteLine($@"当前系统未安装对应的 UWP 依赖，共 {depList.Count} 个依赖未安装。");
-                Dispatcher.UIThread.Invoke(() =>
-                {
-                    DialogHost.Show(new DialogInfo()
-                    {
-                        Title = "安装 UWP 依赖",
-                        Content = new DialogDownloadUwpDependenceContent(depList)
-                    });
-                });
-            }
-        });
 #endif
     }
 }

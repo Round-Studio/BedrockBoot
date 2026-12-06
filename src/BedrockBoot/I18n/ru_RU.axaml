@@ -78,6 +78,9 @@
     <x:String x:Key="MainWindow.TaskView.NoneTitle">Потрясающий!</x:String>
     <x:String x:Key="MainWindow.TaskView.NoneMessage">В списке задач нет задач</x:String>
     <x:String x:Key="MainWindow.Task.CountInfo">{0} Задачи</x:String>
+    <x:String x:Key="MainWindow.Media.NowPlaying">Играет: {0}</x:String>
+    <x:String x:Key="MainWindow.Media.LauncherMuted">Лаунчер без звука</x:String>
+    <x:String x:Key="MainWindow.Media.UnknownApp">Неизвестное приложение</x:String>
 
     <x:String x:Key="Manager.Title">Менеджер экземпляров</x:String>
     <x:String x:Key="Manager.IncludeGame">Импортировать игру</x:String>
@@ -256,6 +259,14 @@
     <x:String x:Key="LevelSettings.Backup.Action.Create">Создать резервную копию</x:String>
     <x:String x:Key="LevelSettings.Backup.Empty.Message">Резервных копий пока нет</x:String>
     <x:String x:Key="LevelSettings.Backup.Loading.Message">Загрузка резервных копий</x:String>
+    <x:String x:Key="LevelSettings.Root.Tab.Structure">Структуры</x:String>
+    <x:String x:Key="LevelSettings.Structure.Title">Управление структурами</x:String>
+    <x:String x:Key="LevelSettings.Structure.Action.Import">Импортировать структуры</x:String>
+    <x:String x:Key="LevelSettings.Structure.Empty.Message">Структур пока нет. Сохраните структуры блоками структур в игре или импортируйте файлы .mcstructure здесь</x:String>
+    <x:String x:Key="LevelSettings.Structure.Loading.Message">Загрузка структур</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Picker.Title">Импорт структур Minecraft</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Picker.Type">Файлы структур Minecraft (*.mcstructure)</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Success">Успешно импортировано структур: {0}!</x:String>
     <x:String x:Key="LevelSettings.Editor.Title">Мировой редактор</x:String>
     <x:String x:Key="LevelSettings.Editor.Action.SaveChanges">Сохранить изменения</x:String>
     <x:String x:Key="LevelSettings.Editor.Section.WorldInfo">Всемирная информация</x:String>
@@ -362,6 +373,7 @@
     <x:String x:Key="Download.Game.Type.Release">Релиз</x:String>
     <x:String x:Key="Download.Game.Type.Preview">Предварительный просмотр</x:String>
     <x:String x:Key="Download.Game.Type.Beta">Бета</x:String>
+    <x:String x:Key="Download.Game.Type.All">Все</x:String>
 
     <x:String x:Key="Download.Assets.Status.Loading.Title">Сбор активов...</x:String>
     <x:String x:Key="Download.Assets.Status.Loading.Message">Все активы, вливайтесь!</x:String>
@@ -398,6 +410,11 @@
     <x:String x:Key="Download.Result.Action.Share">Поделиться ресурсом</x:String>
     <x:String x:Key="Download.Result.Group.Preview">Предварительный просмотр</x:String>
     <x:String x:Key="Download.Result.Group.Details">Подробности</x:String>
+    <x:String x:Key="Download.Result.Translate.Tip">Перевести описание и страницу деталей на язык интерфейса</x:String>
+    <x:String x:Key="Download.Result.Translate.Action">Перевести</x:String>
+    <x:String x:Key="Download.Result.Translate.Processing">Перевод...</x:String>
+    <x:String x:Key="Download.Result.Translate.Progress">Перевод {0}/{1}</x:String>
+    <x:String x:Key="Download.Result.Translate.Restore">Показать оригинал</x:String>
     <x:String x:Key="Download.Result.Error.LoadDescription">Ошибка загрузки описания</x:String>
     <x:String x:Key="Download.Result.Share.Format">Ваш друг порекомендовал ресурс: 【{0}】
 Ссылка: {1}
@@ -687,6 +704,8 @@
     <x:String x:Key="Settings.Game.Group.Accessibility">Доступность</x:String>
     <x:String x:Key="Settings.Game.Overlay.Title">Наложение игры</x:String>
     <x:String x:Key="Settings.Game.Overlay.Desc">Нажмите Shift+Tab в окне игры, чтобы открыть оверлей.</x:String>
+    <x:String x:Key="Settings.Game.UwpCheck.Title">Проверка зависимостей UWP</x:String>
+    <x:String x:Key="Settings.Game.UwpCheck.Desc">Проверять зависимости среды выполнения UWP перед запуском игры и спрашивать, установить ли недостающие или запустить игру всё равно</x:String>
     <x:String x:Key="Settings.Game.Group.Global">Глобальный</x:String>
     <x:String x:Key="Settings.Game.PublicSync.Title">Глобальные параметры</x:String>
     <x:String x:Key="Settings.Game.PublicSync.Desc">Настройка источника синхронизации options.txt между экземплярами</x:String>
@@ -852,6 +871,16 @@
     <x:String x:Key="Settings.Universal.Update.Changelog.Desc">Журнал изменений между текущей и предыдущей версиями</x:String>
     <x:String x:Key="Settings.Universal.Update.Dependency.Title">Обновления зависимостей</x:String>
     <x:String x:Key="Settings.Universal.Update.Dependency.Desc">Проверьте и обновите компоненты многопользовательской игры (EasyTier/GravityCone)</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.Group">Компоненты запуска игры</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.Check">Проверить обновления</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.Latest">Уже последняя версия</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.NotInstalled">Не установлено</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.CheckFailed">Не удалось проверить обновления; для приватных репозиториев войдите в GitHub</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Title">Обновление компонента PreLoad.NET</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Notice.Message">Скачивание обновления компонента PreLoad.NET...</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Done">Готово, вступит в силу при следующем запуске игры</x:String>
+    <x:String x:Key="Task.PreLoad.Guard.FetchFailed">Компонент PreLoad.NET отсутствует, данные о версии недоступны; запуск игры заблокирован (проверьте сетевое подключение)</x:String>
+    <x:String x:Key="Task.PreLoad.Guard.DownloadFailed">Не удалось скачать компонент PreLoad.NET; запуск игры заблокирован</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Group.Dependencies">Многопользовательские зависимости</x:String>
     <x:String x:Key="Settings.Universal.Dependency.ReadingVersion">Чтение информации о версии...</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Check.Title">Проверить обновления</x:String>
@@ -898,6 +927,7 @@
 
     <x:String x:Key="MainPage.Update.Title">Проверить обновления</x:String>
     <x:String x:Key="MainPage.Update.NewVersion">Обновить {0}</x:String>
+    <x:String x:Key="MainPage.Update.CommitNeedLogin">Канал обновлений — Commit. Сначала войдите в аккаунт GitHub.&#x0a;Войдите через Настройки → Аккаунт.</x:String>
     <x:String x:Key="MainPage.Update.Content">Доступно новое обновление:
 
 {0}</x:String>
@@ -1061,6 +1091,15 @@
     <x:String x:Key="Dialog.AddServer.Label.Address">Адрес сервера:</x:String>
     <x:String x:Key="Dialog.AddServer.Label.Port">Порт сервера:</x:String>
     <x:String x:Key="Dialog.AddServer.DefaultName">Сторонний сервер</x:String>
+
+    <x:String x:Key="Dialog.LoaderView.Title">Сведения о загрузчике</x:String>
+    <x:String x:Key="Dialog.LoaderView.Website">Официальный сайт</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.Title">Статус установки</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.Installed">Установлен</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">Не установлен</x:String>
+    <x:String x:Key="Dialog.LoaderView.Mods.Count">Моды</x:String>
+    <x:String x:Key="Dialog.LoaderView.Intro.Title">Описание</x:String>
+    <x:String x:Key="Dialog.LoaderView.Action.Install">Установить</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">Пример:</x:String>
 

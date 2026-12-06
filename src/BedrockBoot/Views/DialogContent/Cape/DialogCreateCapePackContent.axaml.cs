@@ -16,14 +16,17 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-namespace BedrockBoot.Windows.Entity;
+using Avalonia.Controls;
 
-public class GameCrashReportEventArgs : EventArgs
+namespace BedrockBoot.Views.DialogContent.Cape;
+
+public partial class DialogCreateCapePackContent : UserControl
 {
-    public string LaunchId { get; set; } = string.Empty;
-    public string InstanceFolder { get; set; } = string.Empty;
-    public string GameName { get; set; } = string.Empty;
-    public uint ExitCode { get; set; }
-    public string? DumpFilePath { get; set; }
-    public GameDumpAnalysis? Report { get; set; }
+    public string PackNameStr => PackName.Text?.Trim() ?? string.Empty;
+    public string AuthorStr => Author.Text?.Trim() ?? string.Empty;
+
+    public DialogCreateCapePackContent()
+    {
+        InitializeComponent();
+    }
 }

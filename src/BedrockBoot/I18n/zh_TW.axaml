@@ -77,6 +77,9 @@
     <x:String x:Key="MainWindow.TaskView.NoneTitle">太棒啦！</x:String>
     <x:String x:Key="MainWindow.TaskView.NoneMessage">任務列表中沒有任何一項任務</x:String>
     <x:String x:Key="MainWindow.Task.CountInfo">當前有 {0} 項任務</x:String>
+    <x:String x:Key="MainWindow.Media.NowPlaying">{0} 正在播放</x:String>
+    <x:String x:Key="MainWindow.Media.LauncherMuted">啟動器已靜音</x:String>
+    <x:String x:Key="MainWindow.Media.UnknownApp">未知程式</x:String>
 
     <x:String x:Key="Manager.Title">實例管理</x:String>
     <x:String x:Key="Manager.IncludeGame">匯入游戲</x:String>
@@ -250,6 +253,14 @@
     <x:String x:Key="LevelSettings.Backup.Action.Create">新建備份</x:String>
     <x:String x:Key="LevelSettings.Backup.Empty.Message">還沒有任何一個備份</x:String>
     <x:String x:Key="LevelSettings.Backup.Loading.Message">加載備份中</x:String>
+    <x:String x:Key="LevelSettings.Root.Tab.Structure">結構管理</x:String>
+    <x:String x:Key="LevelSettings.Structure.Title">結構管理</x:String>
+    <x:String x:Key="LevelSettings.Structure.Action.Import">匯入結構</x:String>
+    <x:String x:Key="LevelSettings.Structure.Empty.Message">尚未有任何結構。在遊戲中使用結構方塊儲存，或在此匯入 .mcstructure 檔案</x:String>
+    <x:String x:Key="LevelSettings.Structure.Loading.Message">加載結構中</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Picker.Title">匯入 Minecraft 結構</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Picker.Type">Minecraft 結構檔案 (*.mcstructure)</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Success">已成功匯入 {0} 個結構！</x:String>
     <x:String x:Key="LevelSettings.Editor.Title">存檔編輯器</x:String>
     <x:String x:Key="LevelSettings.Editor.Action.SaveChanges">儲存更改</x:String>
     <x:String x:Key="LevelSettings.Editor.Section.WorldInfo">存檔資訊</x:String>
@@ -356,6 +367,7 @@
     <x:String x:Key="Download.Game.Type.Release">正式版</x:String>
     <x:String x:Key="Download.Game.Type.Preview">預覽版</x:String>
     <x:String x:Key="Download.Game.Type.Beta">Beta 版</x:String>
+    <x:String x:Key="Download.Game.Type.All">全部</x:String>
 
     <x:String x:Key="Download.Assets.Status.Loading.Title">收集電子中...</x:String>
     <x:String x:Key="Download.Assets.Status.Loading.Message">全體電子，列隊！</x:String>
@@ -392,6 +404,11 @@
     <x:String x:Key="Download.Result.Action.Share">分享資源</x:String>
     <x:String x:Key="Download.Result.Group.Preview">預覽</x:String>
     <x:String x:Key="Download.Result.Group.Details">詳細介紹</x:String>
+    <x:String x:Key="Download.Result.Translate.Tip">將簡介與詳情頁翻譯為目前介面語言</x:String>
+    <x:String x:Key="Download.Result.Translate.Action">翻譯</x:String>
+    <x:String x:Key="Download.Result.Translate.Processing">翻譯中...</x:String>
+    <x:String x:Key="Download.Result.Translate.Progress">翻譯中 {0}/{1}</x:String>
+    <x:String x:Key="Download.Result.Translate.Restore">顯示原文</x:String>
     <x:String x:Key="Download.Result.Error.LoadDescription">加載描述時出錯</x:String>
     <x:String x:Key="Download.Result.Share.Format">你的好友向你推薦了一個資源【{0}】&#x0a;資源主頁：{1}&#x0a;前往「BedrockBoot」或「BMCBL」，Ctrl+V 即可獲取該資源</x:String>
     <x:String x:Key="Download.Result.Share.Success">分享內容已復制，在 BedrockBoot 內按下 Ctrl+V 即可查看該資源</x:String>
@@ -682,6 +699,8 @@
     <x:String x:Key="Settings.Game.Group.Accessibility">輔助功能</x:String>
     <x:String x:Key="Settings.Game.Overlay.Title">游戲疊層</x:String>
     <x:String x:Key="Settings.Game.Overlay.Desc">在游戲窗口內按下 Shift+Tab 以打開游戲疊層</x:String>
+    <x:String x:Key="Settings.Game.UwpCheck.Title">UWP 相依性偵測</x:String>
+    <x:String x:Key="Settings.Game.UwpCheck.Desc">在啟動遊戲前偵測 UWP 執行階段相依性，缺失時詢問是否自動補全或仍要啟動</x:String>
     <x:String x:Key="Settings.Game.Group.Global">全局</x:String>
     <x:String x:Key="Settings.Game.PublicSync.Title">全局配置</x:String>
     <x:String x:Key="Settings.Game.PublicSync.Desc">全局實例的游戲設定 (options.txt) 文件來源的設定</x:String>
@@ -864,6 +883,16 @@
     <x:String x:Key="Settings.Universal.Update.Changelog.Desc">當前版本與上個版本直接的修改日志</x:String>
     <x:String x:Key="Settings.Universal.Update.Dependency.Title">依賴更新</x:String>
     <x:String x:Key="Settings.Universal.Update.Dependency.Desc">檢查并更新連線組件（EasyTier / GravityCone）</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.Group">遊戲執行元件</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.Check">檢查更新</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.Latest">已是最新版本</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.NotInstalled">未安裝</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.CheckFailed">檢查更新失敗，私有倉庫需登入 GitHub 帳號</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Title">PreLoad.NET 元件更新</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Notice.Message">正在下載 PreLoad.NET 元件更新...</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Done">完成，下次啟動遊戲生效</x:String>
+    <x:String x:Key="Task.PreLoad.Guard.FetchFailed">PreLoad.NET 元件缺失且無法取得版本資訊，已阻止啟動遊戲（請檢查網路連線）</x:String>
+    <x:String x:Key="Task.PreLoad.Guard.DownloadFailed">PreLoad.NET 元件下載失敗，已阻止啟動遊戲</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Group.Dependencies">連線依賴組件</x:String>
     <x:String x:Key="Settings.Universal.Dependency.ReadingVersion">正在讀取版本資訊...</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Check.Title">檢查更新</x:String>
@@ -910,6 +939,7 @@
 
     <x:String x:Key="MainPage.Update.Title">檢查更新</x:String>
     <x:String x:Key="MainPage.Update.NewVersion">更新 {0}</x:String>
+    <x:String x:Key="MainPage.Update.CommitNeedLogin">目前更新頻道為 Commit（提交版），需要先登入 Github 帳戶。&#x0a;請前往 設定 → 帳戶與檔案 中登入 Github。</x:String>
     <x:String x:Key="MainPage.Update.Content">我們有新的更新：\n\n{0}</x:String>
     <x:String x:Key="MainPage.Update.Action.Now">現在更新</x:String>
     <x:String x:Key="MainPage.Update.Action.Latest">當前已是最新版本</x:String>
@@ -1054,6 +1084,15 @@
     <x:String x:Key="Dialog.AddServer.Label.Address">伺服器地址：</x:String>
     <x:String x:Key="Dialog.AddServer.Label.Port">伺服器端口：</x:String>
     <x:String x:Key="Dialog.AddServer.DefaultName">第三方伺服器</x:String>
+
+    <x:String x:Key="Dialog.LoaderView.Title">加載器詳細資訊</x:String>
+    <x:String x:Key="Dialog.LoaderView.Website">官方網站</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.Title">安裝狀態</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.Installed">已安裝</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">未安裝</x:String>
+    <x:String x:Key="Dialog.LoaderView.Mods.Count">模組數量</x:String>
+    <x:String x:Key="Dialog.LoaderView.Intro.Title">功能簡述</x:String>
+    <x:String x:Key="Dialog.LoaderView.Action.Install">安裝</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">實例：</x:String>
 

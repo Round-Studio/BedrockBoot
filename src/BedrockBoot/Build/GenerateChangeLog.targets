@@ -151,6 +151,12 @@
                 var date    = parts[2];
                 var hash    = parts[3];
 
+                // 屏蔽机器人维护提交，不写入修改日志
+                if (message.StartsWith("chore: normalize license headers", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
                 var json = "{\"message\":\"" + JsonEscape(message) + "\","
                          + "\"author\":\"" + JsonEscape(author) + "\","
                          + "\"date\":\"" + JsonEscape(date) + "\","
@@ -179,9 +185,14 @@
           BeforeTargets="PrepareForBuild"
           Condition="'$(GenerateChangeLogEnabled)' == 'true'">
 
+    <PropertyGroup>
+      <GenerateChangeLogSnapshot>$(IntermediateOutputPath)ChangLog.release.txt</GenerateChangeLogSnapshot>
+    </PropertyGroup>
+
     <Message Importance="high" Text="=== GenerateChangeLog ===" />
     <Message Importance="high" Text="  BuildType: $(BuildType)" />
     <Message Importance="high" Text="  Output   : $(GenerateChangeLogOutput)" />
+    <Message Importance="high" Text="  Snapshot : $(GenerateChangeLogSnapshot)" />
 
     <GenerateChangeLogTask
             RepoRoot="$(GenerateChangeLogRepoRoot)"
@@ -190,8 +201,13 @@
             CurrentTag="$(GenerateChangeLogCurrentTag)"
             BuildType="$(BuildType)" />
 
+    <Copy SourceFiles="$(GenerateChangeLogOutput)"
+          DestinationFiles="$(GenerateChangeLogSnapshot)" />
+
     <ItemGroup>
-      <Content Include="$(GenerateChangeLogOutput)" CopyToOutputDirectory="PreserveNewest" />
+      <Content Include="$(GenerateChangeLogSnapshot)"
+               Link="Assets\Text\ChangLog.txt"
+               CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <Message Importance="high" Text="=== GenerateChangeLog done ===" />

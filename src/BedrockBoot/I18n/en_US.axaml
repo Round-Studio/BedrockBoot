@@ -77,6 +77,9 @@
     <x:String x:Key="MainWindow.TaskView.NoneTitle">Awesome!</x:String>
     <x:String x:Key="MainWindow.TaskView.NoneMessage">There are no tasks in the task list</x:String>
     <x:String x:Key="MainWindow.Task.CountInfo">{0} Tasks</x:String>
+    <x:String x:Key="MainWindow.Media.NowPlaying">{0} is playing</x:String>
+    <x:String x:Key="MainWindow.Media.LauncherMuted">Launcher muted</x:String>
+    <x:String x:Key="MainWindow.Media.UnknownApp">Unknown app</x:String>
 
     <x:String x:Key="Manager.Title">Instance Manager</x:String>
     <x:String x:Key="Manager.IncludeGame">Import Game</x:String>
@@ -250,6 +253,14 @@
     <x:String x:Key="LevelSettings.Backup.Action.Create">Create Backup</x:String>
     <x:String x:Key="LevelSettings.Backup.Empty.Message">No backups yet</x:String>
     <x:String x:Key="LevelSettings.Backup.Loading.Message">Loading backups</x:String>
+    <x:String x:Key="LevelSettings.Root.Tab.Structure">Structures</x:String>
+    <x:String x:Key="LevelSettings.Structure.Title">Structure Management</x:String>
+    <x:String x:Key="LevelSettings.Structure.Action.Import">Import Structures</x:String>
+    <x:String x:Key="LevelSettings.Structure.Empty.Message">No structures yet. Save structures with structure blocks in game, or import .mcstructure files here</x:String>
+    <x:String x:Key="LevelSettings.Structure.Loading.Message">Loading structures</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Picker.Title">Import Minecraft Structures</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Picker.Type">Minecraft Structure Files (*.mcstructure)</x:String>
+    <x:String x:Key="LevelSettings.Structure.Import.Success">Successfully imported {0} structures!</x:String>
     <x:String x:Key="LevelSettings.Editor.Title">World Editor</x:String>
     <x:String x:Key="LevelSettings.Editor.Action.SaveChanges">Save Changes</x:String>
     <x:String x:Key="LevelSettings.Editor.Section.WorldInfo">World Information</x:String>
@@ -356,6 +367,20 @@
     <x:String x:Key="Download.Game.Type.Release">Release</x:String>
     <x:String x:Key="Download.Game.Type.Preview">Preview</x:String>
     <x:String x:Key="Download.Game.Type.Beta">Beta</x:String>
+    <x:String x:Key="Download.Game.Type.All">All</x:String>
+    <x:String x:Key="Download.CurseForge.File.SupportedVersions">Supported Minecraft versions</x:String>
+    <x:String x:Key="Download.CurseForge.Category.All">All categories</x:String>
+    <x:String x:Key="Download.CurseForge.ResourceType.All">All types</x:String>
+    <x:String x:Key="Download.CurseForge.Filter.ResourceType">Resource type</x:String>
+    <x:String x:Key="Download.CurseForge.Filter.Category">Category</x:String>
+    <x:String x:Key="Download.CurseForge.ResourceType.Addons">Addons</x:String>
+    <x:String x:Key="Download.CurseForge.ResourceType.Maps">Maps</x:String>
+    <x:String x:Key="Download.CurseForge.ResourceType.TexturePacks">Texture packs</x:String>
+    <x:String x:Key="Download.CurseForge.ResourceType.Scripts">Scripts</x:String>
+    <x:String x:Key="Download.CurseForge.ResourceType.Skins">Skins</x:String>
+    <x:String x:Key="Download.CurseForge.File.ReleaseType.Alpha">Alpha</x:String>
+    <x:String x:Key="Download.CurseForge.File.DownloadCount">Downloads</x:String>
+    <x:String x:Key="Download.CurseForge.File.FileName">File name</x:String>
 
     <x:String x:Key="Download.Assets.Status.Loading.Title">Collecting Assets...</x:String>
     <x:String x:Key="Download.Assets.Status.Loading.Message">All assets, fall in!</x:String>
@@ -392,6 +417,11 @@
     <x:String x:Key="Download.Result.Action.Share">Share Resource</x:String>
     <x:String x:Key="Download.Result.Group.Preview">Preview</x:String>
     <x:String x:Key="Download.Result.Group.Details">Details</x:String>
+    <x:String x:Key="Download.Result.Translate.Tip">Translate the description and details page into the interface language</x:String>
+    <x:String x:Key="Download.Result.Translate.Action">Translate</x:String>
+    <x:String x:Key="Download.Result.Translate.Processing">Translating...</x:String>
+    <x:String x:Key="Download.Result.Translate.Progress">Translating {0}/{1}</x:String>
+    <x:String x:Key="Download.Result.Translate.Restore">Show original</x:String>
     <x:String x:Key="Download.Result.Error.LoadDescription">Error loading description</x:String>
     <x:String x:Key="Download.Result.Share.Format">Your friend recommended a resource: 【{0}】&#x0a;Link: {1}&#x0a;Go to [BedrockBoot] and press Ctrl+V to view it.</x:String>
     <x:String x:Key="Download.Result.Share.Success">Share content copied. Press Ctrl+V in BedrockBoot to view the resource.</x:String>
@@ -677,6 +707,8 @@
     <x:String x:Key="Settings.Game.Group.Accessibility">Accessibility</x:String>
     <x:String x:Key="Settings.Game.Overlay.Title">Game Overlay</x:String>
     <x:String x:Key="Settings.Game.Overlay.Desc">Press Shift+Tab in game window to open overlay</x:String>
+    <x:String x:Key="Settings.Game.UwpCheck.Title">UWP Dependency Check</x:String>
+    <x:String x:Key="Settings.Game.UwpCheck.Desc">Check UWP runtime dependencies before launching the game and ask whether to install missing ones or launch anyway</x:String>
     <x:String x:Key="Settings.Game.Group.Global">Global</x:String>
     <x:String x:Key="Settings.Game.PublicSync.Title">Global Options</x:String>
     <x:String x:Key="Settings.Game.PublicSync.Desc">Configure options.txt synchronization source across instances</x:String>
@@ -842,6 +874,16 @@
     <x:String x:Key="Settings.Universal.Update.Changelog.Desc">Changelog between current and previous versions</x:String>
     <x:String x:Key="Settings.Universal.Update.Dependency.Title">Dependency Updates</x:String>
     <x:String x:Key="Settings.Universal.Update.Dependency.Desc">Check and update multiplayer components (EasyTier / GravityCone)</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.Group">Game Runtime Components</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.Check">Check for Updates</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.Latest">Already up to date</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.NotInstalled">Not installed</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.CheckFailed">Update check failed; sign in to GitHub for private repositories</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Title">PreLoad.NET Component Update</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Notice.Message">Downloading PreLoad.NET component update...</x:String>
+    <x:String x:Key="Task.PreLoad.Update.Done">Done, takes effect on next game launch</x:String>
+    <x:String x:Key="Task.PreLoad.Guard.FetchFailed">PreLoad.NET component missing and version info unavailable; game launch blocked (check your network connection)</x:String>
+    <x:String x:Key="Task.PreLoad.Guard.DownloadFailed">PreLoad.NET component download failed; game launch blocked</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Group.Dependencies">Multiplayer Dependencies</x:String>
     <x:String x:Key="Settings.Universal.Dependency.ReadingVersion">Reading version info...</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Check.Title">Check Updates</x:String>
@@ -850,6 +892,43 @@
     <x:String x:Key="Settings.Universal.Dependency.Update.Title">Update Dependencies</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Update.Desc">Download and install latest multiplayer components (multiplayer disabled during update)</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Update.Action">Update Now</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Status.NotInstalled">Not installed</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Status.MissingVersion">Installed (no version record; update once to create one)</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Status.InstalledVersion">Installed version: {0}</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Status.LatestVersion">Latest: {0}</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Install.Title">Install Dependencies</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Install.Desc">Some multiplayer components are not installed. Click to download and install the latest versions.</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Update.AvailableDesc">A newer version is available. Click to download and install it (multiplayer will be disabled during the update).</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Notice.Title">Dependency Updates</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Notice.Latest">All multiplayer components are up to date.</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Notice.Completed">Multiplayer components have been updated.</x:String>
+    <x:String x:Key="Settings.Universal.Dependency.Update.DialogTitle">Update Multiplayer Dependencies</x:String>
+    <x:String x:Key="GitHub.Error.Title">GitHub Request Failed</x:String>
+    <x:String x:Key="GitHub.Error.Prefix">Unable to retrieve information from GitHub. Check your network connection and try again.</x:String>
+    <x:String x:Key="GitHub.Error.CheckUpdate">Update Check Failed</x:String>
+    <x:String x:Key="GitHub.Error.DependencyDownload">Dependency Download Failed</x:String>
+    <x:String x:Key="GitHub.Error.Network">Network Error</x:String>
+    <x:String x:Key="GitHub.Error.HttpRequest">HTTP Request Failed</x:String>
+    <x:String x:Key="GitHub.Error.RateLimit">The GitHub API request limit has been reached for your IP.&#x0a;&#x0a; Going to Settings → Account &amp; Profile to sign in can increase the API limit.</x:String>
+    <x:String x:Key="GitHub.Error.Unauthorized">GitHub authentication failed.</x:String>
+    <x:String x:Key="GitHub.Error.Forbidden">GitHub denied this request.</x:String>
+    <x:String x:Key="GitHub.Error.NotFound">The requested GitHub resource was not found.</x:String>
+    <x:String x:Key="GitHub.Error.ApiError">The GitHub API request failed.</x:String>
+    <x:String x:Key="GitHub.Error.Unknown">An unknown GitHub error occurred.</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.FetchingReleases">Fetching the latest version information...</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Downloading">Starting parallel downloads...</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.DownloadProgress.EasyTier">Downloading EasyTier ({0:F1}%)</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.DownloadProgress.GravityCone">Downloading GravityCone ({0:F1}%)</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Extracting">Download complete. Extracting...</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Extract.EasyTier">Extracting EasyTier...</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Extract.GravityCone">Extracting GravityCone...</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Installed.EasyTier">EasyTier installed</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Installed.GravityCone">GravityCone installed</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.DownloadFailed">Download failed: {0}</x:String>
+    <x:String x:Key="Multiplayer.Dep.Status.Completed">All dependencies have been downloaded and installed.</x:String>
+    <x:String x:Key="Multiplayer.Dep.Error.AssetNotFound.EasyTier">No EasyTier download package was found for {0}.</x:String>
+    <x:String x:Key="Multiplayer.Dep.Error.AssetNotFound.GravityCone">No GravityCone CLI download package was found for {0}.</x:String>
+    <x:String x:Key="Multiplayer.Dep.Error.UnsupportedArchive">The GravityCone release uses the 7z format, which is not currently supported. Add 7z support or ask the developers to provide a zip archive.</x:String>
 
     <x:String x:Key="Settings.Plugin.Manager.Title">Plugin Manager</x:String>
     <x:String x:Key="Settings.Plugin.Manager.Desc">Manage installed plugins</x:String>
@@ -888,6 +967,7 @@
 
     <x:String x:Key="MainPage.Update.Title">Check Updates</x:String>
     <x:String x:Key="MainPage.Update.NewVersion">Update {0}</x:String>
+    <x:String x:Key="MainPage.Update.CommitNeedLogin">The update channel is set to Commit. Please sign in with your GitHub account first.&#x0a;Go to Settings → Account &amp; Profile to sign in.</x:String>
     <x:String x:Key="MainPage.Update.Content">A new update is available:&#x0a;&#x0a;{0}</x:String>
     <x:String x:Key="MainPage.Update.Action.Now">Update Now</x:String>
     <x:String x:Key="MainPage.Update.Action.Latest">Already on the latest version</x:String>
@@ -1033,6 +1113,15 @@
     <x:String x:Key="Dialog.AddServer.Label.Address">Server Address:</x:String>
     <x:String x:Key="Dialog.AddServer.Label.Port">Server Port:</x:String>
     <x:String x:Key="Dialog.AddServer.DefaultName">Third-party Server</x:String>
+
+    <x:String x:Key="Dialog.LoaderView.Title">Loader Details</x:String>
+    <x:String x:Key="Dialog.LoaderView.Website">Official Website</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.Title">Install Status</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.Installed">Installed</x:String>
+    <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">Not Installed</x:String>
+    <x:String x:Key="Dialog.LoaderView.Mods.Count">Mod Count</x:String>
+    <x:String x:Key="Dialog.LoaderView.Intro.Title">Overview</x:String>
+    <x:String x:Key="Dialog.LoaderView.Action.Install">Install</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">Instance:</x:String>
 

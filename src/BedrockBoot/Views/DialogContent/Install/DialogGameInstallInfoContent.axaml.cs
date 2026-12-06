@@ -29,6 +29,9 @@ using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Core.Global;
+using BedrockBoot.Models.Pack.DllMods;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina;
+using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.Control.Items;
 using BedrockBoot.Views.TaskItem;
 using OnePointUI.Avalonia.Base.Entry;
@@ -104,11 +107,7 @@ public partial class DialogGameInstallInfoContent : UserControl
                     for (var i = 0; i < Sources.Count; i++)
                     {
                         var urlInfo = Sources[i];
-                        var item = new GameDownloadSourceItem(urlInfo)
-                        {
-                            Height = 64,
-                            Width = 220
-                        };
+                        var item = new GameDownloadSourceItem(urlInfo);
                         var currentIndex = i;
 
                         item.Pinged = index =>
@@ -126,10 +125,9 @@ public partial class DialogGameInstallInfoContent : UserControl
                         };
 
                         itemList.Add(item);
-                        SourceSelBox.Items.Add(new ItemViewItem()
+                        SourceSelBox.Items.Add(new ListBoxItem()
                         {
-                            Content = item,
-                            Padding = new Thickness(8)
+                            Content = item
                         });
                     }
                 });
@@ -141,6 +139,95 @@ public partial class DialogGameInstallInfoContent : UserControl
                 await ShowErrorDialog($"{i18n["MainWindow.Dialog.Error.Title"]}: {ex.Message}");
             }
         });
+
+        // 加载器列表纯异步填充：探测走 AbleToInstallAsync（版本库未缓存时是网络请求），
+        // 全程不阻塞 UI 线程，也不做后台→UI 的同步等待（Invoke 互等会死锁）
+        _ = Task.Run(async () =>
+        {
+            foreach (var entry in LoadersManager.AllLoaders)
+            {
+                var enabled = entry.Key == "preload.net" || await entry.AbleToInstallAsync(BuildInfo.ID);
+                var loaderInstance = entry.Create();
+
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    ModLoadersBox.Items.Add(new ItemViewItem()
+                    {
+                        Content = new ModLoaderInstallItem(loaderInstance),
+                        Padding = new Thickness(12),
+                        Tag = entry.Key,
+                        IsEnabled = enabled
+                    });
+                    ModLoadersBox.SelectedIndex = 0;
+                });
+            }
+        });
+
+        // 预取 LeviLamina 版本库：等用户真的选到 LeviLamina 时列表多半已就绪
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                _leviLaminaVersions = (await LeviLaminaVersionDb.FetchAsync())
+                    .GetLeviLaminaVersions(BuildInfo.ID);
+            }
+            catch
+            {
+                _leviLaminaVersions = new List<string>();
+            }
+        });
+    }
+
+    private List<string> _leviLaminaVersions = new();
+
+    /// <summary>用户选中的加载器注册键；null 表示走默认（不装加载器）。</summary>
+    public string? SelectedLoaderKey =>
+        (ModLoadersBox.SelectedItem as ItemViewItem)?.Tag as string;
+
+    /// <summary>选中的 LeviLamina 版本；仅 SelectedLoaderKey == "levilamina" 时有意义。</summary>
+    public string? SelectedLeviLaminaVersion =>
+        LeviLaminaVersionChooseBox.SelectedItem as string;
+
+    private void ModLoadersBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        var isLevi = SelectedLoaderKey == "levilamina";
+        ModLoaderVersionChoosePanel.IsVisible = isLevi;
+
+        if (!isLevi) return;
+
+        // 版本库还没取回来时先挂加载态，取回后在 UI 线程补填
+        if (_leviLaminaVersions.Count == 0)
+        {
+            LeviLaminaVersionChooseBox.IsEnabled = false;
+            Task.Run(async () =>
+            {
+                try
+                {
+                    _leviLaminaVersions = (await LeviLaminaVersionDb.FetchAsync())
+                        .GetLeviLaminaVersions(BuildInfo.ID);
+                }
+                catch
+                {
+                    _leviLaminaVersions = new List<string>();
+                }
+
+                await Dispatcher.UIThread.InvokeAsync(FillLeviLaminaVersions);
+            });
+        }
+        else
+        {
+            FillLeviLaminaVersions();
+        }
+    }
+
+    private void FillLeviLaminaVersions()
+    {
+        LeviLaminaVersionChooseBox.Items.Clear();
+        foreach (var version in _leviLaminaVersions)
+            LeviLaminaVersionChooseBox.Items.Add(version);
+
+        LeviLaminaVersionChooseBox.SelectedIndex = _leviLaminaVersions.Count > 0 ? 0 : -1;
+        LeviLaminaVersionChooseBox.IsEnabled = _leviLaminaVersions.Count > 0;
     }
 
     private async Task ShowErrorDialog(string message)
@@ -155,46 +242,6 @@ public partial class DialogGameInstallInfoContent : UserControl
                 CloseAction = () => Models.Global.GlobalModel.MainWindow.CloseDraw()
             });
         });
-    }
-
-    private void InstallBtn_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (InstallFolder.Items.Count <= 0)
-        {
-            var dialog = new DialogAddGameFolderContent();
-            DialogHost.Show(new DialogInfo
-            {
-                Title = i18n["Download.Draw.AddFolder.Title"],
-                Content = dialog,
-                CloseButtonText = i18n["MainWindow.Common.Add"],
-                SecondaryButtonText = i18n["MainWindow.Common.Cancel"],
-                AccountButton = DialogButtons.CloseButton,
-                CloseAction = () =>
-                {
-                    if (Directory.Exists(dialog.FolderPath))
-                    {
-                        var name = string.IsNullOrEmpty(dialog.FolderName)
-                            ? Path.GetFileName(Path.GetDirectoryName(dialog.FolderPath))
-                            : dialog.FolderName;
-
-                        GlobalModel.Config.Data.GameFolders ??= new List<GameFolderInfo>();
-                        GlobalModel.Config.Data.GameFolders.Add(new GameFolderInfo
-                        {
-                            GameFolderPath = dialog.FolderPath,
-                            GameFolderName = name ?? "Minecraft"
-                        });
-                        GlobalModel.Config.Save();
-
-                        UpdateUI();
-                        ExecuteInstallTask();
-                    }
-                }
-            });
-        }
-        else
-        {
-            ExecuteInstallTask();
-        }
     }
 
     public void ExecuteInstallTask()
@@ -212,35 +259,35 @@ public partial class DialogGameInstallInfoContent : UserControl
 
             if (SourceSelBox.SelectedIndex < 0 || SourceSelBox.SelectedIndex >= Sources.Count)
             {
-                ShowErrorDialogAsync("请选择一个有效的下载源");
+                ShowErrorDialogAsync(I18nManager.Instance["UI.Dialog.Install.NoValidSource"]);
                 return;
             }
 
             var selectedSource = Sources[SourceSelBox.SelectedIndex];
             if (selectedSource == null || string.IsNullOrEmpty(selectedSource.Url))
             {
-                ShowErrorDialogAsync("选中的下载源无效");
+                ShowErrorDialogAsync(I18nManager.Instance["UI.Dialog.Install.InvalidSource"]);
                 return;
             }
         }
 
         if (InstallFolder.SelectedIndex < 0 || InstallFolder.SelectedIndex >= InstallFolder.Items.Count)
         {
-            ShowErrorDialogAsync("请选择一个有效的安装目录");
+            ShowErrorDialogAsync(I18nManager.Instance["UI.Dialog.Install.NoValidFolder"]);
             return;
         }
 
         var gameFolders = GlobalModel.Config.Data.GameFolders;
         if (gameFolders == null || InstallFolder.SelectedIndex >= gameFolders.Count)
         {
-            ShowErrorDialogAsync("游戏目录配置无效");
+            ShowErrorDialogAsync(I18nManager.Instance["UI.Dialog.Install.InvalidGameFolder"]);
             return;
         }
 
         var targetFolder = gameFolders[InstallFolder.SelectedIndex];
         if (targetFolder == null || string.IsNullOrEmpty(targetFolder.GameFolderPath))
         {
-            ShowErrorDialogAsync("安装目录路径无效");
+            ShowErrorDialogAsync(I18nManager.Instance["UI.Dialog.Install.InvalidInstallPath"]);
             return;
         }
 
@@ -254,7 +301,7 @@ public partial class DialogGameInstallInfoContent : UserControl
             }
             catch (Exception ex)
             {
-                ShowErrorDialogAsync($"无法创建安装目录: {ex.Message}");
+                ShowErrorDialogAsync(string.Format(I18nManager.Instance["UI.Dialog.Install.CreateFolderFailed"], ex.Message));
                 return;
             }
         }
@@ -272,7 +319,11 @@ public partial class DialogGameInstallInfoContent : UserControl
             selectedUrl,
             usePack,
             targetPath,
-            InstallName.Text
+            InstallName.Text,
+            installedCallBack: null,
+            installLeviLaminaVersion: SelectedLoaderKey == "levilamina"
+                ? SelectedLeviLaminaVersion
+                : null
         );
     }
 

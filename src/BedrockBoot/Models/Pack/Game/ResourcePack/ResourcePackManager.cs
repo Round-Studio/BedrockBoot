@@ -103,7 +103,7 @@ public class ResourcePackManager
     {
         var dir = new DirectoryInfo(sourceDir);
         if (!dir.Exists)
-            throw new DirectoryNotFoundException($"源目录不存在: {dir.FullName}");
+            throw new DirectoryNotFoundException(string.Format(I18nManager.Instance["Pack.ResourcePack.SourceDirNotFound"], dir.FullName));
 
         Directory.CreateDirectory(destinationDir);
         foreach (var file in dir.GetFiles())
@@ -121,93 +121,64 @@ public class ResourcePackManager
             }
     }
 
-    public void AddRangePacks(List<string> files, string user = "Shared")
-    {
-        if (files == null || !files.Any())
-            return;
+    public void AddRangePacks(List<string> files, string user = "Shared") => TryAddRangePacks(files, user);
 
-        // 重新获取现有包列表以确保Packs不为空
-        if (Packs == null)
-            Packs = new List<ResourcePackManifest>();
+    internal bool TryAddRangePacks(List<string> files, string user = "Shared")
+    {
+        if (files == null || files.Count == 0) return false;
 
         var ids = new HashSet<string>(Packs.Where(p => p?.Header != null).Select(p => p.Header.Uuid)
             .Where(id => !string.IsNullOrEmpty(id)));
-
-        files.ForEach(file =>
+        var installed = true;
+        foreach (var file in files)
         {
             try
             {
                 var analysis = new ResourcePackAnalysis(file);
-                var confs = analysis.GetPackManifests();
-
-                if (confs == null || confs.Count == 0) return;
-
-                // 需要安装时才解压到临时目录
-                analysis.ExtractToTemp();
-
-                confs.ForEach(pack =>
+                var manifests = analysis.GetPackManifests();
+                if (manifests.Count == 0)
                 {
-                    if (pack != null && pack.Header != null && !string.IsNullOrEmpty(pack.Header.Uuid))
-                        if (!ids.Contains(pack.Header.Uuid))
-                            if (!string.IsNullOrEmpty(pack.PackRootPath) && Directory.Exists(pack.PackRootPath))
-                            {
-                                if (pack.PackType == ResourcePackType.Resource)
-                                {
-                                    var resourcePackDir = IsolationCore.GetInstanceFolderPath(VersionConfig,
-                                        InstanceFolderType.ResourcePackFolder, user);
-                                    if (!string.IsNullOrEmpty(resourcePackDir))
-                                    {
-                                        var destPath = Path.Combine(resourcePackDir,
-                                            Path.GetFileName(pack.PackRootPath));
-                                        CopyDirectory(pack.PackRootPath, destPath);
-                                    }
-                                }
-                                else if (pack.PackType == ResourcePackType.Behavior)
-                                {
-                                    var behaviorPackDir = IsolationCore.GetInstanceFolderPath(VersionConfig,
-                                        InstanceFolderType.BehaviorPackFolder, user);
-                                    if (!string.IsNullOrEmpty(behaviorPackDir))
-                                    {
-                                        var destPath = Path.Combine(behaviorPackDir,
-                                            Path.GetFileName(pack.PackRootPath));
-                                        CopyDirectory(pack.PackRootPath, destPath);
-                                    }
-                                }
-                                else if (pack.PackType == ResourcePackType.Skin)
-                                {
-                                    var skinPackDir = IsolationCore.GetInstanceFolderPath(VersionConfig,
-                                        InstanceFolderType.SkinPackFolder, user);
-                                    if (!string.IsNullOrEmpty(skinPackDir))
-                                    {
-                                        var destPath = Path.Combine(skinPackDir,
-                                            Path.GetFileName(pack.PackRootPath));
-                                        CopyDirectory(pack.PackRootPath, destPath);
-                                    }
-                                }
-                                else if (pack.PackType == ResourcePackType.WorldTemplate)
-                                {
-                                    var templatePackDir = IsolationCore.GetInstanceFolderPath(VersionConfig,
-                                        InstanceFolderType.WorldTemplateFolder, user);
-                                    if (!string.IsNullOrEmpty(templatePackDir))
-                                    {
-                                        var destPath = Path.Combine(templatePackDir,
-                                            Path.GetFileName(pack.PackRootPath));
-                                        CopyDirectory(pack.PackRootPath, destPath);
-                                    }
-                                }
+                    installed = false;
+                    continue;
+                }
 
-                                // 添加到ID集合，避免重复
-                                ids.Add(pack.Header.Uuid);
-                            }
-                });
+                analysis.ExtractToTemp();
+                foreach (var pack in manifests)
+                {
+                    var id = pack?.Header?.Uuid;
+                    if (id != null && ids.Contains(id)) continue;
+                    if (string.IsNullOrEmpty(id) || !CopyPack(pack!, user))
+                        installed = false;
+                    else
+                        ids.Add(id);
+                }
             }
             catch (Exception ex)
             {
                 Console.WriteLine($@"Error adding pack from {file}: {ex.Message}");
+                installed = false;
             }
-        });
+        }
 
-        // 重新获取所有包以更新Packs列表
         GetAllPack();
+        return installed;
+    }
+
+    private bool CopyPack(ResourcePackManifest pack, string user)
+    {
+        InstanceFolderType? folder = pack.PackType switch
+        {
+            ResourcePackType.Resource => InstanceFolderType.ResourcePackFolder,
+            ResourcePackType.Behavior => InstanceFolderType.BehaviorPackFolder,
+            ResourcePackType.Skin => InstanceFolderType.SkinPackFolder,
+            ResourcePackType.WorldTemplate => InstanceFolderType.WorldTemplateFolder,
+            _ => null
+        };
+        if (folder == null || !Directory.Exists(pack.PackRootPath)) return false;
+
+        var target = IsolationCore.GetInstanceFolderPath(VersionConfig, folder.Value, user);
+        if (string.IsNullOrEmpty(target)) return false;
+        CopyDirectory(pack.PackRootPath, Path.Combine(target, Path.GetFileName(pack.PackRootPath)));
+        return true;
     }
 }

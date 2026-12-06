@@ -24,7 +24,6 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 using BedrockBoot.Models.Global;
-using BedrockBoot.MSAL;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.Windows;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
@@ -39,6 +38,9 @@ public static class MsAccountManager
     public static MsUserConfigRoot? Accounts => AccountConfigEntity?.Data;
 
     public static bool IsLogging { get; private set; } = false;
+
+    /// <summary>保存期间会把内存数据临时换成密文，必须串行</summary>
+    private static readonly object SaveLock = new();
 
     private static CancellationTokenSource? _loginCts;
 
@@ -64,6 +66,11 @@ public static class MsAccountManager
         AccountConfigEntity = new ConfigEntity<MsUserConfigRoot>(PathsList.MsAccountPath);
         AccountConfigEntity.Load();
 
+        // 凭证字段落盘时是密文：先还原成明文供全局使用，旧版本的明文配置顺便迁移一次
+        var needsMigration = MsAccountSecret.HasPlaintextCredential(AccountConfigEntity.Data);
+        MsAccountSecret.UnprotectInPlace(AccountConfigEntity.Data);
+        if (needsMigration) SaveAccounts();
+
         AccountConfigEntity.AfterSave += (_, _) =>
         {
             if (AccountConfigEntity.Data.SelectUserBUID != null &&
@@ -73,15 +80,45 @@ public static class MsAccountManager
                 if (!buids.Contains(AccountConfigEntity.Data.SelectUserBUID))
                 {
                     AccountConfigEntity.Data.SelectUserBUID = buids.ToArray()[0];
-                    AccountConfigEntity.Save();
+                    SaveAccounts();
                 }
             }
         };
     }
 
+    /// <summary>
+    ///     保存账户配置。凭证字段只在写盘那一刻是密文：写入前替换、写完立刻还原，
+    ///     因此内存里的 <c>AuthResult</c> 始终是明文，其它业务代码不需要感知加密。
+    ///     <para>
+    ///     必须串行：两次保存交错时，后一次的"还原"会把前一次尚未写盘的明文重新暴露出来。
+    ///     </para>
+    /// </summary>
+    public static void SaveAccounts()
+    {
+        lock (SaveLock)
+        {
+            var data = AccountConfigEntity?.Data;
+            if (data is null)
+            {
+                AccountConfigEntity?.Save();
+                return;
+            }
+
+            try
+            {
+                MsAccountSecret.ProtectInPlace(data);
+                AccountConfigEntity!.Save();
+            }
+            finally
+            {
+                MsAccountSecret.UnprotectInPlace(data);
+            }
+        }
+    }
+
     public static async Task LoginAccount()
     {
-        if (IsLogging) throw new Exception("已有登录任务进行中");
+        if (IsLogging) throw new Exception(I18nManager.Instance["Auth.Login.AlreadyRunning"]);
         IsLogging = true;
 
         _loginCts?.Dispose();
@@ -95,8 +132,8 @@ public static class MsAccountManager
             DialogHost.Show(new()
             {
                 Content = dialog,
-                Title = "关联 XBOX 账户",
-                CloseButtonText = "取消",
+                Title = I18nManager.Instance["Account.Action.LinkXbox"],
+                CloseButtonText = I18nManager.Instance["Shared.Action.Cancel"],
                 CloseAction = () =>
                 {
                     IsLogging = false;
@@ -115,53 +152,27 @@ public static class MsAccountManager
                 bool isMsal = false;
                 string? msalHomeAccountId = null;
 
-                if (OperatingSystem.IsWindows() && Core.Global.GlobalModel.Config.Data.IsUseMSALAccount)
+                Console.WriteLine(@"开始设备代码登录流程...");
+
+                var client = new MsaDeviceCodeClient();
+
+                client.OnLoginCallback = (userCode, verificationUri) =>
                 {
-#if WINDOWS
-                    Console.WriteLine(@"开始 WAM 交互式登录...");
+                    _ = OnUI(() => dialog.SetCopyCode(verificationUri, userCode));
+                };
 
-                    var hwnd = GlobalModel.MainWindow.TryGetPlatformHandle()?.Handle ?? 0;
-                    var msal = new MSALCore(hwnd);
-                    var result = await msal.AcquireTokenInteractiveAsync().ConfigureAwait(false);
+                var progress = new Progress<string>(msg => { _ = OnUI(() => Console.WriteLine(msg)); });
 
-                    if (result == null || string.IsNullOrEmpty(result.AccessToken))
-                        throw new Exception("登录失败或用户取消");
+                var (success, tokenData, userCode, verificationUri) =
+                    await client.RunDeviceCodeFlowAsync(progress, loginCts.Token)
+                        .ConfigureAwait(false);
 
-                    accessToken = result.AccessToken;
-                    refreshToken = null;
-                    expiresIn = (int)(result.ExpiresOn - DateTimeOffset.Now).TotalSeconds;
+                if (!success || tokenData == null || string.IsNullOrEmpty(tokenData.AccessToken))
+                    throw new Exception(I18nManager.Instance["Auth.Login.FailedOrCancelled"]);
 
-                    if (expiresIn <= 0) expiresIn = 3600;
-
-                    // 标记为 MSAL 账户：此类账户没有 refresh_token，刷新必须走 MSAL
-                    isMsal = true;
-                    msalHomeAccountId = result.Account?.HomeAccountId?.Identifier;
-#endif
-                }
-                else
-                {
-                    Console.WriteLine(@"开始设备代码登录流程...");
-
-                    var client = new MsaDeviceCodeClient();
-
-                    client.OnLoginCallback = (userCode, verificationUri) =>
-                    {
-                        _ = OnUI(() => dialog.SetCopyCode(verificationUri, userCode));
-                    };
-
-                    var progress = new Progress<string>(msg => { _ = OnUI(() => Console.WriteLine(msg)); });
-
-                    var (success, tokenData, userCode, verificationUri) =
-                        await client.RunDeviceCodeFlowAsync(progress, loginCts.Token)
-                            .ConfigureAwait(false);
-
-                    if (!success || tokenData == null || string.IsNullOrEmpty(tokenData.AccessToken))
-                        throw new Exception("登录失败或用户取消");
-
-                    accessToken = tokenData.AccessToken;
-                    refreshToken = tokenData.RefreshToken;
-                    expiresIn = tokenData.ExpiresIn ?? 3600;
-                }
+                accessToken = tokenData.AccessToken;
+                refreshToken = tokenData.RefreshToken;
+                expiresIn = tokenData.ExpiresIn ?? 3600;
 
                 Console.WriteLine(@"开始获取 Xbox 用户凭证");
                 var xboxClient = new XboxAuthClient();
@@ -170,7 +181,7 @@ public static class MsAccountManager
                     .ConfigureAwait(false);
 
                 if (string.IsNullOrEmpty(xboxUserToken))
-                    throw new NullReferenceException("获取 Xbox 用户凭证失败");
+                    throw new NullReferenceException(I18nManager.Instance["Auth.Login.GetXboxUserCredentialFailed"]);
 
                 Console.WriteLine(@"开始获取 Xbox 用户登录凭证 (XstsToken)");
                 var xstsToken = await xboxClient
@@ -180,7 +191,7 @@ public static class MsAccountManager
                 if (string.IsNullOrEmpty(xstsToken.xstsToken) ||
                     string.IsNullOrEmpty(xstsToken.xuid) ||
                     string.IsNullOrEmpty(xstsToken.userHash))
-                    throw new NullReferenceException("获取 XSTS Token 失败");
+                    throw new NullReferenceException(I18nManager.Instance["Auth.Login.GetXstsTokenFailed"]);
 
                 Console.WriteLine(@"开始获取 Xbox 用户档案");
                 var peopleClient = new PeopleHubClient();
@@ -190,7 +201,7 @@ public static class MsAccountManager
                     .ConfigureAwait(false);
 
                 if (userProfile?.ProfileUsers == null || userProfile.ProfileUsers.Length == 0)
-                    throw new NullReferenceException("获取用户档案失败");
+                    throw new NullReferenceException(I18nManager.Instance["Auth.Login.GetProfileFailed"]);
 
                 var userInfo = userProfile.ProfileUsers[0];
                 var gamertag = userInfo.Settings?.FirstOrDefault(s => s.Id == "Gamertag")?.Value;
@@ -218,7 +229,7 @@ public static class MsAccountManager
                     if (string.IsNullOrEmpty(AccountConfigEntity?.Data.SelectUserBUID))
                         AccountConfigEntity!.Data.SelectUserBUID = config.BUID;
 
-                    AccountConfigEntity?.Save();
+                    SaveAccounts();
                 }).ConfigureAwait(false);
 
                 Console.WriteLine($@"登录成功！用户: {gamertag}");
@@ -273,7 +284,7 @@ public static class MsAccountManager
 
             if (anyRefreshed)
             {
-                await OnUI(() => AccountConfigEntity?.Save()).ConfigureAwait(false);
+                await OnUI(SaveAccounts).ConfigureAwait(false);
             }
 
             return anyRefreshed;
@@ -290,7 +301,7 @@ public static class MsAccountManager
         if (newToken == null) return null;
 
         ApplyToken(account, newToken);
-        await OnUI(() => AccountConfigEntity?.Save()).ConfigureAwait(false);
+        await OnUI(SaveAccounts).ConfigureAwait(false);
         return account;
     }
 

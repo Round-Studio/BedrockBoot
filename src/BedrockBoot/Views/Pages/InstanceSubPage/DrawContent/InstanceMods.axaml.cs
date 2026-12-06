@@ -27,7 +27,7 @@ using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Core.Models.Pack.Game.Mods;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
-using BedrockBoot.Models.Pack.Game.Loaders;
+using BedrockBoot.Models.Pack.DllMods;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Standard.Interface.ModLoader;
@@ -67,21 +67,18 @@ public partial class InstanceMods : ISetting
         IsEdit = false;
         ModsLoaderSelect.Items.Clear();
         InstalledModsLoader.Clear();
-        foreach (var loaderType in LoadersManager.ModsLoaders)
+        foreach (var entry in LoadersManager.AllLoaders)
         {
-            if (typeof(IModsLoader).IsAssignableFrom(loaderType))
+            var instance = entry.Create();
+            instance.OnUpdate = () => UpdateUI();
+            instance.InitLoader(VersionInfo);
+            if (instance.IsInstalled())
             {
-                var instance = (IModsLoader)Activator.CreateInstance(loaderType);
-                instance.OnUpdate = () => UpdateUI();
-                instance.InitLoader(VersionInfo);
-                if (instance.IsInstalled())
+                InstalledModsLoader.Add(instance);
+                ModsLoaderSelect.Items.Add(new ComboBoxItem()
                 {
-                    InstalledModsLoader.Add(instance);
-                    ModsLoaderSelect.Items.Add(new ComboBoxItem()
-                    {
-                        Content = instance.LoaderName
-                    });
-                }
+                    Content = instance.LoaderName
+                });
             }
         }
 
@@ -97,10 +94,12 @@ public partial class InstanceMods : ISetting
         NullBox.IsVisible = false;
         ResultBox.Children.Clear();
 
-        var mods = InstalledModsLoader[ModsLoaderSelect.SelectedIndex].ModsManager.GetAllMods();
+        var loader = InstalledModsLoader[ModsLoaderSelect.SelectedIndex];
+        var mods = loader.ModsManager.GetAllMods();
         var resultMods = new List<ModItemInfo>();
 
         IsNotEnableText.IsVisible = !InstalledModsLoader[ModsLoaderSelect.SelectedIndex].GetIsEnabled();
+        ModsUpdateBtn.IsVisible = loader.ModUpdater == null ? false : true;
 
         foreach (var info in mods)
             if (string.IsNullOrEmpty(SearchKey) ||
@@ -146,6 +145,15 @@ public partial class InstanceMods : ISetting
             VersionInfo.Config.ModsLoaderSelectIndex = ModsLoaderSelect.SelectedIndex;
             GameInfoHelper.SaveVersionConfig(VersionInfo);
             UpdateUI();
+        }
+    }
+
+    private void ModsUpdateBtn_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var loader = InstalledModsLoader[ModsLoaderSelect.SelectedIndex];
+        if(loader.ModUpdater != null)
+        {
+            loader.ModUpdater.UpdateMods();
         }
     }
 }

@@ -16,17 +16,18 @@
                           Padding="0,0,10,0"
                           HorizontalScrollBarVisibility="Hidden">
                 <leftSelectBar:LeftSelectBar Name="InstanceTabControl"
+                                             Margin="5,0"
                                              SelectedIndex="0"
                                              SelectionChanged="InstanceTabControl_OnSelectionChanged">
                 <leftSelectBar:LeftSelectBarItem ItemText="{DynamicResource Draw.Instance.Tab.Detail}"
                                                  Glyph="&#xE946;"
                                                  Tag="Info"
                                                  Name="Info" />
-                <leftSelectBar:LeftSelectBarItem ItemText="实例设置"
+                <leftSelectBar:LeftSelectBarItem ItemText="{DynamicResource Draw.Instance.Tab.Settings}"
                                                  Glyph="&#xE713;"
                                                  Tag="Setting"
                                                  Name="Setting" />
-                <leftSelectBar:LeftSelectBarItem ItemText="加载器"
+                <leftSelectBar:LeftSelectBarItem ItemText="{DynamicResource Draw.Instance.Tab.Loaders}"
                                                  Glyph="&#xEA86;"
                                                  Tag="Loaders"
                                                  Name="Loaders" />
@@ -34,11 +35,11 @@
                                                  Glyph="&#xE74C;"
                                                  Tag="Mods"
                                                  Name="Mods" />
-                <leftSelectBar:LeftSelectBarItem ItemText="包管理"
+                <leftSelectBar:LeftSelectBarItem ItemText="{DynamicResource Draw.Instance.Tab.Packs}"
                                                  Glyph="&#xE7B8;"
                                                  Tag="Pack"
                                                  Name="Pack" />
-                <leftSelectBar:LeftSelectBarItem ItemText="披风包"
+                <leftSelectBar:LeftSelectBarItem ItemText="{DynamicResource Draw.Instance.Tab.Capes}"
                                                  Glyph="&#xECAD;"
                                                  Tag="Capes"
                                                  Name="Capes" />
@@ -58,7 +59,7 @@
                                                  Glyph="&#xE805;"
                                                  Tag="Controls"
                                                  Name="GameControls" />
-                <leftSelectBar:LeftSelectBarItem ItemText="统计数据"
+                <leftSelectBar:LeftSelectBarItem ItemText="{DynamicResource Draw.Instance.Tab.Statistics}"
                                                  Glyph="&#xE9D2;"
                                                  Tag="Information"
                                                  Name="Information" />
@@ -66,21 +67,37 @@
             </ScrollViewer>
 
             <StackPanel Grid.Row="1"
+                        Orientation="Horizontal"
                         Spacing="8"
                         Margin="5">
-                <Button Padding="8,10"
+                <Button Classes="NoBorder"
+                        Name="LaunchBtn"
+                        IsVisible="True"
+                        Background="{DynamicResource AccentBackgroundBrush}"
+                        Padding="12,10"
+                        Click="LaunchBtn_OnClick">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="6">
+                        <onePointControls:FontIcon FontSize="16"
+                                                   Glyph="&#xE768;" />
+                        <TextBlock Text="{DynamicResource Draw.Instance.Action.Launch}"></TextBlock>
+                    </StackPanel>
+                </Button>
+                
+                <Button Padding="8"
+                        Width="32" Height="32"
                         Name="BrowseDirBtn"
                         Classes="NoBorder">
                     <StackPanel Orientation="Horizontal"
                                 Spacing="12">
                         <onePointControls:FontIcon FontSize="16"
-                                                   Glyph="&#xE8B7;" />
-                        <TextBlock Text="浏览目录"></TextBlock>
+                                                   Glyph="&#xE700;" />
+                        <TextBlock Text="{DynamicResource Draw.Instance.Folder.Browse}"></TextBlock>
                     </StackPanel>
 
                     <Button.Flyout>
                         <MenuFlyout>
-                            <MenuItem Header="皮肤包目录（开发）"
+                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.SkinDev}"
                                       Name="MenuOpenSkinDevFolder"
                                       Click="MenuOpenSkinDevFolder_OnClick">
                                 <MenuItem.Icon>
@@ -89,7 +106,7 @@
                                     </onePointControls:FontIcon>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="行为包目录（开发）"
+                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.BehaviorDev}"
                                       Name="MenuOpenBehaviorDevFolder"
                                       Click="MenuOpenBehaviorDevFolder_OnClick">
                                 <MenuItem.Icon>
@@ -98,7 +115,7 @@
                                     </onePointControls:FontIcon>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="资源包目录（开发）"
+                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.ResourceDev}"
                                       Name="MenuOpenResourceDevFolder"
                                       Click="MenuOpenResourceDevFolder_OnClick">
                                 <MenuItem.Icon>
@@ -107,7 +124,7 @@
                                     </onePointControls:FontIcon>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="皮肤包目录"
+                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.Skin}"
                                       Name="MenuOpenSkinFolder"
                                       Click="MenuOpenSkinFolder_OnClick">
                                 <MenuItem.Icon>
@@ -116,7 +133,7 @@
                                     </onePointControls:FontIcon>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="行为包目录"
+                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.Behavior}"
                                       Name="MenuOpenBehaviorFolder"
                                       Click="MenuOpenBehaviorFolder_OnClick">
                                 <MenuItem.Icon>
@@ -125,7 +142,7 @@
                                     </onePointControls:FontIcon>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="资源包目录"
+                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.Resource}"
                                       Name="MenuOpenResourceFolder"
                                       Click="MenuOpenResourceFolder_OnClick">
                                 <MenuItem.Icon>
@@ -134,7 +151,7 @@
                                     </onePointControls:FontIcon>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="运行文件夹"
+                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.Run}"
                                       Name="MenuOpenRunFolder"
                                       Click="MenuOpenFolder_OnClick">
                                 <MenuItem.Icon>
@@ -143,7 +160,7 @@
                                     </onePointControls:FontIcon>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="配置文件夹"
+                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.Config}"
                                       Name="MenuOpenConfigFolder"
                                       Click="MenuOpenConfigFolder_OnClick">
                                 <MenuItem.Icon>
@@ -154,20 +171,6 @@
                             </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
-                </Button>
-
-                <Button Classes="NoBorder"
-                        Name="LaunchBtn"
-                        IsVisible="False"
-                        Background="{DynamicResource AccentBackgroundBrush}"
-                        Padding="8,10"
-                        Click="LaunchBtn_OnClick">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="12">
-                        <onePointControls:FontIcon FontSize="16"
-                                                   Glyph="&#xE768;" />
-                        <TextBlock Text="启动该实例"></TextBlock>
-                    </StackPanel>
                 </Button>
             </StackPanel>
         </Grid>

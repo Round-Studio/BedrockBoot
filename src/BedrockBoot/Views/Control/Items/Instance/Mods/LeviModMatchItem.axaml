@@ -1,0 +1,30 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="480"
+             x:Class="BedrockBoot.Views.Control.Items.Instance.Mods.LeviModMatchItem">
+    <onePointControls:SettingCard Name="Card"
+                                  Margin="0,0,0,8"
+                                  Glyph="&#xE8B7;"
+                                  IsClickable="False"
+                                  IsShowActionIcon="False">
+        <onePointControls:SettingCard.Header>
+            <StackPanel Orientation="Horizontal"
+                        Spacing="8">
+                <TextBlock Name="ModName"
+                           Text="ModName"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </onePointControls:SettingCard.Header>
+        <onePointControls:SettingCard.Description>
+            <TextBlock Name="MatchDesc"
+                       Text="Local v1.0.0 · 2 matches" />
+        </onePointControls:SettingCard.Description>
+
+        <ComboBox Name="SourceCombo"
+                  Width="200"
+                  VerticalAlignment="Center" />
+    </onePointControls:SettingCard>
+</UserControl>

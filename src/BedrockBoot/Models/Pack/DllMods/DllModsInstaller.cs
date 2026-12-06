@@ -46,7 +46,8 @@ public class DllModsInstaller
         var url = _modFile.Url;
         var tmpFile = Path.Combine(_instance.VersionPath!, "config", "BedrockBoot2", "mods", _modFile.FileName);
         var downloader = new GithubFilesDownloader();
-        await downloader.DownloadAsync(url, tmpFile, Progress!);
+        if (!await downloader.DownloadAsync(url, tmpFile, Progress!))
+            throw new IOException(I18nManager.Instance["Download.Mgr.DownloadFailed"]);
 
         var isNative = _modFile.Type == "native.dll";
 

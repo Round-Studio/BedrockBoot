@@ -18,12 +18,12 @@
 
 using System;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Views.Pages.MainSubPage;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Views.DialogContent;
@@ -48,46 +48,39 @@ public partial class DialogDeleteGameContent : UserControl
     {
         Task.Run(() =>
         {
-            var path = VersionInfo.VersionPath;
-            Console.WriteLine($@"即将删除文件夹：{path}");
-
-            var files = Directory.GetFiles(path, "*", SearchOption.AllDirectories);
-            Console.WriteLine($@"总数目：{files.Length}");
-            Dispatcher.UIThread.Invoke(() => DeleteProgressBar.Maximum = files.Length);
-
-            Dispatcher.UIThread.Invoke(() => DeleteProgressBar.IsIndeterminate = false);
-
-            var jd = 0;
-            files.ToList().ForEach(file =>
-            {
-                try
-                {
-                    File.Delete(file);
-                }
-                catch (Exception e)
-                {
-                    Console.WriteLine(e);
-                }
-
-                jd++;
-                if (jd % 200 == 0)
-                    Dispatcher.UIThread.Invoke(() =>
-                    {
-                        DeleteProgressText.Text = $"进度：{jd * 100.0 / files.Length:F2} %";
-                        DeleteProgressBar.Value = jd;
-                    });
-            });
+            var path = VersionInfo?.VersionPath;
 
             try
             {
-                Directory.Delete(path, true);
-            }
-            catch
-            {
-            }
+                if (string.IsNullOrEmpty(path))
+                {
+                    Console.WriteLine(@"删除实例失败：版本目录为空");
+                    return;
+                }
 
-            Dispatcher.UIThread.Invoke(DialogHost.Close);
-            Dispatcher.UIThread.Invoke(GlobalModel.MainWindow.CloseDraw);
+                if (!Directory.Exists(path))
+                {
+                    Console.WriteLine($@"版本目录已不存在，跳过删除：{path}");
+                    return;
+                }
+
+                Console.WriteLine($@"即将递归删除文件夹：{path}");
+                Directory.Delete(path, true);
+                Console.WriteLine(@"删除完成");
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($@"删除实例失败：{e.Message}");
+            }
+            finally
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    DialogHost.Close();
+                    GlobalModel.MainWindow?.CloseDraw();
+                    MainManager.RefreshVersionLists();
+                });
+            }
         });
     }
 }

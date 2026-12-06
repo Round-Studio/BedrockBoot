@@ -79,7 +79,7 @@ public class ArchiveCheck
     public List<ArchiveInfo> CheckUser(string user)
     {
         var result = new List<ArchiveInfo>();
-        if (VersionConfig == null) throw new NullReferenceException("实例配置为空");
+        if (VersionConfig == null) throw new NullReferenceException(I18nManager.Instance["Pack.Archive.NullConfig"]);
 
         var paths = GetInstanceWorldPackPath();
         if (!paths.TryGetValue(user, out var folder) || !Directory.Exists(folder)) return result;
@@ -100,7 +100,7 @@ public class ArchiveCheck
     public ArchiveManifest Check()
     {
         if (VersionConfig == null)
-            throw new NullReferenceException("实例配置为空");
+            throw new NullReferenceException(I18nManager.Instance["Pack.Archive.NullConfig"]);
 
         var path = GetInstanceWorldPackPath();
         var result = new ArchiveManifest();
@@ -128,17 +128,20 @@ public class ArchiveCheck
         return result;
     }
 
-    public void ImportWorldPack(string pack, string user = "Shared")
+    public void ImportWorldPack(string pack, string user = "Shared") => TryImportWorldPack(pack);
+
+    internal bool TryImportWorldPack(string pack)
     {
-        if (!pack.EndsWith(".mcworld")) throw new FileNotFoundException(pack);
+        if (!pack.EndsWith(".mcworld", StringComparison.OrdinalIgnoreCase)) throw new FileNotFoundException(pack);
 
         var paths = GetInstanceWorldPackPath().ToList();
-        paths.ForEach(path =>
+        var imported = false;
+        foreach (var path in paths)
         {
             // GDK版本：跳过所有Shared用户的导入
             if (VersionConfig.Info.BuildType == MinecraftBuildTypeVersion.GDK &&
                 path.Key == "Shared")
-                return;
+                continue;
 
             if (!Directory.Exists(path.Value)) Directory.CreateDirectory(path.Value);
 
@@ -146,11 +149,13 @@ public class ArchiveCheck
                 $"world_{Guid.NewGuid().ToString().Replace("-", "").Substring(0, 12)}");
             ZipHelper.ExtractZipFile(pack, worldPath);
 
-            worldPath = Path.GetDirectoryName(Directory
-                .EnumerateFiles(worldPath, "level.dat", SearchOption.AllDirectories)
-                .FirstOrDefault()) ?? worldPath;
+            var levelFile = Directory.EnumerateFiles(worldPath, "level.dat", SearchOption.AllDirectories).FirstOrDefault();
+            if (levelFile == null) return false;
+            worldPath = Path.GetDirectoryName(levelFile)!;
             CopyDirectory(worldPath, Path.Combine(path.Value, Path.GetFileName(worldPath)));
-        });
+            imported = true;
+        }
+        return imported;
     }
     
     private void CopyDirectory(string sourceDir, string destDir)

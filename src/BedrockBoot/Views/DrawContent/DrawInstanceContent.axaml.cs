@@ -67,7 +67,7 @@ public partial class DrawInstanceContent : UserControl
 
     public DrawInstanceContent(VersionConfig info) : this()
     {
-        VersionInfo = info;
+        VersionInfo = GameInfoHelper.GetVersionConfig(info.VersionPath) ?? info;
 
         Update();
     }
@@ -112,7 +112,7 @@ public partial class DrawInstanceContent : UserControl
             var tag = ((LeftSelectBarItem)InstanceTabControl.SelectedItem).Tag.ToString();
             VersionInfo = GameInfoHelper.GetVersionConfig(VersionInfo.VersionPath);
 
-            LaunchBtn.IsVisible = tag != "Info";
+            // LaunchBtn.IsVisible = tag != "Info";
             object? page = null; 
 
             switch (tag)

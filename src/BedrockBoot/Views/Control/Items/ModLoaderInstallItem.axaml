@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:widgets="clr-namespace:BedrockBoot.Views.Control.Widgets"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="BedrockBoot.Views.Control.Items.ModLoaderInstallItem">
+    <Grid ColumnDefinitions="Auto,*"
+          ColumnSpacing="6">
+        <widgets:LocalImageRenderWidget Grid.Column="0"
+                                        Name="ImageRenderWidget"
+                                        Width="32" Height="32"/>
+        <StackPanel Grid.Column="1">
+            <TextBlock Name="LoaderName"></TextBlock>
+            <TextBlock Name="LoaderDesc"
+                       Opacity="0.8"></TextBlock>
+        </StackPanel>
+    </Grid>
+</UserControl>

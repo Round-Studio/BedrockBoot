@@ -42,4 +42,7 @@ public class ModItemInfo
     public ModType ModInjectType { get; set; }
     public int InjectDelay { get; set; } = 5000;
     public bool IsEnabled { get; set; } = true;
+
+    /// <summary>模组条目图标（本地路径或 avares URI）；null 时 UI 用默认字形。</summary>
+    public string? IconUri { get; set; }
 }

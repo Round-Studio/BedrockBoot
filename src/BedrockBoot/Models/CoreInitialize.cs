@@ -23,6 +23,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Entity.Manifest;
@@ -32,14 +34,16 @@ using BedrockBoot.Models.Account.Microsoft;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Helper.GravityCone;
-using BedrockBoot.Models.Pack.Game.Loaders;
+using BedrockBoot.Models.Pack.DllMods;
 using BedrockBoot.Models.Pack.Game.Options;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Interface.ModLoader;
+using BedrockBoot.Standard.Interface.Platform;
 using BedrockBoot.Views.Control.Widgets.DesktopWidgets;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DrawContent;
+using BedrockBoot.Views.TaskItem;
 using BedrockLauncher.Core;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Base.Enum;
@@ -67,16 +71,16 @@ public class CoreInitialize
     {
         DesktopWorkspace.WidgetRegister(new()
         {
-            Name = "时钟",
-            Description = "一个非常普通的时间显示组件",
+            Name = I18nManager.Instance["Widget.Clock.Name"],
+            Description = I18nManager.Instance["Widget.Clock.Desc"],
             Type = WidgetType.Timer,
             WidgetTypeof = typeof(WidgetTimer),
             DefaultSize = WidgetSize.Small
         });
         DesktopWorkspace.WidgetRegister(new()
         {
-            Name = "最近游玩",
-            Description = "显示最近游玩的一个游戏实例",
+            Name = I18nManager.Instance["Widget.RecentPlay.Name"],
+            Description = I18nManager.Instance["Widget.RecentPlay.Desc"],
             Type = WidgetType.LeastPlay,
             WidgetTypeof = typeof(WidgetLaunchGame),
             DefaultSize = WidgetSize.Large
@@ -115,7 +119,7 @@ public class CoreInitialize
 
                 try
                 {
-                    GlobalModel.MainWindow.OpenDraw(new DrawGameCrashContent(args), "BedrockBoot 游戏错误追踪器", "\uE81F");
+                    GlobalModel.MainWindow.OpenDraw(new DrawGameCrashContent(args), I18nManager.Instance["CrashReport.Drawer.Title"], "\uE81F");
                 }
                 catch (Exception ex)
                 {
@@ -123,8 +127,8 @@ public class CoreInitialize
                     Console.WriteLine($@"游戏错误追踪器打开失败：{ex}");
                     GlobalModel.MainWindow?.Notice.AddNotice(new NoticeInfo
                     {
-                        Title = "游戏异常退出",
-                        Message = $"退出码 0x{args.ExitCode:X8}，错误追踪界面打开失败：{ex.Message}"
+                        Title = I18nManager.Instance["CrashReport.GameExited.Title"],
+                        Message = string.Format(I18nManager.Instance["CrashReport.Drawer.OpenFailed"], args.ExitCode, ex.Message)
                     });
                 }
             });
@@ -180,25 +184,27 @@ public class CoreInitialize
             GameInfoHelper.SaveVersionConfig(conf);
         });
 
+        // 多账户模式下启动器打开就刷新默认账户的凭证，与"启动前选择账户"开关无关；
+        // 上次刷新在阈值内时任务项自己会跳过网络请求
+        if (Core.Global.GlobalModel.Config.Data.IsUseMultipleUsers)
+            _ = RefreshDefaultAccountOnStartup();
+
         RegisterService.API.LaunchingEvent.Add(path =>
         {
             var conf = GameInfoHelper.GetVersionConfig(path);
             if (!conf.Config.IsModes) return;
-            LoadersManager.ModsLoaders.ForEach(loader =>
+            LoadersManager.AllLoaders.ForEach(entry =>
             {
-                if (typeof(IModsLoader).IsAssignableFrom(loader))
+                var instance = entry.Create();
+                instance.InitLoader(conf);
+                try
                 {
-                    var instance = (IModsLoader)Activator.CreateInstance(loader);
-                    instance.InitLoader(conf);
-                    try
-                    {
-                        instance.PreLaunch();
-                        Console.WriteLine($@"模组加载器 {instance.LoaderName} 准备完毕");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($@"准备模组加载器 {instance.LoaderName} 时出现错误：{ex}");
-                    }
+                    instance.PreLaunch();
+                    Console.WriteLine($@"模组加载器 {instance.LoaderName} 准备完毕");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($@"准备模组加载器 {instance.LoaderName} 时出现错误：{ex}");
                 }
             });
         });
@@ -211,13 +217,10 @@ public class CoreInitialize
         {
             DialogHost.Show(new DialogInfo()
             {
-                Content = "当前您正在 Linux 环境下运行本启动器\n" +
-                          "我们需要 ProtonGDK 组件才能正常启动 Minecraft for Windows (GDK)\n" +
-                          "\n" +
-                          "现在我们需要您同意 ProtonGDK 组件的下载",
-                Title = "必要运行时下载",
-                CloseButtonText = "立即下载",
-                PrimaryButtonText = "退出启动器",
+                Content = I18nManager.Instance["Task.Launch.Proton.Content"],
+                Title = I18nManager.Instance["Task.Launch.Proton.Title"],
+                CloseButtonText = I18nManager.Instance["Task.Launch.Proton.Download"],
+                PrimaryButtonText = I18nManager.Instance["Task.Launch.Proton.Exit"],
                 AccountButton = DialogButtons.CloseButton,
                 PrimaryAction = () =>
                 {
@@ -230,7 +233,7 @@ public class CoreInitialize
                     DialogHost.Show(new DialogInfo()
                     {
                         Content = dialog,
-                        Title = "下载游戏运行组件"
+                        Title = I18nManager.Instance["Task.Launch.Proton.DownloadComponent"]
                     });
                     dialog.Download();
                 }
@@ -265,9 +268,9 @@ public class CoreInitialize
                     {
                         DialogHost.Show(new()
                         {
-                            Title = "无账户",
-                            Content = "当前未登录微软账户，请前往账户管理页面登录账户以启动游戏",
-                            CloseButtonText = "确定"
+                            Title = I18nManager.Instance["MainWindow.Account.NoAccount.Title"],
+                            Content = I18nManager.Instance["CoreInit.NoAccount.Content"],
+                            CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"]
                         });
                     }
                 }
@@ -283,8 +286,11 @@ public class CoreInitialize
                             x.BUID == MsAccountManager.Accounts.SelectUserBUID);
                 }
 
+                if (account == null) return null;
+
+                // 启动前的刷新走任务项：任务列表可见、失败弹对话框，与启动器启动时共用同一入口
                 Console.WriteLine(@"正在刷新账户凭证...");
-                var refreshed = await MsAccountManager.RefreshAccountAsync(account);
+                var refreshed = await TaskRefreshAccountItem.StartRefreshAndWait(account);
                 Console.WriteLine(@"刷新完毕。");
 
                 return refreshed;
@@ -344,11 +350,80 @@ public class CoreInitialize
         }
     }
 
+    /// <summary>
+    ///     启动器启动时后台刷新默认账户凭证（多账户模式）。走任务项展示进度，
+    ///     刷新失败由任务项自己弹 DialogHost 提示，不阻塞主窗口继续初始化。
+    /// </summary>
+    private static async Task RefreshDefaultAccountOnStartup()
+    {
+        try
+        {
+            var accounts = MsAccountManager.Accounts;
+            var account = accounts?.Accounts.Find(x => x.BUID == accounts?.SelectUserBUID);
+            if (account?.AuthResult == null) return;
+
+            await TaskRefreshAccountItem.StartRefreshAndWait(account);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"启动时刷新账户凭证失败：{ex}");
+        }
+    }
+
     /// <summary>主窗口路径的完整核心初始化：平台装配 + 托盘图标。</summary>
     private static async Task InitBedrockCoreAsync()
     {
         await InitPlatformAsync();
-        PlatformCore.Tray?.Initialize();
+
+        // 托盘右键菜单：打开主窗口 + 退出
+        var tray = PlatformCore.Tray;
+        if (tray != null)
+        {
+            tray.SetMenuItems(new List<TrayMenuItem>
+            {
+                new()
+                {
+                    Text = I18n["Tray.Menu.OpenMainWindow"],
+                    OnClick = () => Dispatcher.UIThread.Post(ShowMainWindowFromTray)
+                },
+                new() { IsSeparator = true },
+                new()
+                {
+                    Text = "官方网站",
+                    OnClick = () => PlatformCore.OpenFolder.Open("https://bb.roundstudio.top/")
+                },
+                new()
+                {
+                    Text = "开源仓库",
+                    OnClick = () => PlatformCore.OpenFolder.Open("https://github.com/Round-Studio/BedrockBoot")
+                },
+                new()
+                {
+                    Text = "Bug 反馈",
+                    OnClick = () => PlatformCore.OpenFolder.Open("https://github.com/Round-Studio/BedrockBoot/issues")
+                },
+                new() { IsSeparator = true },
+                new()
+                {
+                    Text = I18n["Tray.Menu.Exit"],
+                    OnClick = () => Dispatcher.UIThread.Post(() => Environment.Exit(0))
+                }
+            });
+        }
+
+        tray?.Initialize();
+    }
+
+    /// <summary>从托盘菜单恢复主窗口显示。</summary>
+    private static void ShowMainWindowFromTray()
+    {
+        var window = GlobalModel.MainWindow;
+        if (window == null) return;
+
+        if (window.WindowState == WindowState.Minimized)
+            window.WindowState = WindowState.Normal;
+        window.Show();
+        window.Activate();
     }
 
     private static void CheckUserAgreement()
@@ -404,19 +479,17 @@ public class CoreInitialize
         {
             var dialogInfo = new DialogInfo
             {
-                Title = "未安装 SDK 1.8",
-                Content = "当前系统未检测到完整的 Windows App SDK 1.8 (8000.x) 组件。\n" +
-                          "缺失组件可能包括: Main, Singleton 或 DDLM。\n" +
-                          "这会导致游戏无法启动。",
-                CloseButtonText = "立即安装",
-                PrimaryButtonText = "放任不管",
+                Title = I18nManager.Instance["CoreInit.Sdk.Missing.Title"],
+                Content = I18nManager.Instance["CoreInit.Sdk.Missing.Content"],
+                CloseButtonText = I18nManager.Instance["CoreInit.Sdk.Install"],
+                PrimaryButtonText = I18nManager.Instance["CoreInit.Sdk.Ignore"],
                 AccountButton = DialogButtons.CloseButton,
 
                 CloseAction = () =>
                 {
                     DialogHost.Show(new()
                     {
-                        Title = "下载 SDK",
+                        Title = I18nManager.Instance["CoreInit.Sdk.Download"],
                         Content = new DialogDownloadAppSdkContent()
                     });
                 },
@@ -427,9 +500,9 @@ public class CoreInitialize
         {
             DialogHost.Show(new()
             {
-                Title = "您已安装 SDK 1.8",
-                Content = "您已安装 SDK 1.8，可无需再次安装",
-                CloseButtonText = "确定"
+                Title = I18nManager.Instance["CoreInit.Sdk.Installed.Title"],
+                Content = I18nManager.Instance["CoreInit.Sdk.Installed.Content"],
+                CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"]
             });
         }
 #endif

@@ -26,6 +26,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity;
+using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models;
 using BedrockBoot.Models.Account.Github;
@@ -45,6 +46,7 @@ using Round.SDK.Entry.BedrockBoot;
 using Round.SDK.Plugin.BedrockBoot.Register;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using BedrockBoot.Models.Global;
@@ -57,6 +59,14 @@ public partial class MainPage : UserControl
 {
     public static MainPage Instance;
     private bool _isUpdatingGameList;
+
+    /// <summary>最近一次扫描到的实例列表。选中项、启动、设置都从这份缓存取，
+    /// 避免每次点击都在 UI 线程上全量重扫目录。</summary>
+    private List<VersionConfig>? _cachedVersions;
+
+    /// <summary>刷新代号：并发触发多次刷新时，只有最新一次的结果允许上屏。</summary>
+    private int _updateGeneration;
+
     private List<string> _gameTags;
     private static I18nManager i18n => I18nManager.Instance;
 
@@ -180,34 +190,65 @@ public partial class MainPage : UserControl
 
     public Dictionary<string, TopBarItemInfo> TopBarItem { get; } = new();
 
+    /// <summary>拿不到具体构建页时的兜底跳转：仓库的提交列表</summary>
+    private const string CommitsPageUrl =
+        "https://github.com/Round-Studio/BedrockBoot/commits/2.0-develop/";
+
+    /// <summary>用系统默认浏览器打开链接；失败只记日志，不打断更新流程</summary>
+    private static void OpenInBrowser(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"打开浏览器失败（{url}）：{ex.Message}");
+        }
+    }
+
+    /// <summary>能否直接下载 Commit 产物：已登录，且没有明确选择过「仅登录」</summary>
+    private static bool CanDownloadCommitUpdate()
+    {
+        if (!GitHubTokenManager.IsLoggedIn) return false;
+
+        // HasRepoScope 为 null 是旧版本保存的账户，权限未知，按有权限处理，避免无谓提示
+        return GitHubTokenManager.ReadAccount()?.HasRepoScope != false;
+    }
+
     public static async Task Update(bool isShowNeo = false)
     {
         try
         {
-            // Commit 通道依赖 Github 登录，未登录时明确提示，而不是被 CheckAsync 判空后误报“已是最新”
-            if (GlobalModel.Config.Data.UpdateType == UpdateType.Commit)
-            {
-                var githubConf = new Round.SDK.Entity.ConfigEntity<GithubAccountInfo>(PathsList.GithubAccount, false);
-                if (string.IsNullOrEmpty(githubConf.Data?.UserToken))
-                {
-                    DialogHost.Show(new DialogInfo
-                    {
-                        Title = i18n["MainPage.Update.Title"],
-                        Content = i18n["MainPage.Update.CommitNeedLogin"],
-                        CloseButtonText = i18n["Shared.Action.Confirm"]
-                    });
-                    return;
-                }
-            }
-
             var result = await CheckUpdate.CheckAsync();
             if (result != null)
             {
                 var panel = new StackPanel();
 
                 var body = result.Source == UpdateSource.Release
-                    ? result.Release?.Body
+                    ? result.Release?.Body ?? result.FallbackBody
                     : result.WorkflowRun?.HeadCommit?.Message;
+
+                // API 没给 Release Body、兜底通道也没读到 changelog 时，弹窗里只剩标题和按钮，
+                // 看起来像界面坏了；用一句提示把“没有内容”和“读失败”区分开
+                if (string.IsNullOrWhiteSpace(body))
+                    body = i18n["MainPage.Update.ChangelogUnavailable"];
+
+                // Commit 通道允许未登录查看更新内容，但下载产物必须登录并授予 repo 权限：
+                // 未登录提示去登录，已登录但只有 user:email 则提示去补授权
+                string? manualUrl = null;
+                if (result.Source == UpdateSource.Action && !CanDownloadCommitUpdate())
+                {
+                    var githubLoggedIn = GitHubTokenManager.IsLoggedIn;
+                    body = i18n[githubLoggedIn
+                        ? "MainPage.Update.CommitNeedScopeHint"
+                        : "MainPage.Update.CommitNeedLoginHint"] + "\n\n" + body;
+
+                    // 拿不到本次构建页地址时退到提交列表页，总比让用户自己去翻
+                    manualUrl = string.IsNullOrEmpty(result.WorkflowRun?.HtmlUrl)
+                        ? CommitsPageUrl
+                        : result.WorkflowRun.HtmlUrl;
+                }
 
                 var controls = HtmlToControlConverter.ConvertHtmlToControls(body);
                 foreach (var control in controls) panel.Children.Add(control);
@@ -221,9 +262,21 @@ public partial class MainPage : UserControl
                         HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
                     },
                     Title = string.Format(i18n["MainPage.Update.NewVersion"], result.DisplayName),
-                    CloseButtonText = i18n["MainPage.Update.Action.Now"],
+                    // 没有下载权限时不再给一个必然失败的"现在更新"，改为把人送到构建页手动下载
+                    CloseButtonText = manualUrl == null
+                        ? i18n["MainPage.Update.Action.Now"]
+                        : i18n["MainPage.Update.Action.ManualDownload"],
                     PrimaryButtonText = i18n["Shared.Action.Cancel"],
-                    CloseAction = () => { TaskDownloadUpdateFileItem.Update(result); }
+                    CloseAction = () =>
+                    {
+                        if (manualUrl != null)
+                        {
+                            OpenInBrowser(manualUrl);
+                            return;
+                        }
+
+                        TaskDownloadUpdateFileItem.Update(result);
+                    }
                 });
             }
             else if (isShowNeo)
@@ -239,7 +292,19 @@ public partial class MainPage : UserControl
         catch (Exception ex)
         {
             Console.WriteLine($@"更新失败：{ex}");
-            await GitHubErrorDialog.ShowAsync(ex, i18n["GitHub.Error.CheckUpdate"], i18n["Shared.Action.Confirm"]);
+
+            // 查不到版本信息只说明 API 不可用，正式版还有 latest 直链、预览版还能从 version 分支
+            // 读到版本号拼 Tag：给用户留一条「强制下载最新版」的退路，而不是只能干等 API 恢复
+            var directUrl = await LauncherDirectDownloadHelper.ResolveUrlAsync(GlobalModel.Config.Data.UpdateType);
+            if (directUrl == null)
+            {
+                await GitHubErrorDialog.ShowAsync(ex, i18n["GitHub.Error.CheckUpdate"], i18n["Shared.Action.Confirm"]);
+                return;
+            }
+
+            await GitHubErrorDialog.ShowAsync(ex, i18n["GitHub.Error.CheckUpdate"], i18n["Shared.Action.Confirm"],
+                i18n["MainPage.Update.DirectDownload"],
+                () => TaskDownloadUpdateFileItem.ForceUpdate(directUrl));
         }
     }
 
@@ -409,9 +474,13 @@ public partial class MainPage : UserControl
 
     public async Task UpdateUIAsync()
     {
+        // 并发守卫：AfterSave、MainPageUpdateInstance 可能同时触发两次刷新，
+        // 后启动的先扫完、旧的后扫完，旧结果就会把新列表盖回去（删掉的实例"复活"）。
+        // 每次刷新领取一个代号，扫描回来时只有代号仍然最新的那次允许上屏。
+        var generation = ++_updateGeneration;
+
         try
         {
-            SetNullInfo();
             IsEditMode = false;
             _isUpdatingGameList = true;
 
@@ -421,60 +490,70 @@ public partial class MainPage : UserControl
                 return;
             }
 
-            if (GlobalModel.Config.Data.GameFolders.Count <= 0)
-            {
-                SetNullInfo();
-                return;
-            }
-
-            if (GlobalModel.Config.Data.GameFolderSelIndex < 0 ||
+            if (GlobalModel.Config.Data.GameFolders.Count <= 0 ||
+                GlobalModel.Config.Data.GameFolderSelIndex < 0 ||
                 GlobalModel.Config.Data.GameFolderSelIndex >= GlobalModel.Config.Data.GameFolders.Count)
             {
-                SetNullInfo();
+                ApplyVersionList(generation, null, null);
                 return;
             }
 
-            var versions = await GameInfoHelper.GetVersionConfigsAsync(GlobalModel.Config.Data
-                .GameFolders[GlobalModel.Config.Data.GameFolderSelIndex].GameFolderPath);
+            // 扫描放后台：完成后只有最新一代结果上屏，列表在扫描期间保持原样不闪
+            var folder = GlobalModel.Config.Data.GameFolders[GlobalModel.Config.Data.GameFolderSelIndex];
+            var versions = await GameInfoHelper.GetVersionConfigsAsync(folder.GameFolderPath);
 
-            if (versions.Count <= 0)
-            {
-                SetNullInfo();
-                return;
-            }
-
-            GameListChoose.Items.Clear();
-            versions.ForEach(v =>
-            {
-                GameListChoose.Items.Add(new ListBoxItem()
-                {
-                    Content = new MainChooseGameItem(v)
-                    {
-                        VerticalAlignment = VerticalAlignment.Center,
-                        HorizontalAlignment = HorizontalAlignment.Left
-                    },
-                    Padding = new Thickness(0),
-                });
-            });
-
-            var gameFolder = GlobalModel.Config.Data.GameFolders[GlobalModel.Config.Data.GameFolderSelIndex];
-            if (gameFolder.GameSelIndex < 0 || gameFolder.GameSelIndex >= versions.Count) gameFolder.GameSelIndex = 0;
-
-            GameListChoose.SelectedIndex = gameFolder.GameSelIndex;
-
-            UpdateGameInfo();
+            ApplyVersionList(generation, folder, versions);
         }
         catch (Exception ex)
         {
             Console.WriteLine($@"UpdateUI执行出错: {ex}");
-            _isUpdatingGameList = false;
-            IsEditMode = true;
         }
         finally
         {
             _isUpdatingGameList = false;
             IsEditMode = true;
         }
+    }
+
+    /// <summary>
+    ///     把一代扫描结果应用到实例下拉。传 <c>null</c> 表示"没有可选实例"，此时才显示空态；
+    ///     扫描失败（异常路径）不会走到这里，列表保持上一次的内容。
+    ///     目录在扫描开始前就固定下来，避免等待期间目录切换把索引写错目录。
+    /// </summary>
+    private void ApplyVersionList(int generation, GameFolderInfo? gameFolder, List<VersionConfig>? versions)
+    {
+        if (generation != _updateGeneration) return; // 已被更新的刷新取代
+
+        if (gameFolder == null || versions is not { Count: > 0 })
+        {
+            _cachedVersions = null;
+            SetNullInfo();
+            return;
+        }
+
+        _cachedVersions = versions;
+
+        // GameSelIndex 在配置里跟着列表走：先按最新列表收敛边界，再选中，
+        // 这样列表变短后不会选到越界索引，游戏目录共享给其它入口时索引也有效。
+        if (gameFolder.GameSelIndex < 0 || gameFolder.GameSelIndex >= versions.Count) gameFolder.GameSelIndex = 0;
+
+        GameListChoose.Items.Clear();
+        versions.ForEach(v =>
+        {
+            GameListChoose.Items.Add(new ListBoxItem()
+            {
+                Content = new MainChooseGameItem(v)
+                {
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Left
+                },
+                Padding = new Thickness(0),
+            });
+        });
+
+        GameListChoose.SelectedIndex = gameFolder.GameSelIndex;
+
+        UpdateGameInfo();
     }
 
     public async Task UpdateGameInfo()
@@ -489,15 +568,20 @@ public partial class MainPage : UserControl
                 return;
             }
 
-            var gameFolder = GlobalModel.Config.Data.GameFolders[GlobalModel.Config.Data.GameFolderSelIndex];
-            var versions = GameInfoHelper.GetVersionConfigs(gameFolder.GameFolderPath);
-
-            if (versions.Count == 0 ||
-                gameFolder.GameSelIndex < 0 ||
-                gameFolder.GameSelIndex >= versions.Count)
+            // 直接用最近一次扫描的缓存，不再全量重扫磁盘（那是同步 I/O，会把 UI 卡住）；
+            // 列表由 UpdateUIAsync 刷新，这里只负责把选中实例的信息展示出来。
+            var versions = _cachedVersions;
+            if (versions is not { Count: > 0 })
             {
                 SetNullInfo();
                 return;
+            }
+
+            var gameFolder = GlobalModel.Config.Data.GameFolders[GlobalModel.Config.Data.GameFolderSelIndex];
+            if (gameFolder.GameSelIndex < 0 || gameFolder.GameSelIndex >= versions.Count)
+            {
+                gameFolder.GameSelIndex = 0;
+                GlobalModel.Config.Save();
             }
 
             var version = versions[gameFolder.GameSelIndex];
@@ -553,17 +637,8 @@ public partial class MainPage : UserControl
 
     private void GameSettingBtn_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (GlobalModel.Config.Data.GameFolders.Count == 0 ||
-            GlobalModel.Config.Data.GameFolderSelIndex < 0 ||
-            GlobalModel.Config.Data.GameFolderSelIndex >= GlobalModel.Config.Data.GameFolders.Count)
-            return;
-
-        var gameFolder = GlobalModel.Config.Data.GameFolders[GlobalModel.Config.Data.GameFolderSelIndex];
-        var versions = GameInfoHelper.GetVersionConfigs(gameFolder.GameFolderPath);
-
-        if (versions.Count == 0 || gameFolder.GameSelIndex < 0 || gameFolder.GameSelIndex >= versions.Count) return;
-
-        var version = versions[gameFolder.GameSelIndex];
+        var version = ResolveSelectedVersion();
+        if (version == null) return;
 
         Models.Global.GlobalModel.MainWindow.OpenDraw(new DrawInstanceContent(version),
             $"{version.Info.VersionName} - {version.Info.Version}", "\uE7FC");
@@ -571,18 +646,29 @@ public partial class MainPage : UserControl
 
     private void GameLaunchBtn_OnClick(object? sender, RoutedEventArgs e)
     {
+        var version = ResolveSelectedVersion();
+        if (version == null) return;
+
+        TaskLaunchGameItem.Launch(version);
+    }
+
+    /// <summary>
+    ///     取当前选中的实例：直接从刷新时缓存的列表里拿，
+    ///     不再每次点击都同步重扫磁盘（那会把 UI 线程卡到扫描结束）。
+    /// </summary>
+    private VersionConfig? ResolveSelectedVersion()
+    {
         if (GlobalModel.Config.Data.GameFolders.Count == 0 ||
             GlobalModel.Config.Data.GameFolderSelIndex < 0 ||
             GlobalModel.Config.Data.GameFolderSelIndex >= GlobalModel.Config.Data.GameFolders.Count)
-            return;
+            return null;
 
         var gameFolder = GlobalModel.Config.Data.GameFolders[GlobalModel.Config.Data.GameFolderSelIndex];
-        var versions = GameInfoHelper.GetVersionConfigs(gameFolder.GameFolderPath);
+        var versions = _cachedVersions;
 
-        if (versions.Count == 0 || gameFolder.GameSelIndex < 0 || gameFolder.GameSelIndex >= versions.Count) return;
+        if (versions is not { Count: > 0 } ||
+            gameFolder.GameSelIndex < 0 || gameFolder.GameSelIndex >= versions.Count) return null;
 
-        var version = versions[gameFolder.GameSelIndex];
-
-        TaskLaunchGameItem.Launch(version);
+        return versions[gameFolder.GameSelIndex];
     }
 }

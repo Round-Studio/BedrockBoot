@@ -38,8 +38,10 @@ using Avalonia.Media.Imaging;
 using Avalonia.Media.Transformation;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
+using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Entity.Manifest;
 using BedrockBoot.Standard.Enum;
 using BedrockBoot.Standard.Enum.Type;
@@ -59,18 +61,23 @@ using BedrockBoot.Service;
 using BedrockBoot.Service.Protocol;
 using BedrockBoot.Service.Protocol.Routes;
 using BedrockBoot.Standard.Enum.Config;
+using BedrockBoot.Standard.Interface.Page;
 using BedrockBoot.Standard.Interface.Platform.Game;
 using BedrockBoot.Style.Controls;
 using BedrockBoot.Views.Control.Widgets;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DrawContent;
 using BedrockBoot.Views.Pages;
+using BedrockBoot.Views.Pages.DownloadPage;
+using BedrockBoot.Views.Pages.DownloadPage.ResultSubPage;
+using BedrockBoot.Views.Pages.FullScreenPage;
 using BedrockBoot.Views.Pages.SetupPage;
 using BedrockBoot.Views.Windows.SubWindows;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
+using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Items;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Notice.Info;
 using Round.SDK.Helper;
 using Wallpaper.Avalonia.Controls;
@@ -175,6 +182,7 @@ public partial class MainWindow : Window
         // SMTC 后台监视：启动时检测外部音乐播放并静音启动器音频，运行期间切歌时弹胶囊通知
         MediaMonitor.Instance.ExternalPlaybackStarted += ShowStartupMediaCapsule;
         MediaMonitor.Instance.TrackChanged += ShowTrackCapsule;
+        MediaMonitor.Instance.TrackCoverChanged += UpdateTrackCover;
         MediaMonitor.Instance.Start();
 
         SetupDynamicHotkey();
@@ -191,6 +199,7 @@ public partial class MainWindow : Window
         MediaManager.Instance.Volume = (float)Math.Clamp(Core.Global.GlobalModel.Config.Data.MediaVolume, 0.0, 1.0);
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, OnGlobalPointerPressed, RoutingStrategies.Tunnel);
         Deactivated += OnWindowDeactivated;
         AddHandler(PointerWheelChangedEvent, OnPointerWheelChanged, RoutingStrategies.Tunnel);
         Frame.NavigateTo("");
@@ -251,7 +260,7 @@ public partial class MainWindow : Window
             Dispatcher.UIThread.Invoke(() =>
             {
                 ErrorBtn.IsVisible = true;
-                ErrorBtnText.Text = $"{i} 个内部错误";
+                ErrorBtnText.Text = string.Format(I18n["MainWindow.Status.InternalErrorCount"], i);
             });
         };
     }
@@ -305,6 +314,8 @@ public partial class MainWindow : Window
 
     public void UpdateTheme()
     {
+        BlurBorder.SetGlobal(Core.Global.GlobalModel.Config.Data.StyleConfig.IsUseBlurBackdrop,
+            Core.Global.GlobalModel.Config.Data.StyleConfig.BlurBackdropRadius);
         GetFontFamily(Core.Global.GlobalModel.Config.Data.StyleConfig.MainFont,
             Core.Global.GlobalModel.Config.Data.StyleConfig.FallbackFont);
         MediaManager.Instance.Enabled = Core.Global.GlobalModel.Config.Data.IsPlayBackgroundMusic;
@@ -426,7 +437,7 @@ public partial class MainWindow : Window
     /// </summary>
     private async void ShowStartupMediaCapsule(MediaSong? song)
     {
-        UpdateTrackCapsule(song, nowPlaying: true);
+        UpdateTrackCapsule(song, true);
 
         CancelCapsuleSequence();
         _capsuleSequenceCts = new CancellationTokenSource();
@@ -455,7 +466,7 @@ public partial class MainWindow : Window
     {
         if (song == null) return;
 
-        UpdateTrackCapsule(song, nowPlaying: false);
+        UpdateTrackCapsule(song, false);
 
         CancelCapsuleSequence();
         _capsuleSequenceCts = new CancellationTokenSource();
@@ -525,35 +536,47 @@ public partial class MainWindow : Window
             : song.AppName!;
         MediaTrackSubtitle.Text = nowPlaying
             ? string.Format(I18n["MainWindow.Media.NowPlaying"], app)
-            : string.IsNullOrWhiteSpace(song.Artist) ? app : $@"{song.Artist} · {app}";
+            : string.IsNullOrWhiteSpace(song.Artist)
+                ? app
+                : $@"{song.Artist} · {app}";
 
         // 封面在后台线程解码，避免 UI 卡顿；序号防旧任务回写覆盖新曲目的封面
         var seq = ++_trackCapsuleSeq;
-        var bytes = song.CoverBytes;
-        Bitmap? cover = null;
-        try
-        {
-            cover = await Task.Run(() =>
-            {
-                try
-                {
-                    if (bytes is not { Length: > 0 }) return null;
-                    using var ms = new MemoryStream(bytes);
-                    return Bitmap.DecodeToWidth(ms, 48);
-                }
-                catch
-                {
-                    return null;
-                }
-            });
-        }
-        catch
-        {
-            // 解码失败时保持占位图
-        }
+        var cover = await DecodeTrackCoverAsync(song.CoverBytes);
 
         if (seq != _trackCapsuleSeq) return;
         MediaTrackCover.Source = cover ?? MediaCoverPlaceholder;
+    }
+
+    /// <summary>
+    /// 同曲封面更新（SMTC 的元数据与封面分两次推送）：只换胶囊封面，不重播弹窗时序
+    /// </summary>
+    private async void UpdateTrackCover(MediaSong? song)
+    {
+        if (song == null) return;
+
+        var seq = ++_trackCapsuleSeq;
+        var cover = await DecodeTrackCoverAsync(song.CoverBytes);
+
+        if (seq != _trackCapsuleSeq) return;
+        MediaTrackCover.Source = cover ?? MediaCoverPlaceholder;
+    }
+
+    private static Task<Bitmap?> DecodeTrackCoverAsync(byte[]? bytes)
+    {
+        return Task.Run(() =>
+        {
+            try
+            {
+                if (bytes is not { Length: > 0 }) return null;
+                using var ms = new MemoryStream(bytes);
+                return Bitmap.DecodeToWidth(ms, 48);
+            }
+            catch
+            {
+                return null;
+            }
+        });
     }
 
     public void UpdateWindowBorder()
@@ -577,6 +600,18 @@ public partial class MainWindow : Window
         SetBorderState(false);
     }
 
+    internal void OpenSharedResource(SearchResultItemInfo resource)
+    {
+        if (MainFrame.GetCurrentPage() is not MainPage mainPage) return;
+
+        mainPage.SelectTagPage("main:download");
+        if (mainPage.MainFrame.GetCurrentPage() is DownloadRoot downloads)
+        {
+            if (BorderGrid.IsVisible) CloseDraw();
+            downloads.NavigateTo(new ResultRoot(resource));
+        }
+    }
+
     public async void OpenDraw(object? page, string title, string iconGlyph = null)
     {
         BorderTitle.Text = title;
@@ -586,16 +621,52 @@ public partial class MainWindow : Window
             BorderIcon.IsVisible = true;
             BorderIcon.Glyph = iconGlyph;
         }
+
         await SetBorderState(true);
 
         Frame.NavigateTo(page);
     }
 
+    /// <summary>
+    ///     抽屉已经打开时直接换掉里面的内容，不重播滑入动画。
+    /// </summary>
+    /// <remarks>
+    ///     用于"同一个抽屉里的下一步"（例如添加组件 → 选版本）。
+    ///     先 CloseDraw 再 OpenDraw 是不行的：CloseDraw 延迟 800ms 还会把 Frame 清空，
+    ///     正好会把新内容一起清掉。
+    /// </remarks>
+    public void SwitchDraw(object? page, string title, string iconGlyph = null)
+    {
+        BorderTitle.Text = title;
+        BorderIcon.IsVisible = false;
+        if (!string.IsNullOrEmpty(iconGlyph))
+        {
+            BorderIcon.IsVisible = true;
+            BorderIcon.Glyph = iconGlyph;
+        }
+
+        BorderGrid.IsVisible = true;
+        BorderBackground.Opacity = 0.3;
+        Frame.NavigateTo(page);
+    }
+
     public void SetBlurState(bool state)
     {
-        ContentView.Effect = new BlurEffect { Radius = state ? 50 : 0 };
-        BackgroundGroupBox.Effect = new BlurEffect { Radius = state ? 50 : 0 };
-        BackgroundGroupBox.Margin = new Thickness(state ? -50 : 0);
+        if (Core.Global.GlobalModel.Config.Data.StyleConfig.IsUseBlurBackdrop)
+        {
+            // 已开启全局背景模糊时,任务视图不自行模糊,改用半透明黑色覆盖层压暗内容
+            ContentView.Effect = null;
+            BackgroundGroupBox.Effect = null;
+            BackgroundGroupBox.Margin = new Thickness(0);
+            TaskDimView.Opacity = state ? 1 : 0;
+        }
+        else
+        {
+            ContentView.Effect = state ? new BlurEffect { Radius = 50 } : null;
+            BackgroundGroupBox.Effect = state ? new BlurEffect { Radius = 50 } : null;
+            BackgroundGroupBox.Margin = new Thickness(state ? -50 : 0);
+            TaskDimView.Opacity = 0;
+        }
     }
 
     public async void OpenTaskCard()
@@ -608,6 +679,11 @@ public partial class MainWindow : Window
         DropBox.Opacity = 0;
         await Task.Delay(360);
         DropBox.IsVisible = false;
+    }
+
+    private void TaskCardBackBtn_OnClick(object? sender, RoutedEventArgs e)
+    {
+        CloseTaskCard();
     }
 
     public void CloseTaskCard()
@@ -629,8 +705,8 @@ public partial class MainWindow : Window
             {
                 Notice.AddNotice(new NoticeInfo
                 {
-                    Title = "无账户",
-                    Message = "未登录任何账户"
+                    Title = I18n["MainWindow.Account.NoAccount.Title"],
+                    Message = I18n["MainWindow.Account.NoAccount.Message"]
                 });
                 _chooseAccountTcs?.TrySetResult(null);
                 return;
@@ -893,6 +969,9 @@ public partial class MainWindow : Window
     private void OnWindowDeactivated(object sender, EventArgs e)
     {
         _ctrlPressed = false;
+
+        // 切到别的窗口时顺手收起，避免面板一直悬在界面上
+        CloseAccountPanel();
     }
 
     private void OnPointerWheelChanged(object sender, PointerWheelEventArgs e)
@@ -963,7 +1042,10 @@ public partial class MainWindow : Window
             }
     }
 
-    private void SearchBtn_OnClick(object? sender, RoutedEventArgs e) => ToggleSearchOverlay();
+    private void SearchBtn_OnClick(object? sender, RoutedEventArgs e)
+    {
+        ToggleSearchOverlay();
+    }
 
     /// <summary>打开/关闭全局搜索浮层（Ctrl+K 或右上角搜索按钮）</summary>
     public void ToggleSearchOverlay()
@@ -975,7 +1057,10 @@ public partial class MainWindow : Window
     }
 
     /// <summary>打开全局搜索浮层，可携带预填关键词</summary>
-    public void OpenSearchOverlay(string? prefill = null) => SearchOverlay.Open(prefill);
+    public void OpenSearchOverlay(string? prefill = null)
+    {
+        SearchOverlay.Open(prefill);
+    }
 
     private void Window_OnClosing(object? sender, WindowClosingEventArgs e)
     {
@@ -998,11 +1083,10 @@ public partial class MainWindow : Window
     {
         DialogHost.Show(new DialogInfo
         {
-            Title = "重启启动器",
-            Content = "当前需要重启。\n" +
-                      "请问是否需要重启启动器？",
-            CloseButtonText = "立即重启",
-            PrimaryButtonText = "稍后重启",
+            Title = I18n["MainWindow.Reboot.Title"],
+            Content = I18n["MainWindow.Reboot.Content"],
+            CloseButtonText = I18n["MainWindow.Reboot.Now"],
+            PrimaryButtonText = I18n["MainWindow.Reboot.Later"],
             CloseAction = () =>
             {
                 var exePath = Process.GetCurrentProcess().MainModule?.FileName
@@ -1093,7 +1177,7 @@ public partial class MainWindow : Window
 
         panel.Children.Add(new TextBlock
         {
-            Text = $"加载插件发生了错误，共发生 {PluginLoader.PluginLoadExceptions.Count} 个错误：",
+            Text = string.Format(I18n["MainWindow.PluginError.Prefix"], PluginLoader.PluginLoadExceptions.Count),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 8)
         });
@@ -1110,21 +1194,22 @@ public partial class MainWindow : Window
 
         panel.Children.Add(new TextBlock
         {
-            Text = "通常您需要检查插件是否与当前启动器版本兼容，或者尝试更新插件。",
+            Text = I18n["MainWindow.PluginError.CheckCompat"],
             TextWrapping = TextWrapping.Wrap
         });
 
         panel.Children.Add(new TextBlock
         {
-            Text = "如还是无效，请尝试联系插件开发者或启动器开发者。",
+            Text = I18n["MainWindow.PluginError.ContactDev"],
             TextWrapping = TextWrapping.Wrap
         });
 
         DialogHost.Show(new DialogInfo
         {
-            Title = $"{PluginLoader.PluginLoadExceptions.Count} 个内部错误",
+            Title =
+                string.Format(I18n["MainWindow.Status.InternalErrorCount"], PluginLoader.PluginLoadExceptions.Count),
             Content = panel,
-            CloseButtonText = "确定"
+            CloseButtonText = I18n["Shared.Action.Confirm"]
         });
     }
 
@@ -1141,26 +1226,24 @@ public partial class MainWindow : Window
         await ShowAccountPanelAsync();
     }
 
-    private void AccountPanel_OnPointerEntered(object? sender, PointerEventArgs e)
+    /// <summary>收起账户面板。面板改成点击外部才关，鼠标移开不再自动收回。</summary>
+    public void CloseAccountPanel()
     {
-        _accountPanelCloseCts?.Cancel();
+        if (AccountPanel.IsVisible && AccountPanel.Opacity > 0) HideAccountPanel();
     }
 
-    private async void AccountPanel_OnPointerExited(object? sender, PointerEventArgs e)
+    /// <summary>
+    ///     点面板和账户按钮之外的地方才收起。用 tunnel 挂，避免被子控件（按钮等）把事件标记为已处理。
+    /// </summary>
+    private void OnGlobalPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        _accountPanelCloseCts?.Cancel();
-        _accountPanelCloseCts = new CancellationTokenSource();
+        if (!AccountPanel.IsVisible || AccountPanel.Opacity <= 0) return;
+        if (e.Source is not Visual source) return;
 
-        try
-        {
-            await Task.Delay(120, _accountPanelCloseCts.Token);
-        }
-        catch (TaskCanceledException)
-        {
-            return;
-        }
+        // 点面板内部不关；点账户按钮交给它自己 toggle，否则会先关后开
+        if (AccountPanel.IsVisualAncestorOf(source) || AccountBtn.IsVisualAncestorOf(source)) return;
 
-        if (!AccountPanel.IsPointerOver && !AccountBtn.IsPointerOver) HideAccountPanel();
+        HideAccountPanel();
     }
 
     #endregion
@@ -1200,7 +1283,7 @@ public partial class MainWindow : Window
                         if (!fileType.HasValue)
                         {
                             fileType = supportInfo.Type;
-                            displayName = supportInfo.Name;
+                            displayName = GlobalKeys.GetFileTypeDisplayName(extension);
                             allowMany = supportInfo.AllowMany;
                             isValid = true;
                         }
@@ -1295,6 +1378,8 @@ public partial class MainWindow : Window
     {
         if (state)
         {
+            // 与任务视图同规则:开启全局背景模糊时露出 BlurBorder,洗色层 0.9;关闭时洗色层不透明盖住模糊层
+            BorderWash.Opacity = Core.Global.GlobalModel.Config.Data.StyleConfig.IsUseBlurBackdrop ? 0.9 : 1;
             BottomBorder.Margin = new Thickness(DrawMarginLR, Height, DrawMarginLR, -Height);
             await Task.Delay(100);
             BorderGrid.IsVisible = true;
@@ -1341,10 +1426,33 @@ public partial class MainWindow : Window
         _chooseAccountTcs?.TrySetResult(null!);
     }
 
+    /// <summary>
+    ///     按账户按钮的实测位置摆放面板：右边缘与按钮右边缘对齐，纵向落在按钮下方 8px。
+    ///     工具栏会随右侧任务面板宽度整体左右移动，写死边距在不同布局下会错位。
+    /// </summary>
+    private void PositionAccountPanel()
+    {
+        if (AccountPanel.Parent is not Visual host) return;
+
+        var corner = AccountBtn.TranslatePoint(
+            new Avalonia.Point(AccountBtn.Bounds.Width, AccountBtn.Bounds.Height), host);
+        if (corner is not { } br)
+        {
+            // 还没完成布局（正常点击时不会发生）：退回工具栏默认留白，至少不会贴着左上角
+            AccountPanel.Margin = new Thickness(0, 62, 30, 0);
+            return;
+        }
+
+        var hostWidth = (host as Avalonia.Controls.Control)?.Bounds.Width ?? Bounds.Width;
+        AccountPanel.Margin = new Thickness(0, br.Y + 8, Math.Max(0, hostWidth - br.X), 0);
+    }
+
     private async Task ShowAccountPanelAsync()
     {
         if (_accountPanelAnimating) return;
         _accountPanelAnimating = true;
+
+        PositionAccountPanel();
 
         AccountPanel.RenderTransform = TransformOperations.Parse("scale(0)");
         AccountPanel.Opacity = 0;
@@ -1377,6 +1485,31 @@ public partial class MainWindow : Window
                     AccountPanel.IsVisible = false;
             });
         }, token);
+    }
+
+    #endregion
+
+    #region 全屏页面接口
+
+    public async Task FullScreenNavigateTo(IFullScreen page)
+    {
+        MainFrame.Opacity = 0;
+        FullScreenFrame.NavigateTo(new MainFullScreen(page));
+        await Task.Delay(380);
+        
+        MainFrame.IsVisible = false;
+        FullScreenFrame.IsVisible = true;
+        FullScreenFrame.Opacity = 1;
+    }
+
+    public async Task FullScreenBack()
+    {
+        FullScreenFrame.Opacity = 0;
+        await Task.Delay(380);
+
+        MainFrame.IsVisible = true;
+        FullScreenFrame.IsVisible = false;
+        MainFrame.Opacity = 1;
     }
 
     #endregion

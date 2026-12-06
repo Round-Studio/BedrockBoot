@@ -19,7 +19,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -236,8 +235,8 @@ public partial class SearchDefault : UserControl
 
     private async Task LoadRegionGatedCardsAsync()
     {
-        // 境外设备（不含港澳台）直接隐藏启动器插件与 Dll 模组板块，不发起加载、不弹窗提示
-        if (!await RegionDetector.IsInChinaAsync())
+        // 中国大陆以外的设备直接隐藏启动器插件与 Dll 模组板块，不发起加载、不弹窗提示
+        if (!await RegionDetector.IsInMainlandChinaAsync())
         {
             Dispatcher.UIThread.Post(() =>
             {
@@ -350,17 +349,7 @@ public partial class SearchDefault : UserControl
 
     private void NavigateToResult(CurseForgeResponse.ModData mod)
     {
-        var item = new SearchResultItemInfo
-        {
-            Name = mod.Name, Id = mod.Id.ToString(), Description = mod.Summary,
-            DateUpdated = mod.DateReleased, Authors = mod.Authors.Select(a => a.Name).ToList(),
-            DownloadCount = (uint)mod.DownloadCount, IconUri = mod.Logo?.Url,
-            Labels = mod.Categories
-                .Select(category => CurseForgeSearch.TranslateCategory(category, mod.ClassId))
-                .ToList(),
-            SourceWebsite = mod.Links?.WebsiteUrl, JsonData = JsonSerializer.Serialize(mod),
-            ResourceType = SearchResourceType.ResourcePack
-        };
+        var item = CurseForgeSearch.ToSearchResult(mod);
         DownloadRoot.Instance.NavigateTo(new ResultRoot(item));
     }
 

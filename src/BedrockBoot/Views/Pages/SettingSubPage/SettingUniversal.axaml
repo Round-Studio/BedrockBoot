@@ -30,7 +30,7 @@
                        Text="{DynamicResource Settings.Universal.Language.Title}" />
 
             <onePointControls:SettingCard Margin="5, 0"
-                                          Header="语言 / Language"
+                                          Header="{DynamicResource Setting.Language.Title}"
                                           Description="{DynamicResource Settings.Universal.Language.Desc}"
                                           IsClickable="True"
                                           Name="Language"
@@ -72,6 +72,15 @@
                                           Glyph="&#xE7EF;">
                 <ToggleSwitch Name="CheckDeveloperModeAtStartup"
                               IsCheckedChanged="CheckDeveloperModeAtStartup_OnIsCheckedChanged" />
+            </onePointControls:SettingCard>
+
+            <onePointControls:SettingCard Margin="5, 0"
+                                          Name="UrlProtocolCard"
+                                          Header="URL 协议"
+                                          Description="快速唤醒启动器的 URL 协议设置"
+                                          IsClickable="True"
+                                          Click="UrlProtocolCard_OnClick"
+                                          Glyph="&#xE8EA;">
             </onePointControls:SettingCard>
 
             <TextBlock Margin="5, 0"

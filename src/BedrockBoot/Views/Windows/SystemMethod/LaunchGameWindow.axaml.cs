@@ -54,26 +54,26 @@ public partial class LaunchGameWindow : Window
         try
         {
             if (Program.Args == null || !Program.Args.Contains("-jump"))
-                throw new Exception("无效的启动参数");
+                throw new Exception(I18nManager.Instance["LaunchWindow.Error.InvalidArgs"]);
 
             var index = Program.Args.FindIndex(a => a == "-jump");
             if (index + 1 >= Program.Args.Count)
-                throw new Exception("缺少版本路径参数");
+                throw new Exception(I18nManager.Instance["LaunchWindow.Error.MissingPath"]);
 
             var folder = Program.Args[index + 1];
             if (!Directory.Exists(folder))
-                throw new Exception("路径不存在");
+                throw new Exception(I18nManager.Instance["LaunchWindow.Error.PathNotFound"]);
 
             _versionInfo = GameInfoHelper.GetVersionConfig(folder);
             
             if (_versionInfo?.Info?.VersionName != null)
             {
-                GameNameBox.Text = $"启动游戏 {_versionInfo.Info.VersionName}";
+                GameNameBox.Text = string.Format(I18nManager.Instance["LaunchWindow.Status.Launching"], _versionInfo.Info.VersionName);
             }
         }
         catch (Exception ex)
         {
-            ProgressBox.Text = $"错误: {ex.Message}";
+            ProgressBox.Text = string.Format(I18nManager.Instance["LaunchWindow.Error.Format"], ex.Message);
             // 延迟关闭
             Task.Run(async () =>
             {
@@ -132,7 +132,7 @@ public partial class LaunchGameWindow : Window
     {
         if (_gameProcess == null)
         {
-            await ShowMessage("错误", "没有正在运行的游戏进程");
+            await ShowMessage(I18nManager.Instance["Shared.Status.Error.Title"], I18nManager.Instance["LaunchWindow.Error.NoProcess"]);
             return;
         }
 
@@ -144,7 +144,7 @@ public partial class LaunchGameWindow : Window
                 _gameProcess.Kill();
                 await _gameProcess.WaitForExitAsync();
                 
-                ProgressBox.Text = "游戏进程已结束";
+                ProgressBox.Text = I18nManager.Instance["LaunchWindow.Status.ProcessEnded"];
                 ShowButtons(false);
                 
                 // 延迟关闭窗口
@@ -154,13 +154,13 @@ public partial class LaunchGameWindow : Window
             }
             else
             {
-                await ShowMessage("提示", "游戏进程已经结束");
+                await ShowMessage(I18nManager.Instance["LaunchWindow.Notice.Title"], I18nManager.Instance["LaunchWindow.Status.ProcessEnded"]);
                 ShowButtons(false);
             }
         }
         catch (Exception ex)
         {
-            await ShowMessage("错误", $"结束进程失败: {ex.Message}");
+            await ShowMessage(I18nManager.Instance["Shared.Status.Error.Title"], string.Format(I18nManager.Instance["LaunchWindow.Error.KillFailed"], ex.Message));
         }
     }
 
@@ -185,9 +185,9 @@ public partial class LaunchGameWindow : Window
 
         UpdateUi(() =>
         {
-            UwpDepsText.Text = "检测到以下 UWP 依赖未安装：\n" +
-                               string.Join("\n", depList.Select(d => d.Name)) +
-                               "\n\n缺失这些依赖可能导致游戏无法启动。";
+            UwpDepsText.Text = string.Format(
+                I18nManager.Instance["LaunchWindow.Status.UWP.Missing.Content"],
+                string.Join("\n", depList.Select(d => d.Name)));
             UwpChoicePanel.IsVisible = true;
         });
 
@@ -224,7 +224,7 @@ public partial class LaunchGameWindow : Window
     {
         if (_versionInfo == null)
         {
-            UpdateUi(() => ProgressBox.Text = "版本信息无效");
+            UpdateUi(() => ProgressBox.Text = I18nManager.Instance["LaunchWindow.Error.InvalidVersion"]);
             return;
         }
 
@@ -242,13 +242,13 @@ public partial class LaunchGameWindow : Window
                 Close();
                 return;
             }
-            UpdateUi(() => ProgressBox.Text = "PreLoad.NET 组件就绪");
+            UpdateUi(() => ProgressBox.Text = I18nManager.Instance["LaunchWindow.Status.PreLoad.Ready"]);
 
             // 启动游戏前检测一次 UWP 依赖，用户取消则不启动
             var missingDeps = await UwpDependenceLaunchGuard.GetMissingDepsIfEnabledAsync();
             if (missingDeps != null)
             {
-                UpdateUi(() => ProgressBox.Text = "检测 UWP 依赖");
+                UpdateUi(() => ProgressBox.Text = I18nManager.Instance["LaunchWindow.Status.UWP.Checking"]);
                 var proceed = await ShowUwpChoiceAsync(missingDeps);
                 UpdateUi(() =>
                 {
@@ -310,7 +310,7 @@ public partial class LaunchGameWindow : Window
             {
                 UpdateUi(() =>
                 {
-                    ProgressBox.Text = "启动完成";
+                    ProgressBox.Text = I18nManager.Instance["LaunchWindow.Status.Complete"];
                     // 隐藏按钮，因为游戏已经启动完成
                     ShowButtons(false);
                 });
@@ -325,7 +325,7 @@ public partial class LaunchGameWindow : Window
                 Console.WriteLine($@"游戏已启动，进程ID: {process.Id}");
                 UpdateUi(() =>
                 {
-                    ProgressBox.Text = $"游戏已启动 (PID: {process.Id})";
+                    ProgressBox.Text = string.Format(I18nManager.Instance["LaunchWindow.Status.Launched"], process.Id);
                     LaunchProgressBar.IsIndeterminate = false;
                     LaunchProgressBar.Value = 100;
                     
@@ -341,7 +341,7 @@ public partial class LaunchGameWindow : Window
         {
             UpdateUi(() =>
             {
-                ProgressBox.Text = $"启动失败: {ex.Message}";
+                ProgressBox.Text = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message);
             });
             
             // 延迟关闭
@@ -356,51 +356,21 @@ public partial class LaunchGameWindow : Window
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        // 如果游戏还在运行，询问用户是否要结束
-        if (_gameProcess != null && !_gameProcess.HasExited && _gameLaunched)
-        {
-            // 由于 Avalonia 没有内置的 MessageBox，这里使用简单方式
-            // 或者使用 MessageBox.Avalonia
-            e.Cancel = true;
-            
-            // 显示确认对话框
-            Dispatcher.UIThread.InvokeAsync(async () =>
-            {
-                // 使用 MessageBox.Avalonia
-                // var result = await MessageBoxManager.GetMessageBoxStandardWindow(
-                //     "确认关闭",
-                //     "游戏正在运行，确定要关闭窗口吗？游戏将继续在后台运行。",
-                //     ButtonEnum.YesNo,
-                //     Icon.Question).Show();
-                // 
-                // if (result == ButtonResult.Yes)
-                // {
-                //     _isClosing = true;
-                //     Close();
-                // }
-                
-                // 临时方案：直接关闭，不结束游戏
-                _isClosing = true;
-                Close();
-            });
-        }
-        else
-        {
-            _isClosing = true;
-            base.OnClosing(e);
-        }
+        // 游戏运行中也直接关闭窗口（不结束游戏）。
+        // 旧实现先 e.Cancel = true 再 post 一次 Close()，而 OnClosing 没有检查 _isClosing，
+        // 第二次 Close 会再次触发取消 → 无限重入，UI 线程被调度任务占满直接卡死。
+        _isClosing = true;
+        base.OnClosing(e);
     }
 
     // 添加资源清理
     protected override void OnClosed(EventArgs e)
     {
-        // 如果游戏还在运行，不结束进程（让用户选择是否结束）
-        if (_gameProcess != null && !_gameProcess.HasExited)
-        {
-            // 可以选择是否结束进程
-            // _gameProcess.Kill();
-        }
-        
+        // 不结束游戏进程，游戏继续在后台运行
         base.OnClosed(e);
+
+        // -jump 快捷启动没有其他窗口，本窗口关闭即应用生命周期结束；
+        // 显式退出进程，与主窗口的退出行为保持一致（内存监视线程等常驻线程不应拖住进程）
+        Environment.Exit(0);
     }
 }

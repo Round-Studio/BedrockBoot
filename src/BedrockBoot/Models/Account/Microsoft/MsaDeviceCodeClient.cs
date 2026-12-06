@@ -27,8 +27,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 using BedrockBoot.Core.Global;
-using BedrockBoot.MSAL;
-using Microsoft.Identity.Client;
 using GlobalModel = BedrockBoot.Models.Global.GlobalModel;
 
 namespace BedrockBoot.Models.Account.Microsoft;
@@ -212,16 +210,16 @@ public class MsaDeviceCodeClient
             IProgress<string>? progress = null,
             CancellationToken cancellationToken = default)
     {
-        progress?.Report("正在请求设备代码...");
+        progress?.Report(I18nManager.Instance["Auth.Msa.RequestingDeviceCode"]);
         var dc = RequestDeviceCode();
         if (dc == null)
         {
-            progress?.Report("请求设备代码失败");
+            progress?.Report(I18nManager.Instance["Auth.Msa.RequestDeviceCodeFailed"]);
             return (false, null, null, null);
         }
 
-        progress?.Report($"请在浏览器中打开: {dc.VerificationUri}");
-        progress?.Report($"输入代码: {dc.UserCode}");
+        progress?.Report(string.Format(I18nManager.Instance["Auth.Msa.OpenBrowser"], dc.VerificationUri));
+        progress?.Report(string.Format(I18nManager.Instance["Auth.Msa.EnterCode"], dc.UserCode));
 
         OnLoginCallback?.Invoke(dc.VerificationUri, dc.UserCode);
 
@@ -237,20 +235,21 @@ public class MsaDeviceCodeClient
             if (tr.Error == "authorization_pending")
             {
                 progress?.Report(
-                    $"等待用户授权... (剩余 {Math.Max(0, deadline - DateTimeOffset.UtcNow.ToUnixTimeSeconds())} 秒)");
+                    string.Format(I18nManager.Instance["Auth.Msa.WaitingAuthorization"],
+                        Math.Max(0, deadline - DateTimeOffset.UtcNow.ToUnixTimeSeconds())));
                 continue;
             }
 
             if (tr.Error == "slow_down")
             {
                 interval += 5;
-                progress?.Report("请求过于频繁，减慢轮询速度");
+                progress?.Report(I18nManager.Instance["Auth.Msa.SlowDown"]);
                 continue;
             }
 
             if (tr.Error != null)
             {
-                progress?.Report($"登录失败: {tr.ErrorDescription ?? tr.Error}");
+                progress?.Report(string.Format(I18nManager.Instance["Auth.Msa.LoginFailed"], tr.ErrorDescription ?? tr.Error));
                 return (false, null, dc.UserCode, dc.VerificationUri);
             }
 
@@ -263,60 +262,18 @@ public class MsaDeviceCodeClient
                     ExpiresIn = tr.ExpiresIn,
                     SavedAt = DateTimeOffset.UtcNow.ToString("o"),
                 };
-                progress?.Report("登录成功！");
+                progress?.Report(I18nManager.Instance["Auth.Msa.LoginSuccess"]);
                 return (true, tokenData, dc.UserCode, dc.VerificationUri);
             }
         }
 
-        progress?.Report("登录超时");
+        progress?.Report(I18nManager.Instance["Auth.Msa.LoginTimeout"]);
         return (false, null, dc.UserCode, dc.VerificationUri);
     }
 
     public async Task<TokenData?> RefreshTokenAsync(MsUserConfig account)
     {
         var refreshToken = account.AuthResult?.RefreshToken;
-
-        // MSAL (WAM) 账户没有 refresh_token，必须通过 MSAL 静默获取令牌。
-        // 兼容改动前创建的账户：Windows 下 refresh_token 为空即视为 MSAL 账户。
-        var useMsal = OperatingSystem.IsWindows() &&
-                      (account.IsMsal || string.IsNullOrEmpty(refreshToken));
-
-        if (useMsal)
-        {
-            try
-            {
-                var msal = new MSALCore(GlobalModel.MainWindow.TryGetPlatformHandle()!.Handle);
-                var result = await msal.AcquireTokenSilentAsync(account.MsalHomeAccountId)
-                    .ConfigureAwait(false);
-
-                if (result != null)
-                {
-                    return new TokenData
-                    {
-                        RefreshToken = refreshToken ?? "",
-                        AccessToken = result.AccessToken,
-                        ExpiresIn = Math.Max(60, (int)(result.ExpiresOn - DateTimeOffset.UtcNow).TotalSeconds),
-                        SavedAt = DateTimeOffset.UtcNow.ToString("o"),
-                        IsMsal = true,
-                        MsalHomeAccountId = result.Account?.HomeAccountId?.Identifier ?? account.MsalHomeAccountId,
-                    };
-                }
-            }
-            catch (MsalUiRequiredException ex)
-            {
-                Console.WriteLine($@"MSAL 刷新需要用户交互: [{ex.ErrorCode}] {ex.Message}");
-            }
-            catch (MsalException ex)
-            {
-                Console.WriteLine($@"MSAL 刷新异常: [{ex.ErrorCode}] {ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($@"MSAL 刷新失败: {ex.Message}");
-            }
-
-            return null;
-        }
 
         // 设备代码流账户：使用 refresh_token 换取新令牌
         if (string.IsNullOrEmpty(refreshToken)) return null;

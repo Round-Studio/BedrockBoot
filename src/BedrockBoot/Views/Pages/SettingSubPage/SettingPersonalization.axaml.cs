@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using BedrockBoot.Standard.Enum;
@@ -33,6 +34,7 @@ using BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
+using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Items;
 
 namespace BedrockBoot.Views.Pages.SettingSubPage;
 
@@ -47,7 +49,7 @@ public partial class SettingPersonalization : ISettingPage
         {
             new()
             {
-                ItemName = I18nManager.Instance["Setting.Personalization.Breadcrumb.Root"]
+                ItemName = "Setting.Personalization.Breadcrumb.Root"
             }
         };
         UpdateUI();
@@ -74,6 +76,9 @@ public partial class SettingPersonalization : ISettingPage
                                   GlobalModel.Config.Data.StyleConfig.StyleType == StyleType.Image &&
                                   !string.IsNullOrEmpty(GlobalModel.Config.Data.StyleConfig.BackgroundImage);
         ThemePackManager.IsVisible = GlobalModel.Config.Data.StyleConfig.IsUseThemePack;
+
+        IsUseBlurBackdrop.IsChecked = GlobalModel.Config.Data.StyleConfig.IsUseBlurBackdrop;
+        BackdropBlurRadius.Value = GlobalModel.Config.Data.StyleConfig.BlurBackdropRadius;
 
         IsEdit = true;
     }
@@ -137,9 +142,9 @@ public partial class SettingPersonalization : ISettingPage
         DialogHost.Show(new ()
         {
             Content = dialog,
-            Title = "导出主题包",
-            CloseButtonText = "导出",
-            PrimaryButtonText = "取消",
+            Title = I18nManager.Instance["Settings.Personalization.ExportTheme"],
+            CloseButtonText = I18nManager.Instance["LevelSettings.Export.Action"],
+            PrimaryButtonText = I18nManager.Instance["Shared.Action.Cancel"],
             AccountButton = DialogButtons.CloseButton,
             CloseAction = async () =>
             {
@@ -149,7 +154,7 @@ public partial class SettingPersonalization : ISettingPage
                 var storageProvider = TopLevel.GetTopLevel(this).StorageProvider;
                 var options = new FilePickerSaveOptions
                 {
-                    Title = "保存文件",
+                    Title = I18nManager.Instance["Settings.Personalization.SaveFile"],
                     DefaultExtension = ".rskin",
                     FileTypeChoices = new[]
                     {
@@ -165,8 +170,8 @@ public partial class SettingPersonalization : ISettingPage
                     Avalonia.Threading.Dispatcher.UIThread.Invoke(() =>
                         Models.Global.GlobalModel.MainWindow.Notice.AddNotice(new NoticeInfo()
                         {
-                            Title = "导出完毕",
-                            Message = $"主题包已导出至 {file?.Path.LocalPath}"
+                            Title = I18nManager.Instance["LevelSettings.Export.Done"],
+                            Message = string.Format(I18nManager.Instance["Settings.Personalization.ThemeExportedTo"], file?.Path.LocalPath)
                         }));
                 });
             }
@@ -181,5 +186,27 @@ public partial class SettingPersonalization : ISettingPage
     private void SetFont_OnClick(object? sender, RoutedEventArgs e)
     {
         MainSettingPage.NavigateTo(new PersonalizationFont());
+    }
+
+    private void IsUseBlurBackdrop_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (IsEdit)
+        {
+            GlobalModel.Config.Data.StyleConfig.IsUseBlurBackdrop = IsUseBlurBackdrop.IsChecked ?? false;
+            GlobalModel.Config.Save();
+
+            BlurBorder.SetGlobal(GlobalModel.Config.Data.StyleConfig.IsUseBlurBackdrop, GlobalModel.Config.Data.StyleConfig.BlurBackdropRadius);
+        }
+    }
+
+    private void BackdropBlurRadius_OnValueChanged(object? sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (IsEdit)
+        {
+            GlobalModel.Config.Data.StyleConfig.BlurBackdropRadius = (int)BackdropBlurRadius.Value;
+            GlobalModel.Config.Save();
+
+            BlurBorder.SetGlobal(GlobalModel.Config.Data.StyleConfig.IsUseBlurBackdrop, GlobalModel.Config.Data.StyleConfig.BlurBackdropRadius);
+        }
     }
 }

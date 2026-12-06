@@ -10,43 +10,74 @@
         <StackPanel Spacing="8">
             <TextBlock FontWeight="Bold"
                        FontSize="14"
-                       Text="安装信息" />
+                       Text="{DynamicResource Dialog.GameInstallInfo.Title}" />
 
-            <TextBlock Opacity="0.8"
-                       TextWrapping="WrapWithOverflow"
-                       Text="实例名称" />
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="346" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                
+                <StackPanel Grid.Column="0"
+                            Spacing="8">
+                    <TextBlock Opacity="0.8"
+                               TextWrapping="WrapWithOverflow"
+                               Text="{DynamicResource Dialog.GameInstallInfo.InstanceName}" />
+                    <TextBox Name="InstallName"
+                             HorizontalAlignment="Stretch" />
+                    
+                    <TextBlock FontWeight="Bold"
+                               FontSize="14"
+                               Text="{DynamicResource Dialog.GameInstallInfo.Group.Source}" />
 
-            <TextBox Name="InstallName"></TextBox>
+                    <CheckBox Name="IsUsePackIns"
+                              Content="{DynamicResource Dialog.GameInstallInfo.Option.UseLocalCache}"
+                              IsVisible="False"
+                              IsCheckedChanged="IsUsePackIns_OnIsCheckedChanged"
+                              Margin="0">
+                    </CheckBox>
 
-            <TextBlock Opacity="0.8"
-                       TextWrapping="WrapWithOverflow"
-                       Text="安装目录" />
+                    <Grid Name="SourceGrid">
+                        <ListBox Name="SourceSelBox"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 HorizontalAlignment="Stretch" />
 
-            <ComboBox Name="InstallFolder"
-                      HorizontalAlignment="Stretch"
-                      SelectionChanged="InstallFolder_OnSelectionChanged">
-            </ComboBox>
+                        <onePointControls:ProgressRing HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       Width="36" Height="36"
+                                                       Name="LoadRing" />
+                    </Grid>
+                </StackPanel>
+                
+                <StackPanel Grid.Column="1"
+                            Spacing="8">
+                    <TextBlock Opacity="0.8"
+                               TextWrapping="WrapWithOverflow"
+                               Text="{DynamicResource Dialog.GameInstallInfo.InstallFolder}" />
+                    <ComboBox Name="InstallFolder"
+                              HorizontalAlignment="Stretch"
+                              SelectionChanged="InstallFolder_OnSelectionChanged">
+                    </ComboBox>
 
-            <TextBlock FontWeight="Bold"
-                       FontSize="14"
-                       Text="文件源" />
+                    <TextBlock FontWeight="Bold"
+                               FontSize="14"
+                               Text="模组加载器" />
+                    
+                    <ListBox Margin="-4,0"
+                             Name="ModLoadersBox"
+                             SelectionChanged="ModLoadersBox_OnSelectionChanged">
+                    </ListBox>
 
-            <CheckBox Name="IsUsePackIns"
-                      Content="使用本地缓存"
-                      IsVisible="False"
-                      IsCheckedChanged="IsUsePackIns_OnIsCheckedChanged"
-                      Margin="0">
-            </CheckBox>
-
-            <Grid Name="SourceGrid">
-                <view:ItemView Name="SourceSelBox"
-                               Margin="-8,0"
-                               HorizontalAlignment="Stretch" />
-
-                <onePointControls:ProgressRing HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"
-                                               Width="36" Height="36"
-                                               Name="LoadRing" />
+                    <StackPanel Spacing="8"
+                                Name="ModLoaderVersionChoosePanel"
+                                IsVisible="False">
+                        <TextBlock FontWeight="Bold"
+                                   FontSize="14"
+                                   Text="加载器版本" />
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  Name="LeviLaminaVersionChooseBox"></ComboBox>
+                    </StackPanel>
+                </StackPanel>
             </Grid>
         </StackPanel>
     </Grid>

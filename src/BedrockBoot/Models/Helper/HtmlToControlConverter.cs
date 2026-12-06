@@ -68,12 +68,14 @@ public class HtmlToControlConverter
         return string.IsNullOrEmpty(extension) || ImageExtensions.Contains(extension);
     }
 
-    public static List<Control> ConvertHtmlToControls(string content)
+    public static List<Control> ConvertHtmlToControls(string content) => ConvertHtmlToControls(content, null);
+
+    internal static List<Control> ConvertHtmlToControls(string? content, Func<string, string?>? resolveImage)
     {
         if (string.IsNullOrWhiteSpace(content))
             return new List<Control>();
 
-        return ConvertHtmlOnly(NormalizeToHtml(content));
+        return ConvertHtmlOnly(NormalizeToHtml(content), resolveImage);
     }
 
     /// <summary>
@@ -86,10 +88,16 @@ public class HtmlToControlConverter
     private static bool IsFullHtmlDocument(string content) =>
         Regex.IsMatch(content, @"^\s*<!DOCTYPE|^\s*<html[\s>]", RegexOptions.IgnoreCase);
 
-    private static List<Control> ConvertHtmlOnly(string html)
+    private static List<Control> ConvertHtmlOnly(string html, Func<string, string?>? resolveImage)
     {
         var doc = new HtmlDocument();
         doc.LoadHtml(html);
+        if (resolveImage != null)
+            foreach (var image in doc.DocumentNode.Descendants("img"))
+            {
+                var source = HtmlEntity.DeEntitize(image.GetAttributeValue("src", ""));
+                image.SetAttributeValue("src", resolveImage(source) ?? string.Empty);
+            }
 
         // 依次找语义容器；都没命中时退回 body / html / 根节点，
         // 保证网站抓取类（完整文档）与 API 片段都能渲染

@@ -18,16 +18,13 @@
 
 using System;
 using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
-using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Entity.Task;
-using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Pack.DllMods;
 using BedrockBoot.Models.Pack.Search;
+using BedrockBoot.Service.Download;
 using OnePointUI.Avalonia.Base.Entry;
 
 namespace BedrockBoot.Views.TaskItem;
@@ -46,45 +43,46 @@ public partial class TaskDownloadDllModItem : UserControl, ITaskItem
     {
         _instance = instance;
         _modFile = modFile;
-        CardTitle.Text = $"下载 Mod: {modFile.FileName}";
+        CardTitle.Text = string.Format(I18nManager.Instance["Task.DllMod.Title.Format"], modFile.FileName);
     }
 
-    public void Install(Action? onCompleted = null)
+    public async void Install(Action? onCompleted = null)
     {
         var installer = new DllModsInstaller(_instance, _modFile);
         installer.Progress = new Progress<BedrockBoot.Standard.Entity.Progress.DownloadProgress>(progress =>
         {
-            Dispatcher.UIThread.Post(() =>
-            {
-                ProgressBar.Value = progress.ProgressPercentage;
-                ProgressBar.IsIndeterminate = false;
-                ProgressText.Text = $"{progress.ProgressPercentage:F2} %";
-            });
-
+            if (IsCompleted) return;
+            ProgressBar.Value = progress.ProgressPercentage;
+            ProgressBar.IsIndeterminate = false;
+            ProgressText.Text = $"{progress.ProgressPercentage:F2} %";
             Progress = progress.ProgressPercentage;
-            Title = $"下载 Mod: {_modFile.FileName}";
+            Title = string.Format(I18nManager.Instance["Task.DllMod.Title.Format"], _modFile.FileName);
         });
 
-        _ = Task.Run(async () =>
+        try
         {
-            await installer.Install();
-            Dispatcher.UIThread.Post(() =>
-            {
-                ProgressBar.Value = 100;
-                ProgressText.Text = "下载完成";
-                IsCompleted = true;
-            });
-
+            await Task.Run(installer.Install);
+            ProgressBar.Value = 100;
+            ProgressText.Text = I18nManager.Instance["Resource.Notice.Installed"];
+            IsCompleted = true;
+            ResourceNotice.Installed(_modFile.FileName);
+        }
+        catch (Exception ex)
+        {
+            ResourceNotice.Failed(_modFile.FileName, ex);
+        }
+        finally
+        {
             onCompleted?.Invoke();
-        });
+        }
     }
 
     public static void Install(VersionConfig instance, ModFile modFile)
     {
         GlobalModel.MainWindow.Notice.AddNotice(new NoticeInfo
         {
-            Title = "已添加至任务列表",
-            Message = "已将 Mod 下载任务添加至任务列表，您可以在任务列表中查看下载进度。",
+            Title = I18nManager.Instance["Task.DllMod.Notice.Title"],
+            Message = I18nManager.Instance["Task.DllMod.Notice.Message"],
             NoticeType = NoticeType.Info
         });
 

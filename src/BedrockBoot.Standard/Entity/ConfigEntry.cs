@@ -19,6 +19,7 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using Avalonia.Media;
+using BedrockBoot.Localization;
 using BedrockBoot.Standard.Enum;
 using BedrockBoot.Standard.Enum.Config;
 
@@ -35,6 +36,10 @@ namespace BedrockBoot.Standard.Entity
 
         [JsonPropertyName("downloadChunkCount")]
         public int DownloadChunkCount { get; set; } = 4;
+
+        /// <summary>使用旧版固定分片下载（false = 自适应并发调度）</summary>
+        [JsonPropertyName("isUseStaticChunkDownload")]
+        public bool IsUseStaticChunkDownload { get; set; }
 
         [JsonPropertyName("versionSourceIndex")]
         public int VersionSourceIndex { get; set; } = 0;
@@ -67,6 +72,9 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isPlayBackgroundMusic")]
         public bool IsPlayBackgroundMusic { get; set; } = true;
 
+        [JsonPropertyName("isUrlProtocolEnabled")] public bool IsUrlProtocolEnabled { get; set; } = true;
+        [JsonPropertyName("isLeviLauncherProtocolEnabled")] public bool IsLeviLauncherProtocolEnabled { get; set; } = true;
+
         [JsonPropertyName("isEnableFuzzySearch")]
         public bool IsEnableFuzzySearch { get; set; } = true;
 
@@ -80,6 +88,11 @@ namespace BedrockBoot.Standard.Entity
         public CatalogStrategyEnum CatalogStrategy { get; set; } = CatalogStrategyEnum.Independence;
 
         [JsonPropertyName("languageKey")] public string Language { get; set; } = "zh_CN";
+
+        /// <summary>当前语言没有译文时的显示策略，见 <see cref="Localization.MissingKeyStyle" />。</summary>
+        [JsonPropertyName("missingKeyStyle")]
+        public MissingKeyStyle MissingKeyStyle { get; set; } = MissingKeyStyle.Silent;
+
         [JsonPropertyName("gatherInfo")] public bool GatherInfo { get; set; } = true;
 
         [JsonPropertyName("isShowConnectPage")]
@@ -143,8 +156,6 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isAutoBackupOnExit")]
         public bool IsAutoBackupOnExit { get; set; } = true;
 
-        [JsonPropertyName("isUseMSALAccount")] public bool IsUseMSALAccount { get; set; } = false;
-
         [JsonPropertyName("uiZoom")] public UIZoom UIZoom { get; set; } = UIZoom.Percent100;
     }
 
@@ -175,23 +186,13 @@ namespace BedrockBoot.Standard.Entity
     public class StyleConfig
     {
         [JsonPropertyName("isUseThemePack")] public bool IsUseThemePack { get; set; } = false;
-
-        [JsonPropertyName("selectThemePackHash")]
-        public string SelectThemePackHash { get; set; } = string.Empty;
-
+        [JsonPropertyName("selectThemePackHash")] public string SelectThemePackHash { get; set; } = string.Empty;
         [JsonPropertyName("lightThemeType")] public ThemeModelEnum LightThemeType { get; set; } = ThemeModelEnum.Dark;
         [JsonPropertyName("backgroundMusic")] public string BackgroundMusic { get; set; } = string.Empty;
         [JsonPropertyName("backgroundImage")] public string BackgroundImage { get; set; } = string.Empty;
-
-        [JsonPropertyName("backgroundImageOpacity")]
-        public int BackgroundImageOpacity { get; set; } = 100;
-
-        [JsonPropertyName("backgroundImageBlur")]
-        public int BackgroundImageBlur { get; set; } = 1;
-
-        [JsonPropertyName("backgroundAnimation")]
-        public bool BackgroundAnimation { get; set; } = false;
-
+        [JsonPropertyName("backgroundImageOpacity")] public int BackgroundImageOpacity { get; set; } = 100;
+        [JsonPropertyName("backgroundImageBlur")] public int BackgroundImageBlur { get; set; } = 1;
+        [JsonPropertyName("backgroundAnimation")] public bool BackgroundAnimation { get; set; } = false;
         [JsonPropertyName("background3d")] public bool Background3D { get; set; } = false;
         [JsonPropertyName("liveOpacity")] public int LiveOpacity { get; set; } = 40;
         [JsonPropertyName("liveBlur")] public bool LiveBlur { get; set; } = false;
@@ -203,6 +204,8 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("imageQuality")] public ImageQuality ImageQuality { get; set; } = ImageQuality.Medium;
         [JsonPropertyName("micaType")] public MicaType MicaType { get; set; } = MicaType.MicaAlt;
         [JsonPropertyName("isBlackTextForegroundColor")] public bool IsBlackTextForegroundColor { get; set; } = true;
+        [JsonPropertyName("isUseBlurBackdrop")] public bool IsUseBlurBackdrop { get; set; } = true;
+        [JsonPropertyName("blurBackdropRadius")] public int BlurBackdropRadius { get; set; } = 20;
     }
 
     public class HomeConfig

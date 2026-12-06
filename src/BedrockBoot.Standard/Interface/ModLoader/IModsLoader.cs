@@ -23,8 +23,16 @@ namespace BedrockBoot.Standard.Interface.ModLoader;
 public interface IModsLoader
 {
     public static virtual bool IsInstallModLoader(string path) => false;
+    public static virtual bool IsAbleInstallModLoader(string gameVersion) => false;
+    /// <summary>可安装性探测的异步版：版本库等远端数据走 await，不阻塞调用线程。</summary>
+    public static virtual Task<bool> IsAbleInstallModLoaderAsync(string gameVersion)
+        => Task.FromResult(false);
+    public IModsUpdater? ModUpdater { get; set; }
     public string LoaderName { get; }
     public string LoaderDescription { get; }
+    public string InstallName { get; }
+    public string InstallDescription { get; }
+    public string? InstallIconUri { get; }
     public string? LoaderWebsite => null;
     public string LoaderIntro => string.Empty;
     public bool CanRemove { get; }
@@ -41,8 +49,16 @@ public interface IModsLoader
     public void Install();
     public void Remove();
     public void ViewInfo();
+    /// <summary>是否支持升级加载器。默认不支持，由加载器按需覆写。</summary>
+    public bool CanUpgrade => false;
+    /// <summary>可升级到的目标版本；null 表示当前无可升级。</summary>
+    public Task<string?> GetUpgradeTargetAsync() => Task.FromResult<string?>(null);
+    /// <summary>执行升级。由 CanUpgrade 与目标版本门控后由 UI 调用。</summary>
+    public void Upgrade()
+    {
+    }
     public Action? OnUpdate { get; set; }
-    public IModsManager ModsManager { get; set; }
+    public IModsManager? ModsManager { get; set; }
     public bool GetIsEnabled();
     public void SetIsEnabled(bool isEnabled);
 }

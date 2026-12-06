@@ -49,12 +49,16 @@
       <Platform Project="Win32" />
     </Project>
   </Folder>
-  <Folder Name="/Linux/">
-    <Project Path="src/BedrockBoot.Proton/BedrockBoot.Proton.csproj" />
+  <Folder Name="/Localization/">
+    <Project Path="src/Localization/BedrockBoot.Localization/BedrockBoot.Localization.csproj" />
+    <Project Path="src/Localization/BedrockBoot.Localization.Avalonia/BedrockBoot.Localization.Avalonia.csproj" />
   </Folder>
-  <Folder Name="/Platform.Core/">
+  <Folder Name="/Platform Core/">
     <Project Path="src/BedrockBoot.Linux/BedrockBoot.Linux.csproj" />
     <Project Path="src/BedrockBoot.Windows/BedrockBoot.Windows.csproj" />
+  </Folder>
+  <Folder Name="/Platform Core/Linux/">
+    <Project Path="src/BedrockBoot.Proton/BedrockBoot.Proton.csproj" />
   </Folder>
   <Folder Name="/Plugin/" />
   <Folder Name="/Test/">
@@ -64,7 +68,6 @@
   <Project Path="src/BedrockBoot.GravityCone/BedrockBoot.GravityCone.csproj" />
   <Project Path="src/BedrockBoot.LevelDb/BedrockBoot.LevelDb.csproj" />
   <Project Path="src/BedrockBoot.LevelNbt/BedrockBoot.LevelNbt.csproj" />
-  <Project Path="src/BedrockBoot.MSAL/BedrockBoot.MSAL.csproj" />
   <Project Path="src/BedrockBoot.Standard/BedrockBoot.Standard.csproj" />
   <Project Path="src/BedrockBoot.Chunker/BedrockBoot.Chunker.csproj" />
   <Project Path="src/BedrockBoot.Core/BedrockBoot.Core.csproj" />

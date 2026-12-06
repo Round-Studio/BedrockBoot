@@ -42,22 +42,26 @@ public partial class SettingDownload : ISettingPage
         {
             new()
             {
-                ItemName = I18nManager.Instance["Setting.Download.Breadcrumb.Root"]
+                ItemName = "Setting.Download.Breadcrumb.Root"
             }
         };
 
-        // 加载下载分片数配置
+        // 加载最大连接数配置（自适应爬升的上限）
         ChunkCountSlider.Value = GlobalModel.Config.Data.DownloadChunkCount;
 
-        // 动态加载版本下载源 (保持数据源原名)
+        // 旧版固定分片下载开关
+        UseStaticChunk.IsChecked = GlobalModel.Config.Data.IsUseStaticChunkDownload;
+
+        // 动态加载版本下载源（显示名走 i18n，源标识仅作身份）
         SourceBox.Items.Clear();
-        foreach (var s in SourceList.VersionDataSources) SourceBox.Items.Add(new ComboBoxItem { Content = s.Key });
+        foreach (var s in SourceList.VersionDataSources)
+            SourceBox.Items.Add(new ComboBoxItem { Content = SourceList.GetSourceDisplayName(s.Key) });
         SourceBox.SelectedIndex = GlobalModel.Config.Data.VersionSourceIndex;
 
         // 动态加载 CurseForge 下载源
         CurseForgeSourceBox.Items.Clear();
         foreach (var s in SourceList.CurseForgeSource)
-            CurseForgeSourceBox.Items.Add(new ComboBoxItem { Content = s.Key });
+            CurseForgeSourceBox.Items.Add(new ComboBoxItem { Content = SourceList.GetSourceDisplayName(s.Key) });
         CurseForgeSourceBox.SelectedIndex = GlobalModel.Config.Data.CurseForgeSourceIndex;
 
         EnableFuzzySearch.IsChecked = GlobalModel.Config.Data.IsEnableFuzzySearch;
@@ -107,6 +111,15 @@ public partial class SettingDownload : ISettingPage
         if (IsEdit)
         {
             GlobalModel.Config.Data.CurseForgeSourceIndex = CurseForgeSourceBox.SelectedIndex;
+            GlobalModel.Config.Save();
+        }
+    }
+
+    private void UseStaticChunk_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (IsEdit)
+        {
+            GlobalModel.Config.Data.IsUseStaticChunkDownload = UseStaticChunk.IsChecked ?? false;
             GlobalModel.Config.Save();
         }
     }

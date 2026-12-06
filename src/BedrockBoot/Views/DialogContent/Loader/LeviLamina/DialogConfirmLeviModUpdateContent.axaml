@@ -1,0 +1,18 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="BedrockBoot.Views.DialogContent.Loader.LeviLamina.DialogConfirmLeviModUpdateContent">
+    <StackPanel Orientation="Vertical"
+                Width="480">
+        <!--  文案代码赋值：存在不兼容模组时要换提示（DynamicResource 会在键表重建时覆盖代码值）  -->
+        <TextBlock Name="DescText"
+                   TextWrapping="WrapWithOverflow"
+                   Opacity="0.7"
+                   Margin="0,0,0,10" />
+
+        <StackPanel Name="UpdateList"
+                    Orientation="Vertical" />
+    </StackPanel>
+</UserControl>

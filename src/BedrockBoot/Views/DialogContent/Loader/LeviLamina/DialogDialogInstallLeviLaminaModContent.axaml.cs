@@ -17,20 +17,21 @@
  */
 
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using BedrockBoot.Models.Pack.LeviLamina;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
+using BedrockBoot.Models.Pack.DllMods.ModsManagers;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Views.DialogContent.Loader.LeviLamina;
 
 public partial class DialogInstallLeviLaminaModContent : UserControl
 {
-    private readonly string _versionId;
+    private readonly string _installString;
     private readonly string _savePath;
-    private readonly string _key;
-    private readonly bool _isOnlyDownload;
+    private readonly string _manifestUrl;
     private LipClient _client;
 
     public DialogInstallLeviLaminaModContent()
@@ -38,13 +39,12 @@ public partial class DialogInstallLeviLaminaModContent : UserControl
         InitializeComponent();
     }
 
-    public DialogInstallLeviLaminaModContent(string versionId, string savePath, string key, bool isOnlyDownload = false)
+    public DialogInstallLeviLaminaModContent(string installString, string savePath, string manifestUrl)
         : this()
     {
-        _versionId = versionId;
+        _installString = installString;
         _savePath = savePath;
-        _key = key;
-        _isOnlyDownload = isOnlyDownload;
+        _manifestUrl = manifestUrl;
 
         Install();
     }
@@ -53,8 +53,7 @@ public partial class DialogInstallLeviLaminaModContent : UserControl
     {
         try
         {
-            var toothKey = $"{_key}#client@{_versionId}";
-            _client = new LipClient(_savePath);
+            _client = new LipClient(_savePath) { ManifestUrl = _manifestUrl };
 
             _client.ProgressChanged += (sender, progress) =>
             {
@@ -72,13 +71,16 @@ public partial class DialogInstallLeviLaminaModContent : UserControl
                 });
             };
 
-            await _client.InstallAsync(toothKey);
+            await _client.InstallAsync(_installString);
+
+            // 安装落地后收尾：写来源标记 .bb/source.json（安装即绑定，检查更新免匹配）+ 拉取图标；失败不影响安装结果
+            await FinalizeSourceBindingAsync();
         }
         catch (Exception ex)
         {
             Dispatcher.UIThread.Invoke(() =>
             {
-                InstallProgressText.Text = $"安装失败: {ex.Message}";
+                InstallProgressText.Text = string.Format(I18nManager.Instance["UI.Dialog.LeviLamina.InstallFailed"], ex.Message);
                 InstallProgressBar.IsIndeterminate = false;
             });
 
@@ -86,6 +88,16 @@ public partial class DialogInstallLeviLaminaModContent : UserControl
             await Task.Delay(3000);
             Dispatcher.UIThread.Invoke(DialogHost.Close);
         }
+    }
+
+    /// <summary>按安装串反查模组落点并收尾：source.json 绑定 + 图标。安装串形如 tooth#label@version。</summary>
+    private async Task FinalizeSourceBindingAsync()
+    {
+        // tooth 部分即远端 id；变体标签(#xxx)与版本(@x.y.z)都不参与目录名
+        var tooth = _installString.Split('@')[0].Split('#')[0];
+        if (string.IsNullOrEmpty(tooth)) return;
+
+        await LeviModInstallFinalizer.FinalizeAsync(_savePath, tooth, null);
     }
 
     public void Dispose()

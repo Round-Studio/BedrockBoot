@@ -838,6 +838,11 @@
     <x:String x:Key="Settings.Personalization.Home.Type.News">News Homepage</x:String>
     <x:String x:Key="Settings.Personalization.Home.AddWidget.Title">Add Widget</x:String>
     <x:String x:Key="Settings.Personalization.Home.AddWidget.Desc">Go back to the homepage and open the widget panel</x:String>
+    <x:String x:Key="Settings.Personalization.Group.Material">Material</x:String>
+    <x:String x:Key="Settings.Personalization.BlurBackdrop.Title">Blurred Material</x:String>
+    <x:String x:Key="Settings.Personalization.BlurBackdrop.Desc">Enable a blurred background material for controls</x:String>
+    <x:String x:Key="Settings.Personalization.BlurBackdrop.Radius.Title">Blur Radius</x:String>
+    <x:String x:Key="Settings.Personalization.BlurBackdrop.Tip">Due to a bug in the upstream Avalonia framework, we cannot apply the blurred material to every single part of the UI...</x:String>
     <x:String x:Key="Settings.Personalization.Group.Window">Window</x:String>
     <x:String x:Key="Settings.Personalization.SystemTitleBar.Title">Use System Title Bar</x:String>
     <x:String x:Key="Settings.Personalization.SystemTitleBar.Desc">Use the system title bar and hide the control buttons</x:String>
@@ -1098,6 +1103,18 @@
     <x:String x:Key="Settings.Universal.BetaUI.Desc">Enable or disable BedrockBoot Beta features</x:String>
     <x:String x:Key="Settings.Universal.UrlProtocol.Title">BedrockBoot Protocol</x:String>
     <x:String x:Key="Settings.Universal.UrlProtocol.Desc">Enable the bedrockboot:// link protocol to install mods and other resources with one click from browsers or external apps. When disabled, the protocol will be uninstalled from the system</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Entry.Title">URL Protocol</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Entry.Desc">URL protocol settings for waking up the launcher in one click</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Group.Official">BedrockBoot Protocol</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Shortcut.Tip">The BedrockBoot protocol lets you launch BedrockBoot in one click from a button on a website.</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Docs.Tip">See the BedrockBoot documentation to learn how to use the BedrockBoot protocol.</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Group.ThirdParty">Third-Party Protocols</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.ThirdParty.Tip">BedrockBoot also supports URL protocols from third-party apps.</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.ThirdParty.Compatibility">Set compatibility options for third-party app URL protocols here.</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.LeviLauncher.Desc">Compatible with the LeviLauncher URL protocol</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.ThirdParty.Note">* Third-party app support is far less complete than the official app</x:String>
+    <x:String x:Key="Protocol.Bedrockboot.Description">BedrockBoot - Minecraft Bedrock Edition Launcher</x:String>
+    <x:String x:Key="Protocol.LeviLauncher.Description">BedrockBoot - Minecraft Bedrock Edition Launcher (LeviLauncher compatible)</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Title">Release Notes</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Desc">Release notes for the current version</x:String>
     <x:String x:Key="Settings.Universal.Update.Changelog.Title">Changelog</x:String>
@@ -1352,6 +1369,9 @@
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">Open Main Window</x:String>
     <x:String x:Key="Tray.Menu.Exit">Exit</x:String>
+    <x:String x:Key="Tray.Menu.OfficialWebsite">Official Website</x:String>
+    <x:String x:Key="Tray.Menu.Repository">Source Repository</x:String>
+    <x:String x:Key="Tray.Menu.BugReport">Bug Report</x:String>
     <x:String x:Key="MainWindow.Dialog.Error.Title">Error</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Title">System Not Supported</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Content">Based on our minimum support standards, your system version must be 19041 or higher.&#x0a;Please try again after upgrading your system.</x:String>

@@ -77,10 +77,10 @@
             
             <TextBlock FontWeight="Bold"
                        FontSize="14"
-                       Text="材质" />
+                       Text="{DynamicResource Settings.Personalization.Group.Material}" />
 
-            <onePointControls:SettingExpander Header="模糊材质"
-                                          Description="为控件启用模糊的背景材质"
+            <onePointControls:SettingExpander Header="{DynamicResource Settings.Personalization.BlurBackdrop.Title}"
+                                          Description="{DynamicResource Settings.Personalization.BlurBackdrop.Desc}"
                                           Glyph="&#xF5EF;">
 	            <onePointControls:SettingExpander.RightContent>
 		            <ToggleSwitch Name="IsUseBlurBackdrop"
@@ -89,7 +89,7 @@
 	            
 	            <StackPanel>
 		            <onePointControls:SettingCard Glyph=""
-		                                          Header="模糊半径">
+		                                          Header="{DynamicResource Settings.Personalization.BlurBackdrop.Radius.Title}">
 			            <Slider Width="200"
 			                    Classes="Number"
 			                    ValueChanged="BackdropBlurRadius_OnValueChanged"
@@ -102,7 +102,7 @@
 
             <TextBlock Opacity="0.8"
                        TextWrapping="WrapWithOverflow"
-                       Text="由于上游框架 Avalonia 的 Bug，导致我们无法做到完全将模糊材质覆盖到每一处..." />
+                       Text="{DynamicResource Settings.Personalization.BlurBackdrop.Tip}" />
             
             <TextBlock FontWeight="Bold"
                        FontSize="14"

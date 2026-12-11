@@ -542,6 +542,7 @@ public partial class MainPage : UserControl
         {
             GameListChoose.Items.Add(new ListBoxItem()
             {
+                Margin = new Thickness(0,2),
                 Content = new MainChooseGameItem(v)
                 {
                     VerticalAlignment = VerticalAlignment.Center,

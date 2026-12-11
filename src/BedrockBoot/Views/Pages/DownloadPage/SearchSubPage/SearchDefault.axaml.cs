@@ -168,14 +168,14 @@ public partial class SearchDefault : UserControl
                 {
                     ReleaseBtn.Version = release.Name;
                     ReleaseBtn.Description = $"{release.Id}, {release.DateUpdated:yyyy-MM-dd}";
-                    ReleaseBtn.Labels = release.Labels;
+                    ReleaseBtn.SetLabels(release);
                 }
 
                 if (preview != null)
                 {
                     PreviewBtn.Version = preview.Name;
                     PreviewBtn.Description = $"{preview.Id}, {preview.DateUpdated:yyyy-MM-dd}";
-                    PreviewBtn.Labels = preview.Labels;
+                    PreviewBtn.SetLabels(preview);
                 }
 
                 RecommendationPanel.IsVisible = true;

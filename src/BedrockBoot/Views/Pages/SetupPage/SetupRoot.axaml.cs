@@ -58,12 +58,9 @@ public partial class SetupRoot : UserControl
     public static NewSetupStepItem StepRoot { get; } = new()
     {
         TitleKey = "Setup.Root.Title",
-        // 向导第一页：语言选择（第一项"跟随系统"即默认值，选中立即切换）
-        Content = typeof(SetupLanguage),
+        Content = typeof(SetupWelcome),
         IsAutoShowLastBtn = false,
-        IsAutoShowNextBtn = true,
-        SmallTitleKey = "Setup.Step.Language.Title",
-        SmallMessageKey = "Setup.Step.Language.Message",
+        IsAutoShowNextBtn = false,
         IsNodeRoot = true,
         Nodes = new()
         {
@@ -76,14 +73,6 @@ public partial class SetupRoot : UserControl
                 IsAutoShowLastBtn = true,
                 SmallTitleKey = "Setup.Step.Agreement.Title",
                 SmallMessageKey = "Setup.Step.Agreement.Message"
-            },
-            new()
-            {
-                Content = typeof(SetupWelcome),
-                IsAutoShowNextBtn = false,
-                IsAutoShowLastBtn = true,
-                SmallTitleKey = "Setup.Root.WelcomeTitle",
-                SmallMessageKey = "Setup.Root.WelcomeMessage"
             },
             new()
             {

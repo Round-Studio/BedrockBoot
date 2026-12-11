@@ -1027,8 +1027,8 @@
     <x:String x:Key="Tools.McFramework.Action">ウェブページを開く</x:String>
     <x:String x:Key="Tools.RecoverFiles.Title">ファイルを復元</x:String>
     <x:String x:Key="Tools.RecoverFiles.Description">バージョン分離による ワールドデータ / リソースパック などのファイル消失を復元するために使用</x:String>
-    <x:String x:Key="Tools.UninstallMc.Title">インストール済みの Minecraft をアンインストール</x:String>
-    <x:String x:Key="Tools.UninstallMc.Description">インストール済みの Minecraft が原因で発生するエラーを解消するために使用</x:String>
+    <x:String x:Key="Tools.UninstallMc.Title">インストール済みの Minecraft のアンインストールを試す</x:String>
+    <x:String x:Key="Tools.UninstallMc.Description">インストール済みの Minecraft が原因で発生するエラーを解消するために使用します。Microsoft Store からインストールした場合は、Windows の設定を開いて手動でアンインストールしてください。</x:String>
     <x:String x:Key="Tools.CheckSdk.Title">SDK 1.8 インストール検出</x:String>
     <x:String x:Key="Tools.CheckSdk.Description">ゲームランタイムの 1 つである SDK 1.8 がシステムにインストールされているか確認します</x:String>
     <x:String x:Key="Tools.Group.Tools">ツール</x:String>
@@ -1119,7 +1119,7 @@
     <x:String x:Key="Setup.Step.Agreement.Title">ユーザー契約</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">ユーザー契約に目を通し、同意のうえ続行してください</x:String>
     <x:String x:Key="Setup.Agreement.Title">ユーザー契約</x:String>
-    <x:String x:Key="Setup.Agreement.Description">ご利用開始前に、以下の契約をお読みのうえ同意してください</x:String>
+    <x:String x:Key="Setup.Agreement.Description">ご利用開始前に、以下の契約をお読みのうえ同意してください。全文を読むには、ページをスクロールしてください。</x:String>
     <x:String x:Key="Setup.Agreement.Check">上記の条項を読み、同意しました</x:String>
     <x:String x:Key="Setting.Language.FollowSystem">システムに従う</x:String>
 

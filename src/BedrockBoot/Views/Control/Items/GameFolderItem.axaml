@@ -7,9 +7,9 @@
              x:Class="BedrockBoot.Views.Control.Items.GameFolderItem">
     <Grid ColumnDefinitions="*,Auto">
         <Grid Grid.Column="0"
+              Margin="8,6"
               RowDefinitions="*,*">
-            <Grid Grid.Row="0" ColumnDefinitions="Auto,*"
-                  Margin="0,4,0,0" ColumnSpacing="4">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="4">
                 <onePointControls:LabelBox VerticalAlignment="Center"
                                            IsVisible="True"
                                            Name="FolderType"

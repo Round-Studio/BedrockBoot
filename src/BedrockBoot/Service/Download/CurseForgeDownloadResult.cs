@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -58,7 +59,8 @@ public class CurseForgeDownloadResult : IDownloadResult
 
         if (!string.IsNullOrEmpty(descriptionHtml))
         {
-            var controls = HtmlToControlConverter.ConvertHtmlToControls(descriptionHtml);
+            Uri.TryCreate(SearchInfo.SourceWebsite, UriKind.Absolute, out var document);
+            var controls = HtmlToControlConverter.ConvertHtmlToControls(descriptionHtml, document ?? new Uri("https://www.curseforge.com/"));
             return controls;
         }
 

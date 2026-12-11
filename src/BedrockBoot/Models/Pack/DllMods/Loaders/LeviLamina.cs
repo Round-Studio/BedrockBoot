@@ -87,14 +87,14 @@ public class LeviLamina : IModsLoader
     {
         // 同步版仅作兼容：缓存命中时零开销；未命中时是阻塞网络调用，
         // UI 链路请一律走 IsAbleInstallModLoaderAsync
-        var llDb = LeviLaminaVersionDb.Fetch().GetLeviLaminaVersions(gameVersion);
-        return llDb.Count > 0;
+        var db = LeviLaminaVersionDb.Fetch();
+        return db?.GetLeviLaminaVersions(gameVersion).Count > 0;
     }
 
     public static async Task<bool> IsAbleInstallModLoaderAsync(string gameVersion)
     {
-        var llDb = (await LeviLaminaVersionDb.FetchAsync()).GetLeviLaminaVersions(gameVersion);
-        return llDb.Count > 0;
+        var db = await LeviLaminaVersionDb.FetchAsync();
+        return db?.GetLeviLaminaVersions(gameVersion).Count > 0;
     }
 
     public void PreLaunch()

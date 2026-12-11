@@ -108,48 +108,36 @@
                              TextChanged="TextTypeConfig_OnChanged" />
                 </onePointControls:SettingCard>
 
-                <onePointControls:SettingCard Glyph="&#xEB9F;"
+                <onePointControls:SettingExpander Glyph="&#xEB9F;"
                                               Name="GameIconCard"
+                                              IsFontIcon="False"
+                                              ImageIcon="avares://BedrockBoot/Assets/Icon/Logo/Grass.png"
                                               Header="{DynamicResource Instance.Info.Icon.Title}"
                                               Description="{DynamicResource Instance.Info.Icon.Desc}">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="8">
-                        <Border CornerRadius="6"
-                                Height="74"
-                                Width="74"
-                                ClipToBounds="True">
-                            <Image Source="avares://BedrockBoot/Assets/Icon/Logo/Grass.png" 
-                                   Name="GameIcon"/>
-                        </Border>
-                        
-                        <StackPanel Spacing="8"
-                                    MaxWidth="200"
-                                    Width="200">
-                            <ComboBox Name="GameIconSel"
-                                      Width="200"
-                                      SelectionChanged="GameIconSel_OnSelectionChanged"
-                                      SelectedIndex="1">
-                                <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.Custom}" />
-                                <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.Default}" />
-                                <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.Grass}" />
-                                <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.GrassPath}" />
-                                <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.Crafting}" />
-                                <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.Cobblestone}" />
-                                <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.EndStone}" />
-                            </ComboBox>
-                        
-                            <DockPanel HorizontalSpacing="8"
-                                       Name="CustomizationBox">
-                                <Button DockPanel.Dock="Right"
-                                        Content="{DynamicResource Instance.Info.Icon.Choose}"
-                                        Padding="8"
-                                        Name="IconPathChooseBtn"
-                                        Click="IconPathChooseBtn_OnClick"></Button>
-                                <TextBox Name="IconPathInput"></TextBox>
-                            </DockPanel>
-                        </StackPanel>
+                    <onePointControls:SettingExpander.RightContent>
+                        <ComboBox Name="GameIconSel"
+                                  Width="200"
+                                  SelectionChanged="GameIconSel_OnSelectionChanged"
+                                  SelectedIndex="1">
+                            <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.Custom}" />
+                            <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.Default}" />
+                            <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.Grass}" />
+                            <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.GrassPath}" />
+                            <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.Crafting}" />
+                            <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.Cobblestone}" />
+                            <ComboBoxItem Content="{DynamicResource Instance.Info.Icon.EndStone}" />
+                        </ComboBox>
+                    </onePointControls:SettingExpander.RightContent>
+                    <StackPanel>
+                        <onePointControls:SettingCard Glyph=""
+                                                      Name="ChooseIconBtn"
+                                                      IsClickable="True"
+                                                      IsEnabled="True"
+                                                      Header="选择自定义图标"
+                                                      Click="IconPathChooseBtn_OnClick">
+                        </onePointControls:SettingCard>
                     </StackPanel>
-                </onePointControls:SettingCard>
+                </onePointControls:SettingExpander>
             </StackPanel>
         </ScrollViewer>
     </Grid>

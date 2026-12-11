@@ -219,6 +219,7 @@ public partial class MainManager : BedrockBootPage
                 folderItems.Add(new ListBoxItem
                 {
                     Content = new GameFolderItem(folder),
+                    Margin = new(0,0,0,4),
                     VerticalAlignment = VerticalAlignment.Center
                 });
 

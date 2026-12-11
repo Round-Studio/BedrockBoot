@@ -59,12 +59,13 @@
                     <Grid RowDefinitions="*,Auto">
                         <ListBox Grid.Row="0"
                                  Name="FolderList"
-                                 Margin="5,0"
+                                 Margin="5,8"
                                  SelectionChanged="FolderList_OnSelectionChanged" />
 
                         <Button Grid.Row="1"
                                 Padding="12,10"
                                 Margin="5,5"
+                                HorizontalAlignment="Stretch"
                                 Name="AddFolderBtn"
                                 Classes="NoBorder"
                                 Click="AddFolderBtn_OnClick">

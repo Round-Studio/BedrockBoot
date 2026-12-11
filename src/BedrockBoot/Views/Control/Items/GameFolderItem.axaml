@@ -7,10 +7,10 @@
              x:Class="BedrockBoot.Views.Control.Items.GameFolderItem">
     <Grid ColumnDefinitions="*,Auto">
         <Grid Grid.Column="0"
+              Margin="8,6"
               RowDefinitions="*,*">
             <StackPanel Grid.Row="0"
                         Orientation="Horizontal"
-                        Margin="0,4,0,0"
                         Spacing="4">
                 <onePointControls:LabelBox VerticalAlignment="Center"
                                            IsVisible="True"

@@ -1138,7 +1138,7 @@
     <x:String x:Key="Setup.Step.Agreement.Title">用戶協議</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">睇完並同意用戶協議之後繼續</x:String>
     <x:String x:Key="Setup.Agreement.Title">用戶協議</x:String>
-    <x:String x:Key="Setup.Agreement.Description">開始用之前，請先睇下並同意以下協議</x:String>
+    <x:String x:Key="Setup.Agreement.Description">開始用之前，請先睇下並同意以下協議。向下捲動頁面睇晒全部內容</x:String>
     <x:String x:Key="Setup.Agreement.Check">我已經睇完並同意以上條款</x:String>
     <x:String x:Key="Setting.Language.FollowSystem">跟隨系統</x:String>
 

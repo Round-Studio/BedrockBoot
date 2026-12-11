@@ -1121,7 +1121,7 @@
     <x:String x:Key="Setup.Step.Agreement.Title">ユーザー契約</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">ユーザー契約に目を通し、同意のうえ続行してください</x:String>
     <x:String x:Key="Setup.Agreement.Title">ユーザー契約</x:String>
-    <x:String x:Key="Setup.Agreement.Description">ご利用開始前に、以下の契約をお読みのうえ同意してください</x:String>
+    <x:String x:Key="Setup.Agreement.Description">ご利用開始前に、以下の契約をお読みのうえ同意してください。全文を読むには、ページをスクロールしてください。</x:String>
     <x:String x:Key="Setup.Agreement.Check">上記の条項を読み、同意しました</x:String>
     <x:String x:Key="Setting.Language.FollowSystem">システムに従う</x:String>
 

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -12,25 +14,34 @@ public sealed class AccentPresetPicker : ItemView
 {
     protected override Type StyleKeyOverride => typeof(ItemView);
 
-    public AccentPresetPicker()
+    private List<string> _colors = [];
+
+    internal Color? SelectedColor => SelectedItem is ItemViewItem { Tag: string hex } ? Color.Parse(hex) : null;
+
+    internal void SetColors(IReadOnlyList<string> colors)
     {
-        foreach (var hex in AccentColor.Colors)
-        {
-            var item = new ItemViewItem
-            {
-                Content = new Border { Background = Brush.Parse(hex), CornerRadius = new CornerRadius(6) },
-                Width = 48,
-                Height = 48,
-                ClipToBounds = true
-            };
-            AutomationProperties.SetName(item, hex);
-            ToolTip.SetTip(item, hex);
-            Items.Add(item);
-        }
+        if (_colors.SequenceEqual(colors))
+            return;
+
+        _colors = colors.ToList();
+        ItemsSource = _colors.Select(CreateSwatch).ToArray();
     }
 
-    internal Color? SelectedColor => SelectedIndex >= 0 ? Color.Parse(AccentColor.Colors[SelectedIndex]) : null;
-
     internal void SelectColor(Color? color) =>
-        SelectedIndex = color is { } value ? AccentColor.Colors.IndexOf(AccentThemeService.Hex(value)) : -1;
+        SelectedIndex = color is { } value ? _colors.IndexOf(AccentThemeService.Hex(value)) : -1;
+
+    private static ItemViewItem CreateSwatch(string hex)
+    {
+        var item = new ItemViewItem
+        {
+            Tag = hex,
+            Content = new Border { Background = Brush.Parse(hex), CornerRadius = new CornerRadius(6) },
+            Width = 48,
+            Height = 48,
+            ClipToBounds = true
+        };
+        AutomationProperties.SetName(item, hex);
+        ToolTip.SetTip(item, hex);
+        return item;
+    }
 }

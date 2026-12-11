@@ -1,15 +1,45 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using BedrockBoot.Models.Style;
+using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Styling.Colors;
+using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages;
 
 public partial class AccentThemePreview : UserControl
 {
+    public static readonly StyledProperty<bool> AreButtonsEnabledProperty =
+        AvaloniaProperty.Register<AccentThemePreview, bool>(nameof(AreButtonsEnabled), defaultValue: true);
+
+    public bool AreButtonsEnabled
+    {
+        get => GetValue(AreButtonsEnabledProperty);
+        set => SetValue(AreButtonsEnabledProperty, value);
+    }
+
     public AccentThemePreview() => InitializeComponent();
+
+    private void PreviewButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { IsEffectivelyEnabled: true })
+            return;
+
+        DialogHost.Show(new DialogInfo
+        {
+            Title = this.TryFindResource("Settings.Color.Preview.Dialog.Title", out var title) ? title as string : null,
+            Content = new TextBlock
+            {
+                Text = this.TryFindResource("Settings.Color.Preview.Dialog.Message", out var message) ? message as string : null,
+                MaxWidth = 320,
+                TextWrapping = TextWrapping.Wrap
+            },
+            CloseButtonText = this.TryFindResource("Shared.Action.Close", out var close) ? close as string : null
+        });
+    }
 
     internal void Update(AccentPalette palette, bool dark, bool adaptive)
     {
@@ -17,9 +47,15 @@ public partial class AccentThemePreview : UserControl
         PreviewScope.RequestedThemeVariant = theme;
         DarkHeading.IsVisible = dark;
         LightHeading.IsVisible = !dark;
+        ThemeIcon.Glyph = dark ? "\uE708" : "\uE706";
         if (Application.Current?.Resources[dark ? "DarkTheme" : "LightTheme"] is ResourceDictionary neutral)
         {
             Resources["BackgroundBrush"] = neutral["BackgroundBrush"];
+            Resources["BackgroundBrushOpacity"] = neutral["BackgroundBrushOpacity"];
+            Resources["BackgroundSecondaryBrush"] = neutral["BackgroundSecondaryBrush"];
+            Resources["PrimaryBackgroundOverBrush"] = neutral["PrimaryBackgroundOverBrush"];
+            Resources["PrimaryBorderBrush"] = neutral["PrimaryBorderBrush"];
+            Resources["PrimaryBorderHoverBrush"] = neutral["PrimaryBorderHoverBrush"];
             Resources["PrimaryForegroundBrush"] = neutral["PrimaryForegroundBrush"];
             Resources["PrimaryDisabledBorderBrush"] = neutral["PrimaryDisabledBorderBrush"];
             Resources["PrimaryDisabledForegroundBrush"] = neutral["PrimaryDisabledForegroundBrush"];

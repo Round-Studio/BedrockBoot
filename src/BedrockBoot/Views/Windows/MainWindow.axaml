@@ -16,6 +16,7 @@
         xmlns:search="clr-namespace:BedrockBoot.Views.Control.Widgets.Search"
         mc:Ignorable="d" d:DesignWidth="1140" d:DesignHeight="630"
         x:Class="BedrockBoot.Views.Windows.MainWindow"
+        Classes="PopupHost"
         Width="1152" Height="648"
         MinWidth="1152" MinHeight="648"
         Closing="Window_OnClosing"

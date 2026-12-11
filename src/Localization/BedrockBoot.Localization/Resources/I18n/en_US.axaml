@@ -811,7 +811,7 @@
     <x:String x:Key="Setting.Personalization.Background.Type.Acrylic">Acrylic</x:String>
 
     <x:String x:Key="Settings.Color.Theme.Title">Theme Mode</x:String>
-    <x:String x:Key="Settings.Color.Theme.Desc">Light or Dark</x:String>
+    <x:String x:Key="Settings.Color.Theme.Desc">Choose Light, Dark, or System</x:String>
     <x:String x:Key="Settings.Color.Theme.Dark">Dark</x:String>
     <x:String x:Key="Settings.Color.Theme.Light">Light</x:String>
 
@@ -2347,13 +2347,16 @@
     <x:String x:Key="WebServer.HttpListenerNotSupported">Requires Windows XP SP2 or Server 2003 or later.</x:String>
     <x:String x:Key="Settings.Color.Theme.System">System</x:String>
     <x:String x:Key="Settings.Color.Current">Current accent color</x:String>
+    <x:String x:Key="Settings.Color.Source">Accent color source</x:String>
     <x:String x:Key="Settings.Color.SystemAccent">Use system accent color</x:String>
-    <x:String x:Key="Settings.Color.Presets">Accent color presets</x:String>
+    <x:String x:Key="Settings.Color.Recent">Recently used colors</x:String>
+    <x:String x:Key="Settings.Color.Presets">Preset colors</x:String>
     <x:String x:Key="Settings.Color.Custom">Custom color</x:String>
     <x:String x:Key="Settings.Color.ChooseColor">Choose color</x:String>
-    <x:String x:Key="Settings.Color.Preview.Switch">Switch preview</x:String>
-    <x:String x:Key="Settings.Color.Preview.Disabled">Disabled</x:String>
+    <x:String x:Key="Settings.Color.Preview.Switch">Enable preview buttons</x:String>
     <x:String x:Key="Settings.Color.Preview.Text">Accent text</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Title">Preview button</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Message">This button is only here to preview its appearance.</x:String>
     <x:String x:Key="Settings.Color.Adaptive">Automatically adapt accent colors</x:String>
     <x:String x:Key="Setup.Step.Accent.Title">Choose an accent color</x:String>
     <x:String x:Key="Setup.Step.Accent.Message">Choose an accent color for the launcher.</x:String>

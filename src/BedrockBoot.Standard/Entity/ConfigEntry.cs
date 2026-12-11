@@ -199,6 +199,7 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("styleType")] public StyleType StyleType { get; set; } = StyleType.Default;
         [JsonPropertyName("accentColorIndex")] public int AccentColorIndex { get; set; } = 36;
         [JsonPropertyName("baseAccentColor")] public string? BaseAccentColor { get; set; }
+        [JsonPropertyName("recentAccentColors")] public List<string> RecentAccentColors { get; set; } = [];
         [JsonPropertyName("useSystemAccentColor")] public bool UseSystemAccentColor { get; set; }
         [JsonPropertyName("useAdaptiveAccentColors")] public bool UseAdaptiveAccentColors { get; set; }
         [JsonPropertyName("mediaSource")] public MediaSourceEnum MediaSource { get; set; } = MediaSourceEnum.PriorityThemePack;

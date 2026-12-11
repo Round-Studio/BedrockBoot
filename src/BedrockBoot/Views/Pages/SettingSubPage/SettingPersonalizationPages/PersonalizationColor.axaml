@@ -4,16 +4,6 @@
              xmlns:widgets="using:BedrockBoot.Views.Control.Widgets"
              xmlns:local="using:BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages"
              x:Class="BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages.PersonalizationColor">
-    <UserControl.Styles>
-        <Style Selector="TextBox.Invalid">
-            <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-        </Style>
-        <Style Selector="Button.ColorEditorAction">
-            <Setter Property="MinWidth" Value="88" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="Padding" Value="16,5" />
-        </Style>
-    </UserControl.Styles>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="20,15" Spacing="8">
             <TextBlock x:Name="PageTitle" FontWeight="Bold" FontSize="16" Margin="0,0,0,4"
@@ -35,25 +25,40 @@
                                       Header="{DynamicResource Settings.Color.Current}" Glyph="&#xE2B1;"
                                       IsExpanded="True">
                 <onePoint:SettingExpander.RightContent>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Border x:Name="CurrentSwatch" Width="24" Height="24" CornerRadius="5"
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border x:Name="CurrentSwatch" Width="24" Height="24" CornerRadius="5" VerticalAlignment="Center"
                                 BorderBrush="{DynamicResource PrimaryBorderBrush}" BorderThickness="1" />
                         <TextBlock x:Name="CurrentHex" VerticalAlignment="Center" />
+                        <ComboBox x:Name="AccentSource" MinWidth="132" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{DynamicResource Settings.Color.Source}"
+                                  SelectionChanged="AccentSource_OnSelectionChanged">
+                            <ComboBoxItem x:Name="SystemAccentOption" Content="{DynamicResource Settings.Color.SystemAccent}" />
+                            <ComboBoxItem x:Name="CustomAccentOption" Content="{DynamicResource Settings.Color.Custom}" />
+                        </ComboBox>
                     </StackPanel>
                 </onePoint:SettingExpander.RightContent>
                 <StackPanel Margin="16" Spacing="12">
-                    <StackPanel x:Name="SelectionPanel" Spacing="10">
-                        <CheckBox x:Name="SystemAccent" Content="{DynamicResource Settings.Color.SystemAccent}"
-                                  IsCheckedChanged="SystemAccent_OnIsCheckedChanged" />
-                        <widgets:AccentPresetPicker x:Name="ColorsView" MaxWidth="540" HorizontalAlignment="Left"
-                                       SelectionChanged="ColorsView_OnSelectionChanged"
-                                       AutomationProperties.Name="{DynamicResource Settings.Color.Presets}" />
+                    <StackPanel Spacing="10">
+                        <StackPanel x:Name="RecentColorsPanel" IsVisible="False" Spacing="4">
+                            <TextBlock FontWeight="SemiBold" Text="{DynamicResource Settings.Color.Recent}" />
+                            <widgets:AccentPresetPicker x:Name="RecentColorsView" HorizontalAlignment="Left"
+                                                       SelectionChanged="ColorsView_OnSelectionChanged"
+                                                       AutomationProperties.Name="{DynamicResource Settings.Color.Recent}" />
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="PresetsTitle" FontWeight="SemiBold"
+                                       Text="{DynamicResource Settings.Color.Presets}" />
+                            <widgets:AccentPresetPicker x:Name="ColorsView" MaxWidth="540" HorizontalAlignment="Left"
+                                                       SelectionChanged="ColorsView_OnSelectionChanged"
+                                                       AutomationProperties.Name="{DynamicResource Settings.Color.Presets}" />
+                        </StackPanel>
                     </StackPanel>
 
                     <onePoint:SettingCard x:Name="CustomColorCard" Glyph="&#xE790;"
                                           Header="{DynamicResource Settings.Color.Custom}">
-                        <Button x:Name="CustomButton" Classes="ColorEditorAction"
-                                Content="{DynamicResource Settings.Color.ChooseColor}" Click="CustomButton_OnClick" />
+                        <Button x:Name="CustomButton" MinWidth="88" MinHeight="34"
+                                Content="{DynamicResource Settings.Color.ChooseColor}"
+                                Click="CustomButton_OnClick" />
                     </onePoint:SettingCard>
 
                     <onePoint:SettingCard Header="{DynamicResource Settings.Color.Adaptive}" Glyph="&#xE770;">
@@ -61,47 +66,10 @@
                                       AutomationProperties.Name="{DynamicResource Settings.Color.Adaptive}" />
                     </onePoint:SettingCard>
 
-                    <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="12">
-                        <Border x:Name="Editor" IsVisible="False"
-                                BorderBrush="{DynamicResource PrimaryBorderBrush}" BorderThickness="1"
-                                CornerRadius="8" Padding="12">
-                            <StackPanel Spacing="12">
-                                <ColorView x:Name="Picker" HorizontalAlignment="Left" ColorModel="Rgba"
-                                           IsColorModelVisible="False" ColorChanged="Picker_OnColorChanged"
-                                           IsAlphaEnabled="False" IsAlphaVisible="False" IsHexInputVisible="False"
-                                           IsColorPreviewVisible="False" IsColorPaletteVisible="False">
-                                    <ColorView.Styles>
-                                        <FluentTheme />
-                                        <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
-                                        <!-- The OnePointUI spinner template reserves room for its buttons. -->
-                                        <Style Selector="ColorView#Picker /template/ NumericUpDown /template/ ButtonSpinner#PART_Spinner">
-                                            <Setter Property="IsVisible" Value="False" />
-                                        </Style>
-                                    </ColorView.Styles>
-                                </ColorView>
-                                <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
-                                    <ListBox x:Name="ColorModelSelector" Classes="Segmented" IsVisible="False"
-                                             SelectedIndex="0" SelectionChanged="ColorModelSelector_OnSelectionChanged">
-                                        <ListBoxItem Classes="Segmented" Content="RGB" />
-                                        <ListBoxItem Classes="Segmented" Content="HSV" />
-                                    </ListBox>
-                                    <TextBlock Text="HEX" VerticalAlignment="Center" />
-                                    <TextBox x:Name="HexInput" Width="112" MaxLength="7" PlaceholderText="#RRGGBB"
-                                             AutomationProperties.Name="HEX" TextChanging="HexInput_OnTextChanging" />
-                                </WrapPanel>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                                    <Button Width="100" Height="40" x:Name="CancelColor" Classes="ColorEditorAction" Click="Cancel_OnClick"
-                                            Content="{DynamicResource Shared.Action.Cancel}" />
-                                    <Button Width="100" Height="40" x:Name="ConfirmColor" Classes="Accent ColorEditorAction" Click="Confirm_OnClick"
-                                            Content="{DynamicResource Shared.Action.Confirm}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <WrapPanel x:Name="PreviewCards" Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
-                            <local:AccentThemePreview x:Name="LightPreview" />
-                            <local:AccentThemePreview x:Name="DarkPreview" />
-                        </WrapPanel>
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
+                        <local:AccentThemePreview x:Name="LightPreview" />
+                        <local:AccentThemePreview x:Name="DarkPreview"
+                                                 AreButtonsEnabled="{Binding #LightPreview.AreButtonsEnabled, Mode=TwoWay}" />
                     </WrapPanel>
                 </StackPanel>
             </onePoint:SettingExpander>

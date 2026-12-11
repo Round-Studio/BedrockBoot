@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -15,6 +17,8 @@ namespace BedrockBoot.Models.Style;
 
 internal sealed class AccentThemeService
 {
+    private const int RecentColorLimit = 5;
+
     private readonly Application _app;
     private readonly ConfigEntity<ConfigEntry> _config;
     private readonly ResourceDictionary _accentResources = new();
@@ -26,6 +30,7 @@ internal sealed class AccentThemeService
     {
         _app = app;
         _config = config;
+        RecentColors = ReadRecentColors(Settings);
         if (_app.PlatformSettings is { } platform)
             platform.ColorValuesChanged += (_, _) => Dispatcher.UIThread.Post(Apply);
     }
@@ -37,6 +42,7 @@ internal sealed class AccentThemeService
     public bool UsesAdaptiveColors => Settings.UseAdaptiveAccentColors;
 
     public Color BaseColor => ReadBaseColor(Settings);
+    public IReadOnlyList<string> RecentColors { get; private set; }
     public Color CurrentColor { get; private set; }
     public ThemeModelEnum EffectiveMode { get; private set; }
     public event Action? Changed;
@@ -50,11 +56,30 @@ internal sealed class AccentThemeService
         return Color.Parse(index >= 0 && index < AccentColor.Colors.Count ? AccentColor.Colors[index] : "#486860");
     }
 
+    private static IReadOnlyList<string> ReadRecentColors(StyleConfig settings)
+    {
+        var colors = (settings.RecentAccentColors ?? [])
+            .Select(hex => Color.TryParse(hex, out var color) ? Hex(color) : null)
+            .OfType<string>()
+            .Distinct(StringComparer.Ordinal)
+            .Take(RecentColorLimit)
+            .ToArray();
+
+        if (colors.Length == 0 && Color.TryParse(settings.BaseAccentColor ?? "", out var baseColor))
+            return [Hex(baseColor)];
+
+        return colors;
+    }
+
     public static string Hex(Color color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
 
     public void Commit(Color color)
     {
-        Settings.BaseAccentColor = Hex(color);
+        var hex = Hex(color);
+        var colors = RecentColors.Where(recent => recent != hex).Prepend(hex).Take(RecentColorLimit).ToList();
+        Settings.BaseAccentColor = hex;
+        Settings.RecentAccentColors = colors;
+        RecentColors = colors;
         Settings.UseSystemAccentColor = false;
         _config.Save();
         Preview(null);

@@ -3,15 +3,16 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using BedrockBoot.Models.Style;
 using BedrockBoot.Standard.Enum.Config;
 using BedrockBoot.Standard.Interface;
+using BedrockBoot.Views.Control.Widgets;
 using BedrockBoot.Views.Pages.MainSubPage;
 using OnePointUI.Avalonia.Base.Entry;
+using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages;
 
@@ -19,8 +20,8 @@ public partial class PersonalizationColor : ISettingPage
 {
     private readonly AccentThemeService _accentTheme;
     private bool _updating = true;
-    private bool _editing;
-    private bool _synchronizingHex;
+    private CustomAccentEditor? _editor;
+    private DialogHost? _editorHost;
 
     public PersonalizationColor() : this(App.AccentTheme) { }
 
@@ -28,10 +29,10 @@ public partial class PersonalizationColor : ISettingPage
     {
         _accentTheme = accentTheme;
         InitializeComponent();
+        ColorsView.SetColors(AccentColor.Colors);
         PageTitle.IsVisible = showThemeMode;
         ThemeCard.IsVisible = showThemeMode;
         AccentExpander.PropertyChanged += AccentExpander_OnPropertyChanged;
-        Picker.PropertyChanged += Picker_OnPropertyChanged;
         BreadcrumbItem = new List<BreadcrumbItemInfo>
         {
             new()
@@ -53,7 +54,7 @@ public partial class PersonalizationColor : ISettingPage
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _accentTheme.Changed -= Refresh;
-        EndEdit(false);
+        CloseEditor();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -70,8 +71,12 @@ public partial class PersonalizationColor : ISettingPage
             CurrentSwatch.Background = new SolidColorBrush(color);
             CurrentHex.Text = AccentThemeService.Hex(color);
             ChooseTheme.SelectedIndex = (int)_accentTheme.Mode;
-            SystemAccent.IsChecked = _accentTheme.UsesSystemAccent;
-            ColorsView.SelectColor(_accentTheme.UsesSystemAccent ? null : color);
+            AccentSource.SelectedItem = _accentTheme.UsesSystemAccent ? SystemAccentOption : CustomAccentOption;
+            var selectedColor = _accentTheme.UsesSystemAccent ? (Color?)null : color;
+            RecentColorsView.SetColors(_accentTheme.RecentColors);
+            RecentColorsView.SelectColor(selectedColor);
+            RecentColorsPanel.IsVisible = _accentTheme.RecentColors.Count > 0;
+            ColorsView.SelectColor(selectedColor);
         }
         finally
         {
@@ -85,10 +90,10 @@ public partial class PersonalizationColor : ISettingPage
             _accentTheme.SetMode((ThemeModelEnum)ChooseTheme.SelectedIndex);
     }
 
-    private void SystemAccent_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    private void AccentSource_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (!_updating && !_editing)
-            _accentTheme.SetSystemAccent(SystemAccent.IsChecked == true);
+        if (!_updating && _editor == null && AccentSource.SelectedItem is ComboBoxItem selected)
+            _accentTheme.SetSystemAccent(selected == SystemAccentOption);
     }
 
     private void AdaptiveColors_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
@@ -99,129 +104,102 @@ public partial class PersonalizationColor : ISettingPage
 
     private void ColorsView_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (!_updating && !_editing && ColorsView.SelectedColor is { } color)
+        if (!_updating && _editor == null && sender is AccentPresetPicker { SelectedColor: { } color })
             _accentTheme.Commit(color);
     }
 
     private void CustomButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        Picker.Color = _accentTheme.CurrentColor;
-        SetHexInput(Picker.Color);
-        _editing = true;
-        SelectionPanel.IsVisible = false;
-        CustomButton.IsEnabled = false;
-        PreviewCards.Orientation = Orientation.Vertical;
-        Editor.IsVisible = true;
+        if (_editor != null)
+            return;
+
+        var editor = new CustomAccentEditor();
+        _editor = editor;
+        editor.AttachedToVisualTree += Editor_OnAttached;
+        editor.DetachedFromVisualTree += Editor_OnDetached;
+        editor.PreviewChanged += color => _accentTheme.Preview(color);
+        editor.Confirmed += color => CloseEditor(color);
+        editor.Canceled += () => CloseEditor();
+
+        DialogHost.Show(new DialogInfo
+        {
+            Title = this.TryFindResource("Settings.Color.Custom", out var title) ? title as string : null,
+            Content = editor
+        });
+    }
+
+    private void Editor_OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        var editor = (CustomAccentEditor)sender!;
+        if (!ReferenceEquals(editor, _editor))
+        {
+            // The dialog may have been queued when the settings page closed.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (editor.IsAttachedToVisualTree())
+                    _ = DialogHost.Close();
+            });
+            return;
+        }
+
+        editor.Begin(_accentTheme.CurrentColor);
+        _editorHost = editor.FindAncestorOfType<DialogHost>();
+        if (_editorHost != null)
+            _editorHost.PointerPressed += EditorHost_OnPointerPressed;
         Dispatcher.UIThread.Post(() =>
         {
-            if (_editing)
-                Editor.BringIntoView();
+            if (ReferenceEquals(editor, _editor))
+                editor.FocusSpectrum();
         }, DispatcherPriority.Loaded);
     }
 
-    private void Picker_OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    private void Editor_OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        if (e.Property == ColorView.SelectedIndexProperty)
-            ColorModelSelector.IsVisible = Picker.SelectedIndex == (int)ColorViewTab.Components;
-    }
-
-    private void ColorModelSelector_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (Picker != null && sender is ListBox { SelectedIndex: 0 or 1 } selector)
-            Picker.ColorModel = selector.SelectedIndex == 0 ? ColorModel.Rgba : ColorModel.Hsva;
-    }
-
-    private void Picker_OnColorChanged(object? sender, ColorChangedEventArgs e)
-    {
-        if (!_editing)
-            return;
-
-        if (!_synchronizingHex)
-            SetHexInput(e.NewColor);
-        _accentTheme.Preview(e.NewColor);
-    }
-
-    private void HexInput_OnTextChanging(object? sender, TextChangingEventArgs e)
-    {
-        if (!_editing || _synchronizingHex)
-            return;
-
-        var hex = HexInput.Text ?? "";
-        if (hex.StartsWith('#'))
-            hex = hex[1..];
-
-        Color color = default;
-        var valid = hex.Length == 6 && Color.TryParse("#" + hex, out color);
-        ConfirmColor.IsEnabled = valid;
-        HexInput.Classes.Set("Invalid", !valid);
-        if (!valid)
-            return;
-
-        _synchronizingHex = true;
-        try
+        if (_editorHost != null)
         {
-            Picker.Color = color;
+            _editorHost.PointerPressed -= EditorHost_OnPointerPressed;
+            _editorHost = null;
         }
-        finally
+
+        if (ReferenceEquals(sender, _editor))
         {
-            _synchronizingHex = false;
+            _editor = null;
+            _accentTheme.Preview(null);
         }
+
+        if (AccentExpander.IsExpanded && CustomButton.IsEffectivelyVisible)
+            CustomButton.Focus();
     }
 
-    private void SetHexInput(Color color)
+    private void EditorHost_OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        _synchronizingHex = true;
-        try
+        if (e.Source is Visual source && source is not DialogBorder && source.FindAncestorOfType<DialogBorder>() == null)
         {
-            HexInput.Text = AccentThemeService.Hex(color);
-            HexInput.Classes.Set("Invalid", false);
-            ConfirmColor.IsEnabled = true;
-        }
-        finally
-        {
-            _synchronizingHex = false;
-        }
-    }
-
-    private void Confirm_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (ConfirmColor.IsEnabled)
-            EndEdit(true);
-    }
-
-    private void Cancel_OnClick(object? sender, RoutedEventArgs e) => EndEdit(false);
-    private void AccentExpander_OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property == Expander.IsExpandedProperty && !AccentExpander.IsExpanded)
-            EndEdit(false);
-    }
-
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape && _editing)
-        {
-            EndEdit(false);
             e.Handled = true;
+            CloseEditor();
         }
-        base.OnKeyDown(e);
     }
 
-    private void EndEdit(bool confirm)
+    private void CloseEditor(Color? color = null)
     {
-        if (!_editing)
+        if (_editor is not { } editor)
             return;
 
-        _editing = false;
-        Editor.IsVisible = false;
-        PreviewCards.Orientation = Orientation.Horizontal;
-        CustomButton.IsEnabled = true;
-        SelectionPanel.IsVisible = true;
-        if (confirm)
-            _accentTheme.Commit(Picker.Color);
+        _editor = null;
+        if (!editor.IsAttachedToVisualTree())
+            return;
+
+        if (color is { } selected)
+            _accentTheme.Commit(selected);
         else
             _accentTheme.Preview(null);
 
-        if (AccentExpander.IsExpanded && this.IsAttachedToVisualTree())
-            CustomButton.Focus();
+        _ = DialogHost.Close();
+    }
+
+    private void AccentExpander_OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == Expander.IsExpandedProperty && !AccentExpander.IsExpanded)
+            CloseEditor();
     }
 }

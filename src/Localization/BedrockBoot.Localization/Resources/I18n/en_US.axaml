@@ -1245,8 +1245,14 @@
     <x:String x:Key="Tools.McFramework.Action">Open Webpage</x:String>
     <x:String x:Key="Tools.RecoverFiles.Title">Recover Files</x:String>
     <x:String x:Key="Tools.RecoverFiles.Description">Used to recover lost files like saves/resource packs caused by version isolation</x:String>
-    <x:String x:Key="Tools.UninstallMc.Title">Uninstall Locally Installed Minecraft</x:String>
-    <x:String x:Key="Tools.UninstallMc.Description">Used to uninstall errors caused by a locally installed Minecraft version</x:String>
+    <x:String x:Key="LaunchWindow.UwpConflict.Title">Error While Launching</x:String>
+    <x:String x:Key="LaunchWindow.Error.UwpUnpackagedVersion">This UWP version conflicts with the Minecraft installation for the current Windows user. Uninstall the existing version before launching the game again.&#10;&#10;If you installed Minecraft from the Microsoft Store, open Windows Settings and uninstall it manually.&#10;&#10;If you installed it another way, try uninstalling it using the button below.</x:String>
+    <x:String x:Key="LaunchWindow.UwpConflict.TryUninstall">Try Uninstalling</x:String>
+    <x:String x:Key="LaunchWindow.UwpConflict.OpenSettings">Uninstall in Settings</x:String>
+    <x:String x:Key="MainPage.Tools.Uninstall.Error.Content">Uninstall failed. Remove Minecraft manually from Installed apps in Windows Settings.&#10;&#10;{0}</x:String>
+    <x:String x:Key="LaunchWindow.UwpConflict.SettingsError">Could not open Windows Settings. Open Settings → Apps → Installed apps manually.&#10;&#10;{0}</x:String>
+    <x:String x:Key="Tools.UninstallMc.Title">Try Uninstalling Locally Installed Minecraft</x:String>
+    <x:String x:Key="Tools.UninstallMc.Description">Use this to resolve errors caused by a locally installed copy of Minecraft. If you installed it from the Microsoft Store, open Windows Settings and uninstall it manually.</x:String>
     <x:String x:Key="Tools.CheckSdk.Title">Check SDK 1.8 Installation</x:String>
     <x:String x:Key="Tools.CheckSdk.Description">Check whether SDK 1.8, one of the game runtimes, is installed on the system</x:String>
     <x:String x:Key="Tools.Group.Tools">Tools</x:String>

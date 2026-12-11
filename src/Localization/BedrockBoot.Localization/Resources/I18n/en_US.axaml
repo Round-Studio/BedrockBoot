@@ -1645,7 +1645,7 @@
     <x:String x:Key="Setup.Step.Agreement.Title">User Agreement</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">Read and accept the user agreement to continue</x:String>
     <x:String x:Key="Setup.Agreement.Title">User Agreement</x:String>
-    <x:String x:Key="Setup.Agreement.Description">Please read and accept the following agreement before you start</x:String>
+    <x:String x:Key="Setup.Agreement.Description">Please read and accept the following agreement before you start. Scroll down to read the full agreement.</x:String>
     <x:String x:Key="Setup.Agreement.Check">I have read and agree to the terms above</x:String>
     <x:String x:Key="Setup.Step.Style.Title">Personalization</x:String>
     <x:String x:Key="Setup.Step.Style.Message">Choose your preferred personalization options</x:String>

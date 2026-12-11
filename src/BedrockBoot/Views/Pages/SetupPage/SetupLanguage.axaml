@@ -7,15 +7,16 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="BedrockBoot.Views.Pages.SetupPage.SetupLanguage">
     <StackPanel VerticalAlignment="Center"
-                Margin="45">
+                Margin="12,8,12,0">
         <StackPanel HorizontalAlignment="Center"
                     VerticalAlignment="Top">
-            <onePointControls:FontIcon Margin="5"
+            <onePointControls:FontIcon Margin="5" IsVisible="False"
                                        FontSize="28"
                                        HorizontalAlignment="Center"
                                        Glyph="&#xF2B7;"
                                        Foreground="{DynamicResource PrimaryForegroundBrush}" />
-            <TextBlock FontSize="22"
+            <TextBlock IsVisible="False"
+            FontSize="22"
                        HorizontalAlignment="Center"
                        Margin="0,10,0,0"
                        Text="{DynamicResource Setup.Language.Title}" />

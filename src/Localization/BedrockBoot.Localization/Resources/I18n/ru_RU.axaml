@@ -1127,7 +1127,7 @@
     <x:String x:Key="Setup.Step.Agreement.Title">Пользовательское соглашение</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">Ознакомьтесь с пользовательским соглашением и примите его, чтобы продолжить</x:String>
     <x:String x:Key="Setup.Agreement.Title">Пользовательское соглашение</x:String>
-    <x:String x:Key="Setup.Agreement.Description">Перед началом использования ознакомьтесь с соглашением ниже и примите его</x:String>
+    <x:String x:Key="Setup.Agreement.Description">Перед началом использования ознакомьтесь с соглашением ниже и примите его. Прокрутите страницу, чтобы прочитать соглашение полностью.</x:String>
     <x:String x:Key="Setup.Agreement.Check">Я прочитал(а) и согласен(на) с условиями выше</x:String>
     <x:String x:Key="Setting.Language.FollowSystem">Как в системе</x:String>
 

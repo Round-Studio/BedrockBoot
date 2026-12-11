@@ -1647,7 +1647,7 @@
     <x:String x:Key="Setup.Step.Agreement.Title">用户协议</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">阅读并同意用户协议后继续</x:String>
     <x:String x:Key="Setup.Agreement.Title">用户协议</x:String>
-    <x:String x:Key="Setup.Agreement.Description">开始使用前，请阅读并同意以下协议</x:String>
+    <x:String x:Key="Setup.Agreement.Description">开始使用前，请阅读并同意以下协议。滚动页面查看全部内容</x:String>
     <x:String x:Key="Setup.Agreement.Check">我已阅读并同意上述条款</x:String>
     <x:String x:Key="Setup.Step.Style.Title">个性化</x:String>
     <x:String x:Key="Setup.Step.Style.Message">选择您心仪的个性化选项</x:String>

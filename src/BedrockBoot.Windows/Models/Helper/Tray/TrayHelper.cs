@@ -21,6 +21,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Media;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Interface.Platform;
@@ -145,7 +146,13 @@ public class TrayHelper : ITrayService
     {
         _contextMenu?.Close();
 
-        var menu = new ContextMenu { Placement = PlacementMode.TopEdgeAlignedRight };
+        var menu = new ContextMenu
+        {
+            Placement = PlacementMode.AnchorAndGravity,
+            PlacementRect = new Rect(position.X, position.Y, 1, 1),
+            PlacementAnchor = PopupAnchor.TopLeft,
+            PlacementGravity = PopupGravity.BottomRight
+        };
         foreach (var item in items)
         {
             if (item.IsSeparator)

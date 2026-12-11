@@ -1599,6 +1599,7 @@
     <x:String x:Key="Setting.Language.Header.Contribute">提交 Pull Request</x:String>
     <x:String x:Key="Setting.Language.Title">语言 / Language</x:String>
     <x:String x:Key="Setting.Language.Description">BedrockBoot 支持多个地区/国家的语言。</x:String>
+    <x:String x:Key="Setting.Language.FollowSystem">跟随系统</x:String>
     <x:String x:Key="Setting.Language.MissingKey.Title">翻译缺失时的显示</x:String>
     <x:String x:Key="Setting.Language.MissingKey.Description">本地化调试时可切到标记模式，标记翻译缺失的文本。</x:String>
     <x:String x:Key="Setting.Language.MissingKey.Silent">回退（兜底文本）</x:String>
@@ -1633,6 +1634,15 @@
     <x:String x:Key="Setup.Root.Title">初次使用向导</x:String>
     <x:String x:Key="Setup.Root.WelcomeTitle">欢迎使用 BedrockBoot</x:String>
     <x:String x:Key="Setup.Root.WelcomeMessage">单击“下一步”以继续</x:String>
+    <x:String x:Key="Setup.Step.Language.Title">语言 / Language</x:String>
+    <x:String x:Key="Setup.Step.Language.Message">选择启动器的显示语言</x:String>
+    <x:String x:Key="Setup.Language.Title">语言 / Language</x:String>
+    <x:String x:Key="Setup.Language.Description">选择您偏好的显示语言，之后可以随时在设置中更改</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Title">用户协议</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Message">阅读并同意用户协议后继续</x:String>
+    <x:String x:Key="Setup.Agreement.Title">用户协议</x:String>
+    <x:String x:Key="Setup.Agreement.Description">开始使用前，请阅读并同意以下协议</x:String>
+    <x:String x:Key="Setup.Agreement.Check">我已阅读并同意上述条款</x:String>
     <x:String x:Key="Setup.Step.Style.Title">个性化</x:String>
     <x:String x:Key="Setup.Step.Style.Message">选择您心仪的个性化选项</x:String>
     <x:String x:Key="Setup.Step.Layout.Title">选择布局</x:String>

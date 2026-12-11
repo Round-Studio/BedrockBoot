@@ -343,7 +343,7 @@ public partial class LaunchGameWindow : Window
             LaunchProgressBar.IsVisible = false;
             ProgressBox.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
             ProgressBox.Text = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message);
-            if (ex.IsUnpackagedVersionConflict && !_isClosing)
+            if (ex.IsPackageAlreadyInstalled && !_isClosing)
             {
                 SizeToContent = SizeToContent.Manual;
                 Width = 660;

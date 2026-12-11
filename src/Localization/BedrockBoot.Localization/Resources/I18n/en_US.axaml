@@ -1246,7 +1246,7 @@
     <x:String x:Key="Tools.RecoverFiles.Title">Recover Files</x:String>
     <x:String x:Key="Tools.RecoverFiles.Description">Used to recover lost files like saves/resource packs caused by version isolation</x:String>
     <x:String x:Key="LaunchWindow.UwpConflict.Title">Error While Launching</x:String>
-    <x:String x:Key="LaunchWindow.Error.UwpUnpackagedVersion">This UWP version conflicts with the Minecraft installation for the current Windows user. Uninstall the existing version before launching the game again.&#10;&#10;If you installed Minecraft from the Microsoft Store, open Windows Settings and uninstall it manually.&#10;&#10;If you installed it another way, try uninstalling it using the button below.</x:String>
+    <x:String x:Key="LaunchWindow.UwpConflict.Content">Windows detected an existing Minecraft package and could not register this UWP version. Uninstall the existing version before launching the game again.&#10;&#10;If you installed Minecraft from the Microsoft Store, open Windows Settings and uninstall it manually.&#10;&#10;If you installed it another way, try uninstalling it using the button below.</x:String>
     <x:String x:Key="LaunchWindow.UwpConflict.TryUninstall">Try Uninstalling</x:String>
     <x:String x:Key="LaunchWindow.UwpConflict.OpenSettings">Uninstall in Settings</x:String>
     <x:String x:Key="MainPage.Tools.Uninstall.Error.Content">Uninstall failed. Remove Minecraft manually from Installed apps in Windows Settings.&#10;&#10;{0}</x:String>

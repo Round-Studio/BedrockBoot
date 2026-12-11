@@ -226,7 +226,7 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                 Dispatcher.UIThread.Post(() =>
                 {
                     LaunchCompleted?.Invoke();
-                    if (ex.IsUnpackagedVersionConflict)
+                    if (ex.IsPackageAlreadyInstalled)
                     {
                         BedrockBoot.Views.Helper.UwpUninstallDialog.ShowConflict();
                         return;

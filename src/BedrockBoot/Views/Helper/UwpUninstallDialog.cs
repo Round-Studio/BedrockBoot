@@ -23,7 +23,7 @@ internal static class UwpUninstallDialog
         DialogHost.Show(new DialogInfo
         {
             Title = I18n["LaunchWindow.UwpConflict.Title"],
-            Content = CreateMessage(I18n["LaunchWindow.Error.UwpUnpackagedVersion"]),
+            Content = CreateMessage(I18n["LaunchWindow.UwpConflict.Content"]),
             SecondaryButtonText = I18n["Shared.Action.Cancel"],
             PrimaryButtonText = I18n["LaunchWindow.UwpConflict.TryUninstall"],
             PrimaryAction = ShowUninstall,

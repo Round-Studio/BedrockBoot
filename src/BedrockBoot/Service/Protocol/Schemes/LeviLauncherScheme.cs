@@ -35,7 +35,10 @@ public class LeviLauncherScheme : IUrlScheme
         "-bedrockboot" // 兼容改名前注册表残留的 command（曾以 -bedrockboot "%1" 写入 levilauncher 键）
     };
 
-    public string Description => "BedrockBoot - Minecraft 基岩版启动器 (LeviLauncher 兼容)";
+    public string Description => UrlSchemeText.Describe("Protocol.LeviLauncher.Description",
+        "BedrockBoot - Minecraft 基岩版启动器 (LeviLauncher 兼容)");
+
+    public string RegistryName => "BedrockBoot.LeviLauncher";
 
     public string CapabilitiesPath => @"Software\RoundStudio\BedrockBoot\LeviLauncherCapabilities";
 

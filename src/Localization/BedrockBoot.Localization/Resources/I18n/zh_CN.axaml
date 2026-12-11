@@ -837,6 +837,11 @@
     <x:String x:Key="Settings.Personalization.Home.Type.News">新闻主页</x:String>
     <x:String x:Key="Settings.Personalization.Home.AddWidget.Title">添加小部件</x:String>
     <x:String x:Key="Settings.Personalization.Home.AddWidget.Desc">回到主页并打开小部件面板</x:String>
+    <x:String x:Key="Settings.Personalization.Group.Material">材质</x:String>
+    <x:String x:Key="Settings.Personalization.BlurBackdrop.Title">模糊材质</x:String>
+    <x:String x:Key="Settings.Personalization.BlurBackdrop.Desc">为控件启用模糊的背景材质</x:String>
+    <x:String x:Key="Settings.Personalization.BlurBackdrop.Radius.Title">模糊半径</x:String>
+    <x:String x:Key="Settings.Personalization.BlurBackdrop.Tip">由于上游框架 Avalonia 的 Bug，导致我们无法做到完全将模糊材质覆盖到每一处...</x:String>
     <x:String x:Key="Settings.Personalization.Group.Window">窗口</x:String>
     <x:String x:Key="Settings.Personalization.SystemTitleBar.Title">使用系统标题栏</x:String>
     <x:String x:Key="Settings.Personalization.SystemTitleBar.Desc">使用系统自带的标题栏，并隐藏控制按钮</x:String>
@@ -1112,6 +1117,18 @@
     <x:String x:Key="Settings.Universal.DeveloperModeCheck.Desc">启动 BedrockBoot 时检查 Windows 开发人员模式状态，未开启 Windows 开发人员模式无法安装或启动 UWP 类型构建的 Minecraft</x:String>
     <x:String x:Key="Settings.Universal.UrlProtocol.Title">BedrockBoot 协议</x:String>
     <x:String x:Key="Settings.Universal.UrlProtocol.Desc">启用 bedrockboot:// 链接协议，可通过浏览器或外部应用一键安装模组等资源；关闭后将从系统中卸载该协议</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Entry.Title">URL 协议</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Entry.Desc">快速唤醒启动器的 URL 协议设置</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Group.Official">BedrockBoot 协议</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Shortcut.Tip">BedrockBoot 协议允许您通过网站按钮快速启动 BedrockBoot。</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Docs.Tip">具体请参阅 BedrockBoot 文档以了解如何使用 BedrockBoot 协议。</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Group.ThirdParty">第三方协议</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.ThirdParty.Tip">BedrockBoot 同时支持第三方应用的 Url 协议。</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.ThirdParty.Compatibility">您可以在此处设置针对第三方应用 Url 协议的兼容性选项。</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.LeviLauncher.Desc">兼容 LeviLauncher 的 Url 协议</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.ThirdParty.Note">* 第三方应用的支持远不及官方应用</x:String>
+    <x:String x:Key="Protocol.Bedrockboot.Description">BedrockBoot - Minecraft 基岩版启动器</x:String>
+    <x:String x:Key="Protocol.LeviLauncher.Description">BedrockBoot - Minecraft 基岩版启动器 (LeviLauncher 兼容)</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Title">Beta 测试项</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Desc">启用或关闭 BedrockBoot 的 Beta 测试项</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Title">发行说明</x:String>
@@ -1377,6 +1394,9 @@
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">打开主窗口</x:String>
     <x:String x:Key="Tray.Menu.Exit">退出</x:String>
+    <x:String x:Key="Tray.Menu.OfficialWebsite">官方网站</x:String>
+    <x:String x:Key="Tray.Menu.Repository">开源仓库</x:String>
+    <x:String x:Key="Tray.Menu.BugReport">Bug 反馈</x:String>
     <x:String x:Key="MainWindow.Dialog.Error.Title">错误</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Title">当前系统不支持</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Content">根据我们的最低支持标准，系统版本号需要大于等于 19041&#x0a;请尝试升级系统后再次尝试</x:String>

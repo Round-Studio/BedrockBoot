@@ -24,11 +24,8 @@ using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Enum.Search;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
-using BedrockBoot.Models.Pack.DllMods;
-using BedrockBoot.Models.Pack.DllMods.Loaders;
 using BedrockBoot.Models.Pack.Game.Instance;
 using BedrockBoot.Standard.Interface;
-using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.DrawContent;
 using BedrockLauncher.Core;
 
@@ -52,7 +49,7 @@ public class MinecraftSearch : ISearch
                 Id = release.ID,
                 Name = release.Key,
                 DateUpdated = Convert.ToDateTime(release.Date),
-                Labels = new List<string>
+                VersionTypeLabels = new List<string>
                 {
                     I18nManager.Instance["Download.Game.Type.Release"],
                     release.BuildType.ToString()
@@ -63,7 +60,7 @@ public class MinecraftSearch : ISearch
                 Id = preview.ID,
                 Name = preview.Key,
                 DateUpdated = Convert.ToDateTime(preview.Date),
-                Labels = new List<string>
+                VersionTypeLabels = new List<string>
                 {
                     I18nManager.Instance["Download.Game.Type.Preview"],
                     preview.BuildType.ToString()
@@ -156,17 +153,13 @@ public class MinecraftSearch : ISearch
                     i.BuildType.ToString()
                 };
                 
-                foreach (var entry in LoadersManager.AllLoaders)
-                {
-                    if (!entry.AbleToInstall(i.ID)) continue;
-                    tags.Add(entry.Create().LoaderName);
-                }
-                
                 items.Add(new SearchResultItemInfo
                 {
                     Name = i.Key,
                     Description = $"{i.ID}, {Convert.ToDateTime(i.Date):yyyy-MM-dd}",
-                    HeaderLabels = tags,
+                    Id = i.ID,
+                    ResourceType = SearchResourceType.Minecraft,
+                    VersionTypeLabels = tags,
                     IconUri = i.Type == MinecraftGameTypeVersion.Release
                         ? "avares://BedrockBoot/Assets/Icon/Logo/Grass.png"
                         : "avares://BedrockBoot/Assets/Icon/Logo/GrassScript.png",

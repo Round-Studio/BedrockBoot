@@ -40,13 +40,25 @@ public class LeviLaminaVersionDb
     private static readonly object _lock = new object();
     private static readonly IComparer<string> VersionComparer = Comparer<string>.Create(CompareVersions);
 
-    public static async Task<LeviLaminaVersionDb> FetchAsync(bool forceRefresh = false)
-    {
-        if (!forceRefresh && IsCacheValid())
-        {
-            return _cache;
-        }
+    private static Task<LeviLaminaVersionDb>? _pendingRefresh;
+    private static DateTime _retryAfter;
 
+    public static Task<LeviLaminaVersionDb> FetchAsync(bool forceRefresh = false)
+    {
+        lock (_lock)
+        {
+            if (_pendingRefresh is { IsCompleted: false }) return _pendingRefresh;
+
+            var now = DateTime.UtcNow;
+            if (!forceRefresh && ((_cache != null && now - _cacheTime < _cacheDuration) || now < _retryAfter))
+                return Task.FromResult(_cache);
+
+            return _pendingRefresh = Task.Run(RefreshAsync);
+        }
+    }
+
+    private static async Task<LeviLaminaVersionDb> RefreshAsync()
+    {
         try
         {
             string tempFile = Path.Combine(Path.GetTempPath(), $"levilamina-versiondb-{Guid.NewGuid():N}.json");
@@ -72,6 +84,8 @@ public class LeviLaminaVersionDb
 
             lock (_lock)
             {
+                if (result?.Versions == null) throw new JsonException("Missing versions");
+                _retryAfter = DateTime.MinValue;
                 _cache = result;
                 _cacheTime = DateTime.UtcNow;
             }
@@ -80,7 +94,11 @@ public class LeviLaminaVersionDb
         }
         catch
         {
-            return _cache;
+            lock (_lock)
+            {
+                _retryAfter = DateTime.UtcNow.AddMinutes(1);
+                return _cache;
+            }
         }
     }
 
@@ -89,20 +107,13 @@ public class LeviLaminaVersionDb
         return FetchAsync(forceRefresh).GetAwaiter().GetResult();
     }
 
-    private static bool IsCacheValid()
-    {
-        lock (_lock)
-        {
-            return _cache != null && DateTime.UtcNow - _cacheTime < _cacheDuration;
-        }
-    }
-
     public static void ClearCache()
     {
         lock (_lock)
         {
             _cache = null;
             _cacheTime = DateTime.MinValue;
+            _retryAfter = DateTime.MinValue;
         }
     }
 

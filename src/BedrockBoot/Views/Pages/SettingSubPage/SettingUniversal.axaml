@@ -76,8 +76,8 @@
 
             <onePointControls:SettingCard Margin="5, 0"
                                           Name="UrlProtocolCard"
-                                          Header="URL 协议"
-                                          Description="快速唤醒启动器的 URL 协议设置"
+                                          Header="{DynamicResource Settings.Universal.UrlProtocol.Entry.Title}"
+                                          Description="{DynamicResource Settings.Universal.UrlProtocol.Entry.Desc}"
                                           IsClickable="True"
                                           Click="UrlProtocolCard_OnClick"
                                           Glyph="&#xE8EA;">

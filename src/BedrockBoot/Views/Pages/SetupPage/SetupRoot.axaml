@@ -36,12 +36,11 @@
             <StackPanel HorizontalAlignment="Left"
                         VerticalAlignment="Center"
                         Spacing="2">
-<text:AnimationTextBlock Text="{DynamicResource Setup.Root.WelcomeTitle}"
-                                          Name="SmallTitle"
+<!-- 步骤副标题由代码按步骤元数据填充（逐字动画控件，挂载后对齐） -->
+                <text:AnimationTextBlock Name="SmallTitle"
                                          FontSize="16">
                 </text:AnimationTextBlock>
-                <text:AnimationTextBlock Text="{DynamicResource Setup.Root.WelcomeMessage}"
-                                         Name="SmallMessage"
+                <text:AnimationTextBlock Name="SmallMessage"
                                          FontSize="11"
                                          Opacity="0.6">
                 </text:AnimationTextBlock>
@@ -53,6 +52,7 @@
                         Name="LastBtn"
                         Classes="NoBorder"
                         Margin="0,1"
+                        IsVisible="False"
                         FontSize="16"
                         Padding="48,0"
                         Click="OnLastBtnClick"

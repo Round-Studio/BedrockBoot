@@ -1105,6 +1105,29 @@
     <x:String x:Key="Setup.Root.Slogan">Лаунчер Minecraft Bedrock Edition следующего поколения.</x:String>
     <x:String x:Key="Setup.Root.Action.Previous">Предыдущий</x:String>
     <x:String x:Key="Setup.Root.Action.Next">Далее</x:String>
+    <x:String x:Key="Setup.Root.Title">Первоначальная настройка</x:String>
+    <x:String x:Key="Setup.Root.WelcomeTitle">Добро пожаловать в BedrockBoot</x:String>
+    <x:String x:Key="Setup.Root.WelcomeMessage">Нажмите «Далее», чтобы продолжить</x:String>
+    <x:String x:Key="Setup.Step.Style.Title">Персонализация</x:String>
+    <x:String x:Key="Setup.Step.Style.Message">Выберите предпочитаемые параметры персонализации</x:String>
+    <x:String x:Key="Setup.Step.Layout.Title">Выбор макета</x:String>
+    <x:String x:Key="Setup.Step.Layout.Message">Выберите макет главной страницы лаунчера</x:String>
+    <x:String x:Key="Setup.Step.Completed.Title">Готово!</x:String>
+    <x:String x:Key="Setup.Step.Completed.Message">Нажмите «Начать» в центре, чтобы перейти на главный экран</x:String>
+    <x:String x:Key="Setup.Layout.Title">Макет</x:String>
+    <x:String x:Key="Setup.Layout.Description">Настройте макет главной страницы лаунчера</x:String>
+    <x:String x:Key="Setup.Layout.Left">Слева</x:String>
+    <x:String x:Key="Setup.Layout.Right">Справа</x:String>
+    <x:String x:Key="Setup.Step.Language.Title">Язык / Language</x:String>
+    <x:String x:Key="Setup.Step.Language.Message">Выберите язык интерфейса лаунчера</x:String>
+    <x:String x:Key="Setup.Language.Title">Язык / Language</x:String>
+    <x:String x:Key="Setup.Language.Description">Выберите предпочитаемый язык интерфейса; позже его можно изменить в настройках</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Title">Пользовательское соглашение</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Message">Ознакомьтесь с пользовательским соглашением и примите его, чтобы продолжить</x:String>
+    <x:String x:Key="Setup.Agreement.Title">Пользовательское соглашение</x:String>
+    <x:String x:Key="Setup.Agreement.Description">Перед началом использования ознакомьтесь с соглашением ниже и примите его</x:String>
+    <x:String x:Key="Setup.Agreement.Check">Я прочитал(а) и согласен(на) с условиями выше</x:String>
+    <x:String x:Key="Setting.Language.FollowSystem">Как в системе</x:String>
 
     <x:String x:Key="Setup.Step.Welcome">Добро пожаловать</x:String>
     <x:String x:Key="Setup.Step.Import">Импорт</x:String>
@@ -1340,4 +1363,22 @@
     <x:String x:Key="Settings.Account.Github.Logout">Выйти из Github</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutConfirm">Выйти из текущего аккаунта Github?&#x0a;После выхода функции, требующие входа (например, скачивание обновлений Commit), станут недоступны.</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutAction">Выйти</x:String>
+
+    <x:String x:Key="Overlay.Title">Оверлей игры</x:String>
+    <x:String x:Key="Overlay.Monitor.Title">Мониторинг процесса и производительности</x:String>
+    <x:String x:Key="Overlay.Monitor.Running">Работает</x:String>
+    <x:String x:Key="Overlay.Monitor.Exited">Завершён</x:String>
+    <x:String x:Key="Overlay.Monitor.Cpu">Загрузка ЦП</x:String>
+    <x:String x:Key="Overlay.Monitor.Memory">Память игры (рабочий набор)</x:String>
+    <x:String x:Key="Overlay.Monitor.MemoryDetail">Частная {0} · Пик {1}</x:String>
+    <x:String x:Key="Overlay.Monitor.SystemMemory">ОЗУ системы</x:String>
+    <x:String x:Key="Overlay.Monitor.Threads">Потоки</x:String>
+    <x:String x:Key="Overlay.Monitor.Handles">Дескрипторы</x:String>
+    <x:String x:Key="Overlay.Actions.Title">Быстрые действия</x:String>
+    <x:String x:Key="Overlay.Actions.ResumeGame">Вернуться в игру</x:String>
+    <x:String x:Key="Overlay.Actions.OpenFolder">Открыть папку экземпляра</x:String>
+    <x:String x:Key="Overlay.Actions.TrimMemory">Очистить рабочий набор</x:String>
+    <x:String x:Key="Overlay.Actions.TrimMemory.Done">Отправлен запрос на освобождение неиспользуемой памяти</x:String>
+    <x:String x:Key="Overlay.Actions.KillGame">Принудительно закрыть игру</x:String>
+    <x:String x:Key="Overlay.Actions.KillGame.Confirm">Нажмите ещё раз для завершения процесса</x:String>
 </ResourceDictionary>

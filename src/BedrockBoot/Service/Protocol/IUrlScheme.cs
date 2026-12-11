@@ -36,8 +36,15 @@ public interface IUrlScheme
     /// <summary>兼容旧版本注册表残留的其他开关（不会被写入，仅启动参数识别用）</summary>
     IReadOnlyList<string> LegacyCliSwitches { get; }
 
-    /// <summary>注册表描述文本（协议默认值与 RegisteredApplications 条目）</summary>
+    /// <summary>注册表描述文本（协议默认值与 Capabilities 的显示名），随界面语言变化</summary>
     string Description { get; }
+
+    /// <summary>
+    ///     默认应用清单（RegisteredApplications）里的条目名。
+    ///     必须与语言无关：条目名一旦跟着 <see cref="Description" /> 变化，
+    ///     用户每换一次语言就会在系统里多留一条指向同一 Capabilities 的残留项。
+    /// </summary>
+    string RegistryName { get; }
 
     /// <summary>
     ///     Windows 10/11 默认应用关联的 Capabilities 子键路径。

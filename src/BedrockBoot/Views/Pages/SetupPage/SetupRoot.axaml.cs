@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -31,6 +32,10 @@ public class NewSetupStepItem
     public Type? Content { get; set; }
     public bool IsAutoShowNextBtn { get; set; } = true;
     public bool IsAutoShowLastBtn { get; set; } = true;
+
+    /// <summary>进入该步骤时"下一步"是否可用（不可用用禁用表现，而不是隐藏）。</summary>
+    public bool IsNextEnabled { get; set; } = true;
+
     public string SmallTitleKey { get; set; } = "Setup.Root.WelcomeTitle";
     public string SmallMessageKey { get; set; } = "Setup.Root.WelcomeMessage";
     public string NextBtnKey { get; set; } = "Setup.Root.Action.Next";
@@ -59,9 +64,19 @@ public partial class SetupRoot : UserControl
         {
             new()
             {
+                // 用户协议独立成一页：下一步按钮保持可见，勾选同意后才可点击
+                Content = typeof(SetupAgreement),
+                IsAutoShowNextBtn = true,
+                IsNextEnabled = false,
+                IsAutoShowLastBtn = true,
+                SmallTitleKey = "Setup.Step.Agreement.Title",
+                SmallMessageKey = "Setup.Step.Agreement.Message"
+            },
+            new()
+            {
                 Content = typeof(SetupStyle),
                 IsAutoShowNextBtn = true,
-                IsAutoShowLastBtn = false,
+                IsAutoShowLastBtn = true,
                 SmallTitleKey = "Setup.Step.Style.Title",
                 SmallMessageKey = "Setup.Step.Style.Message"
             },
@@ -98,7 +113,28 @@ public partial class SetupRoot : UserControl
         InitializeComponent();
         _rootStep = StepRoot;
         SetParentReferences(StepRoot, null);
+
+        // 向导框架的文案（大标题、步骤副标题、按钮）不是 DynamicResource，
+        // 在语言页切换语言后要在这里统一重刷
+        I18nManager.Instance.PropertyChanged += OnI18nPropertyChanged;
+        DetachedFromVisualTree += (_, _) => I18nManager.Instance.PropertyChanged -= OnI18nPropertyChanged;
+
+        // 文案控件是逐字动画（AnimationTextBlock）：在挂上可视树之前改文本，
+        // 旧字退场与新字入场动画都跑不起来，画面会停在 XAML 里写死的默认文案。
+        // 因此首页的对齐推迟到第一次挂载之后。
+        AttachedToVisualTree += OnFirstAttached;
+    }
+
+    private void OnFirstAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        AttachedToVisualTree -= OnFirstAttached;
         StepTo(StepRoot);
+    }
+
+    private void OnI18nPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is null or "Item[]" && _currentStep != null)
+            UpdateStepTexts(_currentStep);
     }
 
     private void SetParentReferences(NewSetupStepItem node, NewSetupStepItem? parent)
@@ -118,12 +154,9 @@ public partial class SetupRoot : UserControl
         _currentStep = item;
 
         NextBtn.IsVisible = item.IsAutoShowNextBtn;
+        NextBtn.IsEnabled = item.IsNextEnabled;
         LastBtn.IsVisible = item.IsAutoShowLastBtn;
-        NextBtn.Content = I18nManager.Instance[item.NextBtnKey];
-        LastBtn.Content = I18nManager.Instance[item.LastBtnKey];
-        BigTitle.Text = I18nManager.Instance[item.TitleKey];
-        SmallTitle.Text = I18nManager.Instance[item.SmallTitleKey];
-        SmallMessage.Text = $"/ {I18nManager.Instance[item.SmallMessageKey]}";
+        UpdateStepTexts(item);
 
         if (item.Content != null)
         {
@@ -132,6 +165,16 @@ public partial class SetupRoot : UserControl
         }
 
         UpdateNavigationStack(item);
+    }
+
+    /// <summary>把步骤元数据（标题、副标题、按钮文字）解析成界面文本；切语言时会重调。</summary>
+    private void UpdateStepTexts(NewSetupStepItem item)
+    {
+        NextBtn.Content = I18nManager.Instance[item.NextBtnKey];
+        LastBtn.Content = I18nManager.Instance[item.LastBtnKey];
+        BigTitle.Text = I18nManager.Instance[item.TitleKey];
+        SmallTitle.Text = I18nManager.Instance[item.SmallTitleKey];
+        SmallMessage.Text = $"/ {I18nManager.Instance[item.SmallMessageKey]}";
     }
 
     private void UpdateNavigationStack(NewSetupStepItem current)
@@ -313,6 +356,10 @@ public partial class SetupRoot : UserControl
 
     public void ShowNextBtn(bool isShow = true) => Avalonia.Threading.Dispatcher.UIThread.Invoke(() =>
         NextBtn.IsVisible = isShow);
+
+    /// <summary>启用 / 禁用"下一步"按钮（按钮始终可见，仅表现变化）。</summary>
+    public void SetNextEnabled(bool isEnabled = true) => Avalonia.Threading.Dispatcher.UIThread.Invoke(() =>
+        NextBtn.IsEnabled = isEnabled);
 
     public void ShowLastBtn(bool isShow = true) => Avalonia.Threading.Dispatcher.UIThread.Invoke(() =>
         LastBtn.IsVisible = isShow);

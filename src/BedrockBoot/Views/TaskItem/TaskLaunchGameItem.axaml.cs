@@ -214,12 +214,32 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                     MinecraftProcess = process;
 #if WINDOWS
                     if (Core.Global.GlobalModel.Config.Data.IsOpenGameLayering)
-                        Dispatcher.UIThread.Invoke(() => new OverlayWindow(process, VersionInfo.Info.Version).Show());
+                        Dispatcher.UIThread.Invoke(() => new OverlayWindow(process, VersionInfo.Info.Version, VersionInfo).Show());
 #endif
                 };
 
                 await lc.LaunchGame();
             }
+#if WINDOWS
+            catch (BedrockBoot.Windows.Models.Game.UwpLaunchException ex)
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    LaunchCompleted?.Invoke();
+                    if (ex.IsPackageAlreadyInstalled)
+                    {
+                        BedrockBoot.Views.Helper.UwpUninstallDialog.ShowConflict();
+                        return;
+                    }
+
+                    DialogHost.Show(new DialogInfo
+                    {
+                        Title = I18nManager.Instance["Shared.Status.Error.Title"],
+                        Content = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message)
+                    });
+                });
+            }
+#endif
             catch (TaskCanceledException)
             {
                 // 可选：添加取消状态的 UI 反馈

@@ -104,6 +104,7 @@ public partial class ResultRoot : UserControl
         HyperlinkButton2.IsVisible = hasWebsite;
         if (hasWebsite && Uri.TryCreate(SearchResultItemInfo.SourceWebsite, UriKind.Absolute, out var uri))
         {
+            if (_downloadService is LeviLaminaDownloadResult) uri = LeviLaminaDownloadResult.LocalizeWebsite(uri);
             HyperlinkButton2.NavigateUri = uri;
             HyperlinkButton.NavigateUri = uri;
         }
@@ -250,7 +251,8 @@ public partial class ResultRoot : UserControl
             {
                 TranslateBtnText.Text = i18n["Download.Result.Translate.Processing"];
 
-                var target = BedrockBoot.Core.Global.GlobalModel.Config.Data.Language;
+                // 配置里可能存的是 "auto"（跟随系统），翻译目标语需要真实语言代码
+                var target = I18nManager.ResolveLanguage(BedrockBoot.Core.Global.GlobalModel.Config.Data.Language);
                 var translator = new MicrosoftTranslateService();
 
                 // 批量翻译 + 本地缓存：先查缓存，未命中的才走接口，结果统一回填缓存

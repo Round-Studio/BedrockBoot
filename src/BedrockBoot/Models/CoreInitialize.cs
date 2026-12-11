@@ -69,6 +69,12 @@ public class CoreInitialize
 
     public static async Task Init()
     {
+        // 协议门放在最前：未同意前不做任何注册与初始化，
+        // 同意（弹窗或初次使用向导的协议页）之后由重新进入的 Init 补跑，
+        // 这样桌面小组件注册也不会被跑两遍
+        CheckUserAgreement();
+        if (!Core.Global.GlobalModel.Config.Data.IsAgreeTerms) return;
+
         DesktopWorkspace.WidgetRegister(new()
         {
             Name = I18nManager.Instance["Widget.Clock.Name"],
@@ -85,9 +91,6 @@ public class CoreInitialize
             WidgetTypeof = typeof(WidgetLaunchGame),
             DefaultSize = WidgetSize.Large
         });
-
-        CheckUserAgreement();
-        if (!Core.Global.GlobalModel.Config.Data.IsAgreeTerms) return;
 
         // 加载功能配置文件
         try
@@ -411,17 +414,17 @@ public class CoreInitialize
                 new() { IsSeparator = true },
                 new()
                 {
-                    Text = "官方网站",
+                    Text = I18n["Tray.Menu.OfficialWebsite"],
                     OnClick = () => PlatformCore.OpenFolder.Open("https://bb.roundstudio.top/")
                 },
                 new()
                 {
-                    Text = "开源仓库",
+                    Text = I18n["Tray.Menu.Repository"],
                     OnClick = () => PlatformCore.OpenFolder.Open("https://github.com/Round-Studio/BedrockBoot")
                 },
                 new()
                 {
-                    Text = "Bug 反馈",
+                    Text = I18n["Tray.Menu.BugReport"],
                     OnClick = () => PlatformCore.OpenFolder.Open("https://github.com/Round-Studio/BedrockBoot/issues")
                 },
                 new() { IsSeparator = true },
@@ -451,6 +454,10 @@ public class CoreInitialize
     private static void CheckUserAgreement()
     {
         if (Core.Global.GlobalModel.Config.Data.IsAgreeTerms) return;
+
+        // 初次使用向导已把用户协议做成独立步骤（语言选择之后），
+        // 同意后由向导页回灌配置并重新调用 Init，这里不再弹协议对话框
+        if (Core.Global.GlobalModel.Config.Data.IsFirstRun) return;
 
         DialogHost.Show(new DialogInfo
         {

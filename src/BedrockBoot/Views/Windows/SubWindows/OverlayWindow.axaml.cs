@@ -28,6 +28,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Standard.Entity.Game;
 
 namespace BedrockBoot.Views.Windows.SubWindows;
 
@@ -71,18 +72,15 @@ public partial class OverlayWindow : Window
 
     // UWP特定变量
     private bool _isUWPApp;
+    private RECT _lastAppliedRect;
     private IntPtr _myHandle = IntPtr.Zero;
     private bool _nextAction;
-    private int _originalHeight;
-    private int _originalWidth;
-    private int _originalX;
-    private int _originalY;
     private volatile bool _pendingAction;
     private DispatcherTimer? _syncTimer;
     private IntPtr _targetHwnd = IntPtr.Zero;
     private string _targetProcessName = string.Empty;
 
-    public OverlayWindow(Process targetProcess, string expectedVersion)
+    public OverlayWindow(Process targetProcess, string expectedVersion, VersionConfig? versionConfig = null)
     {
 #if LINUX
         Console.WriteLine("Linux 无法开启窗口覆盖");
@@ -96,6 +94,17 @@ public partial class OverlayWindow : Window
         _expectedVersion = expectedVersion;
 
         VersionBox.Text = $"Game Overlay (Ver.{GlobalModel.BodyVersion})";
+        OverlayMainView.AttachContext(targetProcess, expectedVersion, versionConfig, () => SetOverlayState(false));
+
+        try
+        {
+            targetProcess.EnableRaisingEvents = true;
+            targetProcess.Exited += OnTargetProcessExited;
+        }
+        catch
+        {
+            // 进程可能已退出或无权限监听退出事件
+        }
 
         _proc = HookCallback;
 
@@ -115,6 +124,9 @@ public partial class OverlayWindow : Window
 
     [DllImport("user32.dll")]
     private static extern bool GetClientRect(IntPtr hwnd, ref RECT rectangle);
+
+    [DllImport("user32.dll")]
+    private static extern bool ClientToScreen(IntPtr hWnd, ref POINT lpPoint);
 
     [DllImport("user32.dll")]
     private static extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
@@ -455,97 +467,19 @@ public partial class OverlayWindow : Window
     {
         _isOverlayVisible = true;
 
-        if (_targetHwnd != IntPtr.Zero)
-        {
-            // 对于UWP应用，使用特殊处理
-            if (_isUWPApp)
-            {
-                ShowUWPOverlay();
-            }
-            else
-            {
-                // 对于普通应用，使用原来的逻辑
-                SetParent(_myHandle, _targetHwnd);
-                _isEmbedded = true;
+        if (_targetHwnd == IntPtr.Zero) return;
 
-                var clientRect = new RECT();
-                if (GetClientRect(_targetHwnd, ref clientRect))
-                {
-                    _originalWidth = clientRect.Right - clientRect.Left;
-                    _originalHeight = clientRect.Bottom - clientRect.Top;
-                    _originalX = clientRect.Left;
-                    _originalY = clientRect.Top;
-                }
-
-                // 设置为子窗口样式
-                var style = GetWindowLong(_myHandle, GWL_STYLE);
-                SetWindowLong(_myHandle, GWL_STYLE, style | WS_CHILD);
-
-                // 恢复窗口大小
-                Width = _originalWidth;
-                Height = _originalHeight;
-                MoveWindow(_myHandle, _originalX, _originalY, _originalWidth, _originalHeight, true);
-
-                // 设置窗口样式（移除穿透）
-                var exStyle = GetWindowLong(_myHandle, GWL_EXSTYLE);
-                exStyle &= ~WS_EX_TRANSPARENT;
-                exStyle &= ~WS_EX_NOACTIVATE;
-                exStyle |= WS_EX_LAYERED; // 保留分层窗口样式
-                SetWindowLong(_myHandle, GWL_EXSTYLE, exStyle);
-
-                // 显示窗口
-                ShowWindow(_myHandle, SW_SHOW);
-                EnableWindow(_myHandle, true);
-
-                // 在Avalonia层面允许点击
-                IsHitTestVisible = true;
-                OverlayRoot.IsHitTestVisible = true;
-
-                // 激活并置顶焦点
-                SetForegroundWindow(_myHandle);
-                SetFocus(_myHandle);
-            }
-        }
-    }
-
-    private void ShowUWPOverlay()
-    {
-        // UWP应用的特殊处理逻辑
-        // 由于UWP使用DirectComposition等现代渲染技术，我们不能直接SetParent
-        // 而是需要跟随UWP窗口的位置和大小
-
+        // 统一使用非子窗口的顶层分层叠层模式，避免 WS_CHILD 与 DirectX 交换链冲突导致闪烁
         _isEmbedded = true;
 
-        // 设置窗口样式（移除穿透，添加分层）
         var exStyle = GetWindowLong(_myHandle, GWL_EXSTYLE);
         exStyle &= ~WS_EX_TRANSPARENT;
         exStyle &= ~WS_EX_NOACTIVATE;
-        exStyle |= WS_EX_LAYERED; // 使用分层窗口
+        exStyle |= WS_EX_LAYERED | WS_EX_TOOLWINDOW;
         SetWindowLong(_myHandle, GWL_EXSTYLE, exStyle);
 
-        // 获取UWP窗口位置和大小
-        var windowRect = new RECT();
-        if (GetWindowRect(_targetHwnd, ref windowRect))
-        {
-            _originalWidth = windowRect.Right - windowRect.Left;
-            _originalHeight = windowRect.Bottom - windowRect.Top;
-            _originalX = windowRect.Left;
-            _originalY = windowRect.Top;
-
-            // 调整窗口大小
-            Width = _originalWidth;
-            Height = _originalHeight;
-
-            // 将叠层窗口放置在UWP窗口之上，但不激活它
-            SetWindowPos(_myHandle, _targetHwnd,
-                _originalX, _originalY,
-                _originalWidth, _originalHeight,
-                SWP_NOZORDER | SWP_NOACTIVATE);
-
-            // 确保叠层窗口在UWP窗口之上
-            SetWindowPos(_myHandle, HWND_TOP, 0, 0, 0, 0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-        }
+        if (GetTargetClientScreenRect(_targetHwnd, out var rect))
+            ApplyOverlayBounds(rect, force: true);
 
         // 显示窗口
         ShowWindow(_myHandle, SW_SHOW);
@@ -563,6 +497,8 @@ public partial class OverlayWindow : Window
     private void HideOverlayInternal()
     {
         _isOverlayVisible = false;
+        _isEmbedded = false;
+        _lastAppliedRect = default;
 
         // 在Avalonia层面也设置为不可点击
         IsHitTestVisible = false;
@@ -578,17 +514,6 @@ public partial class OverlayWindow : Window
         exStyle &= ~WS_EX_LAYERED;
         SetWindowLong(_myHandle, GWL_EXSTYLE, exStyle);
 
-        // 移除内嵌关系，让窗口完全脱离目标窗口
-        if (_isEmbedded)
-        {
-            SetParent(_myHandle, IntPtr.Zero); // 设置父窗口为桌面
-            _isEmbedded = false;
-
-            // 恢复原始窗口样式
-            var style = GetWindowLong(_myHandle, GWL_STYLE);
-            SetWindowLong(_myHandle, GWL_STYLE, style & ~WS_CHILD);
-        }
-
         // 焦点彻底交还给游戏
         if (_targetHwnd != IntPtr.Zero)
         {
@@ -603,56 +528,69 @@ public partial class OverlayWindow : Window
 
     private void SyncSize()
     {
-        // 只有在显示状态下且已内嵌时才同步大小
+        // 只有在显示状态下且已同步绑定目标窗口时才校准位置和大小
         if (!_isOverlayVisible || !_isEmbedded || _targetHwnd == IntPtr.Zero || _myHandle == IntPtr.Zero) return;
 
-        if (_isUWPApp)
-        {
-            // UWP应用的特殊同步逻辑
-            SyncUWPSizes();
-        }
-        else
-        {
-            // 普通应用的同步逻辑
-            var clientRect = new RECT();
-            if (GetClientRect(_targetHwnd, ref clientRect))
-            {
-                var w = clientRect.Right - clientRect.Left;
-                var h = clientRect.Bottom - clientRect.Top;
+        if (GetTargetClientScreenRect(_targetHwnd, out var rect))
+            ApplyOverlayBounds(rect, force: false);
+    }
 
-                // 只有在尺寸变化时才调用 MoveWindow，减少开销
-                if (Width != w || Height != h)
+    private bool GetTargetClientScreenRect(IntPtr hwnd, out RECT rect)
+    {
+        rect = default;
+        if (!_isUWPApp)
+        {
+            var clientRect = new RECT();
+            if (GetClientRect(hwnd, ref clientRect))
+            {
+                var width = clientRect.Right - clientRect.Left;
+                var height = clientRect.Bottom - clientRect.Top;
+                if (width > 0 && height > 0)
                 {
-                    Width = w;
-                    Height = h;
-                    MoveWindow(_myHandle, 0, 0, w, h, true);
+                    var topLeft = new POINT { X = 0, Y = 0 };
+                    if (ClientToScreen(hwnd, ref topLeft))
+                    {
+                        rect = new RECT
+                        {
+                            Left = topLeft.X,
+                            Top = topLeft.Y,
+                            Right = topLeft.X + width,
+                            Bottom = topLeft.Y + height
+                        };
+                        return true;
+                    }
                 }
             }
         }
+
+        return GetWindowRect(hwnd, ref rect);
     }
 
-    private void SyncUWPSizes()
+    private void ApplyOverlayBounds(RECT screenRect, bool force)
     {
-        // UWP应用的同步逻辑
-        var windowRect = new RECT();
-        if (GetWindowRect(_targetHwnd, ref windowRect))
+        var w = screenRect.Right - screenRect.Left;
+        var h = screenRect.Bottom - screenRect.Top;
+        if (w <= 0 || h <= 0) return;
+
+        if (!force &&
+            screenRect.Left == _lastAppliedRect.Left &&
+            screenRect.Top == _lastAppliedRect.Top &&
+            screenRect.Right == _lastAppliedRect.Right &&
+            screenRect.Bottom == _lastAppliedRect.Bottom)
         {
-            var w = windowRect.Right - windowRect.Left;
-            var h = windowRect.Bottom - windowRect.Top;
-
-            // 只有在尺寸变化时才调整叠层窗口
-            if (Width != w || Height != h)
-            {
-                Width = w;
-                Height = h;
-
-                // 更新叠层窗口位置，不改变Z顺序和激活状态
-                SetWindowPos(_myHandle, _targetHwnd,
-                    windowRect.Left, windowRect.Top,
-                    w, h,
-                    SWP_NOZORDER | SWP_NOACTIVATE);
-            }
+            return;
         }
+
+        _lastAppliedRect = screenRect;
+
+        var scaling = RenderScaling > 0 ? RenderScaling : 1.0;
+        Width = w / scaling;
+        Height = h / scaling;
+
+        SetWindowPos(_myHandle, HWND_TOP,
+            screenRect.Left, screenRect.Top,
+            w, h,
+            SWP_NOACTIVATE);
     }
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
@@ -697,10 +635,17 @@ public partial class OverlayWindow : Window
         return CallNextHookEx(_hookID, nCode, wParam, lParam);
     }
 
+    private void OnTargetProcessExited(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(Close);
+    }
+
     private void OnWindowClosed(object? sender, EventArgs e)
     {
         _syncTimer?.Stop();
         if (_hookID != IntPtr.Zero) UnhookWindowsHookEx(_hookID);
+        if (_targetProcess != null) _targetProcess.Exited -= OnTargetProcessExited;
+        OverlayMainView.Detach();
     }
 
     private void CloseBtn_OnClick(object? sender, RoutedEventArgs e)
@@ -712,6 +657,12 @@ public partial class OverlayWindow : Window
     public struct RECT
     {
         public int Left, Top, Right, Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINT
+    {
+        public int X, Y;
     }
 
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);

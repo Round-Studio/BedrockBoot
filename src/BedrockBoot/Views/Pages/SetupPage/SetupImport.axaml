@@ -6,6 +6,12 @@
              xmlns:items="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Items;assembly=OnePointUI.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="BedrockBoot.Views.Pages.SetupPage.SetupImport">
+    <UserControl.Styles>
+        <Style Selector="onePointControls|SettingExpander.folder-preview /template/ Border#PART_Header > Panel > Border">
+            <Setter Property="Padding" Value="8,6" />
+        </Style>
+    </UserControl.Styles>
+
     <Grid RowDefinitions="Auto,*" Margin="28,22" RowSpacing="16" MaxWidth="960">
         <StackPanel Spacing="6">
             <TextBlock Text="{DynamicResource Setup.Import.Title}"

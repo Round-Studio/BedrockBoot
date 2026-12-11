@@ -22,10 +22,12 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Localization;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Views.Control.Items;
@@ -87,21 +89,64 @@ public partial class SetupImport : UserControl
         ImportedFolders.Children.Clear();
         foreach (var folder in folders)
         {
-            var instances = new StackPanel { Margin = new Thickness(8), Spacing = 6 };
-            ImportedFolders.Children.Add(new SettingExpander
+            var name = GameFolderHelper.GetDisplayName(folder);
+            var path = GameFolderHelper.GetDisplayPath(folder);
+            var header = new DockPanel { LastChildFill = false, HorizontalAlignment = HorizontalAlignment.Left };
+            var count = new LabelBox
             {
-                Glyph = "",
-                Header = new GameFolderItem(folder) { Margin = new Thickness(0, 0, 24, 0) },
-                Content = instances,
-                IsExpanded = true
-            });
-            _ = LoadInstancesAsync(folder, instances, folder == boundFolder);
+                IsVisible = false,
+                Margin = new Thickness(6, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            DockPanel.SetDock(count, Dock.Right);
+            header.Children.Add(count);
+
+            var nameText = new TextBlock
+            {
+                Text = name,
+                FontSize = 14,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            ToolTip.SetTip(nameText, name);
+            DockPanel.SetDock(nameText, Dock.Left);
+            header.Children.Add(nameText);
+
+            var description = new TextBlock { Text = path, TextTrimming = TextTrimming.CharacterEllipsis };
+            ToolTip.SetTip(description, path);
+
+            // Reserve space for the two action buttons and chevron in the shared template.
+            header.Margin = description.Margin = new Thickness(0, 0, 96, 0);
+            var instances = new StackPanel { Margin = new Thickness(8, 4, 8, 8), Spacing = 4 };
+            var expander = new SettingExpander
+            {
+                MinHeight = 48,
+                Glyph = "\uE8B7",
+                Header = header,
+                Description = description,
+                RightContent = new GameFolderItem(folder, showDetails: false),
+                Content = instances
+            };
+            expander.Classes.Add("folder-preview");
+            ImportedFolders.Children.Add(expander);
+            _ = LoadInstancesAsync(folder, instances, count, folder == boundFolder);
         }
     }
 
-    private static async Task LoadInstancesAsync(GameFolderInfo folder, StackPanel instances, bool showBindingNotice)
+    private static async Task LoadInstancesAsync(GameFolderInfo folder, StackPanel instances, LabelBox count,
+        bool showBindingNotice)
     {
         var games = await GameFolderHelper.ScanAsync(folder);
+        if (games != null)
+        {
+            count.Text = games.Count == 0
+                ? Localizer.Get("Setup.Import.Preview.NoGamesDetected")
+                : Localizer.Get("Setup.Import.Preview.GameCount", games.Count);
+            count.IsVisible = true;
+            var countDescription = Localizer.Get("GameFolder.Notice.DetectedGames", games.Count);
+            ToolTip.SetTip(count, countDescription);
+            Avalonia.Automation.AutomationProperties.SetName(count, countDescription);
+        }
         if (games is { Count: > 0 })
         {
             foreach (var game in games)

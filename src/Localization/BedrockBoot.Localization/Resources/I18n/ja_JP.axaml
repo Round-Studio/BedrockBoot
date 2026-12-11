@@ -1153,6 +1153,8 @@
     <x:String x:Key="Setup.Import.Other.Description">LeviLauncher など、他のサードパーティランチャーの設定ファイルをインポート</x:String>
     <x:String x:Key="Setup.Import.Current.Name">ランチャーのフォルダー</x:String>
     <x:String x:Key="Setup.Import.Preview.NoGames">ここにはゲームがインストールされていません。</x:String>
+    <x:String x:Key="Setup.Import.Preview.NoGamesDetected">ゲームが見つかりません</x:String>
+    <x:String x:Key="Setup.Import.Preview.GameCount">ゲーム {0} 件</x:String>
     <x:String x:Key="GameFolder.Notice.Added">フォルダー [{0}] を追加しました。</x:String>
     <x:String x:Key="GameFolder.Notice.BindingSucceeded">登録完了</x:String>
     <x:String x:Key="GameFolder.Notice.BoundDirectory">登録したフォルダー: [{0}]</x:String>

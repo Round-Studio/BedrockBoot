@@ -8,6 +8,7 @@
     <Grid ColumnDefinitions="*,Auto">
         <Grid Grid.Column="0"
               Margin="8,6"
+              Name="FolderDetails"
               RowDefinitions="*,*">
             <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
                 <onePointControls:LabelBox VerticalAlignment="Center"

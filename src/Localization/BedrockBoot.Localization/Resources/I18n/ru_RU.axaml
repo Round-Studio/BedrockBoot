@@ -1159,6 +1159,8 @@
     <x:String x:Key="Setup.Import.Other.Description">Импортируйте конфигурации из других сторонних программ запуска, таких как LeviLauncher.</x:String>
     <x:String x:Key="Setup.Import.Current.Name">Папка лаунчера</x:String>
     <x:String x:Key="Setup.Import.Preview.NoGames">Здесь нет установленных игр.</x:String>
+    <x:String x:Key="Setup.Import.Preview.NoGamesDetected">Игры не найдены</x:String>
+    <x:String x:Key="Setup.Import.Preview.GameCount">Игр: {0}</x:String>
     <x:String x:Key="GameFolder.Notice.Added">Папка [{0}] успешно добавлена.</x:String>
     <x:String x:Key="GameFolder.Notice.BindingSucceeded">Подключение выполнено</x:String>
     <x:String x:Key="GameFolder.Notice.BoundDirectory">Подключённая папка: [{0}]</x:String>

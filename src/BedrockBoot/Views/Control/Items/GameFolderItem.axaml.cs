@@ -40,10 +40,15 @@ public partial class GameFolderItem : UserControl
         InitializeComponent();
     }
 
-    public GameFolderItem(GameFolderInfo info) : this()
+    public GameFolderItem(GameFolderInfo info) : this(info, showDetails: true)
+    {
+    }
+
+    internal GameFolderItem(GameFolderInfo info, bool showDetails) : this()
     {
         GameFolderInfo = info;
-        UpdateUI();
+        FolderDetails.IsVisible = showDetails;
+        if (showDetails) UpdateUI();
     }
 
     private static I18nManager i18n => I18nManager.Instance;

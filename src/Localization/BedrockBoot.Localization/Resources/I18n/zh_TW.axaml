@@ -1193,6 +1193,8 @@
     <x:String x:Key="Setup.Import.Other.Description">匯入其他第三方啟動器的配置文件，例如 LeviLauncher</x:String>
     <x:String x:Key="Setup.Import.Current.Name">啟動器所在目錄</x:String>
     <x:String x:Key="Setup.Import.Preview.NoGames">這裡沒有已安裝的遊戲</x:String>
+    <x:String x:Key="Setup.Import.Preview.NoGamesDetected">未偵測到遊戲</x:String>
+    <x:String x:Key="Setup.Import.Preview.GameCount">共 {0} 個遊戲</x:String>
     <x:String x:Key="GameFolder.Notice.Added">新增目錄 [{0}] 成功</x:String>
     <x:String x:Key="GameFolder.Notice.BindingSucceeded">綁定成功</x:String>
     <x:String x:Key="GameFolder.Notice.BoundDirectory">已綁定目錄 [{0}]</x:String>

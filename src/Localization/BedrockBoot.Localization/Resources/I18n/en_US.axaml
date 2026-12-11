@@ -1370,6 +1370,8 @@
     <x:String x:Key="Setup.Import.Other.Description">Import configurations from other 3rd-party launchers, such as LeviLauncher</x:String>
     <x:String x:Key="Setup.Import.Current.Name">Launcher directory</x:String>
     <x:String x:Key="Setup.Import.Preview.NoGames">No games are installed here.</x:String>
+    <x:String x:Key="Setup.Import.Preview.NoGamesDetected">No games found</x:String>
+    <x:String x:Key="Setup.Import.Preview.GameCount">Games: {0}</x:String>
     <x:String x:Key="GameFolder.Notice.Added">Directory [{0}] added successfully</x:String>
     <x:String x:Key="GameFolder.Notice.BindingSucceeded">Binding successful</x:String>
     <x:String x:Key="GameFolder.Notice.BoundDirectory">Linked directory: [{0}]</x:String>

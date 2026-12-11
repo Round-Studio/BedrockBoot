@@ -1044,8 +1044,14 @@
     <x:String x:Key="Tools.McFramework.Action">打開網頁</x:String>
     <x:String x:Key="Tools.RecoverFiles.Title">找回文件</x:String>
     <x:String x:Key="Tools.RecoverFiles.Description">用于找回因版本隔離導致的 存檔 / 資源包 等文件丟失</x:String>
-    <x:String x:Key="Tools.UninstallMc.Title">卸載本機已安裝的 Minecraft</x:String>
-    <x:String x:Key="Tools.UninstallMc.Description">用于卸載由本機已安裝的 Minecraft 導致的錯誤</x:String>
+    <x:String x:Key="LaunchWindow.UwpConflict.Title">啟動時出現錯誤</x:String>
+    <x:String x:Key="LaunchWindow.UwpConflict.Content">Windows 偵測到已安裝的 Minecraft 應用程式套件，無法註冊此 UWP 版本。請先解除安裝已安裝的版本，再重新啟動遊戲。&#10;&#10;若之前是在 Microsoft Store 安裝的，請前往系統設定手動解除安裝。&#10;&#10;若您之前透過其他方式安裝，可以嘗試點擊下方按鈕解除安裝。</x:String>
+    <x:String x:Key="LaunchWindow.UwpConflict.TryUninstall">嘗試解除安裝</x:String>
+    <x:String x:Key="LaunchWindow.UwpConflict.OpenSettings">前往設定解除安裝</x:String>
+    <x:String x:Key="MainPage.Tools.Uninstall.Error.Content">解除安裝失敗。請在 Windows 設定的「已安裝的應用程式」中手動解除安裝 Minecraft。&#10;&#10;{0}</x:String>
+    <x:String x:Key="LaunchWindow.UwpConflict.SettingsError">無法開啟 Windows 設定。請手動開啟「設定 → 應用程式 → 已安裝的應用程式」。&#10;&#10;{0}</x:String>
+    <x:String x:Key="Tools.UninstallMc.Title">嘗試解除安裝本機已安裝的 Minecraft</x:String>
+    <x:String x:Key="Tools.UninstallMc.Description">用於解決本機已安裝的 Minecraft 所導致的錯誤。若之前是在 Microsoft Store 安裝的，請前往系統設定手動解除安裝。</x:String>
     <x:String x:Key="Tools.CheckSdk.Title">檢測 SDK1.8 安裝</x:String>
     <x:String x:Key="Tools.CheckSdk.Description">檢查系統是否安裝游戲運行時之一 SDK1.8</x:String>
     <x:String x:Key="Tools.Group.Tools">工具</x:String>

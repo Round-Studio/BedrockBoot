@@ -1031,8 +1031,8 @@
     <x:String x:Key="Tools.McFramework.Action">Открыть веб-страницу</x:String>
     <x:String x:Key="Tools.RecoverFiles.Title">Восстановить файлы</x:String>
     <x:String x:Key="Tools.RecoverFiles.Description">Используется для восстановления потерянных файлов, таких как сохранения/пакеты ресурсов, вызванных изоляцией версий.</x:String>
-    <x:String x:Key="Tools.UninstallMc.Title">Удалить локально установленный Minecraft</x:String>
-    <x:String x:Key="Tools.UninstallMc.Description">Используется для удаления ошибок, вызванных локально установленной версией Minecraft.</x:String>
+    <x:String x:Key="Tools.UninstallMc.Title">Попробовать удалить локально установленный Minecraft</x:String>
+    <x:String x:Key="Tools.UninstallMc.Description">Помогает устранить ошибки, вызванные локально установленной версией Minecraft. Если игра была установлена из Microsoft Store, откройте параметры Windows и удалите её вручную.</x:String>
     <x:String x:Key="Tools.CheckSdk.Title">Проверьте установку SDK 1.8</x:String>
     <x:String x:Key="Tools.CheckSdk.Description">Проверьте, установлен ли в системе SDK 1.8, одна из сред выполнения игры.</x:String>
     <x:String x:Key="Tools.Group.Tools">Инструменты</x:String>

@@ -1044,8 +1044,8 @@
     <x:String x:Key="Tools.McFramework.Action">開啟網頁</x:String>
     <x:String x:Key="Tools.RecoverFiles.Title">搵返檔案</x:String>
     <x:String x:Key="Tools.RecoverFiles.Description">用嚟搵返因為版本隔離而唔見咗嘅 存檔 / 資源包 等檔案</x:String>
-    <x:String x:Key="Tools.UninstallMc.Title">解除安裝本機已安裝嘅 Minecraft</x:String>
-    <x:String x:Key="Tools.UninstallMc.Description">用嚟解除安裝由本機已安裝嘅 Minecraft 導致嘅錯誤</x:String>
+    <x:String x:Key="Tools.UninstallMc.Title">嘗試解除安裝本機已安裝嘅 Minecraft</x:String>
+    <x:String x:Key="Tools.UninstallMc.Description">用嚟解決由本機已安裝嘅 Minecraft 導致嘅錯誤。如果之前係喺 Microsoft Store 安裝，請去系統設定手動解除安裝。</x:String>
     <x:String x:Key="Tools.CheckSdk.Title">偵測 SDK1.8 安裝</x:String>
     <x:String x:Key="Tools.CheckSdk.Description">檢查系統有冇安裝遊戲執行階段之一 SDK1.8</x:String>
     <x:String x:Key="Tools.Group.Tools">工具</x:String>

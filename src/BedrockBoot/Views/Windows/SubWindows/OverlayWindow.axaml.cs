@@ -314,7 +314,6 @@ public partial class OverlayWindow : Window
         // 设置窗口样式 - 透明且不可激活，不影响底层窗口
         var exStyle = GetWindowLong(_myHandle, GWL_EXSTYLE);
         exStyle |= WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-        exStyle &= ~WS_EX_LAYERED; // 初始时不使用分层窗口
         SetWindowLong(_myHandle, GWL_EXSTYLE, exStyle);
 
         // 完全隐藏窗口直到需要显示
@@ -469,13 +468,16 @@ public partial class OverlayWindow : Window
 
         if (_targetHwnd == IntPtr.Zero) return;
 
-        // 统一使用非子窗口的顶层分层叠层模式，避免 WS_CHILD 与 DirectX 交换链冲突导致闪烁
+        // 统一使用非子窗口的顶层叠层模式，避免 WS_CHILD 与 DirectX 交换链冲突导致闪烁
+        // ⚠️不要给本窗口手工加 WS_EX_LAYERED：Avalonia 走 DirectComposition(NOREDIRECTIONBITMAP)
+        // 渲染，分层窗口未经 SetLayeredWindowAttributes 初始化前会被合成器完全拒绝绘制（窗口隐形）
         _isEmbedded = true;
 
         var exStyle = GetWindowLong(_myHandle, GWL_EXSTYLE);
         exStyle &= ~WS_EX_TRANSPARENT;
         exStyle &= ~WS_EX_NOACTIVATE;
-        exStyle |= WS_EX_LAYERED | WS_EX_TOOLWINDOW;
+        exStyle &= ~WS_EX_LAYERED;
+        exStyle |= WS_EX_TOOLWINDOW;
         SetWindowLong(_myHandle, GWL_EXSTYLE, exStyle);
 
         if (GetTargetClientScreenRect(_targetHwnd, out var rect))
@@ -510,7 +512,6 @@ public partial class OverlayWindow : Window
         // 设置窗口穿透样式以确保不影响目标窗口的鼠标事件
         var exStyle = GetWindowLong(_myHandle, GWL_EXSTYLE);
         exStyle |= WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-        // 移除可能导致干扰的样式
         exStyle &= ~WS_EX_LAYERED;
         SetWindowLong(_myHandle, GWL_EXSTYLE, exStyle);
 

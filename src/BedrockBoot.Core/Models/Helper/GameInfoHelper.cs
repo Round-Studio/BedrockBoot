@@ -179,6 +179,7 @@ public static class GameInfoHelper
 
         data.VersionPath = gamePath;
         data.VersionsRootPath = Path.GetFullPath(Path.Combine(gamePath, "..", ".."));
+        data.VersionHash = data.GetVersionHash();
         data.BodyFile = bodyFile;
 
         if (data.Config.IsVersionIsolated && OperatingSystem.IsLinux())

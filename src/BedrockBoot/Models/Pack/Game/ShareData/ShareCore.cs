@@ -17,6 +17,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -24,6 +25,9 @@ using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Entity.Game.Config;
+using BedrockBoot.Standard.Entity.Info.Data;
+using BedrockLauncher.Core;
+using PeNet;
 using Round.SDK.Entity;
 
 namespace BedrockBoot.Models.Pack.Game.ShareData;
@@ -39,6 +43,25 @@ public class ShareCore
     
     #region Public
 
+    public List<InstanceDataFileInfo>? GenerateDataHashIndex(VersionConfig instance)
+    {
+        if (instance.Info.BuildType == MinecraftBuildTypeVersion.UWP) return null;
+        var folder = instance.VersionPath;
+        var dataFolder = Path.Combine(folder, "data");
+        
+        var result = new List<InstanceDataFileInfo>();
+        foreach (var file in Directory.GetFiles(dataFolder, "*", SearchOption.AllDirectories))
+        {
+            result.Add(new()
+            {
+                FileName = Path.GetRelativePath(dataFolder, file).Replace("\\", "/"),
+                Hash = SHA256.HashData(File.ReadAllBytes(file)).ToString()
+            });
+        }
+
+        return result;
+    }
+
     #region Static
 
     public static bool IsEnableShareData(string gameRootFolder)
@@ -49,6 +72,10 @@ public class ShareCore
     }
 
     #endregion
+
+    #endregion
+
+    #region Private
 
     #endregion
 }

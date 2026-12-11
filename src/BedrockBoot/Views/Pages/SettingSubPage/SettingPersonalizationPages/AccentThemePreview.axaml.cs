@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Styling;
 using BedrockBoot.Models.Style;
 using OnePointUI.Avalonia.Base.Entry;
@@ -51,11 +52,16 @@ public partial class AccentThemePreview : UserControl
         if (Application.Current?.Resources[dark ? "DarkTheme" : "LightTheme"] is ResourceDictionary neutral)
         {
             Resources["BackgroundBrush"] = neutral["BackgroundBrush"];
-            Resources["SurfaceControlBrush"] = neutral["SurfaceControlBrush"];
             Resources["BackgroundSecondaryBrush"] = neutral["BackgroundSecondaryBrush"];
-            Resources["PrimaryBackgroundOverBrush"] = neutral["PrimaryBackgroundOverBrush"];
             Resources["PrimaryBorderBrush"] = neutral["PrimaryBorderBrush"];
-            Resources["PrimaryBorderHoverBrush"] = neutral["PrimaryBorderHoverBrush"];
+            Resources["ControlStrokeBrush"] = neutral["ControlStrokeBrush"];
+            Resources["ControlElevationBorderBrush"] = neutral["ControlElevationBorderBrush"];
+            Resources["ControlElevationBorderHoverBrush"] = neutral["ControlElevationBorderHoverBrush"];
+            Resources["SurfaceControlBrush"] = neutral["SurfaceControlBrush"];
+            Resources["SurfaceControlDisabledBrush"] = neutral["SurfaceControlDisabledBrush"];
+            Resources["SurfaceSubtleHoverBrush"] = neutral["SurfaceSubtleHoverBrush"];
+            Resources["SurfaceSubtlePressedBrush"] = neutral["SurfaceSubtlePressedBrush"];
+            Resources["PrimaryForegroundSecondaryBrush"] = neutral["PrimaryForegroundSecondaryBrush"];
             Resources["PrimaryForegroundBrush"] = neutral["PrimaryForegroundBrush"];
             Resources["PrimaryDisabledBorderBrush"] = neutral["PrimaryDisabledBorderBrush"];
             Resources["PrimaryDisabledForegroundBrush"] = neutral["PrimaryDisabledForegroundBrush"];
@@ -69,7 +75,10 @@ public partial class AccentThemePreview : UserControl
         }
 
         var color = palette.Accent;
-        AccentResources.SetBrush(Resources, "AccentBackgroundBrush", color);
+        // OnePointUI converts the brush to a foreground when the brush instance changes.
+        if (!Resources.TryGetValue("AccentBackgroundBrush", out var background) ||
+            background is not ImmutableSolidColorBrush brush || brush.Color != color)
+            Resources["AccentBackgroundBrush"] = new ImmutableSolidColorBrush(color);
         AccentResources.SetBrush(Resources, "AccentBackgroundHoverBrush", dark ? color.Lighten(0.12) : color.Darken(0.08));
         AccentResources.SetBrush(Resources, "AccentBackgroundPressedBrush", dark ? color.Lighten(0.20) : color.Darken(0.16));
         AccentResources.SetBrush(Resources, "AccentBorderBrush", color.Darken(dark ? 0.25 : 0.15));

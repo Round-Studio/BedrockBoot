@@ -59,7 +59,8 @@ public partial class SearchItem : UserControl
             HeaderLabelsPanel.Children.Add(new LabelBox { Text = label, Classes = { "VersionMetadata" } });
         info.HeaderLabels.ForEach(s => HeaderLabelsPanel.Children.Add(new LabelBox { Text = s }));
 
-        if (info.ResourceType == SearchResourceType.Minecraft && info.VersionTypeLabels.Count > 0)
+        if (info.ResourceType == SearchResourceType.Minecraft && info.VersionTypeLabels.Count > 0 &&
+            !string.IsNullOrEmpty(info.Id))
             _ = AddLoaderLabelsAsync(info.Id);
 
         Update();

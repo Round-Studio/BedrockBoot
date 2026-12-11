@@ -30,7 +30,7 @@
         </ControlTheme>
     </UserControl.Resources>
     <UserControl.Styles>
-        <Style Selector="TextBox.Invalid /template/ Border#Path_BackgroundBorder">
+        <Style Selector="TextBox.Invalid /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
         </Style>
         <Style Selector="NumericUpDown.AccentChannel">

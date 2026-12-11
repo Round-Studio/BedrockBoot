@@ -21,6 +21,7 @@ using BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages;
 using BedrockBoot.Views.Pages.SetupPage;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Base.Enum;
+using OnePointUI.Avalonia.Converters;
 using OnePointUI.Avalonia.Style.Core;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
@@ -52,7 +53,6 @@ public sealed class ThemeTestApplication : Application
         var assembly = new Uri("avares://BedrockBoot/");
         Styles.Add(new StyleInclude(assembly) { Source = new Uri(assembly, "Style/Controls/AccentStates.axaml") });
         Styles.Add(new StyleInclude(assembly) { Source = new Uri(assembly, "Style/Controls/LabelBox.axaml") });
-        Styles.Add(new StyleInclude(assembly) { Source = new Uri(assembly, "Style/Controls/PopupHostWindow.axaml") });
     }
 }
 
@@ -70,7 +70,7 @@ public class AccentThemeTests
             var page = new PersonalizationColor(theme);
             var host = new DialogHost();
             DialogHost.SetHost(host);
-            var window = new Window { Content = new Panel { Children = { page, host } }, Width = 850, Height = 900, Classes = { "PopupHost" } };
+            var window = new Window { Content = new Panel { Children = { page, host } }, Width = 850, Height = 900 };
             window.Show();
             try
             {
@@ -162,7 +162,8 @@ public class AccentThemeTests
                 Assert.Equal(blue, BrushColor(Assert.IsAssignableFrom<IBrush>(Application.Current!.Resources["AccentBackgroundBrush"])));
                 Assert.Equal(blue, BrushColor(lightButton.Background));
                 Assert.Equal(blue, BrushColor(darkButton.Background));
-                Assert.Equal(Colors.White, BrushColor(Assert.Single(darkButton.GetVisualDescendants().OfType<TextBlock>()).Foreground));
+                var defaultForeground = GreyLevelToForegroundConverter.Convert(darkButton.Background);
+                Assert.Equal(BrushColor(defaultForeground), BrushColor(Assert.Single(darkButton.GetVisualDescendants().OfType<TextBlock>()).Foreground));
                 theme.Preview(Colors.Red);
                 Assert.Equal(Colors.Red, BrushColor(Assert.IsAssignableFrom<IBrush>(Application.Current.Resources["AccentBackgroundBrush"])));
                 theme.Preview(null);
@@ -172,6 +173,13 @@ public class AccentThemeTests
                 Assert.True(new ConfigEntity<ConfigEntry>(path).Data.StyleConfig.UseAdaptiveAccentColors);
                 Assert.Equal(blue, theme.CurrentColor);
                 Assert.Equal(lightRoles.Fill, BrushColor(Assert.IsAssignableFrom<IBrush>(lightSample.Resources["AccentBackgroundBrush"])));
+                var themeResources = Application.Current.Resources;
+                var selection = BrushColor(Assert.IsAssignableFrom<IBrush>(themeResources["AccentBackgroundOpacityBrush"]));
+                var linkHover = BrushColor(Assert.IsAssignableFrom<IBrush>(themeResources["PrimaryAccentForegroundHoverBrush"]));
+                theme.Preview(Colors.Red);
+                Assert.NotEqual(selection, BrushColor(Assert.IsAssignableFrom<IBrush>(themeResources["AccentBackgroundOpacityBrush"])));
+                Assert.NotEqual(linkHover, BrushColor(Assert.IsAssignableFrom<IBrush>(themeResources["PrimaryAccentForegroundHoverBrush"])));
+                theme.Preview(null);
                 Assert.Equal(Colors.Black, BrushColor(Assert.Single(darkButton.GetVisualDescendants().OfType<TextBlock>()).Foreground));
                 Assert.Equal(lightRoles.Fill, BrushColor(lightButton.Background));
 
@@ -473,7 +481,7 @@ public class AccentThemeTests
     {
         var firstTab = new LeftSelectBarItem { ItemText = "Details" };
         var secondTab = new LeftSelectBarItem { ItemText = "Settings" };
-        var tabs = new LeftSelectBar { Items = { firstTab, secondTab }, SelectedIndex = 0 };
+        var tabs = new LeftSelectBar { Classes = { "DefaultSelection" }, Items = { firstTab, secondTab }, SelectedIndex = 0 };
         var search = new SearchItem(new SearchResultItemInfo
         {
             Name = "Minecraft",
@@ -485,26 +493,31 @@ public class AccentThemeTests
         var instanceLabel = new LabelBox { Text = "Preview", Classes = { "VersionMetadata" } };
         window.Content = new StackPanel { Children = { tabs, search, recommendation, instanceLabel } };
         window.UpdateLayout();
+        foreach (var part in tabs.GetVisualDescendants().OfType<Control>()
+                     .Where(control => control.Name is "PART_LayoutRoot" or "PART_Text" or "PART_Icon"))
+            part.Transitions = null;
 
         var searchLabels = search.FindControl<StackPanel>("HeaderLabelsPanel")!.Children.OfType<LabelBox>().ToArray();
         Assert.Equal(new[] { "Beta", "UWP", "Loader" }, searchLabels.Select(label => label.Text));
         var recommendationLabels = recommendation.GetVisualDescendants().OfType<LabelBox>().ToArray();
         Assert.Equal(2, recommendationLabels.Length);
 
-        Check(ThemeModelEnum.Dark, Colors.Black);
+        Check(ThemeModelEnum.Dark, Colors.Black, Colors.White);
         tabs.SelectedIndex = 1;
-        Check(ThemeModelEnum.Light, Colors.White);
+        Check(ThemeModelEnum.Light, Colors.White, Colors.Black);
 
-        void Check(ThemeModelEnum mode, Color accentForeground)
+        void Check(ThemeModelEnum mode, Color accentForeground, Color neutralForeground)
         {
             theme.SetMode(mode);
             window.UpdateLayout();
+            CheckTab(firstTab, neutralForeground);
+            CheckTab(secondTab, neutralForeground);
             var palette = AccentPalette.Create(theme.CurrentColor).Map(mode == ThemeModelEnum.Dark);
-            foreach (var tab in new[] { firstTab, secondTab })
-            {
-                Assert.Equal(ReferenceEquals(tab, tabs.SelectedItem), tab.IsSelected);
-                Assert.Equal(palette.Fill, BrushColor(Part(tab, "PART_SelectionPill").Background));
-            }
+            var selectedTab = tabs.SelectedIndex == 0 ? firstTab : secondTab;
+            var selectedBackground = selectedTab.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Name == "PART_LayoutRoot");
+            Assert.Equal(BrushColor((IBrush)Application.Current!.Resources["SurfaceSubtleHoverBrush"]!),
+                BrushColor(selectedBackground.Background));
             foreach (var label in recommendationLabels)
                 Assert.Equal(palette.Fill, BrushColor(Assert.Single(label.GetVisualDescendants().OfType<Border>()).Background));
 
@@ -515,6 +528,12 @@ public class AccentThemeTests
                 Assert.Equal(accentForeground, BrushColor(Assert.Single(label.GetVisualDescendants().OfType<TextBlock>()).Foreground));
             }
             Assert.Equal(palette.Fill, BrushColor(Assert.Single(searchLabels[2].GetVisualDescendants().OfType<Border>()).Background));
+        }
+
+        static void CheckTab(LeftSelectBarItem tab, Color foreground)
+        {
+            Assert.Equal(foreground, BrushColor(tab.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "PART_Text").Foreground));
+            Assert.Equal(foreground, BrushColor(tab.GetVisualDescendants().OfType<FontIcon>().Single(icon => icon.Name == "PART_Icon").Foreground));
         }
     }
 
@@ -611,7 +630,7 @@ public class AccentThemeTests
         while (host.IsVisible)
             await Task.Delay(20, timeout.Token);
     }
-    private static Border Part(Control button, string name) =>
+    private static Border Part(Button button, string name) =>
         button.GetVisualDescendants().OfType<Border>().Single(border => border.Name == name);
 
     private static Color BrushColor(IBrush? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;

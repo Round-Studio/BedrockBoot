@@ -148,22 +148,14 @@ internal sealed class AccentThemeService
         else
         {
             ThemeManager.Instance.SetAccentColor(color);
-            foreach (var resource in _accentResources)
+            if (switchedToLegacy)
             {
-                if (!appResources.TryGetValue(resource.Key, out var current))
-                    continue;
-                if (ReferenceEquals(current, resource.Value))
+                foreach (var resource in _accentResources)
                 {
-                    if (switchedToLegacy)
+                    if (appResources.TryGetValue(resource.Key, out var current) && ReferenceEquals(current, resource.Value))
                         appResources.Remove(resource.Key);
                 }
-                else if (current is ISolidColorBrush generated && resource.Value is SolidColorBrush shared)
-                {
-                    shared.Color = generated.Color;
-                    appResources[resource.Key] = shared;
-                }
             }
-
             appResources["AccentTextBrush"] = appResources["AccentBackgroundBrush"];
         }
 

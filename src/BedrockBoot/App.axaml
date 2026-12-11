@@ -9,7 +9,6 @@
                             ThemeVariant="Dark" />
         <StyleInclude Source="avares://BedrockBoot/Style/Controls/AccentStates.axaml" />
         <StyleInclude Source="avares://BedrockBoot/Style/Controls/LabelBox.axaml" />
-        <StyleInclude Source="avares://BedrockBoot/Style/Controls/PopupHostWindow.axaml" />
         <StyleInclude Source="avares://BedrockBoot/Style/Widgets/DesktopWidgetTemplated.axaml" />
         <StyleInclude Source="avares://BedrockBoot/Style/Widgets/TopBarLabel.axaml" />
         <StyleInclude Source="avares://BedrockBoot/Style/Controls/AccountButton.axaml" />

@@ -1,15 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:accent="using:BedrockBoot.Models.Style"
              xmlns:onePoint="using:OnePointUI.Avalonia.Styling.Controls.OnePointControls"
              x:Name="PreviewCard"
              x:Class="BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages.AccentThemePreview">
-    <UserControl.Styles>
-        <Style Selector="Button.Accent[(accent|AccentStyle.IsAdaptive)=False] /template/ ContentPresenter#PART_ContentPresenter,
-                         Button.Accent[(accent|AccentStyle.IsAdaptive)=False] /template/ ContentPresenter#PART_ContentPresenter :is(TextBlock)">
-            <Setter Property="TextBlock.Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-        </Style>
-    </UserControl.Styles>
     <ThemeVariantScope x:Name="PreviewScope">
         <Border Background="{DynamicResource BackgroundSecondaryBrush}" BorderBrush="{DynamicResource PrimaryBorderBrush}"
                 BorderThickness="1" CornerRadius="10" MinWidth="232">

@@ -16,6 +16,7 @@
                           Padding="0,0,10,0"
                           HorizontalScrollBarVisibility="Hidden">
                 <leftSelectBar:LeftSelectBar Name="InstanceTabControl"
+                                             Classes="DefaultSelection"
                                              Margin="5,0"
                                              SelectedIndex="0"
                                              SelectionChanged="InstanceTabControl_OnSelectionChanged">

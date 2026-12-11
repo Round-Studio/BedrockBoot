@@ -657,6 +657,11 @@
     <x:String x:Key="Settings.Personalization.Home.Type.Desc">啟動器主頁顯示嘅類型</x:String>
     <x:String x:Key="Settings.Personalization.Home.Type.None">無</x:String>
     <x:String x:Key="Settings.Personalization.Home.Type.News">新聞主頁</x:String>
+    <x:String x:Key="Settings.Personalization.Group.Material">材質</x:String>
+    <x:String x:Key="Settings.Personalization.BlurBackdrop.Title">模糊材質</x:String>
+    <x:String x:Key="Settings.Personalization.BlurBackdrop.Desc">為控制項啟用模糊背景材質</x:String>
+    <x:String x:Key="Settings.Personalization.BlurBackdrop.Radius.Title">模糊半徑</x:String>
+    <x:String x:Key="Settings.Personalization.BlurBackdrop.Tip">因為上游框架 Avalonia 嘅 Bug，我哋冇辦法完全將模糊材質覆蓋到每一處...</x:String>
     <x:String x:Key="Settings.Personalization.Group.Window">視窗</x:String>
     <x:String x:Key="Settings.Personalization.SystemTitleBar.Title">用系統標題列</x:String>
     <x:String x:Key="Settings.Personalization.SystemTitleBar.Desc">用系統自帶嘅標題列，並且隱藏控制按鈕</x:String>
@@ -929,6 +934,18 @@
     <x:String x:Key="Settings.Universal.BetaUI.Desc">啟用或者關閉 BedrockBoot 嘅 Beta 測試項</x:String>
     <x:String x:Key="Settings.Universal.UrlProtocol.Title">BedrockBoot 協議</x:String>
     <x:String x:Key="Settings.Universal.UrlProtocol.Desc">啟用 bedrockboot:// 連結協議，可以喺瀏覽器或者外部應用一鍵安裝模組等資源；關閉之後會從系統度解除安裝呢個協議</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Entry.Title">URL 協議</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Entry.Desc">快速喚醒啟動器嘅 URL 協議設定</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Group.Official">BedrockBoot 協議</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Shortcut.Tip">BedrockBoot 協議可以俾你喺網站撳個掣就快速啟動 BedrockBoot。</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Docs.Tip">詳情請參考 BedrockBoot 文件，睇下點樣用 BedrockBoot 協議。</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Group.ThirdParty">第三方協議</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.ThirdParty.Tip">BedrockBoot 同時支援第三方應用嘅 Url 協議。</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.ThirdParty.Compatibility">你可以喺呢度設定第三方應用 Url 協議嘅相容性選項。</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.LeviLauncher.Desc">相容 LeviLauncher 嘅 Url 協議</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.ThirdParty.Note">* 第三方應用嘅支援遠不及官方應用</x:String>
+    <x:String x:Key="Protocol.Bedrockboot.Description">BedrockBoot - Minecraft 基岩版啟動器</x:String>
+    <x:String x:Key="Protocol.LeviLauncher.Description">BedrockBoot - Minecraft 基岩版啟動器 (LeviLauncher 相容)</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Title">版本資訊</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Desc">關於目前版本嘅版本資訊</x:String>
     <x:String x:Key="Settings.Universal.Update.Changelog.Title">變更記錄</x:String>
@@ -1044,8 +1061,8 @@
     <x:String x:Key="Tools.McFramework.Action">開啟網頁</x:String>
     <x:String x:Key="Tools.RecoverFiles.Title">搵返檔案</x:String>
     <x:String x:Key="Tools.RecoverFiles.Description">用嚟搵返因為版本隔離而唔見咗嘅 存檔 / 資源包 等檔案</x:String>
-    <x:String x:Key="Tools.UninstallMc.Title">解除安裝本機已安裝嘅 Minecraft</x:String>
-    <x:String x:Key="Tools.UninstallMc.Description">用嚟解除安裝由本機已安裝嘅 Minecraft 導致嘅錯誤</x:String>
+    <x:String x:Key="Tools.UninstallMc.Title">嘗試解除安裝本機已安裝嘅 Minecraft</x:String>
+    <x:String x:Key="Tools.UninstallMc.Description">用嚟解決由本機已安裝嘅 Minecraft 導致嘅錯誤。如果之前係喺 Microsoft Store 安裝，請去系統設定手動解除安裝。</x:String>
     <x:String x:Key="Tools.CheckSdk.Title">偵測 SDK1.8 安裝</x:String>
     <x:String x:Key="Tools.CheckSdk.Description">檢查系統有冇安裝遊戲執行階段之一 SDK1.8</x:String>
     <x:String x:Key="Tools.Group.Tools">工具</x:String>
@@ -1116,6 +1133,31 @@
     <x:String x:Key="Setup.Root.Slogan">新一代 Minecraft 基岩版啟動器</x:String>
     <x:String x:Key="Setup.Root.Action.Previous">上一步</x:String>
     <x:String x:Key="Setup.Root.Action.Next">下一步</x:String>
+    <x:String x:Key="Setup.Root.Title">初次使用精靈</x:String>
+    <x:String x:Key="Setup.Root.WelcomeTitle">歡迎使用 BedrockBoot</x:String>
+    <x:String x:Key="Setup.Root.WelcomeMessage">撳「下一步」繼續</x:String>
+    <x:String x:Key="Setup.Step.Style.Title">個性化</x:String>
+    <x:String x:Key="Setup.Step.Style.Message">揀選你心水嘅個性化選項</x:String>
+    <x:String x:Key="Setup.Step.Layout.Title">揀選版面</x:String>
+    <x:String x:Key="Setup.Step.Layout.Message">揀一個啟動器頁面版面</x:String>
+    <x:String x:Key="Setup.Step.Import.Title">匯入目錄</x:String>
+    <x:String x:Key="Setup.Step.Import.Message">匯入屬於你嘅遊戲目錄，或者匯入其他啟動器嘅目錄</x:String>
+    <x:String x:Key="Setup.Step.Completed.Title">完成！</x:String>
+    <x:String x:Key="Setup.Step.Completed.Message">撳畫面中間嘅「開始使用」入主畫面</x:String>
+    <x:String x:Key="Setup.Layout.Title">版面</x:String>
+    <x:String x:Key="Setup.Layout.Description">調整啟動器主頁嘅版面</x:String>
+    <x:String x:Key="Setup.Layout.Left">靠左</x:String>
+    <x:String x:Key="Setup.Layout.Right">靠右</x:String>
+    <x:String x:Key="Setup.Step.Language.Title">語言 / Language</x:String>
+    <x:String x:Key="Setup.Step.Language.Message">揀選啟動器嘅顯示語言</x:String>
+    <x:String x:Key="Setup.Language.Title">語言 / Language</x:String>
+    <x:String x:Key="Setup.Language.Description">揀選你偏好嘅顯示語言，之後可以隨時喺設定度改</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Title">用戶協議</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Message">睇完並同意用戶協議之後繼續</x:String>
+    <x:String x:Key="Setup.Agreement.Title">用戶協議</x:String>
+    <x:String x:Key="Setup.Agreement.Description">開始用之前，請先睇下並同意以下協議。向下捲動頁面睇晒全部內容</x:String>
+    <x:String x:Key="Setup.Agreement.Check">我已經睇完並同意以上條款</x:String>
+    <x:String x:Key="Setting.Language.FollowSystem">跟隨系統</x:String>
 
     <x:String x:Key="Setup.Step.Welcome">歡迎</x:String>
     <x:String x:Key="Setup.Step.Import">匯入</x:String>
@@ -1150,6 +1192,9 @@
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">打開主窗口</x:String>
     <x:String x:Key="Tray.Menu.Exit">退出</x:String>
+    <x:String x:Key="Tray.Menu.OfficialWebsite">官方網站</x:String>
+    <x:String x:Key="Tray.Menu.Repository">開源倉庫</x:String>
+    <x:String x:Key="Tray.Menu.BugReport">Bug 回報</x:String>
     <x:String x:Key="MainWindow.Dialog.Error.Title">錯誤</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Title">目前系統唔支援</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Content">根據我哋嘅最低支援標準，系統版本號需要大過或者等於 19041&#x0a;請嘗試升級系統之後再試</x:String>
@@ -1303,4 +1348,22 @@
     <x:String x:Key="Settings.Color.Adaptive">自動調整輔助色</x:String>
     <x:String x:Key="Setup.Step.Accent.Title">揀主題色</x:String>
     <x:String x:Key="Setup.Step.Accent.Message">揀一款啟動器介面用嘅輔助色。</x:String>
+    <x:String x:Key="Overlay.Title">遊戲疊層</x:String>
+    <x:String x:Key="Overlay.Monitor.Title">處理程序同效能監控</x:String>
+    <x:String x:Key="Overlay.Monitor.Running">運行緊</x:String>
+    <x:String x:Key="Overlay.Monitor.Exited">已退出</x:String>
+    <x:String x:Key="Overlay.Monitor.Cpu">CPU 使用率</x:String>
+    <x:String x:Key="Overlay.Monitor.Memory">遊戲記憶體（工作集）</x:String>
+    <x:String x:Key="Overlay.Monitor.MemoryDetail">專用 {0} · 峰值 {1}</x:String>
+    <x:String x:Key="Overlay.Monitor.SystemMemory">系統記憶體</x:String>
+    <x:String x:Key="Overlay.Monitor.Threads">執行緒數</x:String>
+    <x:String x:Key="Overlay.Monitor.Handles">控制代碼數</x:String>
+    <x:String x:Key="Overlay.Actions.Title">快捷操作</x:String>
+    <x:String x:Key="Overlay.Actions.ResumeGame">返去遊戲</x:String>
+    <x:String x:Key="Overlay.Actions.OpenFolder">開啟實例資料夾</x:String>
+    <x:String x:Key="Overlay.Actions.TrimMemory">清理工作集記憶體</x:String>
+    <x:String x:Key="Overlay.Actions.TrimMemory.Done">已要求系統回收閒置工作集記憶體</x:String>
+    <x:String x:Key="Overlay.Actions.KillGame">強制結束遊戲</x:String>
+    <x:String x:Key="Overlay.Actions.KillGame.Confirm">再撳多一下確認結束處理程序</x:String>
+
 </ResourceDictionary>

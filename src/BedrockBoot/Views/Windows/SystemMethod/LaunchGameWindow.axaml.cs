@@ -337,6 +337,22 @@ public partial class LaunchGameWindow : Window
             // 启动游戏
             await _launcher.LaunchGame();
         }
+#if WINDOWS
+        catch (BedrockBoot.Windows.Models.Game.UwpLaunchException ex)
+        {
+            LaunchProgressBar.IsVisible = false;
+            ProgressBox.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
+            ProgressBox.Text = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message);
+            if (ex.IsPackageAlreadyInstalled && !_isClosing)
+            {
+                SizeToContent = SizeToContent.Manual;
+                Width = 660;
+                Height = 420;
+                OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog.DialogHost.SetHost(LaunchDialogHost);
+                BedrockBoot.Views.Helper.UwpUninstallDialog.ShowConflict();
+            }
+        }
+#endif
         catch (Exception ex)
         {
             UpdateUi(() =>

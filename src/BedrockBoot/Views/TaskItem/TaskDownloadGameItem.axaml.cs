@@ -327,8 +327,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         try
         {
             var versionPath = Path.Combine(
-                body.InstallFolder,
-                GameInfoHelper.GetGameFolderRootName(body.InstallFolder),
+                GameInfoHelper.GetVersionsPath(body.InstallFolder),
                 body.GameName);
 
             var instance = GameInfoHelper.GetVersionConfig(versionPath);

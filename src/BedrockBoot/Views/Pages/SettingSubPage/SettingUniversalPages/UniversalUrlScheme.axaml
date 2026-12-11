@@ -10,7 +10,7 @@
                     Spacing="8">
             <TextBlock FontWeight="Bold"
                        FontSize="14"
-                       Text="BedrockBoot 协议" />
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.Group.Official}" />
             
             <onePointControls:SettingCard Name="UrlProtocolCard"
                                           Header="{DynamicResource Settings.Universal.UrlProtocol.Title}"
@@ -23,27 +23,27 @@
 
             <TextBlock Opacity="0.8"
                        TextWrapping="WrapWithOverflow"
-                       Text="BedrockBoot 协议允许您通过网站按钮快速启动 BedrockBoot。" />
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.Shortcut.Tip}" />
 
             <TextBlock Opacity="0.8"
                        TextWrapping="WrapWithOverflow"
-                       Text="具体请参阅 BedrockBoot 文档以了解如何使用 BedrockBoot 协议。" />
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.Docs.Tip}" />
             
             <TextBlock FontWeight="Bold"
                        FontSize="14"
-                       Text="第三方协议" />
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.Group.ThirdParty}" />
             
             <TextBlock Opacity="0.8"
                        TextWrapping="WrapWithOverflow"
-                       Text="BedrockBoot 同时支持第三方应用的 Url 协议。" />
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.ThirdParty.Tip}" />
             
             <TextBlock Opacity="0.8"
                        TextWrapping="WrapWithOverflow"
-                       Text="您可以在此处设置针对第三方应用 Url 协议的兼容性选项。" />
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.ThirdParty.Compatibility}" />
             
             <onePointControls:SettingCard Name="LLUrlProtocolCard"
                                           Header="LeviLauncher"
-                                          Description="兼容 LeviLauncher 的 Url 协议"
+                                          Description="{DynamicResource Settings.Universal.UrlProtocol.LeviLauncher.Desc}"
                                           IsFontIcon="False"
                                           ImageIcon="avares://BedrockBoot/Assets/Icon/Other/LeviLauncher.png">
                 <ToggleSwitch Name="LLUseUrlProtocol"
@@ -52,7 +52,7 @@
             
             <TextBlock Opacity="0.8"
                        TextWrapping="WrapWithOverflow"
-                       Text="* 第三方应用的支持远不及官方应用" />
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.ThirdParty.Note}" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

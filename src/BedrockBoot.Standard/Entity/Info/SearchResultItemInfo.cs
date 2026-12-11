@@ -33,8 +33,8 @@ public class SearchResultItemInfo
     public uint DownloadCount { get; set; } = 0;
     public string Id { get; set; }
     public List<string> Labels { get; set; } = new();
+    public List<string> VersionTypeLabels { get; set; } = new();
     public List<string> HeaderLabels { get; set; } = new();
-    public List<string> VersionLabels { get; set; } = new();
     public Type DataType { get; set; }
     public string JsonData { get; set; } = string.Empty;
     public Action<string>? OnClick { get; set; }

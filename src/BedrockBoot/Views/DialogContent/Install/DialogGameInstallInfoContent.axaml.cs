@@ -29,6 +29,7 @@ using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Core.Global;
+using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Pack.DllMods;
 using BedrockBoot.Models.Pack.DllMods.LeviLamina;
 using BedrockBoot.Standard.Interface.ModLoader;
@@ -293,17 +294,14 @@ public partial class DialogGameInstallInfoContent : UserControl
 
         var targetPath = targetFolder.GameFolderPath;
 
-        if (!Directory.Exists(targetPath))
+        try
         {
-            try
-            {
-                Directory.CreateDirectory(targetPath);
-            }
-            catch (Exception ex)
-            {
-                ShowErrorDialogAsync(string.Format(I18nManager.Instance["UI.Dialog.Install.CreateFolderFailed"], ex.Message));
-                return;
-            }
+            Directory.CreateDirectory(GameInfoHelper.ResolveGamePath(targetPath));
+        }
+        catch (Exception ex)
+        {
+            ShowErrorDialogAsync(string.Format(I18nManager.Instance["UI.Dialog.Install.CreateFolderFailed"], ex.Message));
+            return;
         }
 
         string selectedUrl = null;
@@ -365,7 +363,8 @@ public partial class DialogGameInstallInfoContent : UserControl
             .ElementAtOrDefault(InstallFolder.SelectedIndex);
         if (selectedFolder == null) return false;
 
-        var packagePath = Path.Combine(selectedFolder.GameFolderPath, "version_save", $"{BuildInfo.ID}.insPack");
+        var packagePath = Path.Combine(GameInfoHelper.ResolveGamePath(selectedFolder.GameFolderPath),
+            "version_save", $"{BuildInfo.ID}.insPack");
         if (File.Exists(packagePath)) return true;
 
         return Core.Models.Helper.GamePackageCacheIndex.Find(

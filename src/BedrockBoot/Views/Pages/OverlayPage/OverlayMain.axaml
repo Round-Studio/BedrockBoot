@@ -1,8 +1,9 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="620"
              FontFamily="resm:OnePointUI.Avalonia.Assets.Fonts.DinPro.ttf?assembly=OnePointUI.Avalonia#DINPro"
              x:Class="BedrockBoot.Views.Pages.OverlayPage.OverlayMain">
     <Grid>
@@ -13,6 +14,275 @@
                    VerticalAlignment="Bottom"
                    FontWeight="950"
                    Margin="0,0,0,0"
+                   IsHitTestVisible="False"
                    Opacity="0.2" />
+
+        <Grid ColumnDefinitions="*,300"
+              ColumnSpacing="20"
+              VerticalAlignment="Top"
+              Margin="0,16,0,0">
+            <!-- Left Card: Process & Performance Monitor -->
+            <Border Grid.Column="0"
+                    Background="#1FFFFFFF"
+                    BorderBrush="#2EFFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="20">
+                <StackPanel Spacing="16">
+                    <!-- Header -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <onePointControls:FontIcon Glyph="&#xE9D9;"
+                                                           FontSize="18"
+                                                           VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Overlay.Monitor.Title}"
+                                           FontSize="18"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Name="InstanceNameText"
+                                       Text="Minecraft Bedrock"
+                                       Opacity="0.75"
+                                       FontSize="13" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Top">
+                            <Border Background="#26FFFFFF"
+                                    CornerRadius="6"
+                                    Padding="8,4">
+                                <TextBlock Name="PidText"
+                                           Text="PID: --"
+                                           FontSize="12" />
+                            </Border>
+
+                            <Border Name="StatusBadge"
+                                    Background="#2E6CCB5F"
+                                    CornerRadius="6"
+                                    Padding="8,4">
+                                <TextBlock Name="StatusText"
+                                           Text="{DynamicResource Overlay.Monitor.Running}"
+                                           FontSize="12"
+                                           Foreground="#8CE980" />
+                            </Border>
+
+                            <Border Background="#26FFFFFF"
+                                    CornerRadius="6"
+                                    Padding="8,4">
+                                <TextBlock Name="UptimeText"
+                                           Text="00:00:00"
+                                           FontSize="12" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- CPU Section -->
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Text="{DynamicResource Overlay.Monitor.Cpu}"
+                                       FontSize="13"
+                                       Opacity="0.85" />
+                            <TextBlock Grid.Column="1"
+                                       Name="CpuValueText"
+                                       Text="0.0%"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="#4CC2FF" />
+                        </Grid>
+
+                        <ProgressBar Name="CpuProgressBar"
+                                     Minimum="0"
+                                     Maximum="100"
+                                     Value="0"
+                                     Height="6" />
+
+                        <Border Background="#18000000"
+                                CornerRadius="8"
+                                Padding="6,4"
+                                ClipToBounds="True">
+                            <Canvas Name="CpuChartCanvas"
+                                    Height="48">
+                                <Polyline Name="CpuSparkline"
+                                          Stroke="#4CC2FF"
+                                          StrokeThickness="2" />
+                            </Canvas>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Memory Section -->
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="{DynamicResource Overlay.Monitor.Memory}"
+                                           FontSize="13"
+                                           Opacity="0.85" />
+                                <TextBlock Name="MemoryDetailText"
+                                           Text="--"
+                                           FontSize="11"
+                                           Opacity="0.65" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1"
+                                       Name="MemoryValueText"
+                                       Text="0 MB"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       Foreground="#6CCB5F" />
+                        </Grid>
+
+                        <ProgressBar Name="MemoryProgressBar"
+                                     Minimum="0"
+                                     Maximum="100"
+                                     Value="0"
+                                     Height="6" />
+
+                        <Border Background="#18000000"
+                                CornerRadius="8"
+                                Padding="6,4"
+                                ClipToBounds="True">
+                            <Canvas Name="MemoryChartCanvas"
+                                    Height="48">
+                                <Polyline Name="MemorySparkline"
+                                          Stroke="#6CCB5F"
+                                          StrokeThickness="2" />
+                            </Canvas>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Bottom Stats Row -->
+                    <Grid ColumnDefinitions="*,*,*"
+                          ColumnSpacing="12">
+                        <Border Grid.Column="0"
+                                Background="#18000000"
+                                CornerRadius="8"
+                                Padding="12,10">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{DynamicResource Overlay.Monitor.SystemMemory}"
+                                           FontSize="11"
+                                           Opacity="0.65" />
+                                <TextBlock Name="SysMemText"
+                                           Text="--"
+                                           FontSize="13"
+                                           FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1"
+                                Background="#18000000"
+                                CornerRadius="8"
+                                Padding="12,10">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{DynamicResource Overlay.Monitor.Threads}"
+                                           FontSize="11"
+                                           Opacity="0.65" />
+                                <TextBlock Name="ThreadsText"
+                                           Text="--"
+                                           FontSize="13"
+                                           FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2"
+                                Background="#18000000"
+                                CornerRadius="8"
+                                Padding="12,10">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{DynamicResource Overlay.Monitor.Handles}"
+                                           FontSize="11"
+                                           Opacity="0.65" />
+                                <TextBlock Name="HandlesText"
+                                           Text="--"
+                                           FontSize="13"
+                                           FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Right Card: Quick Actions -->
+            <Border Grid.Column="1"
+                    Background="#1FFFFFFF"
+                    BorderBrush="#2EFFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="20"
+                    VerticalAlignment="Top">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <onePointControls:FontIcon Glyph="&#xE713;"
+                                                   FontSize="18"
+                                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource Overlay.Actions.Title}"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <Button Name="ResumeBtn"
+                            Click="ResumeBtn_OnClick"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Padding="14,10"
+                            CornerRadius="8">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <onePointControls:FontIcon Glyph="&#xE768;" FontSize="16" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Overlay.Actions.ResumeGame}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Name="OpenFolderBtn"
+                            Click="OpenFolderBtn_OnClick"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Padding="14,10"
+                            CornerRadius="8">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <onePointControls:FontIcon Glyph="&#xE8B7;" FontSize="16" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Overlay.Actions.OpenFolder}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Name="TrimMemoryBtn"
+                            Click="TrimMemoryBtn_OnClick"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Padding="14,10"
+                            CornerRadius="8">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <onePointControls:FontIcon Glyph="&#xE74D;" FontSize="16" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Overlay.Actions.TrimMemory}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Name="KillGameBtn"
+                            Click="KillGameBtn_OnClick"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Padding="14,10"
+                            CornerRadius="8"
+                            BorderBrush="#66FF5555"
+                            Foreground="#FF7B7B">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <onePointControls:FontIcon Glyph="&#xE711;" FontSize="16" VerticalAlignment="Center" />
+                            <TextBlock Name="KillGameText"
+                                       Text="{DynamicResource Overlay.Actions.KillGame}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <TextBlock Name="ActionFeedbackText"
+                               Text=""
+                               FontSize="12"
+                               Opacity="0.8"
+                               TextWrapping="Wrap"
+                               IsVisible="False" />
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

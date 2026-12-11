@@ -1027,8 +1027,8 @@
     <x:String x:Key="Tools.McFramework.Action">ウェブページを開く</x:String>
     <x:String x:Key="Tools.RecoverFiles.Title">ファイルを復元</x:String>
     <x:String x:Key="Tools.RecoverFiles.Description">バージョン分離による ワールドデータ / リソースパック などのファイル消失を復元するために使用</x:String>
-    <x:String x:Key="Tools.UninstallMc.Title">インストール済みの Minecraft をアンインストール</x:String>
-    <x:String x:Key="Tools.UninstallMc.Description">インストール済みの Minecraft が原因で発生するエラーを解消するために使用</x:String>
+    <x:String x:Key="Tools.UninstallMc.Title">インストール済みの Minecraft のアンインストールを試す</x:String>
+    <x:String x:Key="Tools.UninstallMc.Description">インストール済みの Minecraft が原因で発生するエラーを解消するために使用します。Microsoft Store からインストールした場合は、Windows の設定を開いて手動でアンインストールしてください。</x:String>
     <x:String x:Key="Tools.CheckSdk.Title">SDK 1.8 インストール検出</x:String>
     <x:String x:Key="Tools.CheckSdk.Description">ゲームランタイムの 1 つである SDK 1.8 がシステムにインストールされているか確認します</x:String>
     <x:String x:Key="Tools.Group.Tools">ツール</x:String>
@@ -1099,6 +1099,31 @@
     <x:String x:Key="Setup.Root.Slogan">次世代 Minecraft Bedrock版ランチャー</x:String>
     <x:String x:Key="Setup.Root.Action.Previous">戻る</x:String>
     <x:String x:Key="Setup.Root.Action.Next">次へ</x:String>
+    <x:String x:Key="Setup.Root.Title">初回セットアップ</x:String>
+    <x:String x:Key="Setup.Root.WelcomeTitle">BedrockBoot へようこそ</x:String>
+    <x:String x:Key="Setup.Root.WelcomeMessage">「次へ」をクリックして続行してください</x:String>
+    <x:String x:Key="Setup.Step.Style.Title">パーソナライズ</x:String>
+    <x:String x:Key="Setup.Step.Style.Message">お好みのパーソナライズ項目を選択してください</x:String>
+    <x:String x:Key="Setup.Step.Layout.Title">レイアウトを選択</x:String>
+    <x:String x:Key="Setup.Step.Layout.Message">ランチャーのホーム画面のレイアウトを選択してください</x:String>
+    <x:String x:Key="Setup.Step.Import.Title">ディレクトリをインポート</x:String>
+    <x:String x:Key="Setup.Step.Import.Message">ゲームディレクトリ、または他のランチャーのディレクトリをインポートします</x:String>
+    <x:String x:Key="Setup.Step.Completed.Title">完了！</x:String>
+    <x:String x:Key="Setup.Step.Completed.Message">画面中央の「使い始める」をクリックしてホーム画面へ進みます</x:String>
+    <x:String x:Key="Setup.Layout.Title">レイアウト</x:String>
+    <x:String x:Key="Setup.Layout.Description">ランチャーのホーム画面のレイアウトを調整します</x:String>
+    <x:String x:Key="Setup.Layout.Left">左寄せ</x:String>
+    <x:String x:Key="Setup.Layout.Right">右寄せ</x:String>
+    <x:String x:Key="Setup.Step.Language.Title">言語 / Language</x:String>
+    <x:String x:Key="Setup.Step.Language.Message">ランチャーの表示言語を選択してください</x:String>
+    <x:String x:Key="Setup.Language.Title">言語 / Language</x:String>
+    <x:String x:Key="Setup.Language.Description">お好みの表示言語を選択してください。後から設定でいつでも変更できます</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Title">ユーザー契約</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Message">ユーザー契約に目を通し、同意のうえ続行してください</x:String>
+    <x:String x:Key="Setup.Agreement.Title">ユーザー契約</x:String>
+    <x:String x:Key="Setup.Agreement.Description">ご利用開始前に、以下の契約をお読みのうえ同意してください。全文を読むには、ページをスクロールしてください。</x:String>
+    <x:String x:Key="Setup.Agreement.Check">上記の条項を読み、同意しました</x:String>
+    <x:String x:Key="Setting.Language.FollowSystem">システムに従う</x:String>
 
     <x:String x:Key="Setup.Step.Welcome">ようこそ</x:String>
     <x:String x:Key="Setup.Step.Import">インポート</x:String>
@@ -1303,4 +1328,22 @@
     <x:String x:Key="Settings.Color.Adaptive">アクセントカラーを自動調整</x:String>
     <x:String x:Key="Setup.Step.Accent.Title">アクセントカラーを選択</x:String>
     <x:String x:Key="Setup.Step.Accent.Message">ランチャーで使うアクセントカラーを選択します。</x:String>
+
+    <x:String x:Key="Overlay.Title">ゲームオーバーレイ</x:String>
+    <x:String x:Key="Overlay.Monitor.Title">プロセス・パフォーマンス監視</x:String>
+    <x:String x:Key="Overlay.Monitor.Running">実行中</x:String>
+    <x:String x:Key="Overlay.Monitor.Exited">終了済み</x:String>
+    <x:String x:Key="Overlay.Monitor.Cpu">CPU 使用率</x:String>
+    <x:String x:Key="Overlay.Monitor.Memory">ゲームメモリ（ワーキングセット）</x:String>
+    <x:String x:Key="Overlay.Monitor.MemoryDetail">プライベート {0} · ピーク {1}</x:String>
+    <x:String x:Key="Overlay.Monitor.SystemMemory">システムメモリ</x:String>
+    <x:String x:Key="Overlay.Monitor.Threads">スレッド数</x:String>
+    <x:String x:Key="Overlay.Monitor.Handles">ハンドル数</x:String>
+    <x:String x:Key="Overlay.Actions.Title">クイック操作</x:String>
+    <x:String x:Key="Overlay.Actions.ResumeGame">ゲームに戻る</x:String>
+    <x:String x:Key="Overlay.Actions.OpenFolder">インスタンスフォルダーを開く</x:String>
+    <x:String x:Key="Overlay.Actions.TrimMemory">ワーキングセットを解放</x:String>
+    <x:String x:Key="Overlay.Actions.TrimMemory.Done">未使用メモリの解放をシステムに要求しました</x:String>
+    <x:String x:Key="Overlay.Actions.KillGame">ゲームを強制終了</x:String>
+    <x:String x:Key="Overlay.Actions.KillGame.Confirm">もう一度クリックしてプロセスを終了</x:String>
 </ResourceDictionary>

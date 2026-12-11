@@ -123,13 +123,13 @@ public class EasyDownload : IDownload
 
     private void PrepareDownloadDirectory()
     {
-        var versionSavePath = Path.Combine(InstallFolder, "version_save");
+        var versionSavePath = Path.Combine(GameInfoHelper.ResolveGamePath(InstallFolder), "version_save");
         if (!Directory.Exists(versionSavePath)) Directory.CreateDirectory(versionSavePath);
     }
 
     private async Task<string> DownloadPackageAsync(string url, CancellationToken token)
     {
-        var packagePath = Path.Combine(InstallFolder, "version_save", $"{BuildInfo.ID}.insPack");
+        var packagePath = Path.Combine(GameInfoHelper.ResolveGamePath(InstallFolder), "version_save", $"{BuildInfo.ID}.insPack");
 
         if (IsUsePack)
         {
@@ -216,7 +216,7 @@ public class EasyDownload : IDownload
 
     private async Task InstallPackageAsync(string packagePath, CancellationToken token)
     {
-        var installDir = Path.Combine(InstallFolder, GameInfoHelper.GetGameFolderRootName(InstallFolder), GameName);
+        var installDir = Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName);
 
         await CoreGlobal.BedrockCore.InstallPackageAsync(new LocalGamePackageOptions
         {

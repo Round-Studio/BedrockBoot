@@ -81,8 +81,10 @@
                         <Grid Grid.Row="1" IsVisible="False" Name="RecommendationPanel" ColumnDefinitions="*,*"
                               ColumnSpacing="6">
                             <widgets:SmallGameView Grid.Column="0" Name="ReleaseBtn" Click="ReleaseBtn_OnClick"
+                                                   HorizontalAlignment="Stretch"
                                                    Icon="avares://BedrockBoot/Assets/Icon/Logo/Grass.png" />
                             <widgets:SmallGameView Grid.Column="1" Name="PreviewBtn" Click="PreviewBtn_OnClick"
+                                                   HorizontalAlignment="Stretch"
                                                    Icon="avares://BedrockBoot/Assets/Icon/Logo/GrassScript.png" />
                         </Grid>
 
@@ -111,8 +113,10 @@
                               ColumnSpacing="6">
                             <widgets:BigResourceButton Grid.Column="0" Name="BigResourceBtn" />
                             <Grid Grid.Column="1" RowDefinitions="*,*" RowSpacing="6">
-                                <widgets:SmallResourceButton Grid.Row="0" Name="SmallResourceBtn1" />
-                                <widgets:SmallResourceButton Grid.Row="1" Name="SmallResourceBtn2" />
+                                <widgets:SmallResourceButton Grid.Row="0" Name="SmallResourceBtn1"
+                                                             HorizontalAlignment="Stretch" />
+                                <widgets:SmallResourceButton Grid.Row="1" Name="SmallResourceBtn2"
+                                                             HorizontalAlignment="Stretch" />
                             </Grid>
                         </Grid>
 
@@ -142,10 +146,12 @@
                               ColumnSpacing="6">
                             <widgets:SmallPluginView Grid.Column="0"
                                                      Name="PluginView1"
-                                                     Icon="avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png" />
+                                                     Icon="avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png"
+                                                     HorizontalAlignment="Stretch" />
                             <widgets:SmallPluginView Grid.Column="1"
                                                      Name="PluginView2"
-                                                     Icon="avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png" />
+                                                     Icon="avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png"
+                                                     HorizontalAlignment="Stretch" />
                         </Grid>
 
                         <Border Grid.Row="1" Height="44">
@@ -174,9 +180,11 @@
                               ColumnSpacing="6">
                             <widgets:SmallPluginView Grid.Column="0"
                                                      Name="LLModView1"
+                                                     HorizontalAlignment="Stretch"
                                                      Icon="avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png" />
                             <widgets:SmallPluginView Grid.Column="1"
                                                      Name="LLModView2"
+                                                     HorizontalAlignment="Stretch"
                                                      Icon="avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png" />
                         </Grid>
 
@@ -206,9 +214,11 @@
                               ColumnSpacing="6">
                             <widgets:SmallPluginView Grid.Column="0"
                                                      Name="DllView1"
+                                                     HorizontalAlignment="Stretch"
                                                      Icon="avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png" />
                             <widgets:SmallPluginView Grid.Column="1"
                                                      Name="DllView2"
+                                                     HorizontalAlignment="Stretch"
                                                      Icon="avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png" />
                         </Grid>
 

@@ -121,8 +121,8 @@ public class AccentThemeTests
                 var darkCancel = buttons.Single(button => Equals(button.Content, "Cancel") && button.ActualThemeVariant == ThemeVariant.Dark);
                 Assert.DoesNotContain("Accent", lightCancel.Classes);
                 Assert.DoesNotContain("Accent", darkCancel.Classes);
-                Assert.Equal(BrushColor((IBrush)lightSample.Resources["BackgroundBrushOpacity"]!), BrushColor(lightCancel.Background));
-                Assert.Equal(BrushColor((IBrush)darkSample.Resources["BackgroundBrushOpacity"]!), BrushColor(darkCancel.Background));
+                Assert.Equal(BrushColor((IBrush)lightSample.Resources["SurfaceControlBrush"]!), BrushColor(lightCancel.Background));
+                Assert.Equal(BrushColor((IBrush)darkSample.Resources["SurfaceControlBrush"]!), BrushColor(darkCancel.Background));
                 Assert.NotEqual(BrushColor(lightCancel.Background), BrushColor(darkCancel.Background));
                 Assert.All(buttons, button =>
                 {
@@ -134,7 +134,7 @@ public class AccentThemeTests
                 Assert.True(lightToggle.IsChecked);
                 Assert.True(darkToggle.IsChecked);
                 var lightRoles = AccentPalette.Create(blue).Map(false);
-                Part(lightButton, "Path_Border").Transitions = null;
+                Part(lightButton, "EffectBorder").Transitions = null;
                 adaptive.IsChecked = true;
                 Assert.Equal(lightRoles.Fill, BrushColor(lightButton.Background));
                 Assert.Equal(Colors.White, BrushColor(lightButton.Foreground));
@@ -150,7 +150,7 @@ public class AccentThemeTests
                 Assert.True(lightToggle.IsEffectivelyEnabled);
                 Assert.True(darkToggle.IsEffectivelyEnabled);
                 Assert.Equal(lightRoles.DisabledForeground, BrushColor(lightButton.Foreground));
-                Assert.Equal(lightRoles.Disabled, BrushColor(Part(lightButton, "Path_Border").Background));
+                Assert.Equal(lightRoles.Disabled, BrushColor(Part(lightButton, "EffectBorder").Background));
 
                 darkToggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
                 Assert.True(lightToggle.IsChecked);
@@ -175,8 +175,7 @@ public class AccentThemeTests
                 Assert.Equal(Colors.Black, BrushColor(Assert.Single(darkButton.GetVisualDescendants().OfType<TextBlock>()).Foreground));
                 Assert.Equal(lightRoles.Fill, BrushColor(lightButton.Background));
 
-                Part(lightButton, "Path_Border").Transitions = null;
-                Part(lightButton, "Path_Background").Transitions = null;
+                Part(lightButton, "EffectBorder").Transitions = null;
                 window.UpdateLayout();
                 lightButton.BringIntoView();
                 window.UpdateLayout();
@@ -184,11 +183,10 @@ public class AccentThemeTests
                     lightButton.Bounds.Height / 2), window)!.Value;
                 window.MouseMove(pointer);
                 Assert.True(lightButton.IsPointerOver, $"Preview button at {pointer} in a {window.Bounds.Size} window");
-                Assert.Equal(1, Part(lightButton, "Path_Background").Opacity);
-                Assert.Equal(lightRoles.Hover, BrushColor(Part(lightButton, "Path_Background").Background));
+                Assert.Equal(lightRoles.Hover, BrushColor(Part(lightButton, "EffectBorder").Background));
                 window.MouseDown(pointer, MouseButton.Left);
                 Assert.True(lightButton.IsPressed);
-                Assert.Equal(lightRoles.Pressed, BrushColor(Part(lightButton, "Path_Border").Background));
+                Assert.Equal(lightRoles.Pressed, BrushColor(Part(lightButton, "EffectBorder").Background));
                 window.MouseUp(pointer, MouseButton.Left);
                 await CheckPreviewDialog(window, host);
 
@@ -479,10 +477,11 @@ public class AccentThemeTests
         var search = new SearchItem(new SearchResultItemInfo
         {
             Name = "Minecraft",
-            VersionLabels = { "Beta", "UWP" },
+            VersionTypeLabels = { "Beta", "UWP" },
             HeaderLabels = { "Loader" }
         });
-        var recommendation = new SmallGameView { Labels = ["Release", "GDK"] };
+        var recommendation = new SmallGameView();
+        recommendation.SetLabels(new SearchResultItemInfo { VersionTypeLabels = { "Release", "GDK" } });
         var instanceLabel = new LabelBox { Text = "Preview", Classes = { "VersionMetadata" } };
         window.Content = new StackPanel { Children = { tabs, search, recommendation, instanceLabel } };
         window.UpdateLayout();
@@ -492,17 +491,20 @@ public class AccentThemeTests
         var recommendationLabels = recommendation.GetVisualDescendants().OfType<LabelBox>().ToArray();
         Assert.Equal(2, recommendationLabels.Length);
 
-        Check(ThemeModelEnum.Dark, Colors.Black, Colors.White);
+        Check(ThemeModelEnum.Dark, Colors.Black);
         tabs.SelectedIndex = 1;
-        Check(ThemeModelEnum.Light, Colors.White, Colors.Black);
+        Check(ThemeModelEnum.Light, Colors.White);
 
-        void Check(ThemeModelEnum mode, Color accentForeground, Color neutralForeground)
+        void Check(ThemeModelEnum mode, Color accentForeground)
         {
             theme.SetMode(mode);
             window.UpdateLayout();
-            CheckTab(firstTab, tabs.SelectedIndex == 0 ? accentForeground : neutralForeground);
-            CheckTab(secondTab, tabs.SelectedIndex == 1 ? accentForeground : neutralForeground);
             var palette = AccentPalette.Create(theme.CurrentColor).Map(mode == ThemeModelEnum.Dark);
+            foreach (var tab in new[] { firstTab, secondTab })
+            {
+                Assert.Equal(ReferenceEquals(tab, tabs.SelectedItem), tab.IsSelected);
+                Assert.Equal(palette.Fill, BrushColor(Part(tab, "PART_SelectionPill").Background));
+            }
             foreach (var label in recommendationLabels)
                 Assert.Equal(palette.Fill, BrushColor(Assert.Single(label.GetVisualDescendants().OfType<Border>()).Background));
 
@@ -513,12 +515,6 @@ public class AccentThemeTests
                 Assert.Equal(accentForeground, BrushColor(Assert.Single(label.GetVisualDescendants().OfType<TextBlock>()).Foreground));
             }
             Assert.Equal(palette.Fill, BrushColor(Assert.Single(searchLabels[2].GetVisualDescendants().OfType<Border>()).Background));
-        }
-
-        static void CheckTab(LeftSelectBarItem tab, Color foreground)
-        {
-            Assert.Equal(foreground, BrushColor(tab.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "PART_Text").Foreground));
-            Assert.Equal(foreground, BrushColor(tab.GetVisualDescendants().OfType<FontIcon>().Single(icon => icon.Name == "PART_Icon").Foreground));
         }
     }
 
@@ -615,7 +611,7 @@ public class AccentThemeTests
         while (host.IsVisible)
             await Task.Delay(20, timeout.Token);
     }
-    private static Border Part(Button button, string name) =>
+    private static Border Part(Control button, string name) =>
         button.GetVisualDescendants().OfType<Border>().Single(border => border.Name == name);
 
     private static Color BrushColor(IBrush? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;

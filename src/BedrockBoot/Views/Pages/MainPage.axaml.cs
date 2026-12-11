@@ -250,7 +250,9 @@ public partial class MainPage : UserControl
                         : result.WorkflowRun.HtmlUrl;
                 }
 
-                var controls = HtmlToControlConverter.ConvertHtmlToControls(body);
+                var pageUrl = result.Release?.HtmlUrl ?? result.WorkflowRun?.HtmlUrl
+                    ?? $"https://github.com/Round-Studio/BedrockBoot/blob/version/changelog/{Uri.EscapeDataString(result.DisplayName)}.md";
+                var controls = HtmlToControlConverter.ConvertHtmlToControls(body, new Uri(pageUrl));
                 foreach (var control in controls) panel.Children.Add(control);
 
                 DialogHost.Show(new DialogInfo
@@ -547,6 +549,7 @@ public partial class MainPage : UserControl
         {
             GameListChoose.Items.Add(new ListBoxItem()
             {
+                Margin = new Thickness(0,2),
                 Content = new MainChooseGameItem(v)
                 {
                     VerticalAlignment = VerticalAlignment.Center,

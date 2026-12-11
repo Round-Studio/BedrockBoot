@@ -202,6 +202,7 @@
                         <ListBox Grid.Column="0"
                                  Classes="Segmented"
                                  Name="PageSelect"
+                                 HorizontalAlignment="Left"
                                  SelectionChanged="PageSelect_OnSelectionChanged"
                                  Height="32"
                                  Margin="0">

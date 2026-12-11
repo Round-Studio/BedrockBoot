@@ -51,7 +51,7 @@ public partial class AccentThemePreview : UserControl
         if (Application.Current?.Resources[dark ? "DarkTheme" : "LightTheme"] is ResourceDictionary neutral)
         {
             Resources["BackgroundBrush"] = neutral["BackgroundBrush"];
-            Resources["BackgroundBrushOpacity"] = neutral["BackgroundBrushOpacity"];
+            Resources["SurfaceControlBrush"] = neutral["SurfaceControlBrush"];
             Resources["BackgroundSecondaryBrush"] = neutral["BackgroundSecondaryBrush"];
             Resources["PrimaryBackgroundOverBrush"] = neutral["PrimaryBackgroundOverBrush"];
             Resources["PrimaryBorderBrush"] = neutral["PrimaryBorderBrush"];

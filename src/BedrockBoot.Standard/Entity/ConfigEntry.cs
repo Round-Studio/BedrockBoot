@@ -87,7 +87,10 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("catalogStrategy")]
         public CatalogStrategyEnum CatalogStrategy { get; set; } = CatalogStrategyEnum.Independence;
 
-        [JsonPropertyName("languageKey")] public string Language { get; set; } = "zh_CN";
+        /// <summary>
+        ///     界面语言键；<c>auto</c> 表示跟随系统（解析见 I18nManager.ResolveLanguage），默认跟随系统。
+        /// </summary>
+        [JsonPropertyName("languageKey")] public string Language { get; set; } = "auto";
 
         /// <summary>当前语言没有译文时的显示策略，见 <see cref="Localization.MissingKeyStyle" />。</summary>
         [JsonPropertyName("missingKeyStyle")]

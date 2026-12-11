@@ -129,7 +129,7 @@ public partial class MainManager : BedrockBootPage
             if (folders.Count == 0) return;
 
             var currentFolder = folders[GlobalModel.Config.Data.GameFolderSelIndex];
-            var gameFolderPath = currentFolder.GameFolderPath;
+            var gameFolderPath = GameInfoHelper.ResolveGamePath(currentFolder.GameFolderPath);
 
             if (!Directory.Exists(gameFolderPath)) return;
 
@@ -219,6 +219,7 @@ public partial class MainManager : BedrockBootPage
                 folderItems.Add(new ListBoxItem
                 {
                     Content = new GameFolderItem(folder),
+                    Margin = new(0,0,0,4),
                     VerticalAlignment = VerticalAlignment.Center
                 });
 
@@ -274,7 +275,6 @@ public partial class MainManager : BedrockBootPage
         var filter = currentFolder.GameFolderFilter;
         var hasSearchKey = !string.IsNullOrEmpty(SearchKey);
         var searchKey = SearchKey;
-        var versionsPath = Path.Combine(currentFolder.GameFolderPath, GameInfoHelper.GetGameFolderRootName(currentFolder.GameFolderPath));
 
         GamesLoad.IsVisible = true;
         GameScro.IsVisible = false;
@@ -284,12 +284,6 @@ public partial class MainManager : BedrockBootPage
         {
             try
             {
-                if (!Directory.Exists(versionsPath))
-                {
-                    Dispatcher.UIThread.Post(() => ApplyGameList(generation, new List<VersionConfig>(), syncHomepage));
-                    return;
-                }
-
                 var versionConfigs = await GameInfoHelper.GetVersionConfigsAsync(currentFolder.GameFolderPath);
                 var filteredConfigs = new List<VersionConfig>(versionConfigs.Count);
 

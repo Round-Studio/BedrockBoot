@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Avalonia;
@@ -64,18 +65,20 @@ public class HtmlToControlConverter
         if (string.IsNullOrWhiteSpace(url)) return false;
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return true;
 
+        if (uri.Host == "img.shields.io") return true;
         var extension = Path.GetExtension(uri.AbsolutePath);
         return string.IsNullOrEmpty(extension) || ImageExtensions.Contains(extension);
     }
 
-    public static List<Control> ConvertHtmlToControls(string content) => ConvertHtmlToControls(content, null);
+    public static List<Control> ConvertHtmlToControls(string content) => ConvertHtmlToControls(content, documentUri: null);
 
-    internal static List<Control> ConvertHtmlToControls(string? content, Func<string, string?>? resolveImage)
+    internal static List<Control> ConvertHtmlToControls(string? content, Uri? documentUri,
+        Func<string, string?>? resolveImage = null, Uri? repositoryRoot = null)
     {
         if (string.IsNullOrWhiteSpace(content))
             return new List<Control>();
 
-        return ConvertHtmlOnly(NormalizeToHtml(content), resolveImage);
+        return ConvertHtmlOnly(NormalizeToHtml(content), documentUri, resolveImage, repositoryRoot);
     }
 
     /// <summary>
@@ -88,7 +91,7 @@ public class HtmlToControlConverter
     private static bool IsFullHtmlDocument(string content) =>
         Regex.IsMatch(content, @"^\s*<!DOCTYPE|^\s*<html[\s>]", RegexOptions.IgnoreCase);
 
-    private static List<Control> ConvertHtmlOnly(string html, Func<string, string?>? resolveImage)
+    private static List<Control> ConvertHtmlOnly(string html, Uri? documentUri, Func<string, string?>? resolveImage, Uri? repositoryRoot)
     {
         var doc = new HtmlDocument();
         doc.LoadHtml(html);
@@ -99,6 +102,8 @@ public class HtmlToControlConverter
                 image.SetAttributeValue("src", resolveImage(source) ?? string.Empty);
             }
 
+        NormalizeLinks(doc, documentUri, repositoryRoot);
+
         // 依次找语义容器；都没命中时退回 body / html / 根节点，
         // 保证网站抓取类（完整文档）与 API 片段都能渲染
         var root = doc.DocumentNode.SelectSingleNode("//article") ??
@@ -108,6 +113,31 @@ public class HtmlToControlConverter
                    doc.DocumentNode.SelectSingleNode("//html");
 
         return RenderBlocks((root ?? doc.DocumentNode).ChildNodes);
+    }
+
+    internal static void NormalizeLinks(HtmlDocument doc, Uri? documentUri, Uri? repositoryRoot = null)
+    {
+        foreach (var node in doc.DocumentNode.Descendants().Where(n => n.Name is "a" or "iframe"))
+        {
+            var attribute = node.Name == "a" ? "href" : "src";
+            var href = HtmlEntity.DeEntitize(node.GetAttributeValue(attribute, "")).Trim();
+            if (href.Length == 0) continue;
+            if (href.StartsWith("//", StringComparison.Ordinal)) href = "https:" + href;
+            Uri? uri;
+            if (repositoryRoot != null && href.StartsWith('/'))
+                Uri.TryCreate(repositoryRoot, href.TrimStart('/'), out uri);
+            else if (documentUri != null)
+                Uri.TryCreate(documentUri, href, out uri);
+            else
+                Uri.TryCreate(href, UriKind.Absolute, out uri);
+            if (uri?.Host is "www.curseforge.com" or "curseforge.com" && uri.AbsolutePath.Equals("/linkout", StringComparison.OrdinalIgnoreCase))
+            {
+                var target = System.Web.HttpUtility.ParseQueryString(uri.Query)["remoteUrl"];
+                if (!Uri.TryCreate(target, UriKind.Absolute, out uri) && target != null)
+                    Uri.TryCreate(Uri.UnescapeDataString(target), UriKind.Absolute, out uri);
+            }
+            node.SetAttributeValue(attribute, uri?.Scheme is "http" or "https" or "mailto" ? uri.AbsoluteUri : "");
+        }
     }
 
     #region 块级渲染
@@ -177,11 +207,14 @@ public class HtmlToControlConverter
             case "h4":
             case "h5":
             case "h6":
-                return CreateHeading(node, node.Name[1] - '0');
+                return CreateHeading(node, node.Name[1] - '0', inlineStyle);
 
             case "ul":
             case "ol":
                 return CreateList(node, node.Name == "ol");
+
+            case "div" or "blockquote" when node.HasClass("markdown-alert"):
+                return CreateAlert(node, inlineStyle);
 
             case "blockquote":
                 return CreateQuote(node, inlineStyle);
@@ -195,24 +228,8 @@ public class HtmlToControlConverter
             case "hr":
                 return CreateDivider();
 
-            case "img":
-                return BuildLinkedImage(node);
-
             case "iframe":
                 return CreateVideoCard(node);
-
-            case "center":
-                // 居中容器：内容递归后整体居中（文本还要设 TextAlignment，否则 Stretch 宽度下不生效）
-                var centered = new StackPanel();
-                centered.Children.AddRange(RenderBlocks(node.ChildNodes, inlineStyle));
-                if (centered.Children.Count == 0) return null;
-                foreach (var child in centered.Children)
-                {
-                    if (child is TextBlock text) text.TextAlignment = TextAlignment.Center;
-                    if (child.HorizontalAlignment == HorizontalAlignment.Stretch)
-                        child.HorizontalAlignment = HorizontalAlignment.Center;
-                }
-                return centered;
 
             case "figure":
                 // figure = 图片/标题组合；figcaption 渲染为下方小字说明
@@ -251,7 +268,7 @@ public class HtmlToControlConverter
 
                 if (summary != null)
                 {
-                    var heading = CreateHeading(summary, 4);
+                    var heading = CreateHeading(summary, 4, ApplySpanStyle(summary, inlineStyle));
                     if (heading != null) detailsPanel.Children.Add(heading);
                 }
 
@@ -269,25 +286,6 @@ public class HtmlToControlConverter
 
     private static Control? BuildParagraphControl(IEnumerable<HtmlNode> nodes, InlineStyle inlineStyle)
     {
-        var nodeList = nodes.ToList();
-
-        // 段落里只有图片（或包在 <a> 里的图库）→ 渲染为独立的图片块
-        var elements = nodeList.Where(n => n.NodeType == HtmlNodeType.Element).ToList();
-        if (elements.Count > 0 && elements.All(IsImageishNode))
-        {
-            // float:left/right 的图片是网页端装饰元素（侧边装饰条等），桌面端模拟 float
-            // 会把布局挤坏，直接忽略；剩下的图片正常纵排
-            var images = new StackPanel { Margin = new Thickness(0, 8), Spacing = 8 };
-            foreach (var element in elements)
-            {
-                if (GetFloatSide(element) != null) continue;
-                var image = BuildLinkedImage(element);
-                if (image != null) images.Children.Add(image);
-            }
-
-            return images.Children.Count > 0 ? images : null;
-        }
-
         var textBlock = new TextBlock
         {
             TextWrapping = TextWrapping.Wrap,
@@ -297,13 +295,13 @@ public class HtmlToControlConverter
         if (inlineStyle.Alignment is { } alignment) textBlock.TextAlignment = alignment;
         if (inlineStyle.FontSize is { } paragraphSize) textBlock.FontSize = paragraphSize;
         textBlock.Inlines ??= new InlineCollection();
-        BuildInlines(nodeList, textBlock.Inlines, inlineStyle);
+        BuildInlines(nodes, textBlock.Inlines, inlineStyle);
         TrimInlineEdges(textBlock.Inlines);
 
         return HasVisibleInline(textBlock.Inlines) ? textBlock : null;
     }
 
-    private static Control? CreateHeading(HtmlNode node, int level)
+    private static Control? CreateHeading(HtmlNode node, int level, InlineStyle style)
     {
         var textBlock = new TextBlock
         {
@@ -313,7 +311,6 @@ public class HtmlToControlConverter
             TextWrapping = TextWrapping.Wrap
         };
         // 标题自身的 style（text-align:center / font-size:40px）覆盖默认值
-        var style = ApplySpanStyle(node, default);
         if (style.Alignment is { } headingAlignment) textBlock.TextAlignment = headingAlignment;
         if (style.FontSize is { } headingSize) textBlock.FontSize = headingSize;
         textBlock.Inlines ??= new InlineCollection();
@@ -361,6 +358,38 @@ public class HtmlToControlConverter
         }
 
         return panel.Children.Count > 0 ? panel : null;
+    }
+
+    private static Control? CreateAlert(HtmlNode node, InlineStyle style)
+    {
+        var kind = node.GetClasses().FirstOrDefault(c => c.StartsWith("markdown-alert-", StringComparison.Ordinal));
+        var brush = kind switch
+        {
+            "markdown-alert-tip" => "SystemFillColorSuccessBrush",
+            "markdown-alert-warning" => "SystemFillColorCautionBrush",
+            "markdown-alert-caution" => "SystemFillColorCriticalBrush",
+            _ => "AccentBackgroundBrush"
+        };
+        var titleNode = node.ChildNodes.FirstOrDefault(n => n.HasClass("markdown-alert-title"));
+        var title = new TextBlock
+        {
+            Text = titleNode == null ? kind?["markdown-alert-".Length..].ToUpperInvariant()
+                : HtmlEntity.DeEntitize(titleNode.InnerText).Trim(),
+            FontWeight = FontWeight.SemiBold,
+            TextWrapping = TextWrapping.Wrap
+        };
+        var body = new StackPanel();
+        if (!string.IsNullOrWhiteSpace(title.Text)) body.Children.Add(title);
+        body.Children.AddRange(RenderBlocks(node.ChildNodes.Where(n => n != titleNode), style));
+        var alert = new Border
+        {
+            Child = body, BorderThickness = new Thickness(3, 0, 0, 0),
+            Padding = new Thickness(12, 8), Margin = new Thickness(0, 8)
+        };
+        BindResource(title, TextBlock.ForegroundProperty, brush);
+        BindResource(alert, Border.BorderBrushProperty, brush);
+        BindResource(alert, Border.BackgroundProperty, "PrimarySubtleBackgroundBrush");
+        return alert;
     }
 
     private static Control? CreateQuote(HtmlNode node, InlineStyle inlineStyle)
@@ -501,9 +530,8 @@ public class HtmlToControlConverter
         var src = node.GetAttributeValue("src", "");
         if (string.IsNullOrWhiteSpace(src)) return null;
 
-        Control link = Uri.TryCreate(src, UriKind.Absolute, out var uri)
-            ? new HyperlinkButton { Content = src, NavigateUri = uri, Padding = new Thickness(0) }
-            : new TextBlock { Text = src, VerticalAlignment = VerticalAlignment.Center, Opacity = 0.7 };
+        Control link = (Control?)CreateLinkButton(src, src)
+            ?? new TextBlock { Text = src, VerticalAlignment = VerticalAlignment.Center, Opacity = 0.7 };
 
         var card = new Border
         {
@@ -537,10 +565,8 @@ public class HtmlToControlConverter
     /// </summary>
     private static Control? BuildLinkedImage(HtmlNode node)
     {
-        var img = node.Name.ToLowerInvariant() == "img"
-            ? node
-            : node.Descendants("img").FirstOrDefault();
-        if (img == null) return null;
+        var img = node.Name == "img" ? node : node.Descendants("img").Single();
+        if (GetFloatSide(img) != null) return null;
 
         var src = img.GetAttributeValue("src", "");
         if (string.IsNullOrWhiteSpace(src)) return null;
@@ -549,32 +575,17 @@ public class HtmlToControlConverter
         {
             var alt = img.GetAttributeValue("alt", "");
             var href = node.Name.ToLowerInvariant() == "a"
-                ? ResolveRelativeLink(node.GetAttributeValue("href", "")) ?? node.GetAttributeValue("href", "")
-                : ResolveRelativeLink(src) ?? src;
+                ? node.GetAttributeValue("href", "")
+                : src;
             if (string.IsNullOrWhiteSpace(href)) return null;
             return CreateLinkButton(string.IsNullOrWhiteSpace(alt) ? href : alt, href);
         }
 
-        var image = CreateFlowImage(img, src, 380);
+        var image = CreateFlowImage(img, src);
         var link = node.Name.ToLowerInvariant() == "a"
-            ? ResolveRelativeLink(node.GetAttributeValue("href", "")) ?? node.GetAttributeValue("href", "")
-            : GetAncestorLink(node);
-        if (!string.IsNullOrWhiteSpace(link) && Uri.TryCreate(link, UriKind.Absolute, out var uri))
-            return new HyperlinkButton { Content = image, NavigateUri = uri, Padding = new Thickness(0) };
-
-        return image;
-    }
-
-    private static string? GetAncestorLink(HtmlNode node)
-    {
-        for (var parent = node.ParentNode; parent != null; parent = parent.ParentNode)
-        {
-            if (parent.Name.ToLowerInvariant() != "a") continue;
-            var href = parent.GetAttributeValue("href", "");
-            return string.IsNullOrWhiteSpace(href) ? null : href;
-        }
-
-        return null;
+            ? node.GetAttributeValue("href", "")
+            : null;
+        return (Control?)CreateLinkButton(image, link) ?? image;
     }
 
     /// <summary>读 img 的 float 样式（left/right），含包裹元素传递的值；返回非 null 即视为装饰图不渲染。</summary>
@@ -591,10 +602,17 @@ public class HtmlToControlConverter
         return null;
     }
 
-    private static Control? CreateLinkButton(string content, string href)
+    private static HyperlinkButton? CreateLinkButton(object content, string? href)
     {
-        if (!Uri.TryCreate(href, UriKind.Absolute, out var uri)) return null;
-        return new HyperlinkButton { Content = content, NavigateUri = uri, Padding = new Thickness(0) };
+        if (!Uri.TryCreate(href, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https" or "mailto"))
+            return null;
+        var button = new HyperlinkButton
+        {
+            Content = content, NavigateUri = uri, Padding = new Thickness(0),
+            MinHeight = 0, MinWidth = 0, Background = Brushes.Transparent
+        };
+        BindResource(button, HyperlinkButton.ForegroundProperty, "AccentBackgroundBrush");
+        return button;
     }
 
     /// <summary>段落里是否只剩图片类节点（含包在链接里的图片）。</summary>
@@ -679,15 +697,17 @@ public class HtmlToControlConverter
                 AppendText(inlines, node.InnerText, style with { IsCode = true });
                 break;
 
+            case "img":
+            case "a" when IsImageishNode(node) && node.Descendants("img").Count() == 1:
+                var image = BuildLinkedImage(node);
+                if (image != null) inlines.Add(new InlineUIContainer(image));
+                break;
+
             case "a":
                 AppendLinkInline(node, inlines, style);
                 break;
 
-            case "img" or "picture" or "source":
-                if (node.Name.ToLowerInvariant() == "img") AppendImageInline(node, inlines);
-                else BuildInlines(node.ChildNodes, inlines, style);
-                break;
-
+            case "picture" or "source":
             case "sub" or "sup" or "small" or "big" or "mark" or "abbr" or "time" or "bdi" or "bdo"
                 or "label" or "button" or "font" or "span":
                 BuildInlines(node.ChildNodes, inlines, ApplySpanStyle(node, style));
@@ -729,97 +749,45 @@ public class HtmlToControlConverter
     private static void AppendLinkInline(HtmlNode node, InlineCollection inlines, InlineStyle style)
     {
         var href = node.GetAttributeValue("href", "");
-        // 页内锚点或空链接：只渲染文字不渲染可点击链接
-        if (string.IsNullOrWhiteSpace(href) || href.StartsWith("#"))
+        if (string.IsNullOrEmpty(href))
         {
             BuildInlines(node.ChildNodes, inlines, style);
             return;
         }
 
-        // 资源站外链代理（CurseForge /linkout?remoteUrl=...）还原出真实地址；
-        // 其余相对链接挂在站点根上解析
-        if (!Uri.TryCreate(href, UriKind.Absolute, out var uri))
-        {
-            var resolved = ResolveRelativeLink(href);
-            if (resolved == null || !Uri.TryCreate(resolved, UriKind.Absolute, out uri))
-            {
-                BuildInlines(node.ChildNodes, inlines, style);
-                return;
-            }
-        }
-
-        // 链接内容单独构建 Inlines，保留嵌套的粗体/颜色等格式
-        var content = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        content.Inlines ??= new InlineCollection();
+        var content = new TextBlock { TextWrapping = TextWrapping.Wrap, Inlines = new InlineCollection() };
         BuildInlines(node.ChildNodes, content.Inlines, style);
-        if (content.Inlines.Count == 0) content.Text = href;
-
-        var button = new HyperlinkButton
-        {
-            Content = content,
-            NavigateUri = uri,
-            Padding = new Thickness(0),
-            MinHeight = 0,
-            MinWidth = 0,
-            Background = Brushes.Transparent
-        };
-        inlines.Add(new InlineUIContainer(button));
-    }
-
-    /// <summary>还原资源站的外链代理与相对地址（对 absolute 地址直接透传）。</summary>
-    private static string? ResolveRelativeLink(string href)
-    {
-        // /linkout?remoteUrl=<双重 URL 编码的真实地址>
-        var match = Regex.Match(href, @"(?:^|/)linkout\?remoteUrl=([^&]+)", RegexOptions.IgnoreCase);
-        if (match.Success)
-        {
-            // 剥一层百分号编码后得到可解析的绝对地址
-            var candidate = Uri.UnescapeDataString(match.Groups[1].Value);
-            if (Uri.TryCreate(candidate, UriKind.Absolute, out _)) return candidate;
-            return Uri.UnescapeDataString(candidate);
-        }
-
-        // CurseForge 相对地址统一挂在主站上
-        return href.StartsWith('/') ? $"https://www.curseforge.com{href}" : null;
-    }
-
-    private static void AppendImageInline(HtmlNode node, InlineCollection inlines)
-    {
-        // float 装饰图统一忽略（桌面端无法还原环绕布局，渲染出来只会挤坏排版）
-        if (GetFloatSide(node) != null) return;
-
-        var src = node.GetAttributeValue("src", "");
-        if (string.IsNullOrWhiteSpace(src)) return;
-
-        if (!IsImageUrl(src))
-        {
-            var alt = node.GetAttributeValue("alt", "");
-            var href = ResolveRelativeLink(src) ?? src;
-            var link = CreateLinkButton(string.IsNullOrWhiteSpace(alt) ? href : alt, href);
-            if (link != null) inlines.Add(new InlineUIContainer(link));
-            return;
-        }
-
-        inlines.Add(new InlineUIContainer(CreateFlowImage(node, src, 220)));
+        if (!HasVisibleInline(content.Inlines)) return;
+        BindResource(content, TextBlock.ForegroundProperty, "AccentBackgroundBrush");
+        foreach (var run in content.Inlines.OfType<Run>())
+            BindResource(run, Run.ForegroundProperty, "AccentBackgroundBrush");
+        if (CreateLinkButton(content, href) is { } button)
+            inlines.Add(new InlineUIContainer(button));
     }
 
     /// <summary>按 img 的 style="width:N%" 限制图片显示宽度（CurseForge 描述的横幅图常用）。</summary>
-    private static FlowImage CreateFlowImage(HtmlNode node, string src, double maxDisplayHeight)
+    private static FlowImage CreateFlowImage(HtmlNode node, string src)
     {
-        var image = new FlowImage(src) { MaxDisplayHeight = maxDisplayHeight };
+        var style = node.GetAttributeValue("style", "");
+        var percent = Regex.Match(style, @"(?:^|;)\s*width\s*:\s*(\d+(?:\.\d+)?)%");
+        var width = node.GetAttributeValue("width", "").Trim();
+        var height = node.GetAttributeValue("height", "").Trim();
 
-        var styleAttr = node.GetAttributeValue("style", "");
-        var widthMatch = Regex.Match(styleAttr, @"(?:^|;)\s*width\s*:\s*(\d+(?:\.\d+)?)%");
-        if (widthMatch.Success)
-            image.MaxDisplayWidthPercent = double.Parse(widthMatch.Groups[1].Value);
+        static double? PositiveNumber(string value) =>
+            double.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var n)
+            && double.IsFinite(n) && n > 0 ? n : null;
 
-        // HTML 里写了固定 width/height 的窄长图（装饰条、分隔柱）按作者意图保持原始尺寸，
-        // 不参与小图放大，避免被撑到模糊失真
-        var htmlWidth = node.GetAttributeValue("width", "");
-        var htmlHeight = node.GetAttributeValue("height", "");
-        if (int.TryParse(htmlWidth, out var w) && int.TryParse(htmlHeight, out var h) &&
-            Math.Max(w, h) / (double)Math.Max(1, Math.Min(w, h)) > 3)
-            image.KeepNaturalSize = true;
+        var widthPercent = percent.Success ? PositiveNumber(percent.Groups[1].Value)
+            : width.EndsWith('%') ? PositiveNumber(width[..^1]) : null;
+        var documentWidth = PositiveNumber(width);
+        var documentHeight = PositiveNumber(height);
+        var image = new FlowImage(src)
+        {
+            DocumentWidth = documentWidth,
+            DocumentHeight = documentHeight,
+            MaxDisplayWidthPercent = widthPercent ?? 0,
+            MaxDisplayHeight = double.PositiveInfinity
+        };
 
         return image;
     }
@@ -850,7 +818,11 @@ public class HtmlToControlConverter
                 }
             };
 
-        // text-align 只对块级容器有意义，记进样式供块渲染时读取
+        if (node.Name == "center") style = style with { Alignment = TextAlignment.Center };
+        if (node.Attributes["align"] is { } align)
+            style = style with { Alignment = ParseAlignment(align.Value) };
+
+        // CSS text-align 优先于 HTML align 属性。
         if (Regex.Match(styleAttr, @"(?:^|;)\s*text-align\s*:\s*(\w+)") is { Success: true } alignMatch)
             style = style with { Alignment = ParseAlignment(alignMatch.Groups[1].Value) };
 
@@ -861,7 +833,7 @@ public class HtmlToControlConverter
         return style;
     }
 
-    private static TextAlignment ParseAlignment(string value) => value switch
+    private static TextAlignment ParseAlignment(string value) => value.Trim().ToLowerInvariant() switch
     {
         "center" => TextAlignment.Center,
         "right" or "end" => TextAlignment.Right,
@@ -957,7 +929,7 @@ public class HtmlToControlConverter
         "a" or "span" or "font" or "strong" or "b" or "em" or "i" or "u" or "s" or "del"
             or "strike" or "ins" or "code" or "kbd" or "samp" or "tt" or "small" or "big"
             or "sub" or "sup" or "mark" or "abbr" or "cite" or "q" or "time" or "bdi"
-            or "bdo" or "label" or "picture" or "source" or "button" => true,
+            or "bdo" or "label" or "img" or "picture" or "source" or "button" => true,
         _ => false
     };
 
@@ -969,7 +941,7 @@ public class HtmlToControlConverter
             or "blockquote" or "pre" or "hr" or "div" or "section" or "article" or "aside"
             or "header" or "footer" or "nav" or "main" or "figure" or "figcaption"
             or "details" or "summary" or "dl" or "dt" or "dd" or "center"
-            or "form" or "fieldset" or "iframe" or "img" or "body" or "html" => true,
+            or "form" or "fieldset" or "iframe" or "body" or "html" => true,
         _ => false
     };
 

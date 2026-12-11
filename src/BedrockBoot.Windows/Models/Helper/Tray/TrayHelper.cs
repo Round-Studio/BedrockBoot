@@ -19,6 +19,11 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.Media;
+using Avalonia.Threading;
 using BedrockBoot.Standard.Interface.Platform;
 
 namespace BedrockBoot.Windows.Models.Helper.Tray;
@@ -41,26 +46,9 @@ public class TrayHelper : ITrayService
 
     // 托盘回调消息（WM_APP 区段，避免与其他消息冲突）
     private const uint WM_TRAY_CALLBACK = 0x8000; // WM_APP
-    // 菜单命令消息区间基址
-    private const uint WM_COMMAND_MENU_BASE = 0x8100;
-
-    private const uint WM_COMMAND = 0x0111;
     private const uint WM_CONTEXTMENU = 0x007B;
     private const uint WM_LBUTTONDBLCLK = 0x0203;
     private const uint WM_RBUTTONUP = 0x0205;
-
-    private const uint TPM_RIGHTBUTTON = 0x2;
-    private const uint TPM_RIGHTALIGN = 0x8;
-    private const uint TPM_BOTTOMALIGN = 0x20;
-
-    private const uint MF_SEPARATOR = 0x800;
-
-    private const string PersonalizeKeyPath =
-        @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-
-    // uxtheme 序号导出（Win10 1903+）：让 TrackPopupMenu 原生按深/浅色渲染
-    private const int PreferredAppMode_ForceLight = 3;
-    private const int PreferredAppMode_ForceDark = 2;
 
     private static readonly object Sync = new();
     private static readonly WndProcDelegate WndProcKeepAlive = WndProc;
@@ -68,6 +56,7 @@ public class TrayHelper : ITrayService
     private static IntPtr _iconHandle;
     private static bool _initialized;
     private static bool _added;
+    private static ContextMenu? _contextMenu;
     private static IReadOnlyList<TrayMenuItem> _menuItems = Array.Empty<TrayMenuItem>();
 
     public void Initialize()
@@ -146,117 +135,80 @@ public class TrayHelper : ITrayService
 
         if (items.Count == 0) return;
 
-        ShowContextMenu(items);
+        if (!GetCursorPos(out var point)) return;
+
+        SetForegroundWindow(_ownerWindow);
+        var position = new PixelPoint(point.X, point.Y);
+        Dispatcher.UIThread.Post(() => ShowContextMenu(items, position));
     }
 
-    private static void ShowContextMenu(IReadOnlyList<TrayMenuItem> items)
+    private static void ShowContextMenu(IReadOnlyList<TrayMenuItem> items, PixelPoint position)
     {
-        // TrackPopupMenuEx 要求承载窗口为前台窗口，否则菜单外的点击无法关闭菜单
-        if (!SetForegroundWindow(_ownerWindow))
-            Console.WriteLine(@"托盘菜单：设置前台窗口失败");
+        _contextMenu?.Close();
 
-        // 菜单主题按线程生效，须与 TrackPopupMenuEx 同线程、在菜单窗口创建前声明
-        ApplySystemMenuTheme();
-
-        var menu = CreatePopupMenu();
-        if (menu == IntPtr.Zero)
+        var menu = new ContextMenu
         {
-            Console.WriteLine(@"托盘菜单：创建菜单失败");
-            return;
-        }
-
-        try
+            Placement = PlacementMode.AnchorAndGravity,
+            PlacementRect = new Rect(position.X, position.Y, 1, 1),
+            PlacementAnchor = PopupAnchor.TopLeft,
+            PlacementGravity = PopupGravity.BottomRight
+        };
+        foreach (var item in items)
         {
-            // 分割线不占用命令 ID 区间，可点击项按自身序号编址
-            uint commandIndex = 0;
-            for (var i = 0; i < items.Count; i++)
+            if (item.IsSeparator)
             {
-                var item = items[i];
-                if (item.IsSeparator)
+                menu.Items.Add(new Separator());
+                continue;
+            }
+
+            var entry = new MenuItem
+            {
+                Header = item.Text,
+                Background = Brushes.Transparent
+            };
+            entry.Click += (_, _) =>
+            {
+                try
                 {
-                    if (!AppendMenu(menu, MF_SEPARATOR, 0, null))
-                        Console.WriteLine(@"托盘菜单：追加分割线失败");
-                    continue;
+                    item.OnClick?.Invoke();
                 }
-
-                if (!AppendMenu(menu, 0, WM_COMMAND_MENU_BASE + commandIndex, item.Text))
-                    Console.WriteLine($@"托盘菜单：追加菜单项失败（{item.Text}）");
-                commandIndex++;
-            }
-
-            if (!GetCursorPos(out var point)) point = default;
-
-            // 阻塞至菜单关闭，随后的 WM_COMMAND 在同一线程派发
-            if (!TrackPopupMenuEx(menu, TPM_RIGHTBUTTON | TPM_RIGHTALIGN | TPM_BOTTOMALIGN,
-                    point.X, point.Y, _ownerWindow, IntPtr.Zero))
-                Console.WriteLine(@"托盘菜单：弹出菜单失败");
+                catch (Exception ex)
+                {
+                    Console.WriteLine($@"托盘菜单项执行失败：{ex}");
+                }
+            };
+            menu.Items.Add(entry);
         }
-        finally
+
+        // ContextMenu 需要已连接到可视树的定位目标，主窗口隐藏时也能使用这个宿主。
+        var anchor = new Border();
+        var host = new Window
         {
-            DestroyMenu(menu);
-        }
+            Content = anchor,
+            Width = 1,
+            Height = 1,
+            Position = position,
+            Background = Brushes.Transparent,
+            TransparencyLevelHint = [WindowTransparencyLevel.Transparent],
+            WindowDecorations = WindowDecorations.None,
+            ShowInTaskbar = false,
+            CanResize = false,
+            Topmost = true
+        };
+
+        menu.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_contextMenu, menu))
+                _contextMenu = null;
+
+            Dispatcher.UIThread.Post(host.Close);
+        };
+
+        _contextMenu = menu;
+        host.Show();
+        menu.Open(anchor);
     }
 
-    /// <summary>按系统深浅色声明菜单渲染模式（uxtheme 未公开 API，低版本系统缺失时静默回退浅色）。</summary>
-    private static void ApplySystemMenuTheme()
-    {
-        var dark = IsSystemDarkMode();
-        try
-        {
-            SetPreferredAppMode(dark ? PreferredAppMode_ForceDark : PreferredAppMode_ForceLight);
-            FlushMenuThemes();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"设置菜单深浅色失败（系统过旧或 API 缺失），回退默认浅色：{ex.Message}");
-        }
-    }
-
-    /// <summary>读取系统个性化设置判断深浅色模式（AppsUseLightTheme：1=浅色 0=深色）。</summary>
-    private static bool IsSystemDarkMode()
-    {
-        try
-        {
-            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(PersonalizeKeyPath);
-            if (key?.GetValue("AppsUseLightTheme") is int value) return value == 0;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"读取系统主题失败，菜单回退浅色：{ex.Message}");
-        }
-        return false;
-    }
-
-    private static void HandleMenuCommand(IntPtr wParam)
-    {
-        var commandId = (uint)(wParam.ToInt64() & 0xFFFF);
-
-        IReadOnlyList<TrayMenuItem> items;
-        lock (Sync)
-        {
-            items = _menuItems;
-        }
-
-        // 命令 ID 按可点击项顺序编址（分割线不占用），须跳过分割线反查
-        var index = (int)(commandId - WM_COMMAND_MENU_BASE);
-        if (index < 0) return;
-
-        for (var i = 0; i < items.Count; i++)
-        {
-            if (items[i].IsSeparator) continue;
-            if (index-- != 0) continue;
-
-            try
-            {
-                items[i].OnClick?.Invoke();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($@"托盘菜单项执行失败：{ex}");
-            }
-            return;
-        }
-    }
 
     private static string Limit(string? value, int maxLength)
     {
@@ -300,9 +252,6 @@ public class TrayHelper : ITrayService
         {
             case WM_TRAY_CALLBACK:
                 HandleTrayCallback(lParam);
-                return IntPtr.Zero;
-            case WM_COMMAND:
-                HandleMenuCommand(wParam);
                 return IntPtr.Zero;
             default:
                 return DefWindowProc(hWnd, msg, wParam, lParam);
@@ -388,6 +337,10 @@ public class TrayHelper : ITrayService
         public int Y;
     }
 
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out POINT point);
+
+
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool Shell_NotifyIcon(uint dwMessage, ref NOTIFYICONDATAW lpData);
 
@@ -415,29 +368,6 @@ public class TrayHelper : ITrayService
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr GetModuleHandle(string? lpModuleName);
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr CreatePopupMenu();
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern bool AppendMenu(IntPtr hMenu, uint uFlags, uint uIDNewItem, string lpNewItem);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool TrackPopupMenuEx(IntPtr hMenu, uint uFlags, int x, int y, IntPtr hWnd,
-        IntPtr lptpm);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool DestroyMenu(IntPtr hMenu);
-
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern bool GetCursorPos(out POINT lpPoint);
-
-    // uxtheme 未公开 API：按序号导入，Win10 1903 (18362) 起存在
-    [DllImport("uxtheme.dll", EntryPoint = "#135")]
-    private static extern void SetPreferredAppMode(int preferredAppMode);
-
-    [DllImport("uxtheme.dll", EntryPoint = "#136")]
-    private static extern void FlushMenuThemes();
 }

@@ -1133,6 +1133,31 @@
     <x:String x:Key="Setup.Root.Slogan">新一代 Minecraft 基岩版啟動器</x:String>
     <x:String x:Key="Setup.Root.Action.Previous">上一步</x:String>
     <x:String x:Key="Setup.Root.Action.Next">下一步</x:String>
+    <x:String x:Key="Setup.Root.Title">初次使用精靈</x:String>
+    <x:String x:Key="Setup.Root.WelcomeTitle">歡迎使用 BedrockBoot</x:String>
+    <x:String x:Key="Setup.Root.WelcomeMessage">撳「下一步」繼續</x:String>
+    <x:String x:Key="Setup.Step.Style.Title">個性化</x:String>
+    <x:String x:Key="Setup.Step.Style.Message">揀選你心水嘅個性化選項</x:String>
+    <x:String x:Key="Setup.Step.Layout.Title">揀選版面</x:String>
+    <x:String x:Key="Setup.Step.Layout.Message">揀一個啟動器頁面版面</x:String>
+    <x:String x:Key="Setup.Step.Import.Title">匯入目錄</x:String>
+    <x:String x:Key="Setup.Step.Import.Message">匯入屬於你嘅遊戲目錄，或者匯入其他啟動器嘅目錄</x:String>
+    <x:String x:Key="Setup.Step.Completed.Title">完成！</x:String>
+    <x:String x:Key="Setup.Step.Completed.Message">撳畫面中間嘅「開始使用」入主畫面</x:String>
+    <x:String x:Key="Setup.Layout.Title">版面</x:String>
+    <x:String x:Key="Setup.Layout.Description">調整啟動器主頁嘅版面</x:String>
+    <x:String x:Key="Setup.Layout.Left">靠左</x:String>
+    <x:String x:Key="Setup.Layout.Right">靠右</x:String>
+    <x:String x:Key="Setup.Step.Language.Title">語言 / Language</x:String>
+    <x:String x:Key="Setup.Step.Language.Message">揀選啟動器嘅顯示語言</x:String>
+    <x:String x:Key="Setup.Language.Title">語言 / Language</x:String>
+    <x:String x:Key="Setup.Language.Description">揀選你偏好嘅顯示語言，之後可以隨時喺設定度改</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Title">用戶協議</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Message">睇完並同意用戶協議之後繼續</x:String>
+    <x:String x:Key="Setup.Agreement.Title">用戶協議</x:String>
+    <x:String x:Key="Setup.Agreement.Description">開始用之前，請先睇下並同意以下協議</x:String>
+    <x:String x:Key="Setup.Agreement.Check">我已經睇完並同意以上條款</x:String>
+    <x:String x:Key="Setting.Language.FollowSystem">跟隨系統</x:String>
 
     <x:String x:Key="Setup.Step.Welcome">歡迎</x:String>
     <x:String x:Key="Setup.Step.Import">匯入</x:String>
@@ -1307,5 +1332,23 @@
     <x:String x:Key="Settings.Account.Github.Logout">登出 Github 帳號</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutConfirm">你確定要登出而家登入緊嘅 Github 帳號？&#x0a;登出之後，下載 Commit 版本更新等要登入嘅功能就用唔到。</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutAction">登出</x:String>
+
+    <x:String x:Key="Overlay.Title">遊戲疊層</x:String>
+    <x:String x:Key="Overlay.Monitor.Title">處理程序同效能監控</x:String>
+    <x:String x:Key="Overlay.Monitor.Running">運行緊</x:String>
+    <x:String x:Key="Overlay.Monitor.Exited">已退出</x:String>
+    <x:String x:Key="Overlay.Monitor.Cpu">CPU 使用率</x:String>
+    <x:String x:Key="Overlay.Monitor.Memory">遊戲記憶體（工作集）</x:String>
+    <x:String x:Key="Overlay.Monitor.MemoryDetail">專用 {0} · 峰值 {1}</x:String>
+    <x:String x:Key="Overlay.Monitor.SystemMemory">系統記憶體</x:String>
+    <x:String x:Key="Overlay.Monitor.Threads">執行緒數</x:String>
+    <x:String x:Key="Overlay.Monitor.Handles">控制代碼數</x:String>
+    <x:String x:Key="Overlay.Actions.Title">快捷操作</x:String>
+    <x:String x:Key="Overlay.Actions.ResumeGame">返去遊戲</x:String>
+    <x:String x:Key="Overlay.Actions.OpenFolder">開啟實例資料夾</x:String>
+    <x:String x:Key="Overlay.Actions.TrimMemory">清理工作集記憶體</x:String>
+    <x:String x:Key="Overlay.Actions.TrimMemory.Done">已要求系統回收閒置工作集記憶體</x:String>
+    <x:String x:Key="Overlay.Actions.KillGame">強制結束遊戲</x:String>
+    <x:String x:Key="Overlay.Actions.KillGame.Confirm">再撳多一下確認結束處理程序</x:String>
 
 </ResourceDictionary>

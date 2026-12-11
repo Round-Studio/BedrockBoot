@@ -128,9 +128,9 @@ internal sealed class Program
         if (!VCRedistDetector.CheckInInstalledList().IsInstalled)
         {
             var warning = string.Format(
-                GetStartupString("Startup.VCRedist.Warning", GlobalModel.Config.Data.Language),
+                GetStartupString("Startup.VCRedist.Warning", I18nManager.ResolveLanguage(GlobalModel.Config.Data.Language)),
                 "https://docs.roundstudio.top/docs/product/bb/commonQuestion");
-            var title = GetStartupString("Startup.VCRedist.Title", GlobalModel.Config.Data.Language);
+            var title = GetStartupString("Startup.VCRedist.Title", I18nManager.ResolveLanguage(GlobalModel.Config.Data.Language));
             var dialog = MessageBox.Show(warning, title, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
 
             if (dialog == DialogResult.OK)

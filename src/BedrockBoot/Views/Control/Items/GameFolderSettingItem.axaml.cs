@@ -23,6 +23,7 @@ using Avalonia.Interactivity;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Core.Global;
+using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Views.DialogContent;
@@ -68,7 +69,7 @@ public partial class GameFolderSettingItem : UserControl
 
         try
         {
-            PlatformCore.OpenFolder!.Open(GameFolderInfo.GameFolderPath);
+            PlatformCore.OpenFolder!.Open(GameInfoHelper.ResolveGamePath(GameFolderInfo.GameFolderPath));
         }
         catch (Exception ex)
         {

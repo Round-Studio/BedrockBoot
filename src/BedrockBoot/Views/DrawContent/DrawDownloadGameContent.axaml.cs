@@ -28,6 +28,7 @@ using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Core.Global;
+using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Views.Control.Items;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.TaskItem;
@@ -246,17 +247,14 @@ public partial class DrawDownloadGameContent : UserControl
 
         var targetPath = targetFolder.GameFolderPath;
 
-        if (!Directory.Exists(targetPath))
+        try
         {
-            try
-            {
-                Directory.CreateDirectory(targetPath);
-            }
-            catch (Exception ex)
-            {
-                ShowErrorDialogAsync(string.Format(I18nManager.Instance["UI.Dialog.Install.CreateFolderFailed"], ex.Message));
-                return;
-            }
+            Directory.CreateDirectory(GameInfoHelper.ResolveGamePath(targetPath));
+        }
+        catch (Exception ex)
+        {
+            ShowErrorDialogAsync(string.Format(I18nManager.Instance["UI.Dialog.Install.CreateFolderFailed"], ex.Message));
+            return;
         }
 
         // 即使使用缓存也尽量携带下载地址：
@@ -322,7 +320,8 @@ public partial class DrawDownloadGameContent : UserControl
             .ElementAtOrDefault(InstallFolder.SelectedIndex);
         if (selectedFolder == null) return false;
 
-        var packagePath = Path.Combine(selectedFolder.GameFolderPath, "version_save", $"{BuildInfo.ID}.insPack");
+        var packagePath = Path.Combine(GameInfoHelper.ResolveGamePath(selectedFolder.GameFolderPath),
+            "version_save", $"{BuildInfo.ID}.insPack");
         if (File.Exists(packagePath)) return true;
 
         // 全局缓存索引：其他安装目录缓存的同版本包也可复用（EasyDownload 会自动检测）

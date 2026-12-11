@@ -38,10 +38,35 @@ public static class GameInfoHelper
     private const string ConfigFileName = "config.json";
     private const string IndexFileName = "index.json";
 
+    public static string ResolveGamePath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return path;
+
+        // AppImage 安装目录可能只读，Linux 继续以工作目录解析相对路径。
+        return OperatingSystem.IsWindows()
+            ? Path.GetFullPath(path, AppContext.BaseDirectory)
+            : Path.GetFullPath(path);
+    }
+
+    public static string GetVersionsPath(string gameFolder) =>
+        Path.Combine(ResolveGamePath(gameFolder), GetGameFolderRootName(gameFolder));
+
+    private static StringComparison GamePathComparison =>
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
     public static string GetGameFolderRootName(string gameFolder)
     {
-        var type = GlobalModel.Config.Data.GameFolders.Find(x => x.GameFolderPath == gameFolder)?.GameFolderType ??
-                   GameFolderType.BedrockBoot;
+        var folders = GlobalModel.Config.Data.GameFolders;
+        var folder = folders.Find(x => x.GameFolderPath == gameFolder);
+        if (folder == null)
+        {
+            var fullPath = Path.TrimEndingDirectorySeparator(ResolveGamePath(gameFolder));
+            folder = folders.Find(x => !string.IsNullOrWhiteSpace(x.GameFolderPath) &&
+                string.Equals(Path.TrimEndingDirectorySeparator(ResolveGamePath(x.GameFolderPath)),
+                    fullPath, GamePathComparison));
+        }
+
+        var type = folder?.GameFolderType ?? GameFolderType.BedrockBoot;
         var bedrockVersionsPath = type == GameFolderType.BedrockBoot
             ? "bedrock_versions"
             : "versions";
@@ -54,7 +79,7 @@ public static class GameInfoHelper
     /// </summary>
     public static List<VersionConfig> GetVersionConfigs(string gameFolder)
     {
-        var bedrockVersionsPath = Path.Combine(gameFolder, GetGameFolderRootName(gameFolder));
+        var bedrockVersionsPath = GetVersionsPath(gameFolder);
 
         if (!Directory.Exists(bedrockVersionsPath))
             return new List<VersionConfig>();
@@ -117,7 +142,9 @@ public static class GameInfoHelper
     {
         // 目录不存在（例如实例已被删除、解压目录还没落地）时直接放弃，
         // 后面的 EnumerateFiles 会抛 DirectoryNotFoundException
-        if (string.IsNullOrEmpty(gamePath) || !Directory.Exists(gamePath)) return null;
+        if (string.IsNullOrWhiteSpace(gamePath)) return null;
+        gamePath = ResolveGamePath(gamePath);
+        if (!Directory.Exists(gamePath)) return null;
 
         var configDir = Path.Combine(gamePath, ConfigSubPath);
         var configJsonPath = Path.Combine(configDir, ConfigFileName);
@@ -151,7 +178,7 @@ public static class GameInfoHelper
         if (string.IsNullOrEmpty(bodyFile) && !isDebug) return null;
 
         data.VersionPath = gamePath;
-        data.VersionsRootPath = Path.GetFullPath(Path.Combine(gamePath, @"..\.."));
+        data.VersionsRootPath = Path.GetFullPath(Path.Combine(gamePath, "..", ".."));
         data.BodyFile = bodyFile;
 
         if (data.Config.IsVersionIsolated && OperatingSystem.IsLinux())
@@ -294,8 +321,15 @@ public static class GameInfoHelper
     {
         if (config == null || string.IsNullOrEmpty(config.VersionPath)) return GameFolderType.Other;
 
-        var gameFolder = GlobalModel.Config.Data.GameFolders
-            .Find(x => config.VersionPath.StartsWith(x.GameFolderPath, StringComparison.OrdinalIgnoreCase));
+        var versionPath = ResolveGamePath(config.VersionPath);
+        var gameFolder = GlobalModel.Config.Data.GameFolders.Find(x =>
+        {
+            if (string.IsNullOrWhiteSpace(x.GameFolderPath)) return false;
+
+            var folderPath = ResolveGamePath(x.GameFolderPath);
+            if (!Path.EndsInDirectorySeparator(folderPath)) folderPath += Path.DirectorySeparatorChar;
+            return versionPath.StartsWith(folderPath, GamePathComparison);
+        });
 
         return gameFolder?.GameFolderType ?? GameFolderType.Other;
     }

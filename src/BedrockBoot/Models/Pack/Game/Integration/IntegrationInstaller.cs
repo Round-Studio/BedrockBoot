@@ -29,6 +29,7 @@ using BedrockBoot.Standard.Entity.Game.Pack.Integration;
 using BedrockBoot.Standard.Entity.Game.Pack.Mods;
 using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Standard.Enum;
+using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Core.Models.Pack.Game.Mods;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
@@ -188,7 +189,7 @@ public class IntegrationInstaller
         // 即使无法获取下载地址，只要本地或全局索引中存在该版本的缓存包，也允许继续安装
         if (string.IsNullOrEmpty(url))
         {
-            var localPack = Path.Combine(installFolder, "version_save", $"{gameVersions.ID}.insPack");
+            var localPack = Path.Combine(GameInfoHelper.ResolveGamePath(installFolder), "version_save", $"{gameVersions.ID}.insPack");
             var hasCache = File.Exists(localPack) ||
                            BedrockBoot.Core.Models.Helper.GamePackageCacheIndex.Find(
                                gameVersions.ID, gameVersions.BuildType.ToString()) != null;

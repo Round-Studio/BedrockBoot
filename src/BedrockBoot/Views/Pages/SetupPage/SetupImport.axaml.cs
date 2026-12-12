@@ -120,14 +120,12 @@ public partial class SetupImport : UserControl
             var instances = new StackPanel { Margin = new Thickness(8, 4, 8, 8), Spacing = 4 };
             var expander = new SettingExpander
             {
-                MinHeight = 48,
                 Glyph = "\uE8B7",
                 Header = header,
                 Description = description,
                 RightContent = new GameFolderItem(folder, showDetails: false),
                 Content = instances
             };
-            expander.Classes.Add("folder-preview");
             ImportedFolders.Children.Add(expander);
             _ = LoadInstancesAsync(folder, instances, count, folder == boundFolder);
         }

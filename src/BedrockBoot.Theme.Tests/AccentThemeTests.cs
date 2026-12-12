@@ -274,7 +274,7 @@ public class AccentThemeTests
                 CheckCompositeButtonContent(window, theme);
                 CheckDialogsAndLabels(window, theme);
                 CheckNavigationAndVersionLabels(window, theme);
-                await CheckSetupAccent(window, theme, path, host);
+                await CheckReopenedColorSettings(window, theme, path, host);
             }
             finally
             {
@@ -464,21 +464,23 @@ public class AccentThemeTests
         }
     }
 
-    private static async Task CheckSetupAccent(Window window, AccentThemeService theme, string configPath, DialogHost host)
+    [Fact]
+    public void SetupGoesDirectlyFromThemeToLayout()
     {
-        var steps = SetupRoot.StepRoot.Nodes!.Select(step => step.Content).ToList();
-        var themeStep = steps.IndexOf(typeof(SetupStyle));
-        Assert.True(themeStep >= 0);
-        Assert.Equal(typeof(SetupAccent), steps[themeStep + 1]);
-        Assert.Equal(typeof(SetupLayout), steps[themeStep + 2]);
+        var steps = SetupRoot.StepRoot.Nodes!;
+        var themeStep = steps.FindIndex(step => step.Content == typeof(SetupStyle));
+        Assert.InRange(themeStep, 0, steps.Count - 2);
+        Assert.Equal(typeof(SetupLayout), steps[themeStep + 1].Content);
+    }
 
-        var setup = new SetupAccent(theme);
+    private static async Task CheckReopenedColorSettings(Window window, AccentThemeService theme, string configPath, DialogHost host)
+    {
+        var editor = new PersonalizationColor(theme);
         if (host.GetVisualParent() is Panel parent)
             parent.Children.Remove(host);
-        window.Content = new Panel { Children = { setup, host } };
+        window.Content = new Panel { Children = { editor, host } };
         window.UpdateLayout();
-        var editor = Assert.IsType<PersonalizationColor>(setup.FindControl<ContentControl>("AccentEditor")!.Content);
-        Assert.False(editor.FindControl<SettingCard>("ThemeCard")!.IsVisible);
+        Assert.True(editor.FindControl<SettingCard>("ThemeCard")!.IsEffectivelyVisible);
         var presets = editor.FindControl<AccentPresetPicker>("ColorsView")!;
         Assert.Equal(AccentColor.Colors.Count, presets.Items.Count);
         Assert.IsType<WrapPanel>(Assert.Single(presets.GetVisualDescendants().OfType<WrapPanel>()));
@@ -515,14 +517,12 @@ public class AccentThemeTests
         Assert.Equal("#171C42", new ConfigEntity<ConfigEntry>(configPath).Data.StyleConfig.BaseAccentColor);
 
         await WaitForDialogClose(host);
-        var reopened = new SetupAccent(theme);
-        window.Content = reopened;
+        var reopenedEditor = new PersonalizationColor(theme);
+        window.Content = reopenedEditor;
         window.UpdateLayout();
-        var reopenedEditor = Assert.IsType<PersonalizationColor>(reopened.FindControl<ContentControl>("AccentEditor")!.Content);
         Assert.Equal("#171C42", reopenedEditor.FindControl<TextBlock>("CurrentHex")!.Text);
         Assert.False(reopenedEditor.FindControl<ToggleSwitch>("AdaptiveColors")!.IsChecked);
         Assert.Equal(Color.Parse("#171C42"), reopenedEditor.FindControl<AccentPresetPicker>("RecentColorsView")!.SelectedColor);
-
     }
 
     private static async Task<CustomAccentEditor> OpenAccentEditor(Button anchor, Window window, DialogHost host)

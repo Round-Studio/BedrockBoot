@@ -1177,7 +1177,7 @@
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">Импорт сторонних конфигураций</x:String>
 
     <x:String x:Key="Setup.Style.Title">Персонализация</x:String>
-    <x:String x:Key="Setup.Style.Description">Настройки персонализации лаунчера</x:String>
+    <x:String x:Key="Setup.Style.Description">Выберите режим темы. Другие параметры доступны в разделе «Настройки лаунчера > Персонализация».</x:String>
     <x:String x:Key="Setup.Style.Theme.Dark">Темная тема</x:String>
     <x:String x:Key="Setup.Style.Theme.Light">Светлая тема</x:String>
 
@@ -1378,8 +1378,6 @@
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">Кнопка предпросмотра</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">Эта кнопка нужна только для предпросмотра её оформления.</x:String>
     <x:String x:Key="Settings.Color.Adaptive">Автоматически адаптировать цвет акцента</x:String>
-    <x:String x:Key="Setup.Step.Accent.Title">Выбор цвета акцента</x:String>
-    <x:String x:Key="Setup.Step.Accent.Message">Выберите цвет акцента для лаунчера.</x:String>
 
     <x:String x:Key="Overlay.Title">Оверлей игры</x:String>
     <x:String x:Key="Overlay.Monitor.Title">Мониторинг процесса и производительности</x:String>

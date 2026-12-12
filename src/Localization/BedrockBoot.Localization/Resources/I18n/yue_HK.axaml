@@ -1205,7 +1205,7 @@
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">匯入第三方啟動器設定</x:String>
 
     <x:String x:Key="Setup.Style.Title">個人化</x:String>
-    <x:String x:Key="Setup.Style.Description">啟動器嘅個人化設定</x:String>
+    <x:String x:Key="Setup.Style.Description">揀選主題模式。想調整更多個人化選項，可以去「啟動器設定 > 個人化」。</x:String>
     <x:String x:Key="Setup.Style.Theme.Dark">深色 (Dark)</x:String>
     <x:String x:Key="Setup.Style.Theme.Light">淺色 (Light)</x:String>
 
@@ -1373,8 +1373,6 @@
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">示例按鈕</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">呢個按鈕只係用嚟預覽樣式。</x:String>
     <x:String x:Key="Settings.Color.Adaptive">自動調整輔助色</x:String>
-    <x:String x:Key="Setup.Step.Accent.Title">揀主題色</x:String>
-    <x:String x:Key="Setup.Step.Accent.Message">揀一款啟動器介面用嘅輔助色。</x:String>
     <x:String x:Key="Overlay.Title">遊戲疊層</x:String>
     <x:String x:Key="Overlay.Monitor.Title">處理程序同效能監控</x:String>
     <x:String x:Key="Overlay.Monitor.Running">運行緊</x:String>

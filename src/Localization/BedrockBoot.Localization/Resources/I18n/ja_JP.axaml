@@ -1171,7 +1171,7 @@
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">サードパーティランチャー設定をインポート</x:String>
 
     <x:String x:Key="Setup.Style.Title">パーソナライズ</x:String>
-    <x:String x:Key="Setup.Style.Description">ランチャーのパーソナライズ設定</x:String>
+    <x:String x:Key="Setup.Style.Description">テーマモードを選択してください。その他の設定は「ランチャー設定 > パーソナライズ」で変更できます。</x:String>
     <x:String x:Key="Setup.Style.Theme.Dark">ダーク (Dark)</x:String>
     <x:String x:Key="Setup.Style.Theme.Light">ライト (Light)</x:String>
 
@@ -1353,8 +1353,6 @@
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">プレビューボタン</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">このボタンは見た目を確認するためのサンプルです。</x:String>
     <x:String x:Key="Settings.Color.Adaptive">アクセントカラーを自動調整</x:String>
-    <x:String x:Key="Setup.Step.Accent.Title">アクセントカラーを選択</x:String>
-    <x:String x:Key="Setup.Step.Accent.Message">ランチャーで使うアクセントカラーを選択します。</x:String>
 
     <x:String x:Key="Overlay.Title">ゲームオーバーレイ</x:String>
     <x:String x:Key="Overlay.Monitor.Title">プロセス・パフォーマンス監視</x:String>

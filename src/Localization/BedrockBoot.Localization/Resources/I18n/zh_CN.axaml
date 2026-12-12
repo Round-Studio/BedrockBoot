@@ -1407,7 +1407,7 @@
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">导入第三方启动器配置</x:String>
 
     <x:String x:Key="Setup.Style.Title">个性化</x:String>
-    <x:String x:Key="Setup.Style.Description">启动器的个性化设置</x:String>
+    <x:String x:Key="Setup.Style.Description">选择主题模式。更多个性化设置请前往“启动器设置 > 个性化”。</x:String>
     <x:String x:Key="Setup.Style.Theme.Dark">深色 (Dark)</x:String>
     <x:String x:Key="Setup.Style.Theme.Light">浅色 (Light)</x:String>
 
@@ -2439,6 +2439,4 @@
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">示例按钮</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">这只是用来预览按钮样式的示例。</x:String>
     <x:String x:Key="Settings.Color.Adaptive">自动适配强调色</x:String>
-    <x:String x:Key="Setup.Step.Accent.Title">选择主题色</x:String>
-    <x:String x:Key="Setup.Step.Accent.Message">选择一种用于启动器界面的强调色。</x:String>
 </ResourceDictionary>

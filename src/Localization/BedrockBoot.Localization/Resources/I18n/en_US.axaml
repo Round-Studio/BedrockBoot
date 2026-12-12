@@ -1388,7 +1388,7 @@
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">Import 3rd-Party Configs</x:String>
 
     <x:String x:Key="Setup.Style.Title">Personalization</x:String>
-    <x:String x:Key="Setup.Style.Description">Launcher personalization settings</x:String>
+    <x:String x:Key="Setup.Style.Description">Choose a theme mode. For more options, go to Launcher Settings > Personalization.</x:String>
     <x:String x:Key="Setup.Style.Theme.Dark">Dark Theme</x:String>
     <x:String x:Key="Setup.Style.Theme.Light">Light Theme</x:String>
 
@@ -2437,6 +2437,4 @@
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">Preview button</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">This button is only here to preview its appearance.</x:String>
     <x:String x:Key="Settings.Color.Adaptive">Automatically adapt accent colors</x:String>
-    <x:String x:Key="Setup.Step.Accent.Title">Choose an accent color</x:String>
-    <x:String x:Key="Setup.Step.Accent.Message">Choose an accent color for the launcher.</x:String>
 </ResourceDictionary>

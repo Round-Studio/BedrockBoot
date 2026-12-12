@@ -20,6 +20,8 @@
                        Text="{DynamicResource Setup.Style.Title}" />
             <TextBlock Margin="5"
                        HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
                        Text="{DynamicResource Setup.Style.Description}" />
         </StackPanel>
 

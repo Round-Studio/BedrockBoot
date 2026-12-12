@@ -25,13 +25,11 @@ public partial class PersonalizationColor : ISettingPage
 
     public PersonalizationColor() : this(App.AccentTheme) { }
 
-    internal PersonalizationColor(AccentThemeService accentTheme, bool showThemeMode = true)
+    internal PersonalizationColor(AccentThemeService accentTheme)
     {
         _accentTheme = accentTheme;
         InitializeComponent();
         ColorsView.SetColors(AccentColor.Colors);
-        PageTitle.IsVisible = showThemeMode;
-        ThemeCard.IsVisible = showThemeMode;
         AccentExpander.PropertyChanged += AccentExpander_OnPropertyChanged;
         BreadcrumbItem = new List<BreadcrumbItemInfo>
         {

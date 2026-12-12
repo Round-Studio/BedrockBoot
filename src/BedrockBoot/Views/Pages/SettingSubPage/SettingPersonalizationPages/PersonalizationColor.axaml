@@ -6,7 +6,7 @@
              x:Class="BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages.PersonalizationColor">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="20,15" Spacing="8">
-            <TextBlock x:Name="PageTitle" FontWeight="Bold" FontSize="16" Margin="0,0,0,4"
+            <TextBlock FontWeight="Bold" FontSize="16" Margin="0,0,0,4"
                        Text="{DynamicResource Settings.Personalization.Color.Title}" />
 
             <onePoint:SettingCard x:Name="ThemeCard"

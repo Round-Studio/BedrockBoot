@@ -17,10 +17,13 @@
  */
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.Tasks;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Entity.Game;
@@ -46,20 +49,51 @@ public class ShareCore
     public List<InstanceDataFileInfo>? GenerateDataHashIndex(VersionConfig instance)
     {
         if (instance.Info.BuildType == MinecraftBuildTypeVersion.UWP) return null;
+    
         var folder = instance.VersionPath;
         var dataFolder = Path.Combine(folder, "data");
-        
-        var result = new List<InstanceDataFileInfo>();
-        foreach (var file in Directory.GetFiles(dataFolder, "*", SearchOption.AllDirectories))
+    
+        var files = Directory.GetFiles(dataFolder, "*", SearchOption.AllDirectories);
+        var resultBag = new ConcurrentBag<InstanceDataFileInfo>();
+
+        Parallel.ForEach(files, file =>
         {
-            result.Add(new()
+            var hash = Convert.ToHexString(SHA1.HashData(File.ReadAllBytes(file))).ToLowerInvariant();
+        
+            resultBag.Add(new InstanceDataFileInfo()
             {
                 FileName = Path.GetRelativePath(dataFolder, file).Replace("\\", "/"),
-                Hash = SHA256.HashData(File.ReadAllBytes(file)).ToString()
+                Hash = hash
             });
-        }
+        });
 
-        return result;
+        return resultBag.OrderBy(x => x.FileName).ToList();
+    }
+
+    public bool BuildInstanceIndexData(VersionConfig instance)
+    {
+        if (instance.Info.BuildType == MinecraftBuildTypeVersion.UWP) return false;
+        
+        var config = new ConfigEntity<List<InstanceDataFileInfo>?>(Path.Combine(instance.VersionPath!, "config",
+            "BedrockBoot2", "assets_index.json"));
+        config.Data = GenerateDataHashIndex(instance);
+        config.Save();
+        return true;
+    }
+    
+
+    public bool BuildAllInstanceIndexData()
+    {
+        var versions = GameInfoHelper.GetVersionConfigs(_gameRootFolder);
+    
+        Parallel.ForEach(versions, version =>
+        {
+            Console.WriteLine("Building data hash index for instance: " + version.VersionPath);
+            BuildInstanceIndexData(version);
+            Console.WriteLine("Data hash index built for instance: " + version.VersionPath);
+        });
+
+        return true;
     }
 
     #region Static

@@ -21,13 +21,16 @@ using System.Threading.Tasks;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 using BedrockBoot.Models.Account.Microsoft;
+using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.Game.Capes;
 using BedrockBoot.Models.Pack.Game.ShareData;
+using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Game.Pack.Capes;
 using BedrockBoot.Standard.Entity.Info.Data;
 using ICSharpCode.SharpZipLib.Zip;
 using Round.SDK.Entity;
+using GlobalModel = BedrockBoot.Core.Global.GlobalModel;
 
 namespace BedrockBoot.Microsoft
 {
@@ -35,18 +38,14 @@ namespace BedrockBoot.Microsoft
     {
         static async Task Main(string[] args)
         {
+            GlobalModel.Config = new ConfigEntity<ConfigEntry>(PathsList.ConfigPath);
+            GlobalModel.Config.Load();
+            
             var folder = "D:\\BedrockBoot";
             var core = new ShareCore(folder);
             Console.WriteLine("Generating data hash index...");
-            var dataIndex =
-                core.GenerateDataHashIndex(
-                    GameInfoHelper.GetVersionConfig("D:\\BedrockBoot\\bedrock_versions\\Fake Java"));
+            core.BuildAllInstanceIndexData();
             Console.WriteLine("Data hash index generated.");
-            Console.WriteLine($"Data count: {dataIndex.Count}");
-
-            var config = new ConfigEntity<List<InstanceDataFileInfo>>("E://testIndex.json");
-            config.Data = dataIndex;
-            config.Save();
         }
     }
 }

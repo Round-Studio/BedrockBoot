@@ -40,6 +40,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using BedrockBoot.Standard.Entity;
+using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Entity.Manifest;
@@ -171,7 +172,14 @@ public partial class MainWindow : Window
         GlobalModel.MainWindow = this;
 
         if (!Core.Global.GlobalModel.Config.Data.IsFirstRun)
+        {
             MainFrame.NavigateTo(new MainPage());
+            Loaded += (_, _) =>
+            {
+                if (MainFrame.GetCurrentPage() is MainPage)
+                    Service.Download.DownloadPrerequisites.RequireGameDirectory();
+            };
+        }
         else
             Loaded += (_, _) => MainFrame.NavigateTo(new SetupRoot());
         InitializeWindowBounds();
@@ -610,6 +618,24 @@ public partial class MainWindow : Window
             if (BorderGrid.IsVisible) CloseDraw();
             downloads.NavigateTo(new ResultRoot(resource));
         }
+    }
+
+    internal void OpenInstanceLoaders(VersionConfig instance, Action<DrawInstanceContent> onOpened)
+    {
+        var page = new DrawInstanceContent(instance);
+        page.SelectLoaders();
+        void OnLoaded(object? sender, RoutedEventArgs args)
+        {
+            page.Loaded -= OnLoaded;
+            onOpened(page);
+        }
+
+        page.Loaded += OnLoaded;
+        var title = $"{instance.Info.VersionName} - {instance.Info.Version}";
+        if (BorderGrid.IsVisible)
+            SwitchDraw(page, title, "\uE7FC");
+        else
+            OpenDraw(page, title, "\uE7FC");
     }
 
     public async void OpenDraw(object? page, string title, string iconGlyph = null)

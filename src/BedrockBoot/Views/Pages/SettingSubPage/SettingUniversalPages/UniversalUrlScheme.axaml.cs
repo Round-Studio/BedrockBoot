@@ -43,7 +43,7 @@ public partial class UniversalUrlScheme : ISettingPage
             },
             new()
             {
-                ItemName = "URL 协议"
+                ItemName = "Settings.Universal.UrlProtocol.Entry.Title"
             }
         };
         UseUrlProtocol.IsChecked = GlobalModel.Config.Data.IsUrlProtocolEnabled;

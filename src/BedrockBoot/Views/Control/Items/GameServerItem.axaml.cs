@@ -26,6 +26,7 @@ using BedrockBoot.Standard.Entity.Game.Pack.Server;
 using BedrockBoot.Models.Pack.Game.Server;
 using BedrockBoot.Views.TaskItem;
 using OnePointUI.Avalonia.Base.Entry;
+using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Views.Control.Items;
@@ -100,9 +101,10 @@ public partial class GameServerItem : UserControl
         {
             Title = i18n["Instance.Server.Delete.Title"],
             Content = $"{i18n["Instance.Server.Delete.Content"]}\n{i18n["Common.Action.Irreversible"]}",
-            CloseButtonText = i18n["MainWindow.Common.Confirm"],
-            PrimaryButtonText = i18n["MainWindow.Common.Cancel"],
-            CloseAction = () => { DeleteServer?.Invoke(ServerItemInfo); }
+            PrimaryButtonText = i18n["Shared.Action.Delete"],
+            CloseButtonText = i18n["MainWindow.Common.Cancel"],
+            AccountButton = DialogButtons.PrimaryButton,
+            PrimaryAction = () => { DeleteServer?.Invoke(ServerItemInfo); }
         });
     }
 

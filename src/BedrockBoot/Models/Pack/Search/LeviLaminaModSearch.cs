@@ -124,7 +124,9 @@ namespace BedrockBoot.Models.Pack.Search
                 IconUri = !string.IsNullOrWhiteSpace(mod.Logo)
                     ? mod.Logo
                     : "avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png",
-                Labels = mod.Tags ?? [],
+                Labels = mod.Tags?.Where(tag =>
+                    !string.Equals(tag, "platform:levilamina", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(tag, "type:mod", StringComparison.OrdinalIgnoreCase)).ToList() ?? [],
                 SourceWebsite = mod.Url,
                 JsonData = JsonSerializer.Serialize(mod),
                 DateUpdated = mod.Updated,

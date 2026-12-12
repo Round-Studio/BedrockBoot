@@ -39,6 +39,7 @@ using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.View;
+using BedrockBoot.Models.Helper;
 
 namespace BedrockBoot.Views.DialogContent.Install;
 
@@ -49,9 +50,16 @@ public partial class DialogGameInstallInfoContent : UserControl
         InitializeComponent();
     }
 
-    public DialogGameInstallInfoContent(BuildInfo info) : this()
+    private readonly string? _preferredLeviLaminaVersion;
+
+    public DialogGameInstallInfoContent(BuildInfo info) : this(info, null)
+    {
+    }
+
+    internal DialogGameInstallInfoContent(BuildInfo info, string? preferredLeviLaminaVersion) : this()
     {
         BuildInfo = info;
+        _preferredLeviLaminaVersion = preferredLeviLaminaVersion;
         UpdateUI();
     }
 
@@ -78,7 +86,7 @@ public partial class DialogGameInstallInfoContent : UserControl
         if (folders is { Count: > 0 })
         {
             foreach (var folder in folders)
-                InstallFolder.Items.Add($"[{folder.GameFolderName}] {folder.GameFolderPath}");
+                InstallFolder.Items.Add($"[{GameFolderHelper.GetDisplayName(folder)}] {GameFolderHelper.GetDisplayPath(folder)}");
             InstallFolder.SelectedIndex = Math.Clamp(GlobalModel.Config.Data.GameFolderSelIndex, 0, folders.Count - 1);
         }
 
@@ -128,6 +136,7 @@ public partial class DialogGameInstallInfoContent : UserControl
                         itemList.Add(item);
                         SourceSelBox.Items.Add(new ListBoxItem()
                         {
+                            Padding = new (8),
                             Content = item
                         });
                     }
@@ -141,42 +150,31 @@ public partial class DialogGameInstallInfoContent : UserControl
             }
         });
 
-        // 加载器列表纯异步填充：探测走 AbleToInstallAsync（版本库未缓存时是网络请求），
-        // 全程不阻塞 UI 线程，也不做后台→UI 的同步等待（Invoke 互等会死锁）
-        _ = Task.Run(async () =>
-        {
-            foreach (var entry in LoadersManager.AllLoaders)
-            {
-                var enabled = entry.Key == "preload.net" || await entry.AbleToInstallAsync(BuildInfo.ID);
-                var loaderInstance = entry.Create();
+        if (_preferredLeviLaminaVersion != null)
+            _leviLaminaVersions = [_preferredLeviLaminaVersion];
 
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    ModLoadersBox.Items.Add(new ItemViewItem()
-                    {
-                        Content = new ModLoaderInstallItem(loaderInstance),
-                        Padding = new Thickness(12),
-                        Tag = entry.Key,
-                        IsEnabled = enabled
-                    });
-                    ModLoadersBox.SelectedIndex = 0;
-                });
-            }
-        });
+        _ = PopulateLoadersAsync();
+    }
 
-        // 预取 LeviLamina 版本库：等用户真的选到 LeviLamina 时列表多半已就绪
-        _ = Task.Run(async () =>
+    private async Task PopulateLoadersAsync()
+    {
+        foreach (var entry in LoadersManager.AllLoaders)
         {
-            try
+            var isPreferredLoader = entry.Key == "levilamina" && _preferredLeviLaminaVersion != null;
+            var enabled = isPreferredLoader || entry.Key == "preload.net" ||
+                          await entry.AbleToInstallAsync(BuildInfo.ID);
+            ModLoadersBox.Items.Add(new ItemViewItem
             {
-                _leviLaminaVersions = (await LeviLaminaVersionDb.FetchAsync())
-                    .GetLeviLaminaVersions(BuildInfo.ID);
-            }
-            catch
-            {
-                _leviLaminaVersions = new List<string>();
-            }
-        });
+                Content = new ModLoaderInstallItem(entry.Create()),
+                Padding = new Thickness(12),
+                Tag = entry.Key,
+                IsEnabled = enabled
+            });
+            if (isPreferredLoader)
+                ModLoadersBox.SelectedIndex = ModLoadersBox.Items.Count - 1;
+            else if (ModLoadersBox.SelectedIndex < 0 && _preferredLeviLaminaVersion == null)
+                ModLoadersBox.SelectedIndex = 0;
+        }
     }
 
     private List<string> _leviLaminaVersions = new();
@@ -227,7 +225,10 @@ public partial class DialogGameInstallInfoContent : UserControl
         foreach (var version in _leviLaminaVersions)
             LeviLaminaVersionChooseBox.Items.Add(version);
 
-        LeviLaminaVersionChooseBox.SelectedIndex = _leviLaminaVersions.Count > 0 ? 0 : -1;
+        if (_preferredLeviLaminaVersion != null && _leviLaminaVersions.Contains(_preferredLeviLaminaVersion))
+            LeviLaminaVersionChooseBox.SelectedItem = _preferredLeviLaminaVersion;
+        else
+            LeviLaminaVersionChooseBox.SelectedIndex = _leviLaminaVersions.Count > 0 ? 0 : -1;
         LeviLaminaVersionChooseBox.IsEnabled = _leviLaminaVersions.Count > 0;
     }
 
@@ -247,6 +248,13 @@ public partial class DialogGameInstallInfoContent : UserControl
 
     public void ExecuteInstallTask()
     {
+        if ((_preferredLeviLaminaVersion != null && SelectedLoaderKey == null) ||
+            (SelectedLoaderKey == "levilamina" && SelectedLeviLaminaVersion == null))
+        {
+            ShowErrorDialogAsync(i18n["Download.Prerequisite.NoLevi.BuildUnavailable"]);
+            return;
+        }
+
         var usePack = UsePack;
         var hasLocalPack = usePack && HasAnyCachedPack();
 

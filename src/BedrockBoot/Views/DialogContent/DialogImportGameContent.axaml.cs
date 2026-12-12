@@ -23,6 +23,7 @@ using Avalonia.Platform.Storage;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Models.Pack.Game.Import;
 using BedrockLauncher.Core;
+using BedrockBoot.Models.Helper;
 
 namespace BedrockBoot.Views.DialogContent;
 
@@ -35,7 +36,7 @@ public partial class DialogImportGameContent : UserControl
         InitializeComponent();
 
         GlobalModel.Config.Data.GameFolders.ForEach(f =>
-            GameInstallFoldersInputBox.Items.Add($"[{f.GameFolderName}] {f.GameFolderPath}"));
+            GameInstallFoldersInputBox.Items.Add($"[{GameFolderHelper.GetDisplayName(f)}] {GameFolderHelper.GetDisplayPath(f)}"));
 
         if (GlobalModel.Config.Data.GameFolders.Count > 0)
             GameInstallFoldersInputBox.SelectedIndex = GlobalModel.Config.Data.GameFolderSelIndex;

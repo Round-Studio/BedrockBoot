@@ -392,17 +392,17 @@ public class CoreInitialize
                 new() { IsSeparator = true },
                 new()
                 {
-                    Text = "官方网站",
+                    Text = I18n["Tray.Menu.OfficialWebsite"],
                     OnClick = () => PlatformCore.OpenFolder.Open("https://bb.roundstudio.top/")
                 },
                 new()
                 {
-                    Text = "开源仓库",
+                    Text = I18n["Tray.Menu.Repository"],
                     OnClick = () => PlatformCore.OpenFolder.Open("https://github.com/Round-Studio/BedrockBoot")
                 },
                 new()
                 {
-                    Text = "Bug 反馈",
+                    Text = I18n["Tray.Menu.BugReport"],
                     OnClick = () => PlatformCore.OpenFolder.Open("https://github.com/Round-Studio/BedrockBoot/issues")
                 },
                 new() { IsSeparator = true },

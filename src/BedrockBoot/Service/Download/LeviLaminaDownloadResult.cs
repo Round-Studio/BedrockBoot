@@ -22,15 +22,13 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using BedrockBoot.Localization;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Entity.Info.Download;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using BedrockBoot.Standard.Interface.Download;
-using BedrockBoot.Views.DialogContent.Loader.LeviLamina;
 using OnePointUI.Avalonia.Base.Entry;
-using OnePointUI.Avalonia.Base.Enum;
-using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Service.Download;
 
@@ -66,11 +64,14 @@ public class LeviLaminaDownloadResult : IDownloadResult
     {
         var detail = await GetDetailAsync();
         var readme = PickReadme(detail?.Readmes);
-        return HtmlToControlConverter.ConvertHtmlToControls(readme?.Text,
-            src => ResolveReadmeImage(src, detail?.Repository, readme?.File));
+        var revision = string.IsNullOrWhiteSpace(detail?.Latest?.Version) ? "HEAD" : "v" + detail.Latest.Version;
+        Uri.TryCreate($"{detail?.Repository}/blob/{Uri.EscapeDataString(revision)}/", UriKind.Absolute, out var root);
+        Uri.TryCreate(root, readme?.File ?? "README.md", out var document);
+        return HtmlToControlConverter.ConvertHtmlToControls(readme?.Text, document,
+            src => ResolveReadmeImage(src, detail?.Repository, readme?.File, detail?.Latest?.Version), root);
     }
 
-    internal static string? ResolveReadmeImage(string source, string? repository, string? readmeFile)
+    internal static string? ResolveReadmeImage(string source, string? repository, string? readmeFile, string? version)
     {
         source = source.Trim();
         if (source.Length == 0 || source.StartsWith('#')) return null;
@@ -88,7 +89,8 @@ public class LeviLaminaDownloadResult : IDownloadResult
         if (!Uri.TryCreate(repository, UriKind.Absolute, out var repo) || repo.Host != "github.com")
             return null;
 
-        var root = new Uri($"https://raw.githubusercontent.com/{repo.AbsolutePath.Trim('/')}/HEAD/");
+        var revision = string.IsNullOrWhiteSpace(version) ? "HEAD" : "v" + Uri.EscapeDataString(version);
+        var root = new Uri($"https://raw.githubusercontent.com/{repo.AbsolutePath.Trim('/')}/{revision}/");
         if (!Uri.TryCreate(root, readmeFile?.TrimStart('/') ?? "", out var document)) return null;
         var anchor = source.StartsWith('/') ? root : document;
         return Uri.TryCreate(anchor, source.TrimStart('/'), out var image) && root.IsBaseOf(image)
@@ -151,32 +153,14 @@ public class LeviLaminaDownloadResult : IDownloadResult
                 GroupTitle = groupTitle,
                 GroupSubtitle = groupSubtitle,
                 IsPrerelease = version.Prerelease,
-                OnDownload = (s) =>
+                OnDownload = async (s) =>
                 {
-                    OpenInstallDialog(version, label);
+                    await LeviLaminaModDownload.OpenAsync(_entry, version, label);
                 }
             });
         }
 
         return files;
-    }
-
-    private void OpenInstallDialog(LeviModVersion version, string label)
-    {
-        var chooseInstanceDialog = new DialogChooseLeviLaminaModInstallInstanceContent(_entry, version, label);
-        DialogHost.Show(new()
-        {
-            Title = string.Format(I18nManager.Instance["LeviLamina.Search.Install"], SearchInfo.Name, version.Version),
-            Content = chooseInstanceDialog,
-            CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"],
-            PrimaryButtonText = I18nManager.Instance["Shared.Action.Cancel"],
-            AccountButton = DialogButtons.CloseButton,
-            CloseAction = () =>
-            {
-                var installer = new LeviLaminaModsInstaller(_entry, version, label);
-                installer.Install(chooseInstanceDialog.SavePath);
-            }
-        });
     }
 
     private Task<LeviModDetail> GetDetailAsync()
@@ -185,18 +169,41 @@ public class LeviLaminaDownloadResult : IDownloadResult
         return LeviModsSource.GetModDetailAsync(modId);
     }
 
-    // readme 多语言：优先当前界面语言，其次英文，最后取第一个
-    private static LeviReadme PickReadme(List<LeviReadme> readmes)
+    private static string ReadmeLanguage(string culture) => culture.Replace('_', '-').ToLowerInvariant() switch
     {
-        if (readmes == null || readmes.Count == 0) return null;
+        "zh-cn" or "zh-sg" or "zh-hans" or "zh" => "zh-Hans",
+        "zh-tw" or "zh-hk" or "zh-mo" or "zh-hant" or "yue-hk" => "zh-Hant",
+        var tag => tag.Split('-')[0]
+    };
 
-        // 配置里可能存的是 "auto"（跟随系统），选 README 前先解析成真实语言代码
-        var language = I18nManager.ResolveLanguage(BedrockBoot.Core.Global.GlobalModel.Config.Data.Language);
-        var prefix = (language ?? string.Empty).Split('-')[0].ToLowerInvariant();
+    internal static Uri LocalizeWebsite(Uri uri)
+    {
+        if (uri.Host != "levimc.org" || !uri.AbsolutePath.StartsWith("/mods/", StringComparison.Ordinal))
+            return uri;
 
-        return readmes.FirstOrDefault(r => string.Equals(r.Lang, language, StringComparison.OrdinalIgnoreCase))
-               ?? readmes.FirstOrDefault(r => r.Lang != null && r.Lang.ToLowerInvariant().StartsWith(prefix))
-               ?? readmes.FirstOrDefault(r => string.Equals(r.Lang, "en", StringComparison.OrdinalIgnoreCase))
-               ?? readmes[0];
+        var language = ReadmeLanguage(Localizer.Culture);
+        return language is "zh-Hans" or "zh-Hant"
+            ? new UriBuilder(uri) { Path = "/" + language + uri.AbsolutePath }.Uri
+            : uri;
+    }
+
+    private static LeviReadme? PickReadme(List<LeviReadme>? readmes)
+    {
+        if (readmes == null) return null;
+        var available = readmes.Where(r => !string.IsNullOrWhiteSpace(r.Text)).ToList();
+        var language = ReadmeLanguage(Localizer.Culture);
+        string[] preferences = language switch
+        {
+            "zh-Hans" => ["zh-Hans", "zh-Hant", "en"],
+            "zh-Hant" => ["zh-Hant", "zh-Hans", "en"],
+            _ => [language, "en"]
+        };
+
+        foreach (var preference in preferences)
+        {
+            var match = available.FirstOrDefault(r => r.Lang != null && ReadmeLanguage(r.Lang) == preference);
+            if (match != null) return match;
+        }
+        return available.FirstOrDefault();
     }
 }

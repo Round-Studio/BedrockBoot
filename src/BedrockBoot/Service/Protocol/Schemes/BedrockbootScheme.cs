@@ -34,7 +34,10 @@ public class BedrockbootScheme : IUrlScheme
         "-shell" // 更早版本的注册表开关残留
     };
 
-    public string Description => "BedrockBoot - Minecraft 基岩版启动器";
+    public string Description =>
+        UrlSchemeText.Describe("Protocol.Bedrockboot.Description", "BedrockBoot - Minecraft 基岩版启动器");
+
+    public string RegistryName => "BedrockBoot";
 
     public string CapabilitiesPath => @"Software\RoundStudio\BedrockBoot\Capabilities";
 

@@ -6,28 +6,26 @@
              xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
              mc:Ignorable="d" d:DesignWidth="300"
              x:Class="BedrockBoot.Views.Control.Items.SearchHistoryItem">
-    <items:BorderCard Padding="0">
-        <Button Classes="NoBorder"
-                Click="Button_OnClick"
-                Padding="8"
-                HorizontalContentAlignment="Stretch">
-            <Grid ColumnDefinitions="Auto,*,Auto"
-                  ColumnSpacing="6">
-                <onePointControls:FontIcon Grid.Column="0"
-                                           VerticalAlignment="Center"
-                                           FontSize="14"
-                                           Glyph="&#xE81C;" />
+    <Button Click="Button_OnClick"
+            Padding="8"
+            HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Stretch">
+        <Grid ColumnDefinitions="Auto,*,Auto"
+              ColumnSpacing="6">
+            <onePointControls:FontIcon Grid.Column="0"
+                                       VerticalAlignment="Center"
+                                       FontSize="14"
+                                       Glyph="&#xE81C;" />
                 
-                <TextBlock Grid.Column="1"
-                           Text="Search Key"
-                           TextTrimming="CharacterEllipsis"
-                           Name="SearchKey"
-                           VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1"
+                       Text="Search Key"
+                       TextTrimming="CharacterEllipsis"
+                       Name="SearchKey"
+                       VerticalAlignment="Center" />
 
-                <onePointControls:LabelBox Grid.Column="2"
-                                           Name="SearchType"
-                                           Text="Search Type" />
-            </Grid>
-        </Button>
-    </items:BorderCard>
+            <onePointControls:LabelBox Grid.Column="2"
+                                       Name="SearchType"
+                                       Text="Search Type" />
+        </Grid>
+    </Button>
 </UserControl>

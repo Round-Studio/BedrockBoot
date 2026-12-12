@@ -8,9 +8,10 @@
              x:Class="BedrockBoot.Views.Control.Widgets.BigResourceButton">
     <Button HorizontalContentAlignment="Stretch"
             VerticalContentAlignment="Stretch"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
             Name="MainButton"
-            Padding="8,8,8,4"
-            MaxHeight="122">
+            Padding="8,8,8,4">
         <Grid RowDefinitions="Auto,*"
               RowSpacing="4">
             <Grid Grid.Row="0"

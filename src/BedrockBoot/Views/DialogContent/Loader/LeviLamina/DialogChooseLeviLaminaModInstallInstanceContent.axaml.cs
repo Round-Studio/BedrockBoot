@@ -24,8 +24,6 @@ using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 using BedrockBoot.Standard.Entity.Game;
-using BedrockBoot.Core.Global;
-using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 
 namespace BedrockBoot.Views.DialogContent.Loader.LeviLamina;
@@ -38,22 +36,24 @@ public partial class DialogChooseLeviLaminaModInstallInstanceContent : UserContr
     public bool IsOnlyDownload => DownloadType.SelectedIndex == 1;
 
     public string? SavePath => IsOnlyDownload ? _selectPath :
-        _ableInstance.Count > 0 ? _ableInstance[ComboBox.SelectedIndex].conf.VersionPath : string.Empty;
+        ComboBox.SelectedIndex >= 0 && ComboBox.SelectedIndex < _ableInstance.Count
+            ? _ableInstance[ComboBox.SelectedIndex].Game.VersionPath : null;
 
     private string? _selectPath;
-    private List<(VersionConfig conf, string llVersion)> _ableInstance;
+    private IReadOnlyList<(VersionConfig Game, string Version)> _ableInstance = [];
 
     public DialogChooseLeviLaminaModInstallInstanceContent()
     {
         InitializeComponent();
     }
 
-    public DialogChooseLeviLaminaModInstallInstanceContent(LeviModEntry entry, LeviModVersion version, string label) :
-        this()
+    internal DialogChooseLeviLaminaModInstallInstanceContent(LeviModEntry entry, LeviModVersion version, string label,
+        IReadOnlyList<(VersionConfig Game, string Version)> instances) : this()
     {
         _entry = entry;
         _version = version;
         _label = label;
+        _ableInstance = instances;
         UpdateUi();
     }
 
@@ -66,21 +66,8 @@ public partial class DialogChooseLeviLaminaModInstallInstanceContent : UserContr
             DepsList.Children.Add(new TextBlock() { Text = $"{FormatDepName(dep.Key)} {dep.Value}" });
         });
 
-        var nowChooseFolder = GlobalModel.Config.Data.GameFolders[GlobalModel.Config.Data.GameFolderSelIndex]
-            .GameFolderPath;
-        var instances = GameInfoHelper.GetVersionConfigs(nowChooseFolder);
-        _ableInstance = new List<(VersionConfig conf, string llVersion)>();
-        instances.ForEach(instance =>
-        {
-            var loader = new Models.Pack.DllMods.Loaders.LeviLamina();
-            loader.InitLoader(instance);
-
-            if (loader.IsInstalled())
-                _ableInstance.Add((instance, loader.GetInstalledVersion()));
-        });
-
         ComboBox.ItemsSource = _ableInstance.Select(x =>
-            $"{x.conf.Info.VersionName} ({x.conf.Info.Version}) - LeviLamina {x.llVersion}");
+            $"{x.Game.Info.VersionName} ({x.Game.Info.Version}) - LeviLamina {x.Version}").ToArray();
         NotFound.IsVisible = _ableInstance.Count <= 0;
         ComboBox.IsVisible = _ableInstance.Count > 0;
         if (_ableInstance.Count > 0)

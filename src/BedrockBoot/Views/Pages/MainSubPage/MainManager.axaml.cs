@@ -30,6 +30,7 @@ using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Core.Global;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Views.Control.Items;
 using BedrockBoot.Views.DialogContent;
@@ -219,6 +220,7 @@ public partial class MainManager : BedrockBootPage
                 folderItems.Add(new ListBoxItem
                 {
                     Content = new GameFolderItem(folder),
+                    Margin = new(0,0,0,4),
                     VerticalAlignment = VerticalAlignment.Center
                 });
 
@@ -380,20 +382,12 @@ public partial class MainManager : BedrockBootPage
             SecondaryButtonText = i18n["MainWindow.Common.Cancel"],
             PrimaryButtonText = i18n["Setting.Game.Folders.Dialog.Add.ImportOther"],
             AccountButton = DialogButtons.CloseButton,
-            CloseAction = () =>
+            CloseAction = async () =>
             {
-                if (!Directory.Exists(dialog.FolderPath)) return;
+                var folder = dialog.GetNewFolder();
+                if (folder == null || !GameFolderHelper.TryRegister(folder)) return;
 
-                var name = string.IsNullOrEmpty(dialog.FolderName)
-                    ? Path.GetFileName(Path.GetDirectoryName(dialog.FolderPath))
-                    : dialog.FolderName;
-
-                GlobalModel.Config.Data.GameFolders.Add(new GameFolderInfo
-                {
-                    GameFolderPath = dialog.FolderPath,
-                    GameFolderName = name ?? "Unknown Folder"
-                });
-                GlobalModel.Config.Save();
+                await GameFolderHelper.ShowBoundAsync(folder);
                 UpdateUI();
             },
             PrimaryAction = () =>

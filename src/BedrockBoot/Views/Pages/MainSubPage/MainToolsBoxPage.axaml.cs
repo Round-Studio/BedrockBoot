@@ -64,34 +64,11 @@ public partial class MainToolsBoxPage : BedrockBootPage
     /// <summary>
     ///     卸载所有已安装的 UWP 游戏组件
     /// </summary>
-    private async void DeleteMcBtn_OnClick(object? sender, RoutedEventArgs e)
+    private void DeleteMcBtn_OnClick(object? sender, RoutedEventArgs e)
     {
-        // 显示正在卸载的进度提示
-        DialogHost.Show(new DialogInfo
-        {
-            Title = i18n["MainPage.Tools.Uninstall.Dialog.Title"],
-            Content = i18n["MainPage.Tools.Uninstall.Dialog.Content"]
-        });
-
-        try
-        {
-            // 依次移除不同版本的 UWP 实例
 #if WINDOWS
-            await CoreGlobal.BedrockCore.RemoveUWPGameAsync(MinecraftGameTypeVersion.Release);
-            await CoreGlobal.BedrockCore.RemoveUWPGameAsync(MinecraftGameTypeVersion.Preview);
-            await CoreGlobal.BedrockCore.RemoveUWPGameAsync(MinecraftGameTypeVersion.Beta);
+        BedrockBoot.Views.Helper.UwpUninstallDialog.ShowUninstall();
 #endif
-        }
-        catch (Exception ex)
-        {
-            // 如果卸载过程中出现异常，可以在此处捕获并记录
-            Console.WriteLine($@"Uninstall failed: {ex.Message}");
-        }
-        finally
-        {
-            // 无论成功与否，任务结束后关闭对话框
-            DialogHost.Close();
-        }
     }
 
     private void WorldShift_OnClick(object? sender, RoutedEventArgs e)

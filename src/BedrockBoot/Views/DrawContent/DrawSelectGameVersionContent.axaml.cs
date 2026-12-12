@@ -154,9 +154,9 @@ public partial class DrawSelectGameVersionContent : UserControl
 
     private static TextBlock CreateFolderHeader(GameFolderInfo folder)
     {
-        var name = string.IsNullOrWhiteSpace(folder.GameFolderName)
-            ? folder.GameFolderPath
-            : folder.GameFolderName;
+        var name = string.IsNullOrWhiteSpace(GameFolderHelper.GetDisplayName(folder))
+            ? GameFolderHelper.GetDisplayPath(folder)
+            : GameFolderHelper.GetDisplayName(folder);
 
         return new TextBlock
         {

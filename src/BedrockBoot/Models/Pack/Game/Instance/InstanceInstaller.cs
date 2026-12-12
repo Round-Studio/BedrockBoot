@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using BedrockBoot.Service.Download;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Views.DialogContent.Install;
 using OnePointUI.Avalonia.Base.Entry;
@@ -32,9 +33,13 @@ public class InstanceInstaller
         _info = info;
     }
 
-    public void Install()
+    public void Install() => Install(null);
+
+    internal void Install(string? leviLaminaVersion)
     {
-        var dialog = new DialogGameInstallInfoContent(_info);
+        if (!DownloadPrerequisites.RequireGameDirectory()) return;
+
+        var dialog = new DialogGameInstallInfoContent(_info, leviLaminaVersion);
         DialogHost.Show(new DialogInfo()
         {
             Content = dialog,

@@ -4,14 +4,14 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
              xmlns:text="clr-namespace:AvaMotion.Controls.Text;assembly=AvaMotion"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d"
              x:Class="BedrockBoot.Views.Control.Items.MainChooseGameItem">
     <Grid
         Name="GameInstanceShowBox"
         VerticalAlignment="Stretch"
         ColumnDefinitions="Auto,*"
         ColumnSpacing="8"
-        Margin="10,0,0,0">
+        Margin="10,8">
         <Border Grid.Column="0"
                 CornerRadius="6"
                 Height="38"

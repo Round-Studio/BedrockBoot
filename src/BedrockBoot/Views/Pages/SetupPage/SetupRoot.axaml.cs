@@ -51,17 +51,16 @@ public partial class SetupRoot : UserControl
 
     private Stack<NewSetupStepItem> _stepStack = new();
     private NewSetupStepItem? _currentStep;
-    private NewSetupStepItem? _rootStep;
+    private readonly NewSetupStepItem _rootStep;
+    private bool _stepAllowsNext;
+    private readonly Action? _returnFromDirectorySetup;
 
     public static NewSetupStepItem StepRoot { get; } = new()
     {
         TitleKey = "Setup.Root.Title",
-        // 向导第一页：语言选择（第一项"跟随系统"即默认值，选中立即切换）
-        Content = typeof(SetupLanguage),
+        Content = typeof(SetupWelcome),
         IsAutoShowLastBtn = false,
-        IsAutoShowNextBtn = true,
-        SmallTitleKey = "Setup.Step.Language.Title",
-        SmallMessageKey = "Setup.Step.Language.Message",
+        IsAutoShowNextBtn = false,
         IsNodeRoot = true,
         Nodes = new()
         {
@@ -74,14 +73,6 @@ public partial class SetupRoot : UserControl
                 IsAutoShowLastBtn = true,
                 SmallTitleKey = "Setup.Step.Agreement.Title",
                 SmallMessageKey = "Setup.Step.Agreement.Message"
-            },
-            new()
-            {
-                Content = typeof(SetupWelcome),
-                IsAutoShowNextBtn = false,
-                IsAutoShowLastBtn = true,
-                SmallTitleKey = "Setup.Root.WelcomeTitle",
-                SmallMessageKey = "Setup.Root.WelcomeMessage"
             },
             new()
             {
@@ -118,12 +109,23 @@ public partial class SetupRoot : UserControl
         }
     };
 
-    public SetupRoot()
+    public SetupRoot() : this(null)
+    {
+    }
+
+    internal SetupRoot(Action? returnFromDirectorySetup)
     {
         Instance = this;
         InitializeComponent();
-        _rootStep = StepRoot;
-        SetParentReferences(StepRoot, null);
+        _returnFromDirectorySetup = returnFromDirectorySetup;
+        _rootStep = returnFromDirectorySetup == null ? StepRoot : new NewSetupStepItem
+        {
+            Content = typeof(SetupImport),
+            LastBtnKey = "Shared.Action.Cancel",
+            SmallTitleKey = "Setup.Step.Import.Title",
+            SmallMessageKey = "Setup.Step.Import.Message"
+        };
+        SetParentReferences(_rootStep, null);
 
         // 向导框架的文案（大标题、步骤副标题、按钮）不是 DynamicResource，
         // 在语言页切换语言后要在这里统一重刷
@@ -139,7 +141,7 @@ public partial class SetupRoot : UserControl
     private void OnFirstAttached(object? sender, VisualTreeAttachmentEventArgs e)
     {
         AttachedToVisualTree -= OnFirstAttached;
-        StepTo(StepRoot);
+        StepTo(_rootStep);
     }
 
     private void OnI18nPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -163,9 +165,10 @@ public partial class SetupRoot : UserControl
     public void StepTo(NewSetupStepItem item)
     {
         _currentStep = item;
+        _stepAllowsNext = item.IsNextEnabled;
 
         NextBtn.IsVisible = item.IsAutoShowNextBtn;
-        NextBtn.IsEnabled = item.IsNextEnabled;
+        RefreshNextButton();
         LastBtn.IsVisible = item.IsAutoShowLastBtn;
         UpdateStepTexts(item);
 
@@ -212,9 +215,20 @@ public partial class SetupRoot : UserControl
         }
     }
 
+    private bool CanGoToNextStep => _currentStep != null && _stepAllowsNext &&
+                                    (_currentStep.Content != typeof(SetupImport) || SetupImport.HasGameFolders);
+
+    internal void RefreshNextButton() => NextBtn.IsEnabled = CanGoToNextStep;
+
     public void GoToNextStep()
     {
-        if (_currentStep == null) return;
+        if (_currentStep == null || !CanGoToNextStep) return;
+
+        if (_returnFromDirectorySetup != null)
+        {
+            _returnFromDirectorySetup();
+            return;
+        }
 
         if (_currentStep.Nodes != null && _currentStep.Nodes.Any())
         {
@@ -273,6 +287,12 @@ public partial class SetupRoot : UserControl
 
     public void GoToPreviousStep()
     {
+        if (_returnFromDirectorySetup != null)
+        {
+            _returnFromDirectorySetup();
+            return;
+        }
+
         if (_currentStep == null) return;
 
         var prevSibling = GetPreviousSibling(_currentStep);
@@ -370,7 +390,10 @@ public partial class SetupRoot : UserControl
 
     /// <summary>启用 / 禁用"下一步"按钮（按钮始终可见，仅表现变化）。</summary>
     public void SetNextEnabled(bool isEnabled = true) => Avalonia.Threading.Dispatcher.UIThread.Invoke(() =>
-        NextBtn.IsEnabled = isEnabled);
+    {
+        _stepAllowsNext = isEnabled;
+        RefreshNextButton();
+    });
 
     public void ShowLastBtn(bool isShow = true) => Avalonia.Threading.Dispatcher.UIThread.Invoke(() =>
         LastBtn.IsVisible = isShow);

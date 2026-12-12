@@ -32,6 +32,7 @@ using BedrockBoot.Standard.Interface;
 using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.DialogContent;
 using OnePointUI.Avalonia.Base.Entry;
+using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using Round.SDK.Helper;
 
@@ -138,9 +139,10 @@ public partial class GameModItem : ISetting
         {
             Title = i18n["Instance.Mod.Delete.Title"],
             Content = $"{i18n["Instance.Mod.Delete.Content"]} {ModInfo.ModName}?\n{i18n["Common.Action.Irreversible"]}",
-            CloseButtonText = i18n["MainWindow.Common.Confirm"],
-            PrimaryButtonText = i18n["MainWindow.Common.Cancel"],
-            CloseAction = () =>
+            PrimaryButtonText = i18n["Shared.Action.Delete"],
+            CloseButtonText = i18n["MainWindow.Common.Cancel"],
+            AccountButton = DialogButtons.PrimaryButton,
+            PrimaryAction = () =>
             {
                 try
                 {

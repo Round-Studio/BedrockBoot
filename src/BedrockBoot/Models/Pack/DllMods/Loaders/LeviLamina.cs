@@ -87,14 +87,14 @@ public class LeviLamina : IModsLoader
     {
         // 同步版仅作兼容：缓存命中时零开销；未命中时是阻塞网络调用，
         // UI 链路请一律走 IsAbleInstallModLoaderAsync
-        var llDb = LeviLaminaVersionDb.Fetch().GetLeviLaminaVersions(gameVersion);
-        return llDb.Count > 0;
+        var db = LeviLaminaVersionDb.Fetch();
+        return db?.GetLeviLaminaVersions(gameVersion).Count > 0;
     }
 
     public static async Task<bool> IsAbleInstallModLoaderAsync(string gameVersion)
     {
-        var llDb = (await LeviLaminaVersionDb.FetchAsync()).GetLeviLaminaVersions(gameVersion);
-        return llDb.Count > 0;
+        var db = await LeviLaminaVersionDb.FetchAsync();
+        return db?.GetLeviLaminaVersions(gameVersion).Count > 0;
     }
 
     public void PreLaunch()
@@ -145,9 +145,7 @@ public class LeviLamina : IModsLoader
     {
         // 版本库走异步拉取，UI 线程不做同步网络等待（未缓存时 Fetch() 会卡住界面）
         var versionDb = await LeviLaminaVersionDb.FetchAsync();
-        var bedrockKey = versionDb?.Versions?.Keys.FirstOrDefault(x =>
-            NormalizeBedrockVersion(x) == NormalizeBedrockVersion(GameInstance.Info.Version));
-        var versions = versionDb?.GetLeviLaminaVersions(bedrockKey);
+        var versions = GetInstallVersions(versionDb, GameInstance.Info.Version);
         if (versions is not { Count: > 0 })
         {
             DialogHost.Show(new()
@@ -160,6 +158,23 @@ public class LeviLamina : IModsLoader
             return;
         }
 
+        ShowInstallVersionDialog(versions);
+    }
+
+    internal static List<string> GetInstallVersions(LeviLaminaVersionDb? versionDb, string gameVersion)
+    {
+        if (versionDb?.Versions == null) return [];
+
+        var exact = versionDb.GetLeviLaminaVersions(gameVersion);
+        if (exact.Count > 0) return exact;
+
+        var normalized = NormalizeBedrockVersion(gameVersion);
+        var key = versionDb.Versions.Keys.FirstOrDefault(x => NormalizeBedrockVersion(x) == normalized);
+        return versionDb.GetLeviLaminaVersions(key);
+    }
+
+    internal void ShowInstallVersionDialog(List<string> versions)
+    {
         var dialog = new DialogChooseLeviLaminaInstallVersionContent(versions);
         DialogHost.Show(new()
         {
@@ -501,10 +516,10 @@ public class LeviLamina : IModsLoader
         {
             Title = I18nManager.Instance["LeviLamina.Delete.Title"],
             Content = I18nManager.Instance["LeviLamina.Delete.Content"],
-            CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"],
-            PrimaryButtonText = I18nManager.Instance["Shared.Action.Cancel"],
-            AccountButton = DialogButtons.CloseButton,
-            CloseAction = () =>
+            PrimaryButtonText = I18nManager.Instance["Shared.Action.Delete"],
+            CloseButtonText = I18nManager.Instance["Shared.Action.Cancel"],
+            AccountButton = DialogButtons.PrimaryButton,
+            PrimaryAction = () =>
             {
                 var llModsFolder = Path.Combine(GameInstance.VersionPath!, "config", "BedrockBoot2", "levilamina");
                 var localModsFolder = Path.Combine(GameInstance.VersionPath!, "mods");

@@ -94,7 +94,11 @@ public static class UrlSchemeRegistry
             }
 
             using (var registeredApps = Registry.CurrentUser.CreateSubKey(RegisteredApplicationsPath))
-                registeredApps.SetValue(scheme.Description, scheme.CapabilitiesPath);
+            {
+                // 条目名固定、显示名随语言：换语言只更新描述，不在系统里堆出重复条目
+                RemoveEntriesByCapabilities(registeredApps, scheme.CapabilitiesPath, scheme.RegistryName);
+                registeredApps.SetValue(scheme.RegistryName, scheme.CapabilitiesPath);
+            }
 
             // 通知 shell 关联已变更，强制其重新扫描，否则本次会话内
             // 浏览器/ShellExecute 激活协议可能仍命中缓存的旧关联而静默失败
@@ -122,7 +126,13 @@ public static class UrlSchemeRegistry
             Registry.CurrentUser.DeleteSubKeyTree(scheme.CapabilitiesPath, false);
 
             using (var registeredApps = Registry.CurrentUser.OpenSubKey(RegisteredApplicationsPath, true))
-                registeredApps?.DeleteValue(scheme.Description, false);
+            {
+                if (registeredApps != null)
+                {
+                    registeredApps.DeleteValue(scheme.RegistryName, false);
+                    RemoveEntriesByCapabilities(registeredApps, scheme.CapabilitiesPath, null);
+                }
+            }
 
             NotifyShellAssociationChanged();
 
@@ -152,6 +162,30 @@ public static class UrlSchemeRegistry
         foreach (var scheme in BedrockbootUrlProtocol.Schemes)
             Unregister(scheme);
     }
+
+#if WINDOWS
+    /// <summary>
+    ///     清掉 RegisteredApplications 下指向同一个 Capabilities 的其他条目名。
+    /// </summary>
+    /// <remarks>
+    ///     早期版本直接把协议描述当条目名写入，描述改为随语言变化后，
+    ///     这些旧条目会变成指向同一 Capabilities 的残留项（系统“默认应用”里出现重复条目），
+    ///     因此在注册（自修复）与卸载时都按 Capabilities 路径回收一次。
+    /// </remarks>
+    private static void RemoveEntriesByCapabilities(RegistryKey registeredApps, string capabilitiesPath,
+        string? keepName)
+    {
+        foreach (var name in registeredApps.GetValueNames())
+        {
+            if (keepName != null && string.Equals(name, keepName, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (string.Equals(registeredApps.GetValue(name) as string, capabilitiesPath,
+                    StringComparison.OrdinalIgnoreCase))
+                registeredApps.DeleteValue(name, false);
+        }
+    }
+#endif
 
     /// <summary>
     ///     通知 shell 文件关联已变更（SHCNE_ASSOCCHANGED），使其丢弃关联缓存。

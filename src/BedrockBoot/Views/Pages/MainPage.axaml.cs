@@ -77,6 +77,7 @@ public partial class MainPage : UserControl
     public MainPage()
     {
         InitializeComponent();
+        SetNullInfo();
         UpdateLaunchLayout();
 
         #region 注册导航项
@@ -158,26 +159,24 @@ public partial class MainPage : UserControl
             }
 
             StartTagTimer();
+            await UpdateUIAsync();
         };
 
         DetachedFromVisualTree += (_, _) => StopTagTimer();
 
-        _ = UpdateUIAsync();
-
-        var sel = -1;
-        var count = -1;
-        GlobalModel.Config.AfterSave += async (sender, args) =>
+        (int Index, int Count, string? Path)? previousSelection = null;
+        GlobalModel.Config.AfterSave += (sender, args) => Dispatcher.UIThread.Post(() =>
         {
-            if ((GlobalModel.Config.Data.GameFolderSelIndex != sel ||
-                 GlobalModel.Config.Data.GameFolders.Count != count) &&
-                IsEditMode)
-            {
-                count = GlobalModel.Config.Data.GameFolders.Count;
-                sel = GlobalModel.Config.Data.GameFolderSelIndex;
+            if (!IsLoaded) return;
 
-                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () => await UpdateUIAsync());
-            }
-        };
+            var config = GlobalModel.Config.Data;
+            var selection = (config.GameFolderSelIndex, config.GameFolders.Count,
+                config.GameFolders.ElementAtOrDefault(config.GameFolderSelIndex)?.GameFolderPath);
+            if (previousSelection == selection) return;
+
+            previousSelection = selection;
+            _ = UpdateUIAsync();
+        });
         Models.Global.GlobalModel.MainPageUpdateInstance = () =>
         {
             Avalonia.Threading.Dispatcher.UIThread.Invoke(() => UpdateUIAsync());
@@ -250,7 +249,9 @@ public partial class MainPage : UserControl
                         : result.WorkflowRun.HtmlUrl;
                 }
 
-                var controls = HtmlToControlConverter.ConvertHtmlToControls(body);
+                var pageUrl = result.Release?.HtmlUrl ?? result.WorkflowRun?.HtmlUrl
+                    ?? $"https://github.com/Round-Studio/BedrockBoot/blob/version/changelog/{Uri.EscapeDataString(result.DisplayName)}.md";
+                var controls = HtmlToControlConverter.ConvertHtmlToControls(body, new Uri(pageUrl));
                 foreach (var control in controls) panel.Children.Add(control);
 
                 DialogHost.Show(new DialogInfo
@@ -490,19 +491,39 @@ public partial class MainPage : UserControl
                 return;
             }
 
-            if (GlobalModel.Config.Data.GameFolders.Count <= 0 ||
-                GlobalModel.Config.Data.GameFolderSelIndex < 0 ||
-                GlobalModel.Config.Data.GameFolderSelIndex >= GlobalModel.Config.Data.GameFolders.Count)
+            var config = GlobalModel.Config.Data;
+            var folders = config.GameFolders.ToArray();
+            if (folders.Length == 0)
             {
                 ApplyVersionList(generation, null, null);
                 return;
             }
 
-            // 扫描放后台：完成后只有最新一代结果上屏，列表在扫描期间保持原样不闪
-            var folder = GlobalModel.Config.Data.GameFolders[GlobalModel.Config.Data.GameFolderSelIndex];
-            var versions = await GameInfoHelper.GetVersionConfigsAsync(folder.GameFolderPath);
+            var folderIndex = config.GameFolderSelIndex;
+            var needsDefaultFolder = folderIndex < 0 || folderIndex >= folders.Length;
+            if (needsDefaultFolder) folderIndex = 0;
 
-            ApplyVersionList(generation, folder, versions);
+            var versions = await GameFolderHelper.ScanAsync(folders[folderIndex]);
+            if (versions == null && !needsDefaultFolder) return;
+
+            if (needsDefaultFolder && versions is not { Count: > 0 })
+            {
+                for (var index = 1; index < folders.Length && generation == _updateGeneration; index++)
+                {
+                    var candidateVersions = await GameFolderHelper.ScanAsync(folders[index]);
+                    if (candidateVersions is not { Count: > 0 }) continue;
+
+                    folderIndex = index;
+                    versions = candidateVersions;
+                    break;
+                }
+            }
+
+            if (generation != _updateGeneration ||
+                !config.GameFolders.SequenceEqual(folders)) return;
+
+            config.GameFolderSelIndex = folderIndex;
+            ApplyVersionList(generation, folders[folderIndex], versions);
         }
         catch (Exception ex)
         {
@@ -510,8 +531,11 @@ public partial class MainPage : UserControl
         }
         finally
         {
-            _isUpdatingGameList = false;
-            IsEditMode = true;
+            if (generation == _updateGeneration)
+            {
+                _isUpdatingGameList = false;
+                IsEditMode = true;
+            }
         }
     }
 
@@ -542,6 +566,7 @@ public partial class MainPage : UserControl
         {
             GameListChoose.Items.Add(new ListBoxItem()
             {
+                Margin = new Thickness(0,2),
                 Content = new MainChooseGameItem(v)
                 {
                     VerticalAlignment = VerticalAlignment.Center,
@@ -587,7 +612,6 @@ public partial class MainPage : UserControl
             var version = versions[gameFolder.GameSelIndex];
 
             GameInfoItem.Update(version);
-            InstanceIconImage.Source = await ImageLoader.Shared.LoadIconAsync(IconHelper.GetGameIconUrl(version), 26);
             InstanceName.Text = version.Info.VersionName;
             _gameTags = version.GameTags;
             SetNullInfo(false);
@@ -609,6 +633,9 @@ public partial class MainPage : UserControl
                 _lastTag = next;
                 InstanceDesc.Text = next;
             }
+
+            var icon = await ImageLoader.Shared.LoadIconAsync(IconHelper.GetGameIconUrl(version), 26);
+            if (ReferenceEquals(ResolveSelectedVersion(), version)) InstanceIconImage.Source = icon;
         }
         catch (Exception ex)
         {

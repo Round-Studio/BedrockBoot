@@ -104,6 +104,7 @@ public partial class ResultRoot : UserControl
         HyperlinkButton2.IsVisible = hasWebsite;
         if (hasWebsite && Uri.TryCreate(SearchResultItemInfo.SourceWebsite, UriKind.Absolute, out var uri))
         {
+            if (_downloadService is LeviLaminaDownloadResult) uri = LeviLaminaDownloadResult.LocalizeWebsite(uri);
             HyperlinkButton2.NavigateUri = uri;
             HyperlinkButton.NavigateUri = uri;
         }

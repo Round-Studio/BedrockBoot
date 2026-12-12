@@ -53,16 +53,9 @@ public class ShareCore
     
         var folder = instance.VersionPath;
         var dataFolder = Path.Combine(folder, "data");
-    
-        var files = Directory.GetFiles(dataFolder, "*", SearchOption.AllDirectories);
-        var resultBag = new ConcurrentBag<InstanceDataFileInfo>();
+        if (!Directory.Exists(dataFolder)) return null;
 
-        Parallel.ForEach(files, file =>
-        {
-            resultBag.Add(GetFileInfo(file, dataFolder));
-        });
-
-        return resultBag.OrderBy(x => x.FileName).ToList();
+        return BuildFileIndex(dataFolder, null);
     }
 
     public bool BuildInstanceIndexData(VersionConfig instance)
@@ -162,17 +155,7 @@ public class ShareCore
         }
         else
         {
-            var files = Directory.GetFiles(dataFolder, "*", SearchOption.AllDirectories);
-            var resultBag = new ConcurrentBag<InstanceDataFileInfo>();
-            var hashed = 0;
-
-            Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, file =>
-            {
-                resultBag.Add(GetFileInfo(file, dataFolder));
-                progress?.Invoke(0.5 * Interlocked.Increment(ref hashed) / Math.Max(files.Length, 1));
-            });
-
-            data = resultBag.OrderBy(x => x.FileName).ToList();
+            data = BuildFileIndex(dataFolder, p => progress?.Invoke(0.5 * p));
             MigrateFiles(data, dataFolder, p => progress?.Invoke(0.5 + 0.5 * p));
             SaveIndex(GetVersionIndexPath(instance), data);
         }
@@ -207,7 +190,7 @@ public class ShareCore
         var objectFolder = Path.Combine(_gameRootFolder, "bedrock_assets", "objects");
         var restored = 0;
 
-        Parallel.ForEach(data, new ParallelOptions { MaxDegreeOfParallelism = 8 }, file =>
+        Parallel.ForEach(data, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, file =>
         {
             if (file.FileName == null || file.Hash == null) return;
 
@@ -293,6 +276,42 @@ public class ShareCore
         };
     }
 
+    /// <summary>
+    ///     多线程扫描 data 目录并计算哈希：顶层子目录各占一个扫描任务，扫描结果再按核数并行算哈希
+    /// </summary>
+    /// <param name="dataFolder">data 目录</param>
+    /// <param name="progress">进度回调，0~1（扫描完成后才开始推进）</param>
+    private static List<InstanceDataFileInfo> BuildFileIndex(string dataFolder, Action<double>? progress)
+    {
+        var files = new ConcurrentBag<string>();
+
+        // 先并行枚举拿文件总数，进度条才有准确的分母；枚举只碰目录项，第二遍读文件时已进系统缓存
+        Parallel.ForEach(Directory.GetFileSystemEntries(dataFolder),
+            new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, entry =>
+            {
+                if (File.Exists(entry))
+                {
+                    files.Add(entry);
+                    return;
+                }
+
+                foreach (var file in Directory.EnumerateFiles(entry, "*",
+                             new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }))
+                    files.Add(file);
+            });
+
+        var resultBag = new ConcurrentBag<InstanceDataFileInfo>();
+        var hashed = 0;
+
+        Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, file =>
+        {
+            resultBag.Add(GetFileInfo(file, dataFolder));
+            progress?.Invoke((double)Interlocked.Increment(ref hashed) / Math.Max(files.Count, 1));
+        });
+
+        return resultBag.OrderBy(x => x.FileName).ToList();
+    }
+
     private string GetVersionIndexPath(VersionConfig instance) =>
         Path.Combine(_gameRootFolder, "bedrock_assets", "indexes", $"{instance.VersionHash}.json");
 
@@ -301,7 +320,8 @@ public class ShareCore
         var objectFolder = Path.Combine(_gameRootFolder, "bedrock_assets", "objects");
         var moved = 0;
 
-        Parallel.ForEach(data, new ParallelOptions { MaxDegreeOfParallelism = 8 }, file =>
+        // 迁移/还原基本是 IO 等待，按核数并行
+        Parallel.ForEach(data, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, file =>
         {
             var sourcePath = Path.Combine(dataFolder, file.FileName!);
             var hashPath = Path.Combine(objectFolder, file.Hash![0..2], file.Hash);
@@ -382,8 +402,11 @@ public class ShareCore
     private static void SaveInstanceIndex(VersionConfig instance, List<InstanceDataFileInfo> data) =>
         SaveIndex(Path.Combine(instance.VersionPath!, "config", "BedrockBoot2", "assets_index.json"), data);
 
-    private static string GetFileHash(string file) =>
-        Convert.ToHexString(SHA1.HashData(File.ReadAllBytes(file))).ToLowerInvariant();
+    private static string GetFileHash(string file)
+    {
+        using var stream = File.OpenRead(file);
+        return Convert.ToHexString(SHA1.HashData(stream)).ToLowerInvariant();
+    }
 
     #endregion
 }

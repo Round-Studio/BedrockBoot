@@ -1156,6 +1156,7 @@
     <x:String x:Key="Setup.Step.Language.Message">選擇啟動器的顯示語言</x:String>
     <x:String x:Key="Setup.Language.Title">語言 / Language</x:String>
     <x:String x:Key="Setup.Language.Description">選擇您偏好的顯示語言，之後可以隨時在設定中更改</x:String>
+    <x:String x:Key="Setup.Language.FollowSystem">跟隨系統（Follow System Language）</x:String>
     <x:String x:Key="Setup.Step.Agreement.Title">用戶協議</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">閱讀並同意用戶協議後繼續</x:String>
     <x:String x:Key="Setup.Agreement.Title">用戶協議</x:String>

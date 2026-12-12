@@ -16,9 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using System.Collections.Generic;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
+using Avalonia.Controls.Templates;
 
 namespace BedrockBoot.Views.Pages.SetupPage;
 
@@ -33,6 +35,18 @@ public partial class SetupLanguage : UserControl
     public SetupLanguage()
     {
         InitializeComponent();
+
+        ChooseLanguageBox.ItemTemplate = new FuncDataTemplate<KeyValuePair<string, I18nManager.LanguageItem>>(
+            (item, _) =>
+            {
+                var label = new TextBlock();
+                if (item.Key == I18nManager.FollowSystemKey)
+                    label.Bind(TextBlock.TextProperty, label.GetResourceObservable("Setup.Language.FollowSystem"));
+                else
+                    label.Text = item.Value.DisplayName;
+
+                return label;
+            });
 
         ChooseLanguageBox.SelectedIndex = I18nManager.LanguageDict.Keys.ToList()
             .FindIndex(x => x == BedrockBoot.Core.Global.GlobalModel.Config.Data.Language);

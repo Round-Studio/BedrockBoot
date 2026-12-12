@@ -1122,6 +1122,7 @@
     <x:String x:Key="Setup.Step.Language.Message">Выберите язык интерфейса лаунчера</x:String>
     <x:String x:Key="Setup.Language.Title">Язык / Language</x:String>
     <x:String x:Key="Setup.Language.Description">Выберите предпочитаемый язык интерфейса; позже его можно изменить в настройках</x:String>
+    <x:String x:Key="Setup.Language.FollowSystem">Как в системе (Follow System Language)</x:String>
     <x:String x:Key="Setup.Step.Agreement.Title">Пользовательское соглашение</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">Ознакомьтесь с пользовательским соглашением и примите его, чтобы продолжить</x:String>
     <x:String x:Key="Setup.Agreement.Title">Пользовательское соглашение</x:String>

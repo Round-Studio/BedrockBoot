@@ -1116,6 +1116,7 @@
     <x:String x:Key="Setup.Step.Language.Message">ランチャーの表示言語を選択してください</x:String>
     <x:String x:Key="Setup.Language.Title">言語 / Language</x:String>
     <x:String x:Key="Setup.Language.Description">お好みの表示言語を選択してください。後から設定でいつでも変更できます</x:String>
+    <x:String x:Key="Setup.Language.FollowSystem">システムに従う（Follow System Language）</x:String>
     <x:String x:Key="Setup.Step.Agreement.Title">ユーザー契約</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">ユーザー契約に目を通し、同意のうえ続行してください</x:String>
     <x:String x:Key="Setup.Agreement.Title">ユーザー契約</x:String>

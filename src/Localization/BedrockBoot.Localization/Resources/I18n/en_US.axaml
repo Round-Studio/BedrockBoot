@@ -1689,6 +1689,7 @@
     <x:String x:Key="Setup.Step.Language.Message">Choose the display language of the launcher</x:String>
     <x:String x:Key="Setup.Language.Title">Language / 语言</x:String>
     <x:String x:Key="Setup.Language.Description">Choose your preferred display language; you can change it anytime in Settings later</x:String>
+    <x:String x:Key="Setup.Language.FollowSystem">Follow System (跟随系统语言)</x:String>
     <x:String x:Key="Setup.Step.Agreement.Title">User Agreement</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">Read and accept the user agreement to continue</x:String>
     <x:String x:Key="Setup.Agreement.Title">User Agreement</x:String>

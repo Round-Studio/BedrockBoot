@@ -58,13 +58,7 @@ public class ShareCore
 
         Parallel.ForEach(files, file =>
         {
-            var hash = Convert.ToHexString(SHA1.HashData(File.ReadAllBytes(file))).ToLowerInvariant();
-        
-            resultBag.Add(new InstanceDataFileInfo()
-            {
-                FileName = Path.GetRelativePath(dataFolder, file).Replace("\\", "/"),
-                Hash = hash
-            });
+            resultBag.Add(GetFileInfo(file, dataFolder));
         });
 
         return resultBag.OrderBy(x => x.FileName).ToList();
@@ -74,9 +68,16 @@ public class ShareCore
     {
         if (instance.Info.BuildType == MinecraftBuildTypeVersion.UWP) return false;
         
+        var data = GenerateDataHashIndex(instance);
+        
         var config = new ConfigEntity<List<InstanceDataFileInfo>?>(Path.Combine(instance.VersionPath!, "config",
             "BedrockBoot2", "assets_index.json"));
-        config.Data = GenerateDataHashIndex(instance);
+        config.Data = data;
+        config.Save();
+
+        config = new ConfigEntity<List<InstanceDataFileInfo>?>(Path.Combine(_gameRootFolder, "bedrock_assets", "indexes",
+            $"{instance.VersionHash}.json"));
+        config.Data = data;
         config.Save();
         return true;
     }
@@ -88,12 +89,48 @@ public class ShareCore
     
         Parallel.ForEach(versions, version =>
         {
+            if(version.Info.BuildType == MinecraftBuildTypeVersion.UWP) return;
             Console.WriteLine("Building data hash index for instance: " + version.VersionPath);
             BuildInstanceIndexData(version);
             Console.WriteLine("Data hash index built for instance: " + version.VersionPath);
         });
 
         return true;
+    }
+
+    public void ProcessAllInstance()
+    {
+        BuildAllInstanceIndexData();
+        var assetsFolder = Path.Combine(_gameRootFolder, "bedrock_assets");
+        var objectFolder = Path.Combine(assetsFolder, "objects");
+        
+        GameInfoHelper.GetVersionConfigs(_gameRootFolder).ForEach(version =>
+        {
+            if(version.Info.BuildType == MinecraftBuildTypeVersion.UWP) return;
+
+            var dataFolder = Path.Combine(version.VersionPath, $"data");
+            var config = new ConfigEntity<List<InstanceDataFileInfo>?>(Path.Combine(version.VersionPath!, "config",
+                "BedrockBoot2", "assets_index.json"), false);
+            
+            config.Data.ForEach(file =>
+            {
+                var hashPath = Path.Combine(objectFolder, file.Hash[0..2], file.Hash);
+                if (!File.Exists(hashPath))
+                {
+                    var sourcePath = Path.Combine(dataFolder, file.FileName);
+        
+                    if (File.Exists(sourcePath))
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(hashPath)!);
+                        File.Copy(sourcePath, hashPath, overwrite: false);
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Source file missing: {sourcePath}");
+                    }
+                }
+            });
+        });
     }
 
     #region Static
@@ -110,6 +147,18 @@ public class ShareCore
     #endregion
 
     #region Private
+
+    private static InstanceDataFileInfo GetFileInfo(string file, string dataFolder)
+    {
+        return new InstanceDataFileInfo()
+        {
+            FileName = Path.GetRelativePath(dataFolder, file).Replace("\\", "/"),
+            Hash = GetFileHash(file)
+        };
+    }
+
+    private static string GetFileHash(string file) =>
+        Convert.ToHexString(SHA1.HashData(File.ReadAllBytes(file))).ToLowerInvariant();
 
     #endregion
 }

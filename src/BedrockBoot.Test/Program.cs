@@ -44,7 +44,7 @@ namespace BedrockBoot.Microsoft
             var folder = "D:\\BedrockBoot";
             var core = new ShareCore(folder);
             Console.WriteLine("Generating data hash index...");
-            core.BuildAllInstanceIndexData();
+            core.ProcessAllInstance();
             Console.WriteLine("Data hash index generated.");
         }
     }

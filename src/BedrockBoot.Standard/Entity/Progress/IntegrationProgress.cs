@@ -31,4 +31,5 @@ public class InstallIntegrationProgress
     public double Progress { get; set; }
     public string Message { get; set; } = string.Empty;
     public InstallIntegrationProgressType Status { get; set; }
+    public bool IsUwpPackageConflict { get; set; }
 }

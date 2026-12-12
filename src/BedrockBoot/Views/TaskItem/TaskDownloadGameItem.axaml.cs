@@ -257,8 +257,17 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         }
     }
 
-    private void ShowErrorDialog(string title, string message, Exception ex)
+    private void ShowErrorDialog(string title, string message, Exception? ex)
     {
+#if WINDOWS
+        if (BuildInfo.BuildType == MinecraftBuildTypeVersion.UWP &&
+            BedrockBoot.Windows.Models.Game.UwpPackageConflict.IsMatch(ex))
+        {
+            Console.WriteLine($"UWP 安装失败 ({GameName}): {ex}");
+            Helper.UwpUninstallDialog.ShowInstallConflict(GameName);
+            return;
+        }
+#endif
         if (ex != null)
             message += $"\n\n{string.Format(I18nManager.Instance["Task.Game.Error.Detail"], ex.Message)}";
 

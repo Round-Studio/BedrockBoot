@@ -17,7 +17,9 @@
  */
 
 using System.Text.Json.Serialization;
+using BedrockBoot.Standard.Entity.Game.Config;
 using BedrockBoot.Standard.Enum.Type;
+using Round.SDK.Entity;
 
 namespace BedrockBoot.Standard.Entity;
 
@@ -28,4 +30,8 @@ public class GameFolderInfo
     [JsonPropertyName("gameSelIndex")] public int GameSelIndex { get; set; } = 0;
     [JsonPropertyName("gameFolderType")] public GameFolderType GameFolderType { get; set; } = GameFolderType.BedrockBoot;
     [JsonPropertyName("gameFolderFilter")] public GameFolderFilterType GameFolderFilter { get; set; } = GameFolderFilterType.AllTypes;
+
+    [JsonIgnore]
+    public ConfigEntity<GameFolderConfig> Config =>
+        new(Path.Combine(GameFolderPath, "config", "BedrockBoot2", "config.json"));
 }

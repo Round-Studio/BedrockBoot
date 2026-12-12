@@ -25,6 +25,7 @@ using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Helper;
+using BedrockBoot.Models.Pack.Game.ShareData;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Views.DialogContent;
 using OnePointUI.Avalonia.Base.Entry;
@@ -58,6 +59,8 @@ public partial class GameFolderSettingItem : UserControl
         FolderType.Text = GameFolderInfo.GameFolderType.ToString();
         FolderType.IsVisible = GameFolderInfo.GameFolderType != GameFolderType.BedrockBoot;
         Card.Description = GameFolderInfo.GameFolderPath;
+
+        ShareDataFolderLabel.Text = GameFolderInfo.Config.Data.IsEnableShareData ? "已启用" : "已禁用";
     }
 
     /// <summary>
@@ -147,6 +150,67 @@ public partial class GameFolderSettingItem : UserControl
                     CallBack?.Invoke();
                 }
             }
+        });
+    }
+
+    private void ShareDataBtn_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (GameFolderInfo.Config.Data.IsEnableShareData)
+        {
+            DialogHost.Show(new()
+            {
+                Title = "关闭资源共享",
+                Content = "您确定要关闭该目录的资源共享吗？\n" +
+                          "关闭后将自动恢复先前构建索引时移除的资源文件。",
+                CloseButtonText = "我要关闭",
+                PrimaryButtonText = "取消",
+                AccountButton = DialogButtons.CloseButton,
+                CloseAction = () => RunShareData(false)
+            });
+        }
+        else
+        {
+            DialogHost.Show(new()
+            {
+                Title = "开启资源共享",
+                Content = "您确定要打开该目录的资源共享吗？\n" +
+                          "打开后将对您的目录进行引索的构建。",
+                CloseButtonText = "我要开启",
+                PrimaryButtonText = "取消",
+                AccountButton = DialogButtons.CloseButton,
+                CloseAction = () => RunShareData(true)
+            });
+        }
+    }
+
+    /// <summary>
+    ///     弹出不可取消的进度对话框，遍历目录下所有实例构建引索（isEnable）或还原资源文件
+    /// </summary>
+    private void RunShareData(bool isEnable)
+    {
+        // 不配置任何按钮，对话框没有关闭入口，只能由启动器处理完后关闭
+        DialogHost.Show(new DialogInfo
+        {
+            Title = isEnable ? "开启资源共享" : "关闭资源共享",
+            Content = new DialogShareDataProgressContent(new ShareCore(GameFolderInfo.GameFolderPath), isEnable,
+                failed =>
+                {
+                    UpdateUI();
+                    CallBack?.Invoke();
+
+                    if (failed.Count > 0)
+                    {
+                        DialogHost.Show(new DialogInfo
+                        {
+                            Title = "部分实例处理失败",
+                            Content = "以下实例处理失败，资源文件可能不完整：\n" + string.Join("\n", failed),
+                            CloseButtonText = "确定",
+                            AccountButton = DialogButtons.CloseButton
+                        });
+                    }
+
+                    DialogHost.Close();
+                })
         });
     }
 }

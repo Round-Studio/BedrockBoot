@@ -41,7 +41,7 @@ namespace BedrockBoot.Microsoft
             GlobalModel.Config = new ConfigEntity<ConfigEntry>(PathsList.ConfigPath);
             GlobalModel.Config.Load();
             
-            var folder = "D:\\BedrockBoot";
+            var folder = "I:\\Bedrock";
             var core = new ShareCore(folder);
             Console.WriteLine("Generating data hash index...");
             core.ProcessAllInstance();

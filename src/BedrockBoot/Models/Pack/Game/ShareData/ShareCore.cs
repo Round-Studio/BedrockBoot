@@ -23,6 +23,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Helper;
@@ -131,6 +132,141 @@ public class ShareCore
                 }
             });
         });
+        
+        var configFile = Path.Combine(_gameRootFolder, "config", "BedrockBoot2", "config.json");
+        var conf = new ConfigEntity<GameFolderConfig>(configFile);
+        conf.Data.IsEnableShareData = true;
+        conf.Save();
+    }
+
+    /// <summary>
+    /// 构建 data 目录的资源引索，并把资源文件迁移到公共对象库，迁移完成后删除原文件。
+    /// 游戏目录的 indexes 下已有该实例版本 hash 对应的引索时跳过哈希计算，直接按保存的引索迁移
+    /// </summary>
+    /// <param name="instance">实例</param>
+    /// <param name="progress">进度回调，0~1（需要计算哈希时前半为哈希计算，后半为文件迁移）</param>
+    public bool MigrateInstanceToShareData(VersionConfig instance, Action<double>? progress = null)
+    {
+        if (instance.Info.BuildType == MinecraftBuildTypeVersion.UWP) return false;
+
+        var dataFolder = Path.Combine(instance.VersionPath!, "data");
+        if (!Directory.Exists(dataFolder)) return false;
+
+        var savedIndex = LoadIndex(GetVersionIndexPath(instance))?.Data;
+        List<InstanceDataFileInfo> data;
+
+        if (savedIndex != null)
+        {
+            data = savedIndex;
+            MigrateFiles(data, dataFolder, progress);
+        }
+        else
+        {
+            var files = Directory.GetFiles(dataFolder, "*", SearchOption.AllDirectories);
+            var resultBag = new ConcurrentBag<InstanceDataFileInfo>();
+            var hashed = 0;
+
+            Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, file =>
+            {
+                resultBag.Add(GetFileInfo(file, dataFolder));
+                progress?.Invoke(0.5 * Interlocked.Increment(ref hashed) / Math.Max(files.Length, 1));
+            });
+
+            data = resultBag.OrderBy(x => x.FileName).ToList();
+            MigrateFiles(data, dataFolder, p => progress?.Invoke(0.5 + 0.5 * p));
+            SaveIndex(GetVersionIndexPath(instance), data);
+        }
+
+        SaveInstanceIndex(instance, data);
+        progress?.Invoke(1);
+        return true;
+    }
+
+    /// <summary>
+    /// 根据资源引索，从公共对象库把资源文件还原回 data 目录，并删除实例内的引索。
+    /// 实例内引索与游戏目录 indexes 下对应版本 hash 的引索不一致时，以 indexes 下的为准
+    /// </summary>
+    /// <param name="instance">实例</param>
+    /// <param name="progress">进度回调，0~1</param>
+    public bool RestoreInstanceFromShareData(VersionConfig instance, Action<double>? progress = null)
+    {
+        if (instance.Info.BuildType == MinecraftBuildTypeVersion.UWP) return false;
+
+        var data = LoadInstanceIndex(instance)?.Data;
+        if (data == null) data = LoadIndex(GetVersionIndexPath(instance))?.Data;
+        if (data == null) return false;
+
+        var savedIndex = LoadIndex(GetVersionIndexPath(instance))?.Data;
+        if (savedIndex != null && !IsSameIndex(data, savedIndex))
+        {
+            Console.WriteLine($@"Instance index differs from saved index, using saved index: {instance.VersionPath}");
+            data = savedIndex;
+        }
+
+        var dataFolder = Path.Combine(instance.VersionPath!, "data");
+        var objectFolder = Path.Combine(_gameRootFolder, "bedrock_assets", "objects");
+        var restored = 0;
+
+        Parallel.ForEach(data, new ParallelOptions { MaxDegreeOfParallelism = 8 }, file =>
+        {
+            if (file.FileName == null || file.Hash == null) return;
+
+            var targetPath = Path.GetFullPath(Path.Combine(dataFolder, file.FileName));
+            if (!targetPath.StartsWith(Path.GetFullPath(dataFolder) + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                Console.WriteLine($"Invalid file name in index: {file.FileName}");
+                return;
+            }
+
+            var hashPath = Path.Combine(objectFolder, file.Hash[..2], file.Hash);
+            if (!File.Exists(hashPath))
+            {
+                Console.WriteLine($"Object file missing: {hashPath}");
+                return;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
+            File.Copy(hashPath, targetPath, overwrite: true);
+
+            progress?.Invoke((double)Interlocked.Increment(ref restored) / Math.Max(data.Count, 1));
+        });
+
+        File.Delete(Path.Combine(instance.VersionPath!, "config", "BedrockBoot2", "assets_index.json"));
+        progress?.Invoke(1);
+        return true;
+    }
+
+    /// <summary>
+    /// 遍历目录下所有实例，构建资源引索并迁移资源文件，全部完成后开启资源共享
+    /// </summary>
+    /// <param name="progress">进度回调，0~1</param>
+    /// <param name="status">状态回调（当前处理的实例名），工作线程触发</param>
+    /// <returns>所有实例都成功返回 true，失败的实例名写入 failedInstances</returns>
+    public bool MigrateAllInstanceToShareData(Action<double>? progress = null, Action<string>? status = null,
+        List<string>? failedInstances = null)
+    {
+        var ok = ForEachInstance(MigrateInstanceToShareData, progress, status, failedInstances);
+
+        SetEnableShareData(true);
+        progress?.Invoke(1);
+        return ok;
+    }
+
+    /// <summary>
+    /// 遍历目录下所有实例，根据资源引索还原资源文件，全部完成后关闭资源共享
+    /// </summary>
+    /// <param name="progress">进度回调，0~1</param>
+    /// <param name="status">状态回调（当前处理的实例名），工作线程触发</param>
+    /// <returns>所有实例都成功返回 true，失败的实例名写入 failedInstances</returns>
+    public bool RestoreAllInstanceFromShareData(Action<double>? progress = null, Action<string>? status = null,
+        List<string>? failedInstances = null)
+    {
+        var ok = ForEachInstance(RestoreInstanceFromShareData, progress, status, failedInstances);
+
+        SetEnableShareData(false);
+        progress?.Invoke(1);
+        return ok;
     }
 
     #region Static
@@ -156,6 +292,95 @@ public class ShareCore
             Hash = GetFileHash(file)
         };
     }
+
+    private string GetVersionIndexPath(VersionConfig instance) =>
+        Path.Combine(_gameRootFolder, "bedrock_assets", "indexes", $"{instance.VersionHash}.json");
+
+    private void MigrateFiles(List<InstanceDataFileInfo> data, string dataFolder, Action<double>? progress)
+    {
+        var objectFolder = Path.Combine(_gameRootFolder, "bedrock_assets", "objects");
+        var moved = 0;
+
+        Parallel.ForEach(data, new ParallelOptions { MaxDegreeOfParallelism = 8 }, file =>
+        {
+            var sourcePath = Path.Combine(dataFolder, file.FileName!);
+            var hashPath = Path.Combine(objectFolder, file.Hash![0..2], file.Hash);
+
+            if (File.Exists(sourcePath))
+            {
+                if (File.Exists(hashPath))
+                {
+                    // 对象库已有同哈希文件，原文件直接丢弃
+                    File.Delete(sourcePath);
+                }
+                else
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(hashPath)!);
+                    File.Move(sourcePath, hashPath);
+                }
+            }
+
+            progress?.Invoke((double)Interlocked.Increment(ref moved) / Math.Max(data.Count, 1));
+        });
+    }
+
+    private static bool IsSameIndex(List<InstanceDataFileInfo> a, List<InstanceDataFileInfo> b)
+    {
+        return a.Count == b.Count && !a.Where((x, i) =>
+            x.FileName != b[i].FileName || x.Hash != b[i].Hash).Any();
+    }
+
+    private static ConfigEntity<List<InstanceDataFileInfo>?> LoadIndex(string path) => new(path);
+
+    private static void SaveIndex(string path, List<InstanceDataFileInfo> data)
+    {
+        var config = LoadIndex(path);
+        config.Data = data;
+        config.Save();
+    }
+
+    private bool ForEachInstance(Func<VersionConfig, Action<double>?, bool> action, Action<double>? progress,
+        Action<string>? status, List<string>? failedInstances)
+    {
+        var versions = GameInfoHelper.GetVersionConfigs(_gameRootFolder)
+            .Where(x => x.Info.BuildType != MinecraftBuildTypeVersion.UWP).ToList();
+        var total = Math.Max(versions.Count, 1);
+        var ok = true;
+
+        for (var i = 0; i < versions.Count; i++)
+        {
+            var version = versions[i];
+            var offset = (double)i / total;
+            status?.Invoke(version.Info.VersionName);
+
+            try
+            {
+                if (!action(version, p => progress?.Invoke(offset + p / Math.Max(versions.Count, 1))))
+                    failedInstances?.Add(version.Info.VersionName);
+            }
+            catch (Exception e)
+            {
+                ok = false;
+                failedInstances?.Add(version.Info.VersionName);
+                Console.WriteLine($@"Share data failed for instance {version.VersionPath}: {e}");
+            }
+        }
+
+        return ok;
+    }
+
+    private void SetEnableShareData(bool enable)
+    {
+        var conf = new ConfigEntity<GameFolderConfig>(Path.Combine(_gameRootFolder, "config", "BedrockBoot2", "config.json"));
+        conf.Data.IsEnableShareData = enable;
+        conf.Save();
+    }
+
+    private static ConfigEntity<List<InstanceDataFileInfo>?> LoadInstanceIndex(VersionConfig instance) =>
+        LoadIndex(Path.Combine(instance.VersionPath!, "config", "BedrockBoot2", "assets_index.json"));
+
+    private static void SaveInstanceIndex(VersionConfig instance, List<InstanceDataFileInfo> data) =>
+        SaveIndex(Path.Combine(instance.VersionPath!, "config", "BedrockBoot2", "assets_index.json"), data);
 
     private static string GetFileHash(string file) =>
         Convert.ToHexString(SHA1.HashData(File.ReadAllBytes(file))).ToLowerInvariant();

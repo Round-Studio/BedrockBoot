@@ -26,6 +26,23 @@
             </StackPanel>
         </onePointControls:SettingExpander.Header>
         <StackPanel>
+            <onePointControls:SettingCard Glyph=""
+                                          Description="将实例目录内所有实例的资源文件汇聚一堂以减少磁盘占用。"
+                                          IsClickable="True"
+                                          Click="ShareDataBtn_OnClick"
+                                          Name="ShareDataBtn">
+                <onePointControls:SettingCard.Header>
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="共享资源文件"></TextBlock>
+                        <onePointControls:LabelBox Text="Only GDK"
+                                                   VerticalAlignment="Center"></onePointControls:LabelBox>
+                    </StackPanel>
+                </onePointControls:SettingCard.Header>
+                <onePointControls:LabelBox Text="未启用"
+                                           Name="ShareDataFolderLabel"
+                                           FontSize="14"></onePointControls:LabelBox>
+            </onePointControls:SettingCard>
             <onePointControls:SettingCard Header="{DynamicResource GameFolderItem.OpenFolder}"
                                           Glyph="&#xE8B7;"
                                           Name="OpenFolderBtn"

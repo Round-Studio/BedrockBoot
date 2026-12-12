@@ -504,6 +504,8 @@
     <x:String x:Key="Task.Game.Step.Merge">ファイルをマージ</x:String>
     <x:String x:Key="Task.Game.Step.Unzip">ファイルを解凍</x:String>
     <x:String x:Key="Task.Game.Step.Deploy">ゲームをデプロイ</x:String>
+    <x:String x:Key="Task.Game.Step.ShareData">共有リソースをマージ</x:String>
+    <x:String x:Key="Task.Game.ShareData.Failed">共有リソースのマージに失敗しました：{0}</x:String>
     <x:String x:Key="Task.Game.Status.Preparing">ステップ：ダウンロード準備中... ({0}%)</x:String>
     <x:String x:Key="Task.Game.Notice.Title">ゲームをインストール</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title">LeviLamina Mod を更新</x:String>

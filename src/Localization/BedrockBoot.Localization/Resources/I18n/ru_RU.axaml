@@ -507,6 +507,8 @@
     <x:String x:Key="Task.Game.Step.Merge">Объединение файлов</x:String>
     <x:String x:Key="Task.Game.Step.Unzip">Извлечение файлов</x:String>
     <x:String x:Key="Task.Game.Step.Deploy">Развертывание игры</x:String>
+    <x:String x:Key="Task.Game.Step.ShareData">Объединение общих ресурсов</x:String>
+    <x:String x:Key="Task.Game.ShareData.Failed">Не удалось объединить общие ресурсы: {0}</x:String>
     <x:String x:Key="Task.Game.Status.Preparing">Шаг: подготовка загрузки... ({0}%)</x:String>
     <x:String x:Key="Task.Game.Notice.Title">Установить игру</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title">Обновление модов LeviLamina</x:String>

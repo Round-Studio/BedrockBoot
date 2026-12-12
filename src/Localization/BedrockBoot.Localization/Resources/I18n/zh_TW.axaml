@@ -504,6 +504,8 @@
     <x:String x:Key="Task.Game.Step.Merge">合并文件</x:String>
     <x:String x:Key="Task.Game.Step.Unzip">解壓文件</x:String>
     <x:String x:Key="Task.Game.Step.Deploy">部署游戲</x:String>
+    <x:String x:Key="Task.Game.Step.ShareData">合併共享資源</x:String>
+    <x:String x:Key="Task.Game.ShareData.Failed">資源共享合併失敗：{0}</x:String>
     <x:String x:Key="Task.Game.Status.Preparing">步驟：下載準備中... ({0}%)</x:String>
     <x:String x:Key="Task.Game.Notice.Title">安裝游戲</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title">更新 LeviLamina 模組</x:String>

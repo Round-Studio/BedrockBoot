@@ -25,16 +25,19 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Standard.Core;
+using BedrockBoot.Standard.Entity.Game.Config;
 using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Standard.Entity.Task;
 using BedrockBoot.Standard.Interface.Platform.Game;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Models.Pack.Game.ShareData;
 using BedrockBoot.Views.Pages.MainSubPage;
 using BedrockLauncher.Core;
 using BedrockLauncher.Core.CoreOption;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
+using Round.SDK.Entity;
 
 namespace BedrockBoot.Views.TaskItem;
 
@@ -48,6 +51,16 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
     private string _taskTitle = "";
     private bool _taskIsCompleted;
     private bool _taskIsIndeterminate = true;
+    private double _shareProgress;
+    private int _shareProgressPosted;
+
+    /// <summary>
+    ///     安装目录是否启用了资源共享。启用时安装完成后要多一步「合并共享资源」，
+    ///    前面各阶段的总进度按比例压缩到 90%，给这一步留出 90%~100%
+    /// </summary>
+    private bool HasShareData { get; set; }
+
+    private double StageProgress(double progress) => HasShareData ? progress * 0.9 : progress;
 
     public double Progress => _taskProgress;
     public string StatusText => _taskStatusText;
@@ -80,6 +93,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         IsUsePack = (bool)isUsePack!;
 
         _taskTitle = string.Format(I18nManager.Instance["Task.Game.Title.Format"], GameName, info.ID);
+        HasShareData = DetectShareData();
         InitializeDownloader();
     }
 
@@ -147,8 +161,82 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
                 if (_installCanceled) return;
 
                 MainSpeedText.Text = I18nManager.Instance["Task.Game.Status.Completed"];
-                ReportProgress(100, I18nManager.Instance["Task.Game.Status.Completed"]);
+                ReportProgress(StageProgress(100), I18nManager.Instance["Task.Game.Status.Completed"]);
             });
+    }
+
+    /// <summary>
+    ///     读取安装目录的资源共享开关。不落盘，避免在没启用过的目录里凭空写出一份配置
+    /// </summary>
+    private bool DetectShareData()
+    {
+        try
+        {
+            var configFile = Path.Combine(GameInfoHelper.ResolveGamePath(InstallFolder),
+                "config", "BedrockBoot2", "config.json");
+            return new ConfigEntity<GameFolderConfig>(configFile, false).Data.IsEnableShareData;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($@"[ShareData] Failed to read share data config: {e.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    ///     安装成功后检测所在目录是否启用资源共享，启用了则构建引索并把资源文件合并进公共对象库。
+    ///     合并失败不影响「游戏已安装」的结论，只提示错误
+    /// </summary>
+    private void MigrateShareData()
+    {
+        var gameRoot = GameInfoHelper.ResolveGamePath(InstallFolder);
+
+        try
+        {
+            HasShareData = DetectShareData();
+            if (!HasShareData) return;
+
+            var instance = GameInfoHelper.GetVersionConfig(Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName));
+            if (instance == null || instance.Info.BuildType == MinecraftBuildTypeVersion.UWP) return;
+
+            Dispatcher.UIThread.Invoke(() =>
+            {
+                InsShareDataPanel.IsVisible = true;
+                InsShareDataBar.Value = 0;
+            });
+
+            new ShareCore(gameRoot).MigrateInstanceToShareData(instance, UpdateShareProgress);
+            UpdateShareProgress(1);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($@"[ShareData] Failed to merge share data: {e}");
+            Dispatcher.UIThread.Invoke(() => ShowNotice(
+                string.Format(I18nManager.Instance["Task.Game.ShareData.Failed"], e.Message), NoticeType.Error));
+        }
+    }
+
+    /// <summary>
+    ///     合并共享资源的进度（0~1），由工作线程逐文件触发；用待处理标志合流，UI 线程最多排一个刷新
+    /// </summary>
+    private void UpdateShareProgress(double progress)
+    {
+        Volatile.Write(ref _shareProgress, progress);
+        if (Interlocked.CompareExchange(ref _shareProgressPosted, 1, 0) == 1) return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            // 先清标志再取值：之后的回调会再排一次刷新，这次取到的一定是清标志前的最新值
+            Interlocked.Exchange(ref _shareProgressPosted, 0);
+            var value = Volatile.Read(ref _shareProgress);
+
+            InsShareDataBar.Value = value * 100;
+
+            var text = $"{I18nManager.Instance["Task.Game.Step.ShareData"]} {value * 100:F0}%";
+            MainText.Text = text;
+            MainSpeedText.Text = "";
+            ReportProgress(StageProgress(100) + value * (100 - StageProgress(100)), text);
+        });
     }
 
     private void UpdateMergeProgress(string text, double percentage)
@@ -156,7 +244,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         InsMergeBar.IsIndeterminate = false;
         InsMergeBar.Value = percentage;
         MainText.Text = text;
-        ReportProgress(35 + percentage * 0.15, text);
+        ReportProgress(StageProgress(35 + percentage * 0.15), text);
     }
 
     public void Install(Action installed)
@@ -190,6 +278,10 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
                 if (token.IsCancellationRequested) _installCanceled = true;
             }
 
+            // 安装成功后才检测资源共享：在 installed 回调之前完成合并，
+            // 这样刷新版本列表和接力安装 LeviLamina 看到的都是合并后的实例
+            if (_installCompleted && !_installFailed && !_installCanceled) MigrateShareData();
+
             // 无论成功、失败还是取消都要回调，由调用方按 IsInstallSucceeded 决定后续动作
             installed?.Invoke();
         });
@@ -205,7 +297,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
         InsDownGameBar.Value = progressInfo.Percentage;
         MainText.Text = text;
-        ReportProgress(progressInfo.Percentage * 0.35, text);
+        ReportProgress(StageProgress(progressInfo.Percentage * 0.35), text);
 
         if (!string.IsNullOrEmpty(progressInfo.Speed))
             MainSpeedText.Text = string.Format(I18nManager.Instance["Common.Unit.Speed"], progressInfo.Speed);
@@ -216,14 +308,14 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         InsUnZipBar.IsIndeterminate = false;
         InsUnZipBar.Value = percentage;
         MainText.Text = text;
-        ReportProgress(50 + percentage * 0.25, text);
+        ReportProgress(StageProgress(50 + percentage * 0.25), text);
     }
 
     private void UpdateDeploymentProgress(string text, DeploymentProgressInfo progress)
     {
         InsInstallGameBar.Value = progress.Percentage;
         MainText.Text = text;
-        ReportProgress(75 + progress.Percentage * 0.25, text);
+        ReportProgress(StageProgress(75 + progress.Percentage * 0.25), text);
     }
 
     private void HandleInstallState(InstallStates states)
@@ -237,7 +329,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
             case InstallStates.Extracted:
                 InsUnZipBar.Value = 100;
                 MainSpeedText.Text = I18nManager.Instance["Task.Game.Status.LocalInstalling"];
-                ReportProgress(75, I18nManager.Instance["Task.Game.Status.LocalInstalling"]);
+                ReportProgress(StageProgress(75), I18nManager.Instance["Task.Game.Status.LocalInstalling"]);
                 break;
 
 #if WINDOWS
@@ -251,7 +343,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
             case InstallStates.Registered:
                 InsInstallGameBar.Value = 100;
-                ReportProgress(100, I18nManager.Instance["Task.Game.Status.Completed"]);
+                ReportProgress(StageProgress(100), I18nManager.Instance["Task.Game.Status.Completed"]);
                 break;
 #endif
         }

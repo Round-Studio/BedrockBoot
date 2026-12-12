@@ -620,6 +620,8 @@
     <x:String x:Key="Task.Game.Step.Merge">合并文件</x:String>
     <x:String x:Key="Task.Game.Step.Unzip">解压文件</x:String>
     <x:String x:Key="Task.Game.Step.Deploy">部署游戏</x:String>
+    <x:String x:Key="Task.Game.Step.ShareData">合并共享资源</x:String>
+    <x:String x:Key="Task.Game.ShareData.Failed">资源共享合并失败：{0}</x:String>
     <x:String x:Key="Task.Game.Status.Preparing">步骤：下载准备中... ({0}%)</x:String>
     <x:String x:Key="Task.Game.Notice.Title">安装游戏</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title">更新 LeviLamina 模组</x:String>

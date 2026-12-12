@@ -621,6 +621,8 @@
     <x:String x:Key="Task.Game.Step.Merge">Merging Files</x:String>
     <x:String x:Key="Task.Game.Step.Unzip">Extracting Files</x:String>
     <x:String x:Key="Task.Game.Step.Deploy">Deploying Game</x:String>
+    <x:String x:Key="Task.Game.Step.ShareData">Merging Shared Assets</x:String>
+    <x:String x:Key="Task.Game.ShareData.Failed">Failed to merge shared assets: {0}</x:String>
     <x:String x:Key="Task.Game.Status.Preparing">Step: Preparing download... ({0}%)</x:String>
     <x:String x:Key="Task.Game.Notice.Title">Install Game</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title">Update LeviLamina Mods</x:String>

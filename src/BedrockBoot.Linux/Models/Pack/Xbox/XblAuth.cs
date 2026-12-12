@@ -19,13 +19,14 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Models.Global;
 
 namespace BedrockBoot.Linux.Models.Pack.Xbox;
 
 public class XblAuth
 {
-    readonly HttpClient _http = new();
+    readonly HttpClient _http = new(LauncherHttp.CreateHandler());
 
     static byte[] DerToRaw(byte[] derSig)
     {

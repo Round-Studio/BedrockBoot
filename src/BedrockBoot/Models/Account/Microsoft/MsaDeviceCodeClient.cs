@@ -25,6 +25,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 using BedrockBoot.Core.Global;
 using GlobalModel = BedrockBoot.Models.Global.GlobalModel;
@@ -33,7 +34,7 @@ namespace BedrockBoot.Models.Account.Microsoft;
 
 public class MsaDeviceCodeClient
 {
-    readonly HttpClient _http = new();
+    readonly HttpClient _http = new(LauncherHttp.CreateHandler());
 
     public class TokenData
     {

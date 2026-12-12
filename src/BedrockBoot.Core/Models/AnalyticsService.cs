@@ -75,8 +75,10 @@ namespace BedrockBoot.Core.Models
             {
                 if (_httpClient == null)
                 {
-                    // 获取优选IP
-                    _optimizedEndpoint = await _ipResolver.GetOptimizedIpAsync(useCache: true);
+                    // 优选 IP 使用直接 Socket，不能在系统/自定义代理模式下绕过代理。
+                    _optimizedEndpoint = LauncherHttp.AllowsDirectIpProbe
+                        ? await _ipResolver.GetOptimizedIpAsync(useCache: true)
+                        : null;
                     
                     if (_optimizedEndpoint != null)
                     {
@@ -138,7 +140,7 @@ namespace BedrockBoot.Core.Models
                 Expect100ContinueTimeout = TimeSpan.FromSeconds(2)
             };
 
-            var client = new HttpClient(socketsHandler)
+            var client = new HttpClient(LauncherHttp.Apply(socketsHandler))
             {
                 Timeout = TimeSpan.FromSeconds(10)
             };
@@ -166,7 +168,7 @@ namespace BedrockBoot.Core.Models
                 AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
             };
 
-            var client = new HttpClient(handler)
+            var client = new HttpClient(LauncherHttp.Apply(handler))
             {
                 Timeout = TimeSpan.FromSeconds(10)
             };
@@ -182,6 +184,7 @@ namespace BedrockBoot.Core.Models
         /// </summary>
         public static async Task<bool> RefreshOptimizedIpAsync()
         {
+            if (!LauncherHttp.AllowsDirectIpProbe) return false;
             try
             {
                 Console.WriteLine(@"开始刷新优选IP...");

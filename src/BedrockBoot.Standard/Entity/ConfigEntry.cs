@@ -41,6 +41,12 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isUseStaticChunkDownload")]
         public bool IsUseStaticChunkDownload { get; set; }
 
+        [JsonPropertyName("httpProxyMode")]
+        public HttpProxyMode HttpProxyMode { get; set; } = HttpProxyMode.System;
+
+        [JsonPropertyName("httpProxyAddress")]
+        public string? HttpProxyAddress { get; set; }
+
         [JsonPropertyName("versionSourceIndex")]
         public int VersionSourceIndex { get; set; } = 0;
 

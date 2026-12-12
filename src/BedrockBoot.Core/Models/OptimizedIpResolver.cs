@@ -68,6 +68,7 @@ public class OptimizedIpResolver : IDisposable
 
     public async Task<IPEndPoint> GetOptimizedIpAsync(bool useCache = true)
     {
+        if (!LauncherHttp.AllowsDirectIpProbe) return null;
         if (useCache)
         {
             var cached = await GetCachedOptimizedIp();
@@ -185,6 +186,7 @@ public class OptimizedIpResolver : IDisposable
             // 步骤 2: HTTPS 应用层测试 (复用 Handler)
             using var client = new HttpClient(new SocketsHttpHandler
             {
+                UseProxy = false,
                 ConnectCallback = async (context, token) =>
                 {
                     // 此处不再重连，但由于 HttpClient 设计，我们需要提供流

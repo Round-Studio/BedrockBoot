@@ -21,6 +21,7 @@ using System.Net.Http;
 using BedrockBoot.Models.Pack.DllMods;
 using BedrockBoot.Standard.Enum.Search;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using BedrockBoot.Standard.Entity.Info;
@@ -31,7 +32,7 @@ namespace BedrockBoot.Views.Control.Items;
 
 public partial class SearchItem : UserControl
 {
-    private static readonly HttpClient _httpClient = new();
+    private static readonly HttpClient _httpClient = new(LauncherHttp.CreateHandler());
     private ImageLoader _imageLoader = new ImageLoader();
     public SearchItem()
     {

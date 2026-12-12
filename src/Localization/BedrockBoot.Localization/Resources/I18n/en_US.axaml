@@ -1038,6 +1038,17 @@
     <x:String x:Key="Settings.Download.SoftwareUpdate.Desc">Update settings for BedrockBoot</x:String>
     <x:String x:Key="Settings.Download.FuzzySearch.Title">Fuzzy Matching</x:String>
     <x:String x:Key="Settings.Download.FuzzySearch.Desc">Configure fuzzy matching behavior when searching resources. When enabled, more results are returned, but irrelevant results may appear. This does not affect Minecraft search.</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Title">HTTP proxy</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Desc">Applies only to launcher HTTP(S) requests. Restart the launcher after changes.&#x0a;On Linux, system mode uses proxy environment variables.</x:String>
+    <x:String x:Key="Settings.Download.Proxy.System">Use system proxy</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Direct">Do not use a proxy</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Custom">Use a custom proxy</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Address">HTTP proxy address</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Edit">Edit proxy address</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Invalid">Enter a valid HTTP proxy address without a username, password, path, or parameters.</x:String>
+    <x:String x:Key="Settings.Download.Proxy.InvalidActive">The active proxy configuration is invalid and launcher HTTP requests are blocked.</x:String>
+    <x:String x:Key="Settings.Download.Proxy.SaveFailed">Could not save proxy settings.</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Active">This test uses the settings from startup: {0}.</x:String>
     <x:String x:Key="Settings.Download.NetworkTest.Title">Network Test</x:String>
     <x:String x:Key="Settings.Download.NetworkTest.Desc">Test the network latency of all APIs used by BedrockBoot</x:String>
     <x:String x:Key="Settings.Download.NetworkTest.Action.Title">Run Test</x:String>

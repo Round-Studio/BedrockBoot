@@ -21,6 +21,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using Avalonia.Threading;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Account.Github;
@@ -451,7 +452,7 @@ public static class PreLoadDependencyHelper
         {
             // 关闭自动跳转：只看第一跳的 Location，不真正去拉资产
             using var handler = new HttpClientHandler { AllowAutoRedirect = false };
-            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
+            using var client = new HttpClient(LauncherHttp.Apply(handler)) { Timeout = TimeSpan.FromSeconds(15) };
             client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "BedrockBoot");
 
             using var response = await client.SendAsync(

@@ -92,6 +92,31 @@
                                           Glyph="&#xE895;" />
 
             <onePointControls:SettingCard Margin="5, 0"
+                                          Header="{DynamicResource Settings.Download.Proxy.Title}"
+                                          Description="{DynamicResource Settings.Download.Proxy.Desc}"
+                                          Glyph="&#xE839;">
+                <StackPanel Spacing="6">
+                    <Grid Width="210" ColumnDefinitions="*,Auto">
+                        <ComboBox Name="ProxyModeBox" HorizontalAlignment="Stretch"
+                                  AutomationProperties.Name="{DynamicResource Settings.Download.Proxy.Title}"
+                                  SelectionChanged="ProxyModeBox_OnSelectionChanged">
+                            <ComboBoxItem Content="{DynamicResource Settings.Download.Proxy.System}" />
+                            <ComboBoxItem Content="{DynamicResource Settings.Download.Proxy.Direct}" />
+                            <ComboBoxItem Content="{DynamicResource Settings.Download.Proxy.Custom}" />
+                        </ComboBox>
+                        <Button Grid.Column="1" Name="EditProxyButton" IsVisible="False" Classes="NoBorder"
+                                Margin="6,0,0,0" Width="32" Height="32" Padding="0"
+                                AutomationProperties.Name="{DynamicResource Settings.Download.Proxy.Edit}"
+                                ToolTip.Tip="{DynamicResource Settings.Download.Proxy.Edit}"
+                                Click="EditProxyButton_OnClick">
+                            <onePointControls:FontIcon Glyph="&#xE70F;" FontSize="16" />
+                        </Button>
+                    </Grid>
+                    <TextBlock Name="ProxyErrorText" IsVisible="False" MaxWidth="250" TextWrapping="Wrap" />
+                </StackPanel>
+            </onePointControls:SettingCard>
+
+            <onePointControls:SettingCard Margin="5, 0"
                                           Header="{DynamicResource Settings.Download.NetworkTest.Title}"
                                           Description="{DynamicResource Settings.Download.NetworkTest.Desc}"
                                           IsClickable="True"

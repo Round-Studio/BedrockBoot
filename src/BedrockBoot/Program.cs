@@ -71,6 +71,7 @@ internal sealed class Program
 
         GlobalModel.Config = new ConfigEntity<ConfigEntry>(PathsList.ConfigPath);
         GlobalModel.Config.Load();
+        LauncherHttp.Configure(GlobalModel.Config.Data.HttpProxyMode, GlobalModel.Config.Data.HttpProxyAddress);
 
         // 迁移旧版 0~100 刻度的音量配置到 0~1 刻度
         if (GlobalModel.Config.Data.MediaVolume > 1)

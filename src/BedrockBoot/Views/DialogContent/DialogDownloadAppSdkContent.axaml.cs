@@ -20,6 +20,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Progress;
@@ -57,7 +58,7 @@ public partial class DialogDownloadAppSdkContent : UserControl
                 AccountButton = DialogButtons.CloseButton,
                 PrimaryAction = new(async () =>
                 {
-                    var client = new GitHubClient(new ProductHeaderValue("BedrockBoot.Desktop"));
+                    var client = LauncherGitHub.Create(new ProductHeaderValue("BedrockBoot.Desktop"));
                     var release = await client.Repository.Release.Get(owner, repo, tag);
 
                     if (release == null)

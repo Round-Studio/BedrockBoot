@@ -26,6 +26,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
+using BedrockBoot.Core.Models;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -65,7 +66,7 @@ public class ImageLoader : IDisposable
 
     public ImageLoader()
     {
-        _httpClient = new HttpClient
+        _httpClient = new HttpClient(LauncherHttp.CreateHandler())
         {
             Timeout = TimeSpan.FromSeconds(30)
         };

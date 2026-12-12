@@ -31,6 +31,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Game.Pack.ResourcePack.CurseForge;
 using BedrockBoot.Models.Global;
 using static System.Reflection.BindingFlags;
@@ -76,7 +77,6 @@ public class CurseForgeApiClient : IDisposable
             ConnectTimeout = TimeSpan.FromSeconds(15),
             PooledConnectionLifetime = TimeSpan.FromMinutes(1),
             MaxConnectionsPerServer = 10,
-            UseProxy = true,
             AllowAutoRedirect = true,
             MaxAutomaticRedirections = 3,
             PreAuthenticate = false,
@@ -84,7 +84,7 @@ public class CurseForgeApiClient : IDisposable
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
         };
 
-        var client = new HttpClient(handler)
+        var client = new HttpClient(LauncherHttp.Apply(handler))
         {
             Timeout = TimeSpan.FromSeconds(30),
             BaseAddress = baseAddress,

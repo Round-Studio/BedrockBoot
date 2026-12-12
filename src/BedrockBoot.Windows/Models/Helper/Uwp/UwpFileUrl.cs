@@ -17,6 +17,7 @@
  */
 
 using System.Text.RegularExpressions;
+using BedrockBoot.Core.Models;
 
 namespace BedrockBoot.Windows.Models.Helper.Uwp;
 
@@ -30,7 +31,7 @@ public class UwpFileUrl
     {
         string pfn = $"{packageName}_8wekyb3d8bbwe";
 
-        using var client = new HttpClient();
+        using var client = new HttpClient(LauncherHttp.CreateHandler());
         client.DefaultRequestHeaders.Add("Origin", "https://store.rg-adguard.net");
         client.DefaultRequestHeaders.Add("Referer", "https://store.rg-adguard.net/");
 

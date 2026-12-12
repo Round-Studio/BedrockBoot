@@ -21,6 +21,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 
 namespace BedrockBoot.Models.Account.Microsoft;
@@ -31,7 +32,7 @@ public class PeopleHubClient
     {
         Console.WriteLine(@"正在获取好友列表...");
 
-        using (var httpClient = new HttpClient())
+        using (var httpClient = new HttpClient(LauncherHttp.CreateHandler()))
         {
             httpClient.DefaultRequestHeaders.Add("Authorization", authHeader);
             httpClient.DefaultRequestHeaders.Add("x-xbl-contract-version", "5");
@@ -62,7 +63,7 @@ public class PeopleHubClient
     {
         Console.WriteLine(@"正在获取Xbox账户信息...");
 
-        using (var httpClient = new HttpClient())
+        using (var httpClient = new HttpClient(LauncherHttp.CreateHandler()))
         {
             httpClient.DefaultRequestHeaders.Add("Authorization", authHeader);
             httpClient.DefaultRequestHeaders.Add("x-xbl-contract-version", "3");

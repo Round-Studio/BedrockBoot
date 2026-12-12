@@ -1054,6 +1054,17 @@
     <x:String x:Key="Settings.Download.SoftwareUpdate.Desc">BedrockBoot 的更新设置</x:String>
     <x:String x:Key="Settings.Download.FuzzySearch.Title">模糊匹配</x:String>
     <x:String x:Key="Settings.Download.FuzzySearch.Desc">对搜索资源时的模糊匹配行为进行配置，启用后搜索结果会更丰富，但也会出现不相关的结果。该选项不影响搜索 Minecraft 的行为。</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Title">HTTP 代理</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Desc">用于启动器的 HTTP(S) 请求，不改变游戏或浏览器的代理。&#x0a;Linux 的系统代理模式读取代理环境变量。修改后需要重启启动器。</x:String>
+    <x:String x:Key="Settings.Download.Proxy.System">使用系统代理</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Direct">不使用代理</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Custom">使用自定义代理</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Address">HTTP 代理地址</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Edit">编辑代理地址</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Invalid">请输入有效的 HTTP 代理地址，不含用户名、密码、路径或参数。</x:String>
+    <x:String x:Key="Settings.Download.Proxy.InvalidActive">当前代理配置无效，启动器的 HTTP 请求已阻止。</x:String>
+    <x:String x:Key="Settings.Download.Proxy.SaveFailed">无法保存代理设置。</x:String>
+    <x:String x:Key="Settings.Download.Proxy.Active">本次测试使用启动时的设置：{0}。</x:String>
     <x:String x:Key="Settings.Download.NetworkTest.Title">网络测试</x:String>
     <x:String x:Key="Settings.Download.NetworkTest.Desc">测试 BedrockBoot 所使用的全部 API 网络通讯延迟</x:String>
     <x:String x:Key="Settings.Download.NetworkTest.Action.Title">开始测试</x:String>

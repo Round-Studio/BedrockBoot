@@ -26,6 +26,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Game.Pack.Server;
 
 namespace BedrockBoot.Models.Pack.Game.Server;
@@ -261,13 +262,11 @@ public class ServerChecker
             // NetherNet 端点普遍使用自签名证书；此处仅为状态查询且不发送任何凭据，故不校验证书链
             SslOptions = { RemoteCertificateValidationCallback = (_, _, _, _) => true },
             AllowAutoRedirect = false,
-            // 与 RakNet UDP 一致走直连：绕开系统代理的同步解析路径
-            UseProxy = false,
             PooledConnectionLifetime = TimeSpan.FromSeconds(30),
             ConnectTimeout = TimeSpan.FromMilliseconds(TIMEOUT_MS)
         };
 
-        return new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        return new HttpClient(LauncherHttp.Apply(handler)) { Timeout = Timeout.InfiniteTimeSpan };
     }
 
     private static async Task<(string Body, long DelayMs)> SendNetherNetJoinAsync(string host, int port, string scheme)

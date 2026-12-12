@@ -17,6 +17,7 @@
  */
 
 using System.Diagnostics;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Models.Global;
 using Octokit;
@@ -44,7 +45,7 @@ public class ProtonDownloader
 #endif
         
         // 1. 修正异步获取逻辑，避免使用 .Result
-        var client = new GitHubClient(new ProductHeaderValue("BedrockBoot.Linux"));
+        var client = LauncherGitHub.Create(new ProductHeaderValue("BedrockBoot.Linux"));
         // var releases = await client.Repository.Release.GetAll("Weather-OS", "GDK-Proton");
         var releases = await client.Repository.Release.GetAll("LukasPAH", "GDK-Proton-Custom");
         var latest = releases.FirstOrDefault(x => x.Name == ProtonVersion);

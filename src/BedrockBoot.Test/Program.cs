@@ -21,9 +21,16 @@ using System.Threading.Tasks;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 using BedrockBoot.Models.Account.Microsoft;
+using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.Game.Capes;
+using BedrockBoot.Models.Pack.Game.ShareData;
+using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Game.Pack.Capes;
+using BedrockBoot.Standard.Entity.Info.Data;
+using ICSharpCode.SharpZipLib.Zip;
+using Round.SDK.Entity;
+using GlobalModel = BedrockBoot.Core.Global.GlobalModel;
 
 namespace BedrockBoot.Microsoft
 {
@@ -31,16 +38,14 @@ namespace BedrockBoot.Microsoft
     {
         static async Task Main(string[] args)
         {
-            var instance = GameInfoHelper.GetVersionConfig(@"D:\BedrockBoot\bedrock_versions\26.60");
-            var manager = new CapesPackManager(instance);
-            var pack = manager.LoadPacks()[0];
-            pack.LoadCapeFile();
-            pack.AddCape(new CapeFileInfo()
-            {
-                CapeImagePath = @"D:\BedrockBoot\bedrock_versions\26.60\config\BedrockBoot2\capes\aurora-wings\aurora.png",
-                CapeName = "aurora",
-                Type = CapeFileType.Legendary
-            });
+            GlobalModel.Config = new ConfigEntity<ConfigEntry>(PathsList.ConfigPath);
+            GlobalModel.Config.Load();
+            
+            var folder = "D:\\BedrockBoot";
+            var core = new ShareCore(folder);
+            Console.WriteLine("Generating data hash index...");
+            core.ProcessAllInstance();
+            Console.WriteLine("Data hash index generated.");
         }
     }
 }

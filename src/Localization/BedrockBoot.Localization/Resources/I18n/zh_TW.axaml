@@ -2,6 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <x:String x:Key="LanguageName">繁體中文（台灣） - Hydrooxygen</x:String>
 
+    <x:String x:Key="Enable">開</x:String>
+    <x:String x:Key="Disable">關</x:String>
+
     <x:String x:Key="Shared.Action.Apply">應用</x:String>
     <x:String x:Key="Shared.Action.Back">返回</x:String>
     <x:String x:Key="Shared.Action.Browse">瀏覽</x:String>

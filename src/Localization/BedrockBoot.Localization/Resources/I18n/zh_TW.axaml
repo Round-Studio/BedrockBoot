@@ -1146,8 +1146,6 @@
     <x:String x:Key="Setup.Step.Style.Message">選擇您心儀的個性化選項</x:String>
     <x:String x:Key="Setup.Step.Layout.Title">選擇佈局</x:String>
     <x:String x:Key="Setup.Step.Layout.Message">選擇一個啟動器頁面佈局</x:String>
-    <x:String x:Key="Setup.Step.Import.Title">匯入目錄</x:String>
-    <x:String x:Key="Setup.Step.Import.Message">匯入屬於您的遊戲目錄，或匯入其他啟動器的目錄</x:String>
     <x:String x:Key="Setup.Step.Completed.Title">完成！</x:String>
     <x:String x:Key="Setup.Step.Completed.Message">單擊畫面中間的「開始使用」進入主畫面</x:String>
     <x:String x:Key="Setup.Layout.Title">佈局</x:String>
@@ -1167,18 +1165,47 @@
 
     <x:String x:Key="Setup.Step.Welcome">歡迎</x:String>
     <x:String x:Key="Setup.Step.Import">匯入</x:String>
+    <x:String x:Key="Setup.Step.Import.Title">綁定遊戲目錄</x:String>
+    <x:String x:Key="Setup.Step.Import.Message">新增或匯入自己的遊戲目錄，也可以匯入其他啟動器的目錄</x:String>
     <x:String x:Key="Setup.Step.Completed">完成</x:String>
     <x:String x:Key="Setup.Step.Style">個性化</x:String>
 
     <x:String x:Key="Setup.Welcome.Title">歡迎</x:String>
     <x:String x:Key="Setup.Welcome.Description">歡迎使用 BedrockBoot v2，這是初次使用向導</x:String>
 
-    <x:String x:Key="Setup.Import.Title">匯入</x:String>
-    <x:String x:Key="Setup.Import.Description">在初次使用 BedrockBoot 時，需要您進行一些操作。</x:String>
-    <x:String x:Key="Setup.Import.Folder.Header">匯入實例目錄</x:String>
-    <x:String x:Key="Setup.Import.Folder.Description">匯入一個新的實例目錄</x:String>
+    <x:String x:Key="Download.Prerequisite.NoDirectory.Title">尚未綁定遊戲目錄</x:String>
+    <x:String x:Key="Download.Prerequisite.NoDirectory.Message">目前沒有綁定任何遊戲目錄，請先前往綁定遊戲目錄。</x:String>
+    <x:String x:Key="Download.Prerequisite.NoGame.Title">尚未安裝遊戲</x:String>
+    <x:String x:Key="Download.Prerequisite.NoGame.Message">目前沒有已安裝的遊戲，請先前往下載 Minecraft。</x:String>
+    <x:String x:Key="Download.Prerequisite.Go">前往</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.Title">沒有相容的 LeviLamina 實例</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.Message">目前沒有安裝相容 LeviLamina 的遊戲實例，請選擇安裝載入器或下載新實例。</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.Requirement">此模組需要 LeviLamina {0}。目前沒有符合需求的實例。</x:String>
+    <x:String x:Key="Download.Prerequisite.DownloadInstance">前往下載新實例</x:String>
+    <x:String x:Key="Download.Prerequisite.InstallLoader">前往安裝</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.BuildUnavailable">目前找不到可下載的相容 Minecraft 版本。您可以前往 Minecraft 搜尋頁查看可用版本。</x:String>
+
+    <x:String x:Key="Setup.Import.Title">綁定遊戲實例目錄</x:String>
+    <x:String x:Key="Setup.Import.Description">初次使用 BedrockBoot 時，您需要綁定遊戲實例目錄才能遊玩。您可以新增或匯入自己的遊戲實例目錄，也可以匯入其他啟動器的目錄。</x:String>
+    <x:String x:Key="Setup.Import.Folder.Header">新增或綁定遊戲實例目錄</x:String>
+    <x:String x:Key="Setup.Import.Folder.Description">選擇一個空資料夾作為實例目錄，或綁定現有的實例目錄。</x:String>
     <x:String x:Key="Setup.Import.Other.Header">匯入其他啟動器配置</x:String>
     <x:String x:Key="Setup.Import.Other.Description">匯入其他第三方啟動器的配置文件，例如 LeviLauncher</x:String>
+    <x:String x:Key="Setup.Import.Current.Name">啟動器所在目錄</x:String>
+    <x:String x:Key="Setup.Import.Preview.NoGames">這裡沒有已安裝的遊戲</x:String>
+    <x:String x:Key="Setup.Import.Preview.NoGamesDetected">未偵測到遊戲</x:String>
+    <x:String x:Key="Setup.Import.Preview.GameCount">共 {0} 個遊戲</x:String>
+    <x:String x:Key="GameFolder.Notice.Added">新增目錄 [{0}] 成功</x:String>
+    <x:String x:Key="GameFolder.Notice.BindingSucceeded">綁定成功</x:String>
+    <x:String x:Key="GameFolder.Notice.BoundDirectory">已綁定目錄 [{0}]</x:String>
+    <x:String x:Key="GameFolder.Notice.DetectedGames">已偵測到 {0} 個遊戲</x:String>
+    <x:String x:Key="GameFolder.Notice.Duplicate">此目錄已新增，無法再次新增</x:String>
+    <x:String x:Key="GameFolder.Notice.BoundScanFailed">已綁定目錄 [{0}]，但無法讀取遊戲實例</x:String>
+    <x:String x:Key="Setup.Import.Current.Header">使用啟動器所在目錄</x:String>
+    <x:String x:Key="Setup.Import.Current.Description">將啟動器所在的資料夾綁定為實例目錄。</x:String>
+    <x:String x:Key="Setup.Import.Preview.Title">已綁定的遊戲目錄</x:String>
+    <x:String x:Key="Setup.Import.Preview.Empty">尚未綁定任何遊戲目錄。</x:String>
+    <x:String x:Key="Setup.Import.Preview.ScanFailed">無法讀取此目錄中的遊戲實例。</x:String>
     <x:String x:Key="Setup.Import.Dialog.AddFolder.Title">添加游戲根目錄</x:String>
     <x:String x:Key="Setup.Import.Dialog.AddFolder.Action">添加</x:String>
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">匯入第三方啟動器配置</x:String>

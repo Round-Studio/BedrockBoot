@@ -1106,8 +1106,6 @@
     <x:String x:Key="Setup.Step.Style.Message">お好みのパーソナライズ項目を選択してください</x:String>
     <x:String x:Key="Setup.Step.Layout.Title">レイアウトを選択</x:String>
     <x:String x:Key="Setup.Step.Layout.Message">ランチャーのホーム画面のレイアウトを選択してください</x:String>
-    <x:String x:Key="Setup.Step.Import.Title">ディレクトリをインポート</x:String>
-    <x:String x:Key="Setup.Step.Import.Message">ゲームディレクトリ、または他のランチャーのディレクトリをインポートします</x:String>
     <x:String x:Key="Setup.Step.Completed.Title">完了！</x:String>
     <x:String x:Key="Setup.Step.Completed.Message">画面中央の「使い始める」をクリックしてホーム画面へ進みます</x:String>
     <x:String x:Key="Setup.Layout.Title">レイアウト</x:String>
@@ -1127,18 +1125,47 @@
 
     <x:String x:Key="Setup.Step.Welcome">ようこそ</x:String>
     <x:String x:Key="Setup.Step.Import">インポート</x:String>
+    <x:String x:Key="Setup.Step.Import.Title">ゲームフォルダーの設定</x:String>
+    <x:String x:Key="Setup.Step.Import.Message">ゲームフォルダーを追加するか、他のランチャーなどからインポートします</x:String>
     <x:String x:Key="Setup.Step.Completed">完了</x:String>
     <x:String x:Key="Setup.Step.Style">パーソナライズ</x:String>
 
     <x:String x:Key="Setup.Welcome.Title">ようこそ</x:String>
     <x:String x:Key="Setup.Welcome.Description">BedrockBoot v2 へようこそ。これは初回使用時のウィザードです</x:String>
 
-    <x:String x:Key="Setup.Import.Title">インポート</x:String>
-    <x:String x:Key="Setup.Import.Description">BedrockBoot を初めて使用する際に、いくつかの操作が必要です。</x:String>
-    <x:String x:Key="Setup.Import.Folder.Header">インスタンスディレクトリをインポート</x:String>
-    <x:String x:Key="Setup.Import.Folder.Description">新しいインスタンスディレクトリをインポート</x:String>
+    <x:String x:Key="Download.Prerequisite.NoDirectory.Title">ゲームフォルダーが未登録です</x:String>
+    <x:String x:Key="Download.Prerequisite.NoDirectory.Message">ダウンロードする前にゲームフォルダーを登録してください。</x:String>
+    <x:String x:Key="Download.Prerequisite.NoGame.Title">ゲームがインストールされていません</x:String>
+    <x:String x:Key="Download.Prerequisite.NoGame.Message">先に Minecraft をダウンロードしてください。</x:String>
+    <x:String x:Key="Download.Prerequisite.Go">移動</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.Title">対応する LeviLamina インスタンスがありません</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.Message">対応する LeviLamina がインストールされたゲームインスタンスが必要です。</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.Requirement">この MOD には LeviLamina {0} が必要です。条件を満たすインスタンスがありません。</x:String>
+    <x:String x:Key="Download.Prerequisite.DownloadInstance">新しいインスタンスをダウンロード</x:String>
+    <x:String x:Key="Download.Prerequisite.InstallLoader">ローダーをインストール</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.BuildUnavailable">ダウンロード可能な互換性のある Minecraft ビルドが見つかりません。Minecraft の検索画面で利用可能なビルドを確認できます。</x:String>
+
+    <x:String x:Key="Setup.Import.Title">ゲームインスタンスのフォルダーを設定</x:String>
+    <x:String x:Key="Setup.Import.Description">BedrockBoot で遊ぶには、初回起動時にゲームインスタンスのフォルダーを追加またはインポートしてください。他のランチャーからフォルダーをインポートすることもできます。</x:String>
+    <x:String x:Key="Setup.Import.Folder.Header">ゲームインスタンスのフォルダーを追加・登録</x:String>
+    <x:String x:Key="Setup.Import.Folder.Description">空のフォルダーをインスタンス用に設定するか、既存のインスタンスフォルダーを登録します。</x:String>
     <x:String x:Key="Setup.Import.Other.Header">他のランチャー設定をインポート</x:String>
     <x:String x:Key="Setup.Import.Other.Description">LeviLauncher など、他のサードパーティランチャーの設定ファイルをインポート</x:String>
+    <x:String x:Key="Setup.Import.Current.Name">ランチャーのフォルダー</x:String>
+    <x:String x:Key="Setup.Import.Preview.NoGames">ここにはゲームがインストールされていません。</x:String>
+    <x:String x:Key="Setup.Import.Preview.NoGamesDetected">ゲームが見つかりません</x:String>
+    <x:String x:Key="Setup.Import.Preview.GameCount">ゲーム {0} 件</x:String>
+    <x:String x:Key="GameFolder.Notice.Added">フォルダー [{0}] を追加しました。</x:String>
+    <x:String x:Key="GameFolder.Notice.BindingSucceeded">登録完了</x:String>
+    <x:String x:Key="GameFolder.Notice.BoundDirectory">登録したフォルダー: [{0}]</x:String>
+    <x:String x:Key="GameFolder.Notice.DetectedGames">ゲームが {0} 件見つかりました</x:String>
+    <x:String x:Key="GameFolder.Notice.Duplicate">このフォルダーはすでに追加されています。</x:String>
+    <x:String x:Key="GameFolder.Notice.BoundScanFailed">フォルダー [{0}] を登録しましたが、ゲームを読み込めませんでした。</x:String>
+    <x:String x:Key="Setup.Import.Current.Header">ランチャーのフォルダーを使う</x:String>
+    <x:String x:Key="Setup.Import.Current.Description">BedrockBoot があるフォルダーをインスタンス用に登録します。</x:String>
+    <x:String x:Key="Setup.Import.Preview.Title">登録済みのゲームフォルダー</x:String>
+    <x:String x:Key="Setup.Import.Preview.Empty">ゲームフォルダーはまだ登録されていません。</x:String>
+    <x:String x:Key="Setup.Import.Preview.ScanFailed">このフォルダーのゲームインスタンスを読み込めませんでした。</x:String>
     <x:String x:Key="Setup.Import.Dialog.AddFolder.Title">ゲームルートディレクトリを追加</x:String>
     <x:String x:Key="Setup.Import.Dialog.AddFolder.Action">追加</x:String>
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">サードパーティランチャー設定をインポート</x:String>

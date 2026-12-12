@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using BedrockBoot.Service.Download;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -28,6 +29,7 @@ using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Core.Global;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Views.Control.Items;
 using BedrockBoot.Views.DialogContent;
@@ -69,7 +71,7 @@ public partial class DrawDownloadGameContent : UserControl
         if (folders is { Count: > 0 })
         {
             foreach (var folder in folders)
-                InstallFolder.Items.Add($"[{folder.GameFolderName}] {folder.GameFolderPath}");
+                InstallFolder.Items.Add($"[{GameFolderHelper.GetDisplayName(folder)}] {GameFolderHelper.GetDisplayPath(folder)}");
             InstallFolder.SelectedIndex = Math.Clamp(GlobalModel.Config.Data.GameFolderSelIndex, 0, folders.Count - 1);
         }
 
@@ -154,6 +156,7 @@ public partial class DrawDownloadGameContent : UserControl
     /// </summary>
     private void InstallBtn_OnClick(object? sender, RoutedEventArgs e)
     {
+        if (!DownloadPrerequisites.RequireGameDirectory()) return;
         // 如果没有配置游戏目录，弹出添加对话框
         if (InstallFolder.Items.Count <= 0)
         {
@@ -167,23 +170,12 @@ public partial class DrawDownloadGameContent : UserControl
                 AccountButton = DialogButtons.CloseButton,
                 CloseAction = () =>
                 {
-                    if (Directory.Exists(dialog.FolderPath))
-                    {
-                        var name = string.IsNullOrEmpty(dialog.FolderName)
-                            ? Path.GetFileName(Path.GetDirectoryName(dialog.FolderPath))
-                            : dialog.FolderName;
+                    var folder = dialog.GetNewFolder();
+                    if (folder == null || !GameFolderHelper.TryRegister(folder)) return;
 
-                        GlobalModel.Config.Data.GameFolders ??= new List<GameFolderInfo>();
-                        GlobalModel.Config.Data.GameFolders.Add(new GameFolderInfo
-                        {
-                            GameFolderPath = dialog.FolderPath,
-                            GameFolderName = name ?? "Minecraft"
-                        });
-                        GlobalModel.Config.Save();
-
-                        UpdateUI();
-                        ExecuteInstallTask();
-                    }
+                    GameFolderHelper.ShowAdded(folder);
+                    UpdateUI();
+                    ExecuteInstallTask();
                 }
             });
         }

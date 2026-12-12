@@ -21,10 +21,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
-using BedrockBoot.Views.DialogContent.Loader.LeviLamina;
+using BedrockBoot.Service.Download;
 using OnePointUI.Avalonia.Base.Entry;
-using OnePointUI.Avalonia.Base.Enum;
-using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Service.Protocol.Routes;
 
@@ -77,7 +75,7 @@ public class InstallProtocolRoute : IProtocolRoute
                 return;
             }
 
-            OpenInstallDialog(detail, version, label);
+            await LeviLaminaModDownload.OpenAsync(detail, version, label);
         }
         catch (Exception ex)
         {
@@ -100,28 +98,6 @@ public class InstallProtocolRoute : IProtocolRoute
 
         var best = LeviVersionSpec.SelectBest(versions.Select(v => v.Version), versionSpec);
         return versions.FirstOrDefault(v => string.Equals(v.Version, best, StringComparison.Ordinal));
-    }
-
-    /// <summary>
-    ///     弹框选目标实例，确认后走与下载页完全相同的安装入口。
-    ///     调用时机已在 UI 线程（Dispatch 由 Dispatcher.UIThread.Post 投递，网络 await 后上下文不变）。
-    /// </summary>
-    private static void OpenInstallDialog(LeviModDetail detail, LeviModVersion version, string label)
-    {
-        var chooseInstanceDialog = new DialogChooseLeviLaminaModInstallInstanceContent(detail, version, label);
-        DialogHost.Show(new()
-        {
-            Title = string.Format(I18nManager.Instance["LeviLamina.Search.Install"], detail.Name, version.Version),
-            Content = chooseInstanceDialog,
-            CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"],
-            PrimaryButtonText = I18nManager.Instance["Shared.Action.Cancel"],
-            AccountButton = DialogButtons.CloseButton,
-            CloseAction = () =>
-            {
-                var installer = new LeviLaminaModsInstaller(detail, version, label);
-                installer.Install(chooseInstanceDialog.SavePath);
-            }
-        });
     }
 
     private static void ShowErrorNotice(string modId, string message)

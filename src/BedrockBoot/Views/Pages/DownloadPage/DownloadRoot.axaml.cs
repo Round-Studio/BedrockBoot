@@ -19,6 +19,7 @@
 using Avalonia.Interactivity;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Info;
+using BedrockBoot.Standard.Enum.Search;
 using BedrockBoot.Views.Pages.DownloadPage.SearchSubPage;
 
 namespace BedrockBoot.Views.Pages.DownloadPage;
@@ -58,6 +59,14 @@ public partial class DownloadRoot : BedrockBootPage
         // 离开下载页后整理一次工作集，把内存还给系统
         BedrockBoot.Windows.Models.ProcessMemoryTrimmer.TrimProcess();
 #endif
+    }
+
+    internal void OpenMinecraftSearch()
+    {
+        if (MainFrame.GetCurrentPage() != _searchPage)
+            NavigateTo(_searchPage);
+
+        DownloadSearch.NavigateInnerFrame(new SearchDetailed(new SearchInfo { Type = SearchResourceType.Minecraft }));
     }
 
     public void NavigateTo(object page)

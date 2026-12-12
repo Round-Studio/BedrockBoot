@@ -1112,8 +1112,6 @@
     <x:String x:Key="Setup.Step.Style.Message">Выберите предпочитаемые параметры персонализации</x:String>
     <x:String x:Key="Setup.Step.Layout.Title">Выбор макета</x:String>
     <x:String x:Key="Setup.Step.Layout.Message">Выберите макет главной страницы лаунчера</x:String>
-    <x:String x:Key="Setup.Step.Import.Title">Импорт каталогов</x:String>
-    <x:String x:Key="Setup.Step.Import.Message">Импортируйте игровой каталог или каталог из другого лаунчера</x:String>
     <x:String x:Key="Setup.Step.Completed.Title">Готово!</x:String>
     <x:String x:Key="Setup.Step.Completed.Message">Нажмите «Начать» в центре, чтобы перейти на главный экран</x:String>
     <x:String x:Key="Setup.Layout.Title">Макет</x:String>
@@ -1133,18 +1131,47 @@
 
     <x:String x:Key="Setup.Step.Welcome">Добро пожаловать</x:String>
     <x:String x:Key="Setup.Step.Import">Импорт</x:String>
+    <x:String x:Key="Setup.Step.Import.Title">Настройка игровых папок</x:String>
+    <x:String x:Key="Setup.Step.Import.Message">Добавьте игровую папку или импортируйте её, в том числе из другого лаунчера.</x:String>
     <x:String x:Key="Setup.Step.Completed">Закончено</x:String>
     <x:String x:Key="Setup.Step.Style">Персонализация</x:String>
 
     <x:String x:Key="Setup.Welcome.Title">Добро пожаловать</x:String>
     <x:String x:Key="Setup.Welcome.Description">Добро пожаловать в BedrockBoot v2; это руководство по первоначальной настройке.</x:String>
 
-    <x:String x:Key="Setup.Import.Title">Импорт</x:String>
-    <x:String x:Key="Setup.Import.Description">Поскольку вы впервые используете BedrockBoot, нам необходимо выполнить некоторую настройку.</x:String>
-    <x:String x:Key="Setup.Import.Folder.Header">Импортировать каталог экземпляров</x:String>
-    <x:String x:Key="Setup.Import.Folder.Description">Импортируйте новый каталог экземпляра</x:String>
+    <x:String x:Key="Download.Prerequisite.NoDirectory.Title">Игровая папка не подключена</x:String>
+    <x:String x:Key="Download.Prerequisite.NoDirectory.Message">Подключите игровую папку перед скачиванием.</x:String>
+    <x:String x:Key="Download.Prerequisite.NoGame.Title">Нет установленных игр</x:String>
+    <x:String x:Key="Download.Prerequisite.NoGame.Message">Сначала скачайте Minecraft.</x:String>
+    <x:String x:Key="Download.Prerequisite.Go">Перейти</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.Title">Нет совместимого экземпляра LeviLamina</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.Message">Требуется игровой экземпляр с совместимой версией LeviLamina.</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.Requirement">Для мода требуется LeviLamina {0}. Подходящих экземпляров нет.</x:String>
+    <x:String x:Key="Download.Prerequisite.DownloadInstance">Скачать новый экземпляр</x:String>
+    <x:String x:Key="Download.Prerequisite.InstallLoader">Установить загрузчик</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.BuildUnavailable">Совместимая сборка Minecraft для скачивания не найдена. Доступные сборки можно посмотреть в поиске Minecraft.</x:String>
+
+    <x:String x:Key="Setup.Import.Title">Настройка папок игровых экземпляров</x:String>
+    <x:String x:Key="Setup.Import.Description">Перед первым запуском игры в BedrockBoot добавьте или импортируйте папку игровых экземпляров. Можно также импортировать папку из другого лаунчера.</x:String>
+    <x:String x:Key="Setup.Import.Folder.Header">Добавить папку игровых экземпляров</x:String>
+    <x:String x:Key="Setup.Import.Folder.Description">Выберите пустую папку для новых экземпляров или подключите существующую папку.</x:String>
     <x:String x:Key="Setup.Import.Other.Header">Импортировать другие конфигурации лаунчера</x:String>
     <x:String x:Key="Setup.Import.Other.Description">Импортируйте конфигурации из других сторонних программ запуска, таких как LeviLauncher.</x:String>
+    <x:String x:Key="Setup.Import.Current.Name">Папка лаунчера</x:String>
+    <x:String x:Key="Setup.Import.Preview.NoGames">Здесь нет установленных игр.</x:String>
+    <x:String x:Key="Setup.Import.Preview.NoGamesDetected">Игры не найдены</x:String>
+    <x:String x:Key="Setup.Import.Preview.GameCount">Игр: {0}</x:String>
+    <x:String x:Key="GameFolder.Notice.Added">Папка [{0}] успешно добавлена.</x:String>
+    <x:String x:Key="GameFolder.Notice.BindingSucceeded">Подключение выполнено</x:String>
+    <x:String x:Key="GameFolder.Notice.BoundDirectory">Подключённая папка: [{0}]</x:String>
+    <x:String x:Key="GameFolder.Notice.DetectedGames">Найдено игр: {0}</x:String>
+    <x:String x:Key="GameFolder.Notice.Duplicate">Эта папка уже добавлена.</x:String>
+    <x:String x:Key="GameFolder.Notice.BoundScanFailed">Папка [{0}] подключена, но игры в ней не удалось прочитать.</x:String>
+    <x:String x:Key="Setup.Import.Current.Header">Использовать папку лаунчера</x:String>
+    <x:String x:Key="Setup.Import.Current.Description">Использовать папку BedrockBoot для игровых экземпляров.</x:String>
+    <x:String x:Key="Setup.Import.Preview.Title">Подключённые игровые папки</x:String>
+    <x:String x:Key="Setup.Import.Preview.Empty">Игровые папки пока не подключены.</x:String>
+    <x:String x:Key="Setup.Import.Preview.ScanFailed">Не удалось прочитать игровые экземпляры в этой папке.</x:String>
     <x:String x:Key="Setup.Import.Dialog.AddFolder.Title">Добавить корневой каталог игры</x:String>
     <x:String x:Key="Setup.Import.Dialog.AddFolder.Action">Добавлять</x:String>
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">Импорт сторонних конфигураций</x:String>

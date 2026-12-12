@@ -17,6 +17,7 @@
  */
 
 using System;
+using System.Threading.Tasks;
 
 namespace BedrockBoot.Standard.Entity;
 
@@ -25,6 +26,6 @@ public class OtherLauncherInfo
     public string Name { get; set; }
     public string IconUrl { get; set; }
     public string ConfigFile { get; set; }
-    public Action<string>? OnImport { get; set; }
+    public Func<string, Task<GameFolderInfo?>>? OnImport { get; set; }
     public bool IsExists { get; set; } = true;
 }

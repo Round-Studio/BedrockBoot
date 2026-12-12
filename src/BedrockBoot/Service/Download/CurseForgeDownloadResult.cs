@@ -92,9 +92,12 @@ public class CurseForgeDownloadResult : IDownloadResult
             Version = string.Join('.', x.GameVersions),
             FileSize = (uint)x.FileLength,
             IsEnableSaveAs = true,
-            OnDownload = (s) =>
+            OnDownload = async (s) =>
             {
-                var dialog = new DialogChooseGameContent();
+                var folderIndex = await DownloadPrerequisites.RequireInstalledGameAsync();
+                if (folderIndex == null) return;
+
+                var dialog = new DialogChooseGameContent(folderIndex);
 
                 DialogHost.Show(new DialogInfo
                 {
@@ -116,6 +119,7 @@ public class CurseForgeDownloadResult : IDownloadResult
             },
             OnSaveAs = async (s) =>
             {
+                if (await DownloadPrerequisites.RequireInstalledGameAsync() == null) return;
                 var topLevel = TopLevel.GetTopLevel(GlobalModel.MainWindow);
                 if (topLevel == null) return;
 

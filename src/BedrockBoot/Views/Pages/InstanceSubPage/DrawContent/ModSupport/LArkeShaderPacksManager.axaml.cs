@@ -101,10 +101,10 @@ public partial class LArkeShaderPacksManager : UserControl
                 {
                     Title = string.Format(I18nManager.Instance["Instance.Mods.DeletePack.Format"], pkg.PackName),
                     Content = I18nManager.Instance["Instance.Mods.DeleteConfirm"],
-                    CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"],
-                    PrimaryButtonText = I18nManager.Instance["Shared.Action.Cancel"],
-                    AccountButton = DialogButtons.CloseButton,
-                    CloseAction = () =>
+                    PrimaryButtonText = I18nManager.Instance["Shared.Action.Delete"],
+                    CloseButtonText = I18nManager.Instance["Shared.Action.Cancel"],
+                    AccountButton = DialogButtons.PrimaryButton,
+                    PrimaryAction = () =>
                     {
                         File.Delete(pkg.PackPath);
                         _allPacks = ShaderPackManager.GetShaderPacks();

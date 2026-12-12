@@ -31,6 +31,7 @@ using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.Game.Archive;
 using BedrockBoot.Standard.Core;
 using OnePointUI.Avalonia.Base.Entry;
+using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using Round.SDK.Helper;
 
@@ -169,9 +170,10 @@ public partial class ArchiveBackupItem : UserControl
         {
             Title = I18nManager.Instance["Archive.Delete.Warn.Title"],
             Content = I18nManager.Instance["Archive.Delete.Warn.Content.Backup"],
-            CloseButtonText = I18nManager.Instance["Archive.Delete.Warn.Confirm"],
-            PrimaryButtonText = I18nManager.Instance["Shared.Action.Cancel"],
-            CloseAction = () =>
+            PrimaryButtonText = I18nManager.Instance["Archive.Delete.Warn.Confirm"],
+            CloseButtonText = I18nManager.Instance["Shared.Action.Cancel"],
+            AccountButton = DialogButtons.PrimaryButton,
+            PrimaryAction = () =>
             {
                 if (BackupInfo != null)
                     GlobalModel.ArchiveBackup.DeleteArchiveBackup(_manifest.Uuid, BackupInfo.FolderID);

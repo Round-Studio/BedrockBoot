@@ -31,6 +31,7 @@ using BedrockBoot.Models.Helper;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DialogContent.Skin;
 using OnePointUI.Avalonia.Base.Entry;
+using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Views.Control.Items;
@@ -102,9 +103,10 @@ public partial class GameResourcePackItem : UserControl
         {
             Title = i18n["Instance.Resource.Delete.Title"],
             Content = $"{i18n["Instance.Resource.Delete.Content"]}\n{i18n["Common.Action.Irreversible"]}",
-            CloseButtonText = i18n["MainWindow.Common.Confirm"],
-            PrimaryButtonText = i18n["MainWindow.Common.Cancel"],
-            CloseAction = () =>
+            PrimaryButtonText = i18n["Shared.Action.Delete"],
+            CloseButtonText = i18n["MainWindow.Common.Cancel"],
+            AccountButton = DialogButtons.PrimaryButton,
+            PrimaryAction = () =>
             {
                 DialogHost.Show(new DialogInfo
                 {

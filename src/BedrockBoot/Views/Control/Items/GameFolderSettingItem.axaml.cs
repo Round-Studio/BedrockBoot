@@ -54,10 +54,11 @@ public partial class GameFolderSettingItem : UserControl
 
     private void UpdateUI()
     {
-        FolderNameBox.Text = GameFolderInfo.GameFolderName;
+        FolderNameBox.Text = GameFolderHelper.GetDisplayName(GameFolderInfo);
+        SettingBtn.IsVisible = !GameInfoHelper.IsLauncherDirectoryEntry(GameFolderInfo.GameFolderPath);
         FolderType.Text = GameFolderInfo.GameFolderType.ToString();
         FolderType.IsVisible = GameFolderInfo.GameFolderType != GameFolderType.BedrockBoot;
-        Card.Description = GameFolderInfo.GameFolderPath;
+        Card.Description = GameFolderHelper.GetDisplayPath(GameFolderInfo);
     }
 
     /// <summary>
@@ -86,10 +87,10 @@ public partial class GameFolderSettingItem : UserControl
         {
             Title = i18n["Setting.Folder.Delete.Title"],
             Content = i18n["Setting.Folder.Delete.Content"],
-            SecondaryButtonText = i18n["MainWindow.Common.Cancel"],
-            CloseButtonText = i18n["MainWindow.Common.Delete"],
-            AccountButton = DialogButtons.SecondaryButton,
-            CloseAction = () =>
+            PrimaryButtonText = i18n["MainWindow.Common.Delete"],
+            CloseButtonText = i18n["MainWindow.Common.Cancel"],
+            AccountButton = DialogButtons.CloseButton,
+            PrimaryAction = () =>
             {
                 var folders = GlobalModel.Config.Data.GameFolders;
                 var target = folders.Find(x =>
@@ -111,8 +112,11 @@ public partial class GameFolderSettingItem : UserControl
     /// </summary>
     private void SettingBtn_OnClick(object? sender, RoutedEventArgs e)
     {
+        if (GameInfoHelper.IsLauncherDirectoryEntry(GameFolderInfo.GameFolderPath)) return;
+
         var body = new DialogAddGameFolderContent
         {
+            ShowLauncherDirectoryOption = false,
             FolderName = GameFolderInfo.GameFolderName,
             FolderPath = GameFolderInfo.GameFolderPath
         };
@@ -134,8 +138,15 @@ public partial class GameFolderSettingItem : UserControl
 
                 if (target != null)
                 {
-                    target.GameFolderName = body.FolderName;
-                    target.GameFolderPath = body.FolderPath;
+                    var isLauncherDirectory = GameInfoHelper.IsLauncherDirectoryEntry(body.FolderPath.Trim());
+                    if (isLauncherDirectory && GameInfoHelper.IsGameFolderRegistered(GameInfoHelper.LauncherDirectoryEntry))
+                    {
+                        GameFolderHelper.ShowDuplicate();
+                        return;
+                    }
+
+                    target.GameFolderName = isLauncherDirectory ? GameFolderHelper.LauncherDirectoryName : body.FolderName;
+                    target.GameFolderPath = isLauncherDirectory ? GameInfoHelper.LauncherDirectoryEntry : body.FolderPath;
 
                     GlobalModel.Config.Save();
 

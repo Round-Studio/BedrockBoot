@@ -28,10 +28,7 @@ using BedrockBoot.Standard.Entity.Info.Download;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using BedrockBoot.Standard.Interface.Download;
-using BedrockBoot.Views.DialogContent.Loader.LeviLamina;
 using OnePointUI.Avalonia.Base.Entry;
-using OnePointUI.Avalonia.Base.Enum;
-using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
 namespace BedrockBoot.Service.Download;
 
@@ -156,32 +153,14 @@ public class LeviLaminaDownloadResult : IDownloadResult
                 GroupTitle = groupTitle,
                 GroupSubtitle = groupSubtitle,
                 IsPrerelease = version.Prerelease,
-                OnDownload = (s) =>
+                OnDownload = async (s) =>
                 {
-                    OpenInstallDialog(version, label);
+                    await LeviLaminaModDownload.OpenAsync(_entry, version, label);
                 }
             });
         }
 
         return files;
-    }
-
-    private void OpenInstallDialog(LeviModVersion version, string label)
-    {
-        var chooseInstanceDialog = new DialogChooseLeviLaminaModInstallInstanceContent(_entry, version, label);
-        DialogHost.Show(new()
-        {
-            Title = string.Format(I18nManager.Instance["LeviLamina.Search.Install"], SearchInfo.Name, version.Version),
-            Content = chooseInstanceDialog,
-            CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"],
-            PrimaryButtonText = I18nManager.Instance["Shared.Action.Cancel"],
-            AccountButton = DialogButtons.CloseButton,
-            CloseAction = () =>
-            {
-                var installer = new LeviLaminaModsInstaller(_entry, version, label);
-                installer.Install(chooseInstanceDialog.SavePath);
-            }
-        });
     }
 
     private Task<LeviModDetail> GetDetailAsync()

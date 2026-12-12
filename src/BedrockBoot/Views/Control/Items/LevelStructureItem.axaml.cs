@@ -139,9 +139,10 @@ public partial class LevelStructureItem : UserControl
         {
             Title = I18nManager.Instance["Archive.Delete.Warn.Title"],
             Content = string.Format(I18nManager.Instance["LevelSettings.Structure.DeleteConfirm"], _info.StructureId),
-            CloseButtonText = I18nManager.Instance["Archive.Delete.Warn.Confirm"],
-            PrimaryButtonText = I18nManager.Instance["Shared.Action.Cancel"],
-            CloseAction = () =>
+            PrimaryButtonText = I18nManager.Instance["Archive.Delete.Warn.Confirm"],
+            CloseButtonText = I18nManager.Instance["Shared.Action.Cancel"],
+            AccountButton = DialogButtons.PrimaryButton,
+            PrimaryAction = () =>
             {
                 try
                 {

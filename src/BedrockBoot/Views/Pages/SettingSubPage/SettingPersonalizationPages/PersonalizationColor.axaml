@@ -37,8 +37,9 @@
                         </ComboBox>
                     </StackPanel>
                 </onePoint:SettingExpander.RightContent>
-                <StackPanel Margin="16" Spacing="12">
-                    <StackPanel Spacing="10">
+                <StackPanel>
+                    <StackPanel Spacing="10"
+                                Margin="16,0">
                         <StackPanel x:Name="RecentColorsPanel" IsVisible="False" Spacing="4">
                             <TextBlock FontWeight="SemiBold" Text="{DynamicResource Settings.Color.Recent}" />
                             <widgets:AccentPresetPicker x:Name="RecentColorsView" HorizontalAlignment="Left"
@@ -48,7 +49,7 @@
                         <StackPanel Spacing="4">
                             <TextBlock x:Name="PresetsTitle" FontWeight="SemiBold"
                                        Text="{DynamicResource Settings.Color.Presets}" />
-                            <widgets:AccentPresetPicker x:Name="ColorsView" MaxWidth="540" HorizontalAlignment="Left"
+                            <widgets:AccentPresetPicker x:Name="ColorsView" HorizontalAlignment="Left"
                                                        SelectionChanged="ColorsView_OnSelectionChanged"
                                                        AutomationProperties.Name="{DynamicResource Settings.Color.Presets}" />
                         </StackPanel>
@@ -65,12 +66,6 @@
                         <ToggleSwitch x:Name="AdaptiveColors" IsCheckedChanged="AdaptiveColors_OnIsCheckedChanged"
                                       AutomationProperties.Name="{DynamicResource Settings.Color.Adaptive}" />
                     </onePoint:SettingCard>
-
-                    <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
-                        <local:AccentThemePreview x:Name="LightPreview" />
-                        <local:AccentThemePreview x:Name="DarkPreview"
-                                                 AreButtonsEnabled="{Binding #LightPreview.AreButtonsEnabled, Mode=TwoWay}" />
-                    </WrapPanel>
                 </StackPanel>
             </onePoint:SettingExpander>
         </StackPanel>

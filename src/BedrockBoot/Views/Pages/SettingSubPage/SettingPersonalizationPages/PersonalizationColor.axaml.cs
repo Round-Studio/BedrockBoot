@@ -65,8 +65,6 @@ public partial class PersonalizationColor : ISettingPage
         {
             var color = _accentTheme.CurrentColor;
             var palette = AccentPalette.Create(color);
-            LightPreview.Update(palette, false, _accentTheme.UsesAdaptiveColors);
-            DarkPreview.Update(palette, true, _accentTheme.UsesAdaptiveColors);
             AdaptiveColors.IsChecked = _accentTheme.UsesAdaptiveColors;
             CurrentSwatch.Background = new SolidColorBrush(color);
             CurrentHex.Text = AccentThemeService.Hex(color);

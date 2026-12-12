@@ -35,6 +35,7 @@ public partial class DialogLeviLaminaChooseVersionContent : UserControl
         _versions = versions;
         versions.ForEach(v => VersionList.Items.Add(new ListBoxItem
         {
+            Padding = new (8),
             Content = v
         }));
         VersionList.SelectedIndex = 0;

@@ -136,6 +136,7 @@ public partial class DialogGameInstallInfoContent : UserControl
                         itemList.Add(item);
                         SourceSelBox.Items.Add(new ListBoxItem()
                         {
+                            Padding = new (8),
                             Content = item
                         });
                     }

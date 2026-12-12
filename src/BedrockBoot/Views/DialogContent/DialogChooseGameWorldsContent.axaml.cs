@@ -42,6 +42,7 @@ public partial class DialogChooseGameWorldsContent : UserControl
         {
             WorldsList.Items.Add(new ListBoxItem
             {
+                Padding = new (8),
                 Content = new TextBlock
                 {
                     Text = w.Name,

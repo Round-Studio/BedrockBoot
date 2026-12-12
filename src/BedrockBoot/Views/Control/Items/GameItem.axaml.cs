@@ -22,7 +22,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
-using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -123,27 +122,17 @@ public partial class GameItem : UserControl
         {
             VerticalAlignment = VerticalAlignment.Center,
             Text = GetVersionTypeText(VersionInfo.Info.VersionType),
-             Background = GetResourceBrush("AccentSubtleBrush", new SolidColorBrush(Color.FromArgb(0x33, 0x80, 0x80, 0x80)))
-
+            Classes = { "VersionMetadata" }
         });
 
         HeaderLabelsPanel.Children.Add(new LabelBox
         {
             VerticalAlignment = VerticalAlignment.Center,
             Text = VersionInfo.Info.BuildType.ToString(),
-            // 弱化处理，避免和启动按钮抢主色
-            Background = GetResourceBrush("AccentSubtleBrush", new SolidColorBrush(Color.FromArgb(0x33, 0x80, 0x80, 0x80)))
+            Classes = { "VersionMetadata" }
         });
 
         HeaderLabelsPanel.IsVisible = true;
-    }
-    private IBrush GetResourceBrush(string resourceKey, IBrush fallback)
-    {
-        if (this.TryFindResource(resourceKey, out var res) && res is IBrush brush)
-        {
-            return brush;
-        }
-        return fallback;
     }
     private static string GetVersionTypeText(MinecraftGameTypeVersion versionType)
     {

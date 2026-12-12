@@ -1,0 +1,36 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:accent="using:BedrockBoot.Models.Style"
+        xmlns:onePoint="using:OnePointUI.Avalonia.Styling.Controls.OnePointControls"
+        xmlns:converters="using:BedrockBoot.Converters">
+    <Styles.Resources>
+        <converters:LabelBoxBackgroundConverter x:Key="LabelBoxBackgroundConverter" />
+    </Styles.Resources>
+
+    <Style Selector="onePoint|LabelBox[(accent|AccentStyle.IsAdaptive)=True]">
+        <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Padding="{TemplateBinding Padding}" CornerRadius="3">
+                    <Border.Background>
+                        <MultiBinding Converter="{StaticResource LabelBoxBackgroundConverter}">
+                            <ReflectionBinding Path="Background" RelativeSource="{RelativeSource TemplatedParent}" />
+                            <ReflectionBinding Path="ActualThemeVariant" RelativeSource="{RelativeSource TemplatedParent}" />
+                            <!-- Accent brushes retain their instances when their colors change. -->
+                            <ReflectionBinding Path="Background.Color" RelativeSource="{RelativeSource TemplatedParent}" />
+                            <ReflectionBinding Path="Background.Opacity" RelativeSource="{RelativeSource TemplatedParent}" />
+                        </MultiBinding>
+                    </Border.Background>
+                    <TextBlock Text="{TemplateBinding Text}"
+                               Foreground="{TemplateBinding Foreground}"
+                               FontSize="{TemplateBinding FontSize}"
+                               FontFamily="{TemplateBinding FontFamily}"
+                               FontWeight="{TemplateBinding FontWeight}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="onePoint|LabelBox.VersionMetadata[(accent|AccentStyle.IsAdaptive)=True]">
+        <Setter Property="Background" Value="{DynamicResource AccentVersionLabelBrush}" />
+    </Style>
+</Styles>

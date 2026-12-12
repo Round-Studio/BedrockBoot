@@ -810,7 +810,7 @@
     <x:String x:Key="Setting.Personalization.Background.Type.Acrylic">亚克力 (Acrylic)</x:String>
 
     <x:String x:Key="Settings.Color.Theme.Title">主题模式</x:String>
-    <x:String x:Key="Settings.Color.Theme.Desc">浅色 or 深色</x:String>
+    <x:String x:Key="Settings.Color.Theme.Desc">选择浅色、深色或跟随系统</x:String>
     <x:String x:Key="Settings.Color.Theme.Dark">深色</x:String>
     <x:String x:Key="Settings.Color.Theme.Light">浅色</x:String>
 
@@ -2426,4 +2426,19 @@
     <x:String x:Key="UI.Page.Multiplayer.XboxService">Xbox 服务</x:String>
     <x:String x:Key="UI.Page.Multiplayer.XboxStatusUnavailable">无法获取 Xbox 登录状态，可能会导致无法进行多人游戏</x:String>
     <x:String x:Key="WebServer.HttpListenerNotSupported">需要 Windows XP SP2 或 Server 2003 以上系统。</x:String>
+    <x:String x:Key="Settings.Color.Theme.System">跟随系统</x:String>
+    <x:String x:Key="Settings.Color.Current">当前强调色</x:String>
+    <x:String x:Key="Settings.Color.Source">强调色来源</x:String>
+    <x:String x:Key="Settings.Color.SystemAccent">使用系统强调色</x:String>
+    <x:String x:Key="Settings.Color.Recent">最近使用的颜色</x:String>
+    <x:String x:Key="Settings.Color.Presets">预设颜色</x:String>
+    <x:String x:Key="Settings.Color.Custom">自定义颜色</x:String>
+    <x:String x:Key="Settings.Color.ChooseColor">选择颜色</x:String>
+    <x:String x:Key="Settings.Color.Preview.Switch">启用示例按钮</x:String>
+    <x:String x:Key="Settings.Color.Preview.Text">强调色文字</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Title">示例按钮</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Message">这只是用来预览按钮样式的示例。</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">自动适配强调色</x:String>
+    <x:String x:Key="Setup.Step.Accent.Title">选择主题色</x:String>
+    <x:String x:Key="Setup.Step.Accent.Message">选择一种用于启动器界面的强调色。</x:String>
 </ResourceDictionary>

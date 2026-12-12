@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="BedrockBoot.Views.Pages.SetupPage.SetupAccent">
+    <Grid RowDefinitions="Auto,*">
+        <TextBlock Margin="20,12,20,0" FontSize="22"
+                   Text="{DynamicResource Setup.Step.Accent.Title}" />
+        <ContentControl Grid.Row="1" x:Name="AccentEditor"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+    </Grid>
+</UserControl>

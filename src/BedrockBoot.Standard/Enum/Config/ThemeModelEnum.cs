@@ -21,5 +21,6 @@ namespace BedrockBoot.Standard.Enum.Config;
 public enum ThemeModelEnum
 {
     Dark,
-    Light
+    Light,
+    System
 }

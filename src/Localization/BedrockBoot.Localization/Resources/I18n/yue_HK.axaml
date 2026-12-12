@@ -632,7 +632,7 @@
     <x:String x:Key="Setting.Personalization.Background.Type.Acrylic">壓克力 (Acrylic)</x:String>
 
     <x:String x:Key="Settings.Color.Theme.Title">主題模式</x:String>
-    <x:String x:Key="Settings.Color.Theme.Desc">淺色 or 深色</x:String>
+    <x:String x:Key="Settings.Color.Theme.Desc">揀淺色、深色或者跟系統設定</x:String>
     <x:String x:Key="Settings.Color.Theme.Dark">深色</x:String>
     <x:String x:Key="Settings.Color.Theme.Light">淺色</x:String>
 
@@ -1360,6 +1360,21 @@
     <x:String x:Key="Settings.Account.Github.LogoutConfirm">你確定要登出而家登入緊嘅 Github 帳號？&#x0a;登出之後，下載 Commit 版本更新等要登入嘅功能就用唔到。</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutAction">登出</x:String>
 
+    <x:String x:Key="Settings.Color.Theme.System">跟隨系統</x:String>
+    <x:String x:Key="Settings.Color.Current">而家嘅輔助色</x:String>
+    <x:String x:Key="Settings.Color.Source">輔助色來源</x:String>
+    <x:String x:Key="Settings.Color.SystemAccent">用系統輔助色</x:String>
+    <x:String x:Key="Settings.Color.Recent">最近使用嘅顏色</x:String>
+    <x:String x:Key="Settings.Color.Presets">預設顏色</x:String>
+    <x:String x:Key="Settings.Color.Custom">自訂顏色</x:String>
+    <x:String x:Key="Settings.Color.ChooseColor">揀顏色</x:String>
+    <x:String x:Key="Settings.Color.Preview.Switch">啟用示例按鈕</x:String>
+    <x:String x:Key="Settings.Color.Preview.Text">輔助色文字</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Title">示例按鈕</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Message">呢個按鈕只係用嚟預覽樣式。</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">自動調整輔助色</x:String>
+    <x:String x:Key="Setup.Step.Accent.Title">揀主題色</x:String>
+    <x:String x:Key="Setup.Step.Accent.Message">揀一款啟動器介面用嘅輔助色。</x:String>
     <x:String x:Key="Overlay.Title">遊戲疊層</x:String>
     <x:String x:Key="Overlay.Monitor.Title">處理程序同效能監控</x:String>
     <x:String x:Key="Overlay.Monitor.Running">運行緊</x:String>

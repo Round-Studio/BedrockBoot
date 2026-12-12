@@ -201,6 +201,10 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("liveBlur")] public bool LiveBlur { get; set; } = false;
         [JsonPropertyName("styleType")] public StyleType StyleType { get; set; } = StyleType.Default;
         [JsonPropertyName("accentColorIndex")] public int AccentColorIndex { get; set; } = 36;
+        [JsonPropertyName("baseAccentColor")] public string? BaseAccentColor { get; set; }
+        [JsonPropertyName("recentAccentColors")] public List<string> RecentAccentColors { get; set; } = [];
+        [JsonPropertyName("useSystemAccentColor")] public bool UseSystemAccentColor { get; set; }
+        [JsonPropertyName("useAdaptiveAccentColors")] public bool UseAdaptiveAccentColors { get; set; }
         [JsonPropertyName("mediaSource")] public MediaSourceEnum MediaSource { get; set; } = MediaSourceEnum.PriorityThemePack;
         [JsonPropertyName("mainFont")] public string MainFont { get; set; } = "DINPro";
         [JsonPropertyName("fallbackFont")] public string FallbackFont { get; set; } = "Noto Sans SC";

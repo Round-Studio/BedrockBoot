@@ -23,7 +23,7 @@
                     <onePointControls:FontIcon Glyph="&#xE74E;"
                                                FontSize="14" />
                 </Button>
-                <Button Classes="NoBorder"
+                <Button Classes="AccentFill NoBorder"
                         Padding="16,0"
                         Name="DownloadBtn"
                         Click="DownloadBtn_OnClick"
@@ -75,7 +75,7 @@
                                 ToolTip.Tip="{DynamicResource Shared.Action.Save}" Padding="8">
                             <onePointControls:FontIcon Glyph="&#xE74E;" FontSize="14" />
                         </Button>
-                        <Button Classes="NoBorder" Padding="16,0" Name="ExpanderDownloadBtn"
+                        <Button Classes="AccentFill NoBorder" Padding="16,0" Name="ExpanderDownloadBtn"
                                 Click="DownloadBtn_OnClick" Background="{DynamicResource AccentBackgroundBrush}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <onePointControls:FontIcon Glyph="&#xE896;" VerticalAlignment="Center" />

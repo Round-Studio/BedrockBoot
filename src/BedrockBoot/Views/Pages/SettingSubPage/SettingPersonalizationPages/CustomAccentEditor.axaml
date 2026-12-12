@@ -1,0 +1,137 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages.CustomAccentEditor">
+    <UserControl.Resources>
+        <ControlTemplate x:Key="HueTrackTargetTemplate" TargetType="RepeatButton">
+            <Border Background="Transparent" />
+        </ControlTemplate>
+        <ControlTheme x:Key="AccentSpectrumTheme" TargetType="ColorSpectrum">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Panel Name="PART_LayoutRoot">
+                        <Panel Name="PART_SizingPanel" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Rectangle Name="PART_SpectrumRectangle" RadiusX="8" RadiusY="8" IsHitTestVisible="False" />
+                            <Rectangle Name="PART_SpectrumOverlayRectangle" RadiusX="8" RadiusY="8" IsHitTestVisible="False" />
+                            <!-- ColorSpectrum measures both shapes when generating its bitmaps. -->
+                            <Ellipse Name="PART_SpectrumEllipse" IsVisible="False" />
+                            <Ellipse Name="PART_SpectrumOverlayEllipse" IsVisible="False" />
+                            <Canvas Name="PART_InputTarget" Background="Transparent">
+                                <Panel Name="PART_SelectionEllipsePanel" Width="16" Height="16" IsHitTestVisible="False">
+                                    <Ellipse Stroke="Black" StrokeThickness="2" />
+                                    <Ellipse Margin="2" Stroke="White" StrokeThickness="2" />
+                                </Panel>
+                            </Canvas>
+                            <Rectangle RadiusX="8" RadiusY="8" StrokeThickness="1" IsHitTestVisible="False"
+                                       Stroke="{DynamicResource PrimaryBorderBrush}" />
+                        </Panel>
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="TextBox.Invalid /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </Style>
+        <Style Selector="NumericUpDown.AccentChannel">
+            <Setter Property="Minimum" Value="0" />
+            <Setter Property="Increment" Value="1" />
+            <Setter Property="FormatString" Value="0" />
+            <Setter Property="ShowButtonSpinner" Value="False" />
+            <Setter Property="Padding" Value="7,0" />
+            <Style Selector="^ /template/ ButtonSpinner#PART_Spinner">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Width="282" Spacing="10">
+        <ColorSpectrum x:Name="Spectrum" Theme="{StaticResource AccentSpectrumTheme}"
+                       HorizontalAlignment="Center" Width="192" Height="192" Components="SaturationValue"
+                       AutomationProperties.Name="{DynamicResource Settings.Color.ChooseColor}" />
+
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <TextBlock Text="H" VerticalAlignment="Center" />
+            <Slider x:Name="Hue" Grid.Column="1" Minimum="0" Maximum="359.99" SmallChange="1" LargeChange="15"
+                    MinHeight="24" AutomationProperties.Name="H" ValueChanged="Hue_OnValueChanged">
+                <Slider.Template>
+                    <ControlTemplate>
+                        <Grid>
+                            <Border Name="HueGradient" Height="10" Margin="10,0" CornerRadius="5"
+                                    VerticalAlignment="Center" IsHitTestVisible="False">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                                        <GradientStop Offset="0" Color="#FF0000" />
+                                        <GradientStop Offset="0.166667" Color="#FFFF00" />
+                                        <GradientStop Offset="0.333333" Color="#00FF00" />
+                                        <GradientStop Offset="0.5" Color="#00FFFF" />
+                                        <GradientStop Offset="0.666667" Color="#0000FF" />
+                                        <GradientStop Offset="0.833333" Color="#FF00FF" />
+                                        <GradientStop Offset="1" Color="#FF0000" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Track Name="PART_Track" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                                   Orientation="{TemplateBinding Orientation}"
+                                   Value="{TemplateBinding Value, Mode=TwoWay}">
+                                <Track.DecreaseButton>
+                                    <RepeatButton Name="PART_DecreaseButton" Focusable="False"
+                                                  Template="{StaticResource HueTrackTargetTemplate}" />
+                                </Track.DecreaseButton>
+                                <Track.IncreaseButton>
+                                    <RepeatButton Name="PART_IncreaseButton" Focusable="False"
+                                                  Template="{StaticResource HueTrackTargetTemplate}" />
+                                </Track.IncreaseButton>
+                                <Thumb Name="PART_Thumb" Width="20" Height="20">
+                                    <Thumb.Template>
+                                        <ControlTemplate>
+                                            <Border Background="White" BorderBrush="#99000000" BorderThickness="1"
+                                                    CornerRadius="10" />
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Slider.Template>
+            </Slider>
+        </Grid>
+
+        <ListBox x:Name="ColorModelSelector" Classes="Segmented" HorizontalAlignment="Left"
+                 SelectedIndex="0" SelectionChanged="ColorModelSelector_OnSelectionChanged">
+            <ListBoxItem Classes="Segmented" Content="RGB" />
+            <ListBoxItem Classes="Segmented" Content="HSV" />
+        </ListBox>
+
+        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+            <TextBlock x:Name="Channel1Label" Text="R" />
+            <TextBlock x:Name="Channel2Label" Grid.Column="1" Text="G" />
+            <TextBlock x:Name="Channel3Label" Grid.Column="2" Text="B" />
+            <NumericUpDown x:Name="Channel1" Grid.Row="1" Classes="AccentChannel" ValueChanged="Channel_OnValueChanged" />
+            <NumericUpDown x:Name="Channel2" Grid.Row="1" Grid.Column="1" Classes="AccentChannel" ValueChanged="Channel_OnValueChanged" />
+            <NumericUpDown x:Name="Channel3" Grid.Row="1" Grid.Column="2" Classes="AccentChannel" ValueChanged="Channel_OnValueChanged" />
+        </Grid>
+
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <TextBlock Text="HEX" VerticalAlignment="Center" />
+            <TextBox x:Name="HexInput" Grid.Column="1" MaxLength="7" PlaceholderText="#RRGGBB"
+                     AutomationProperties.Name="HEX" TextChanging="HexInput_OnTextChanging" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+                <Border x:Name="OriginalSwatch" Width="24" Height="24" CornerRadius="5" BorderThickness="1"
+                        BorderBrush="{DynamicResource PrimaryBorderBrush}"
+                        ToolTip.Tip="{DynamicResource Settings.Color.Current}" />
+                <Border x:Name="DraftSwatch" Width="24" Height="24" CornerRadius="5" BorderThickness="1"
+                        BorderBrush="{DynamicResource PrimaryBorderBrush}"
+                        ToolTip.Tip="{DynamicResource Settings.Color.Custom}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Button x:Name="CancelColor" MinHeight="34" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    Content="{DynamicResource Shared.Action.Cancel}" Click="Cancel_OnClick" />
+            <Button x:Name="ConfirmColor" Grid.Column="1" Classes="Accent" MinHeight="34"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    Content="{DynamicResource Shared.Action.Confirm}" Click="Confirm_OnClick" />
+        </Grid>
+    </StackPanel>
+</UserControl>

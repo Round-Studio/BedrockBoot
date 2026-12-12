@@ -62,7 +62,7 @@
                         Name="NextBtn"
                         Background="{DynamicResource AccentBackgroundBrush}"
                         Margin="0,1"
-                        Classes="NoBorder"
+                        Classes="AccentFill NoBorder"
                         FontSize="16"
                         Padding="48,0"
                         Click="OnNextBtnClick"

@@ -1,38 +1,73 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
-             xmlns:view="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.View;assembly=OnePointUI.Avalonia"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             xmlns:onePoint="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             xmlns:widgets="using:BedrockBoot.Views.Control.Widgets"
+             xmlns:local="using:BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages"
              x:Class="BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages.PersonalizationColor">
-    <ScrollViewer>
-        <StackPanel Margin="15">
-            <TextBlock FontWeight="Bold"
-                       Margin="5,0"
-                       FontSize="14"
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,15" Spacing="8">
+            <TextBlock x:Name="PageTitle" FontWeight="Bold" FontSize="16" Margin="0,0,0,4"
                        Text="{DynamicResource Settings.Personalization.Color.Title}" />
-            
-            <onePointControls:SettingCard Header="{DynamicResource Settings.Color.Theme.Title}"
-                                          Margin="5"
-                                          Description="{DynamicResource Settings.Color.Theme.Desc}"
-                                          Glyph="&#xE793;">
-                <ListBox Name="ChooseTheme"
-                         Classes="Segmented"
-                         SelectedIndex="0"
+
+            <onePoint:SettingCard x:Name="ThemeCard"
+                                  Header="{DynamicResource Settings.Color.Theme.Title}"
+                                  Description="{DynamicResource Settings.Color.Theme.Desc}" Glyph="&#xE793;">
+                <ListBox x:Name="ChooseTheme" Classes="Segmented"
+                         AutomationProperties.Name="{DynamicResource Settings.Color.Theme.Title}"
                          SelectionChanged="ChooseTheme_OnSelectionChanged">
-                    <ListBoxItem Content="{DynamicResource Settings.Color.Theme.Dark}"
-                                 Classes="Segmented" />
-
-                    <ListBoxItem Content="{DynamicResource Settings.Color.Theme.Light}"
-                                 Classes="Segmented" />
+                    <ListBoxItem Classes="Segmented" Content="{DynamicResource Settings.Color.Theme.Dark}" />
+                    <ListBoxItem Classes="Segmented" Content="{DynamicResource Settings.Color.Theme.Light}" />
+                    <ListBoxItem Classes="Segmented" Content="{DynamicResource Settings.Color.Theme.System}" />
                 </ListBox>
-            </onePointControls:SettingCard>
+            </onePoint:SettingCard>
 
-            <view:ItemView Name="ColorsView"
-                           MaxWidth="540"
-                           HorizontalAlignment="Left"
-                           SelectionChanged="ColorsView_OnSelectionChanged" />
+            <onePoint:SettingExpander x:Name="AccentExpander"
+                                      Header="{DynamicResource Settings.Color.Current}" Glyph="&#xE2B1;"
+                                      IsExpanded="True">
+                <onePoint:SettingExpander.RightContent>
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border x:Name="CurrentSwatch" Width="24" Height="24" CornerRadius="5" VerticalAlignment="Center"
+                                BorderBrush="{DynamicResource PrimaryBorderBrush}" BorderThickness="1" />
+                        <TextBlock x:Name="CurrentHex" VerticalAlignment="Center" />
+                        <ComboBox x:Name="AccentSource" MinWidth="132" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{DynamicResource Settings.Color.Source}"
+                                  SelectionChanged="AccentSource_OnSelectionChanged">
+                            <ComboBoxItem x:Name="SystemAccentOption" Content="{DynamicResource Settings.Color.SystemAccent}" />
+                            <ComboBoxItem x:Name="CustomAccentOption" Content="{DynamicResource Settings.Color.Custom}" />
+                        </ComboBox>
+                    </StackPanel>
+                </onePoint:SettingExpander.RightContent>
+                <StackPanel>
+                    <StackPanel Spacing="10"
+                                Margin="16,0">
+                        <StackPanel x:Name="RecentColorsPanel" IsVisible="False" Spacing="4">
+                            <TextBlock FontWeight="SemiBold" Text="{DynamicResource Settings.Color.Recent}" />
+                            <widgets:AccentPresetPicker x:Name="RecentColorsView" HorizontalAlignment="Left"
+                                                       SelectionChanged="ColorsView_OnSelectionChanged"
+                                                       AutomationProperties.Name="{DynamicResource Settings.Color.Recent}" />
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="PresetsTitle" FontWeight="SemiBold"
+                                       Text="{DynamicResource Settings.Color.Presets}" />
+                            <widgets:AccentPresetPicker x:Name="ColorsView" HorizontalAlignment="Left"
+                                                       SelectionChanged="ColorsView_OnSelectionChanged"
+                                                       AutomationProperties.Name="{DynamicResource Settings.Color.Presets}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <onePoint:SettingCard x:Name="CustomColorCard" Glyph="&#xE790;"
+                                          Header="{DynamicResource Settings.Color.Custom}">
+                        <Button x:Name="CustomButton" MinWidth="88" MinHeight="34"
+                                Content="{DynamicResource Settings.Color.ChooseColor}"
+                                Click="CustomButton_OnClick" />
+                    </onePoint:SettingCard>
+
+                    <onePoint:SettingCard Header="{DynamicResource Settings.Color.Adaptive}" Glyph="&#xE770;">
+                        <ToggleSwitch x:Name="AdaptiveColors" IsCheckedChanged="AdaptiveColors_OnIsCheckedChanged"
+                                      AutomationProperties.Name="{DynamicResource Settings.Color.Adaptive}" />
+                    </onePoint:SettingCard>
+                </StackPanel>
+            </onePoint:SettingExpander>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -48,6 +48,9 @@ public partial class BackgroundView : UserControl
     private double _currentRotation;
     private Random _random = new Random();
     private Bitmap? _backgroundBitmap;
+    private string? _defaultSvg;
+    private Image? _defaultBackground;
+    private string? _defaultAccent;
 
     public BackgroundView()
     {
@@ -55,6 +58,19 @@ public partial class BackgroundView : UserControl
         _cts = new CancellationTokenSource();
         _rotationCts = new CancellationTokenSource();
         CreateAnimationThread();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        App.AccentTheme.Changed += UpdateDefaultAccent;
+        UpdateDefaultAccent();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        App.AccentTheme.Changed -= UpdateDefaultAccent;
+        base.OnDetachedFromVisualTree(e);
     }
 
     private void CreateAnimationThread()
@@ -114,6 +130,8 @@ public partial class BackgroundView : UserControl
         {
             BackgroundImage.IsVisible = false;
             BackgroundImage3D.IsVisible = false;
+            _defaultBackground = null;
+            _defaultAccent = null;
             BackgroundImage.Children.Clear();
             _isAnimationMode = false;
             _currentRotation = 0;
@@ -199,24 +217,21 @@ public partial class BackgroundView : UserControl
             }
             else if (style.StyleType == StyleType.Default)
             {
-                using var stream = AssetLoader.Open(new Uri("avares://BedrockBoot/Assets/Svg/Background.svg"));
-                using var reader = new StreamReader(stream);
-                string svgString = await reader.ReadToEndAsync();
-
-                svgString = svgString.Replace("rgb(53,191,255)", GetAccentBackgroundHtmlCode());
-
-                var svgImage = new SvgImage
+                if (_defaultSvg == null)
                 {
-                    Source = SvgSource.LoadFromSvg(svgString)
-                };
+                    using var stream = AssetLoader.Open(new Uri("avares://BedrockBoot/Assets/Svg/Background.svg"));
+                    using var reader = new StreamReader(stream);
+                    _defaultSvg = reader.ReadToEnd();
+                }
 
-                BackgroundImage.Children.Add(new Image()
+                _defaultBackground = new Image
                 {
-                    Source = svgImage,
                     Stretch = Stretch.UniformToFill,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     VerticalAlignment = VerticalAlignment.Stretch
-                });
+                };
+                UpdateDefaultAccent();
+                BackgroundImage.Children.Add(_defaultBackground);
                 BackgroundImage.IsVisible = true;
             }
         }
@@ -224,6 +239,22 @@ public partial class BackgroundView : UserControl
         {
             Console.WriteLine(ex);
         }
+    }
+
+    private void UpdateDefaultAccent()
+    {
+        if (_defaultBackground == null || _defaultSvg == null)
+            return;
+
+        var accent = GetAccentBackgroundHtmlCode();
+        if (_defaultAccent == accent)
+            return;
+
+        _defaultBackground.Source = new SvgImage
+        {
+            Source = SvgSource.LoadFromSvg(_defaultSvg.Replace("rgb(53,191,255)", accent))
+        };
+        _defaultAccent = accent;
     }
 
     public string GetAccentBackgroundHtmlCode()

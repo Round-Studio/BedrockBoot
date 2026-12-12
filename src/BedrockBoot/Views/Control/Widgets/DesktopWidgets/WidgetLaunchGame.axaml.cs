@@ -25,10 +25,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using Avalonia.VisualTree;
 using BedrockBoot.Standard.Entity.Config;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Enum.Type;
@@ -194,15 +192,7 @@ public partial class WidgetLaunchGame : IWidgetTemplated, IWidgetConfigurable
 
     private void OnNamePointerExited(object? sender, PointerEventArgs e) => SetNameHovered(false);
 
-    /// <summary>
-    ///     复刻主页欢迎语的悬停效果：下划线/光晕从底部那条细线长满整块，文字转白。
-    /// </summary>
-    /// <remarks>
-    ///     这里用代码驱动高度而不是在样式里写 `:pointerover Border#... { Height = 绑定 }`：
-    ///     祖先伪类 + RelativeSource 绑定的写法在运行时不让这两个 Border 长高（只有文字变白）。
-    ///     文字也不能靠继承改色——OnePointUI 全局 `TextBlock` 样式优先级高于继承值，
-    ///     所以逐个字符控件写本地值，才能盖住那条全局样式。
-    /// </remarks>
+    // 标题下方的强调色铺满时，文字使用强调色表面的前景。
     private void SetNameHovered(bool hovered)
     {
         _isNameHovered = hovered;
@@ -211,13 +201,7 @@ public partial class WidgetLaunchGame : IWidgetTemplated, IWidgetConfigurable
         PATH_NameLineBorder.Height = hovered ? fullHeight : NameLineRestHeight;
         PATH_NameHaloBorder.Height = hovered ? fullHeight : NameHaloRestHeight;
 
-        foreach (var textBlock in GameNameText.GetVisualDescendants().OfType<TextBlock>())
-        {
-            if (hovered)
-                textBlock.Foreground = Brushes.White;
-            else
-                textBlock.ClearValue(TextBlock.ForegroundProperty);
-        }
+        NameHoverHost.Classes.Set("AccentSurface", hovered);
     }
 
     private Bitmap GetImage(string url)

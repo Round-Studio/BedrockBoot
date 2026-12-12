@@ -109,15 +109,14 @@ public partial class SettingPersonalization : ISettingPage
             Models.Global.GlobalModel.MainWindow.UpdateWindowBorder();
         }
     }
-    private void IsRightLaunchButton_OnSelectionChanged(object? sender, RoutedEventArgs e)
+    private void IsRightLaunchButton_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (IsEdit)
-        {
-            GlobalModel.Config.Data.IsRightLaunchButton =
-                (IsRightLaunchButton.SelectedIndex == 1);
-            GlobalModel.Config.Save();
-            Models.Global.GlobalModel.MainWindow.SetReboot();
-        }
+        if (!IsEdit || IsRightLaunchButton.SelectedIndex is not (0 or 1))
+            return;
+
+        GlobalModel.Config.Data.IsRightLaunchButton = IsRightLaunchButton.SelectedIndex == 1;
+        GlobalModel.Config.Save();
+        MainPage.Instance?.UpdateLaunchLayout();
     }
 
     private void SetAudio_OnClick(object? sender, RoutedEventArgs e)

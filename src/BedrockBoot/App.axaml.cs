@@ -22,8 +22,6 @@ using System.Net;
 using System.Threading.Tasks;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Avalonia.Media;
-using Avalonia.Styling;
 using Avalonia.Threading;
 using BedrockBoot.Localization.Avalonia;
 using BedrockBoot.Standard.Entity;
@@ -51,6 +49,8 @@ namespace BedrockBoot;
 
 public class App : Application
 {
+    internal static AccentThemeService AccentTheme { get; private set; } = null!;
+
     public override void Initialize()
     {
         if (GlobalModel.Config == null)
@@ -62,6 +62,8 @@ public class App : Application
 
         ThemeManager.Initialize(this);
         AvaloniaXamlLoader.Load(this);
+        AccentTheme = new AccentThemeService(this, GlobalModel.Config);
+        AccentTheme.Apply();
 
         // 缺翻译的显示策略必须在第一次建表之前灌进去，否则启动瞬间的表用默认值生成、之后不再重建。
         LanguageService.Current.Options = LanguageService.Current.Options
@@ -184,19 +186,6 @@ public class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    public static void LoadColor(string colorCode,ThemeModelEnum theme)
-    {
-        try
-        {
-            ThemeManager.Instance.SetAccentColor(
-                Color.Parse(colorCode));
-            ThemeManager.Instance.SetThemeModel(
-                theme == ThemeModelEnum.Light
-                    ? ThemeVariant.Light
-                    : ThemeVariant.Dark);
-        }
-        catch
-        {
-        }
-    }
+    public static void LoadColor(string colorCode, ThemeModelEnum theme) =>
+        AccentTheme.SetThemePack(colorCode, theme);
 }

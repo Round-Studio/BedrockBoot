@@ -16,14 +16,12 @@
                            Text="FineName"/>
                 <onePointControls:LabelBox Text="Version"
                                            IsVisible="False"
-                                           Foreground="White"
                                            Name="VersionBox"
-                                           VerticalAlignment="Center" />
+                                           VerticalAlignment="Center" Foreground="{DynamicResource AccentWhiteTextBrush}" />
                 <onePointControls:LabelBox Text="{DynamicResource Instance.Mods.Label.Preload}"
                                            Background="Orange"
-                                           Foreground="White"
                                            Name="PreLoadBox"
-                                           VerticalAlignment="Center" />
+                                           VerticalAlignment="Center" Foreground="{DynamicResource AccentWhiteTextBrush}" />
             </StackPanel>
         </onePointControls:SettingExpander.Header>
         <onePointControls:SettingExpander.RightContent>

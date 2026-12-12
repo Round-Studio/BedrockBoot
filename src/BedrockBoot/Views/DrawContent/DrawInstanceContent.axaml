@@ -16,6 +16,7 @@
                           Padding="0,0,10,0"
                           HorizontalScrollBarVisibility="Hidden">
                 <leftSelectBar:LeftSelectBar Name="InstanceTabControl"
+                                             Classes="DefaultSelection"
                                              Margin="5,0"
                                              SelectedIndex="0"
                                              SelectionChanged="InstanceTabControl_OnSelectionChanged">
@@ -70,7 +71,7 @@
                         Orientation="Horizontal"
                         Spacing="8"
                         Margin="5">
-                <Button Classes="NoBorder"
+                <Button Classes="AccentFill NoBorder"
                         Name="LaunchBtn"
                         IsVisible="True"
                         Background="{DynamicResource AccentBackgroundBrush}"

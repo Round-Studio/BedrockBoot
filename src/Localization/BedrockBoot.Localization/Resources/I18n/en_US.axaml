@@ -1038,6 +1038,16 @@
     <x:String x:Key="Settings.Download.SoftwareUpdate.Desc">Update settings for BedrockBoot</x:String>
     <x:String x:Key="Settings.Download.FuzzySearch.Title">Fuzzy Matching</x:String>
     <x:String x:Key="Settings.Download.FuzzySearch.Desc">Configure fuzzy matching behavior when searching resources. When enabled, more results are returned, but irrelevant results may appear. This does not affect Minecraft search.</x:String>
+    <x:String x:Key="Settings.Download.Github.Title">GitHub download source</x:String>
+    <x:String x:Key="Settings.Download.Github.Desc">Auto tries GitHub first, then mirrors for public files. New downloads use this preference and the active HTTP proxy settings.</x:String>
+    <x:String x:Key="Settings.Download.Github.Auto">Automatic</x:String>
+    <x:String x:Key="Settings.Download.Github.Official">GitHub only</x:String>
+    <x:String x:Key="Settings.Download.Github.Mirror">Prefer mirrors</x:String>
+    <x:String x:Key="Settings.Download.Github.SaveFailed">Could not save the GitHub download preference.</x:String>
+    <x:String x:Key="Core.Github.Selecting">Selecting a GitHub download source</x:String>
+    <x:String x:Key="Core.Github.Downloading">Downloading from {0}</x:String>
+    <x:String x:Key="Core.Github.Switching">Restarting download from {0}</x:String>
+    <x:String x:Key="Core.Github.AllFailed">GitHub download failed for all attempted sources.</x:String>
     <x:String x:Key="Settings.Download.Proxy.Title">HTTP proxy</x:String>
     <x:String x:Key="Settings.Download.Proxy.Desc">Applies only to launcher HTTP(S) requests. Restart the launcher after changes.&#x0a;On Linux, system mode uses proxy environment variables.</x:String>
     <x:String x:Key="Settings.Download.Proxy.System">Use system proxy</x:String>

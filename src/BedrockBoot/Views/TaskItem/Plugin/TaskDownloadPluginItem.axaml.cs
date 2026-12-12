@@ -129,7 +129,8 @@ public partial class TaskDownloadPluginItem : UserControl, ITaskItem
         var folder = Path.Combine(PathsList.TempPath, Guid.NewGuid().ToString("N"));
         var assetName = Path.GetFileName(asset.BrowserDownloadUrl);
         var downloaded = Path.Combine(folder, assetName);
-        if (!await new GithubFilesDownloader().DownloadAsync(asset.BrowserDownloadUrl, downloaded, progress))
+        var downloader = new GithubFilesDownloader { ExpectedFileSize = asset.Size > 0 ? asset.Size : null };
+        if (!await downloader.DownloadAsync(asset.BrowserDownloadUrl, downloaded, progress))
             throw new IOException(I18nManager.Instance["Download.Mgr.DownloadFailed"]);
 
         var config = PluginHelper.ReadPackConfig(downloaded);

@@ -199,7 +199,13 @@ internal sealed class DownloadScheduler : IDisposable
         {
             if (Downloaded >= _fileSize) return;
 
-            // 所有连接都已退出（异常或退休），交给 WhenAll 抛出真实原因
+            // 任一区间重试耗尽时文件已无法完成。中止剩余连接，再交给 WhenAll 抛出真实原因。
+            if (_workerTasks.Any(t => t.IsFaulted))
+            {
+                await _shutdown.CancelAsync().ConfigureAwait(false);
+                return;
+            }
+
             if (_workerTasks.All(t => t.IsCompleted)) return;
             if (_allocator.NoMoreWork && Interlocked.Read(ref _outstanding) == 0) return;
 
@@ -389,7 +395,7 @@ internal sealed class DownloadScheduler : IDisposable
                     // 全局取消：不要再重试，直接向上抛
                     throw;
                 }
-                catch (Exception ex) when (attempt < _options.MaxRetries)
+                catch (Exception ex) when (attempt < _options.MaxRetries && DownloadHttp.IsTransient(ex))
                 {
                     // 断点续传式重试：从游标继续，已落盘的字节不重下
                     Console.WriteLine(
@@ -424,8 +430,8 @@ internal sealed class DownloadScheduler : IDisposable
         using var request = new HttpRequestMessage(HttpMethod.Get, _uri);
         request.Headers.Range = new RangeHeaderValue(from, to);
 
-        using var response = await worker.Client
-            .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        using var response = await DownloadHttp.SendAsync(worker.Client, request, token).ConfigureAwait(false);
+        DownloadHttp.EnsureRangeResponse(response);
 
         // 分段必须由服务器以 206 + 匹配的 Content-Range 回应；否则拼出来的文件必坏
         if (response.StatusCode != HttpStatusCode.PartialContent)
@@ -433,18 +439,20 @@ internal sealed class DownloadScheduler : IDisposable
                 $"服务器未按 Range 返回（HTTP {(int)response.StatusCode}，请求 {from}-{to}）");
 
         var contentRange = response.Content.Headers.ContentRange;
-        if (contentRange is null || contentRange.From != from || contentRange.To != to)
+        if (contentRange is null || contentRange.From != from || contentRange.To != to ||
+            contentRange.Length is { } length && length != _fileSize)
             throw new RangeNotHonoredException(
                 $"Content-Range 不符（请求 {from}-{to}，返回 {contentRange?.ToString() ?? "空"}）");
 
         using var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+        using var reader = new DownloadReader(stream, token);
         var buffer = ArrayPool<byte>.Shared.Rent(_bufferSize);
 
         try
         {
             while (true)
             {
-                var read = await stream.ReadAsync(buffer.AsMemory(0, _bufferSize), token).ConfigureAwait(false);
+                var read = await reader.ReadAsync(buffer.AsMemory(0, _bufferSize)).ConfigureAwait(false);
                 if (read <= 0) break;
 
                 await block.Gate.WaitAsync(token).ConfigureAwait(false);
@@ -480,7 +488,7 @@ internal sealed class DownloadScheduler : IDisposable
 
         // 206 且 Content-Range 正确，但数据没传完：属于可重试的网络问题，从游标续传
         if (block.Cursor <= block.End)
-            throw new IOException($"连接提前结束（进度 {block.Cursor - block.Start}/{block.Remaining}）");
+            throw new HttpRequestException($"连接提前结束（进度 {block.Cursor - block.Start}/{block.Remaining}）");
     }
 
     /// <summary>
@@ -498,18 +506,7 @@ internal sealed class DownloadScheduler : IDisposable
         {
             _ct.ThrowIfCancellationRequested();
             using var block = new InflightBlock(-1, range, _ct);
-            try
-            {
-                await DownloadRangeAsync(worker, block).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (_ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new RangeNotHonoredException($"补齐剩余区间 {range.Start}-{range.End} 失败：{ex.Message}");
-            }
+            await DownloadRangeAsync(worker, block).ConfigureAwait(false);
         }
     }
 

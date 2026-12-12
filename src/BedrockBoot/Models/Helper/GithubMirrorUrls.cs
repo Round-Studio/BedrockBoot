@@ -18,56 +18,28 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.Core.Models;
-using BedrockBoot.Models.Global;
+using BedrockBoot.Core.Models.Download.Github;
 
 namespace BedrockBoot.Models.Helper;
 
 /// <summary>
-///     GitHub 地址的镜像展开。
-///
-///     <para>
-///     下载走 <c>GithubFilesDownloader</c> 时会自动在 <see cref="SourceList.UpdateDownloadSources" />
-///     里测速选源；但纯文本请求（版本号、更新日志）不经下载器，必须自己把同一张表套上去，
-///     否则 GitHub 直连不通时这些请求就只剩失败一条路。
-///     </para>
-///
-///     <para>
-///     <c>{url}</c> 模板可以用完整地址替换（<c>https://gh-proxy.com/https://raw.githubusercontent.com/...</c>）；
-///     <c>{route}</c> 形式的模板只适用于同域名拼接，套完整 URL 会拼出无效地址，直接跳过。
-///     </para>
+///     通过与文件下载相同的公开地址规则展开 GitHub 镜像，供版本号、更新日志和图片请求使用。
 /// </summary>
 public static class GithubMirrorUrls
 {
     /// <summary>
-    ///     把地址展开成“原始地址 + 统一加速源 + 调用方额外指定的镜像”的候选列表（去重保序）。
+    ///     版本信息和图片与文件下载共用地址校验、模板展开和源顺序。
     /// </summary>
-    /// <param name="url">GitHub 原始地址（github.com 或 raw.githubusercontent.com）</param>
-    /// <param name="extraPrefixes">调用方在上游指定的专用镜像，排在统一加速源之前</param>
-    public static IReadOnlyList<string> Expand(string url, IReadOnlyList<string>? extraPrefixes = null)
-    {
-        var urls = new List<string> { url };
-
-        void Add(string candidate)
-        {
-            if (!string.IsNullOrWhiteSpace(candidate) && !urls.Contains(candidate)) urls.Add(candidate);
-        }
-
-        if (extraPrefixes != null)
-            foreach (var prefix in extraPrefixes)
-                Add(prefix.Replace("{url}", url));
-
-        foreach (var source in SourceList.UpdateDownloadSources.Values)
-        {
-            if (source.Contains("{route}", StringComparison.Ordinal)) continue;
-            Add(source.Replace("{url}", url));
-        }
-
-        return urls;
-    }
+    public static IReadOnlyList<string> Expand(string url, IReadOnlyList<string>? extraPrefixes = null) =>
+        GithubSourceResolver.Resolve(url, GithubSourceResolver.Mode, extraPrefixes)
+            .Select(source => source.Url.AbsoluteUri).ToArray();
 
     /// <summary>
     ///     按镜像优先级读取原始地址的纯文本，返回第一个通过 <paramref name="isValid" /> 的正文。
@@ -81,17 +53,22 @@ public static class GithubMirrorUrls
     /// <param name="totalTimeout">整条镜像链的总预算</param>
     /// <param name="perRequestTimeout">单个源的预算</param>
     /// <param name="isValid">正文校验；为空表示只要非空就算可用</param>
+    /// <param name="cancellationToken">取消当前请求及剩余候选地址</param>
+    /// <param name="extraPrefixes">调用方提供的附加镜像模板</param>
     public static async Task<string?> TryGetTextAsync(string url, string label, TimeSpan totalTimeout,
         TimeSpan perRequestTimeout, Func<string, bool>? isValid = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, IReadOnlyList<string>? extraPrefixes = null)
     {
+        if (LauncherHttp.HasInvalidConfiguration) return null;
+        var sources = GithubSourceResolver.Resolve(url, GithubSourceResolver.Mode, extraPrefixes);
+        var timer = Stopwatch.StartNew();
         using var total = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         total.CancelAfter(totalTimeout);
 
         using var client = new HttpClient(LauncherHttp.CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "BedrockBoot");
 
-        foreach (var candidate in Expand(url))
+        foreach (var source in sources)
         {
             if (total.IsCancellationRequested)
             {
@@ -99,15 +76,25 @@ public static class GithubMirrorUrls
                 return null;
             }
 
+            var budget = perRequestTimeout;
+            if (!source.IsOfficial && sources[^1].IsOfficial)
+            {
+                // 镜像优先时为最后的官方源留出时间。快速失败的镜像不耗掉其他源的机会。
+                var remaining = totalTimeout - timer.Elapsed - perRequestTimeout;
+                if (remaining <= TimeSpan.Zero) continue;
+                if (remaining < budget) budget = remaining;
+            }
+
             using var request = CancellationTokenSource.CreateLinkedTokenSource(total.Token);
-            request.CancelAfter(perRequestTimeout);
+            request.CancelAfter(budget);
 
             try
             {
-                using var response = await client.GetAsync(candidate, request.Token);
+                using var response = await client.GetAsync(source.Url, request.Token);
+                if (response.StatusCode == HttpStatusCode.ProxyAuthenticationRequired) return null;
                 if (!response.IsSuccessStatusCode)
                 {
-                    Console.WriteLine($@"{label}地址不可用（{candidate}）：HTTP {(int)response.StatusCode}");
+                    Console.WriteLine($@"{label}地址不可用（{source.Id}）：HTTP {(int)response.StatusCode}");
                     continue;
                 }
 
@@ -122,11 +109,15 @@ public static class GithubMirrorUrls
             }
             catch (OperationCanceledException)
             {
-                Console.WriteLine($@"{label}地址超时（{perRequestTimeout.TotalSeconds:F0} 秒），换下一个源：{candidate}");
+                Console.WriteLine($@"{label}地址超时（{budget.TotalSeconds:F0} 秒），换下一个源：{source.Id}");
             }
-            catch (Exception ex)
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.ProxyAuthenticationRequired)
             {
-                Console.WriteLine($@"{label}地址请求失败（{candidate}）：{ex.Message}");
+                return null;
+            }
+            catch (HttpRequestException ex)
+            {
+                Console.WriteLine($@"{label}地址请求失败（{source.Id}）：{ex.Message}");
             }
         }
 

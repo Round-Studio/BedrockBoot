@@ -18,10 +18,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using BedrockBoot.Core.Models;
 using BedrockBoot.Models.Global;
 
 namespace BedrockBoot.Models.Helper;
@@ -155,7 +153,7 @@ public static class PreLoadReleaseSource
         return BuildReleaseAssetUrl(tag);
     }
 
-    /// <summary>把地址展开成“原始地址 + 统一加速源 + 预留专用镜像”的候选列表（去重保序）</summary>
+    /// <summary>按 GitHub 下载策略合并原始地址、统一加速源与预留专用镜像。</summary>
     public static IReadOnlyList<string> GetMirroredUrls(string url) =>
         GithubMirrorUrls.Expand(url, MirrorPrefixes);
 
@@ -170,8 +168,8 @@ public static class PreLoadReleaseSource
     public static async Task<string?> TryGetLatestAsync(
         CancellationToken cancellationToken = default)
     {
-        var text = await TryGetTextAsync(GetVersionUrls(), TextFetchTimeout, "版本号",
-            IsVersionText, cancellationToken);
+        var text = await GithubMirrorUrls.TryGetTextAsync(VersionUrl, "PreLoad.NET 版本号",
+            TextFetchTimeout, PerRequestTimeout, IsVersionText, cancellationToken, MirrorPrefixes);
         if (text == null) return null;
 
         var tag = text.Trim().Trim('"', '\'', ' ');
@@ -210,67 +208,4 @@ public static class PreLoadReleaseSource
 
     private static string BuildReleaseAssetUrl(string tag) =>
         $"https://github.com/{Owner}/{Repo}/releases/download/{Uri.EscapeDataString(tag)}/{AssetName}";
-
-    /// <summary>
-    ///     依次尝试候选地址，返回第一个通过 <paramref name="isValid" /> 的正文；
-    ///     内容不合格（错误页）也继续换源。整体预算耗尽即放弃。
-    /// </summary>
-    private static async Task<string?> TryGetTextAsync(IReadOnlyList<string> urls, TimeSpan timeoutBudget,
-        string label, Func<string, bool> isValid, CancellationToken cancellationToken)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(timeoutBudget);
-
-        using var client = new HttpClient(LauncherHttp.CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
-        client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "BedrockBoot");
-
-        foreach (var url in urls)
-        {
-            if (timeout.IsCancellationRequested)
-            {
-                Console.WriteLine($@"PreLoad.NET {label}获取超时（{timeoutBudget.TotalSeconds:F0} 秒），放弃剩余源");
-                return null;
-            }
-
-            try
-            {
-                // 每个源单独限时：GitHub 直连被墙时往往不是报错而是干等，
-                // 共用一份预算会让后面的镜像根本没机会出手
-                using var request = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
-                request.CancelAfter(PerRequestTimeout);
-
-                using var response = await client.GetAsync(url, request.Token);
-                if (!response.IsSuccessStatusCode)
-                {
-                    Console.WriteLine($@"PreLoad.NET {label}地址不可用（{url}）：HTTP {(int)response.StatusCode}");
-                    continue;
-                }
-
-                var text = await response.Content.ReadAsStringAsync(request.Token);
-                if (string.IsNullOrWhiteSpace(text)) continue;
-                if (isValid(text)) return text;
-
-                Console.WriteLine($@"PreLoad.NET {label}内容不可用，换下一个源：{url}（{Truncate(text)}）");
-            }
-            catch (OperationCanceledException) when (timeout.IsCancellationRequested)
-            {
-                Console.WriteLine($@"PreLoad.NET {label}获取超时（{timeoutBudget.TotalSeconds:F0} 秒），放弃该通道");
-                return null;
-            }
-            catch (OperationCanceledException)
-            {
-                Console.WriteLine(
-                    $@"PreLoad.NET {label}地址超时（{PerRequestTimeout.TotalSeconds:F0} 秒），换下一个源：{url}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($@"PreLoad.NET {label}地址请求失败（{url}）：{ex.Message}");
-            }
-        }
-
-        return null;
-    }
-
-    private static string Truncate(string text) =>
-        text.Length <= 80 ? text.ReplaceLineEndings(" ") : text[..80].ReplaceLineEndings(" ") + "…";
 }

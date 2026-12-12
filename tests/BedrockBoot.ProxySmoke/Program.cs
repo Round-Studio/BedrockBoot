@@ -22,7 +22,7 @@ if (args.Length != 0)
 
 // Fresh processes are necessary: both .NET's default proxy and the launcher policy
 // capture their settings during initialization.
-foreach (var scenario in new[] { "direct", "legacy-default", "system", "custom", "bypass", "invalid", "unavailable", "https", "downloads" })
+foreach (var scenario in new[] { "direct", "legacy-default", "system", "custom", "bypass", "invalid", "unavailable", "https", "https-system", "downloads", "github" })
 {
     var process = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
     if (Path.GetFileNameWithoutExtension(process.FileName).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
@@ -59,6 +59,8 @@ static async Task RunAsync(string scenario)
     var envAddress = scenario is "direct" or "custom" ? "http://127.0.0.1:1" : proxy.Address;
     Environment.SetEnvironmentVariable("http_proxy", envAddress);
     Environment.SetEnvironmentVariable("HTTP_PROXY", envAddress);
+    Environment.SetEnvironmentVariable("https_proxy", envAddress);
+    Environment.SetEnvironmentVariable("HTTPS_PROXY", envAddress);
     if (scenario is "bypass" or "custom")
     {
         Environment.SetEnvironmentVariable("no_proxy", "127.0.0.1");
@@ -75,6 +77,8 @@ static async Task RunAsync(string scenario)
             LauncherHttp.Configure(HttpProxyMode.Custom, proxy.Address);
             Check(LauncherHttp.AllowsDirectIpProbe, "The running policy changed without restart");
             break;
+        case "https-system":
+        case "github":
         case "system":
         case "bypass":
             LauncherHttp.Configure(HttpProxyMode.System, null);
@@ -110,7 +114,13 @@ static async Task RunAsync(string scenario)
         return;
     }
 
-    if (scenario == "https")
+    if (scenario == "github")
+    {
+        await GithubTests.RunAsync(proxy);
+        return;
+    }
+
+    if (scenario is "https" or "https-system")
     {
         var target = new UriBuilder(origin.Address) { Scheme = "https", Path = "tls" }.Uri;
         // The proxy accepts CONNECT and becomes the fixture origin after the
@@ -133,7 +143,7 @@ static async Task RunAsync(string scenario)
               proxy.Requests.Count(r => r.Method == "CONNECT" && r.Target == target.Authority) == 2 &&
               proxy.Requests.Count(r => r.Method == "GET" && r.Target == "/tls") == 1,
             "HTTPS connection did not use the selected proxy");
-        Console.WriteLine("PASS https: CONNECT and TLS certificate validation");
+        Console.WriteLine($"PASS {scenario}: CONNECT and TLS certificate validation");
         return;
     }
 
@@ -274,6 +284,18 @@ sealed class LocalEndpoint : IAsyncDisposable
             await ReplyAsync(tls);
             return;
         }
+        if (target.EndsWith("/hang"))
+        {
+            await Task.Delay(TimeSpan.FromSeconds(15), _stop.Token);
+            return;
+        }
+        if (target.EndsWith("/missing") || target.EndsWith("/auth"))
+        {
+            var status = target.EndsWith("/missing") ? "404 Not Found" : "407 Proxy Authentication Required";
+            await stream.WriteAsync(Encoding.ASCII.GetBytes(
+                $"HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"), _stop.Token);
+            return;
+        }
         var end = Payload.Length - 1;
         var start = 0;
         var rangeIgnored = target.EndsWith("/range-ignored", StringComparison.Ordinal);
@@ -292,8 +314,33 @@ sealed class LocalEndpoint : IAsyncDisposable
                      (partial ? $"Content-Range: bytes {start}-{end}/{Payload.Length}\r\n" : "") +
                      "Connection: close\r\n\r\n";
         await stream.WriteAsync(Encoding.ASCII.GetBytes(header), _stop.Token);
-        if (method != "HEAD")
-            await stream.WriteAsync(Payload.AsMemory(start, end + 1 - start), _stop.Token);
+        if (method == "HEAD") return;
+        var body = Payload.AsMemory(start, end + 1 - start);
+        if (range != "bytes=0-65535")
+        {
+            // Probes succeed. Only real requests fail, including retries on the same endpoint.
+            if (target.EndsWith("/cut/plain") || target.EndsWith("/cut/range"))
+                body = body[..(body.Length / 2)];
+            if (target.EndsWith("/stall/plain"))
+            {
+                await stream.WriteAsync(body[..1024], _stop.Token);
+                await Task.Delay(TimeSpan.FromSeconds(15), _stop.Token);
+                return;
+            }
+            if (target.EndsWith("/corrupt/plain"))
+            {
+                var corrupt = body.ToArray();
+                corrupt[^1] ^= 1;
+                body = corrupt;
+            }
+            if (target.EndsWith("/html/plain"))
+            {
+                var html = body.ToArray();
+                "<!doctype html>"u8.CopyTo(html);
+                body = html;
+            }
+        }
+        await stream.WriteAsync(body, _stop.Token);
     }
 
     public async ValueTask DisposeAsync()

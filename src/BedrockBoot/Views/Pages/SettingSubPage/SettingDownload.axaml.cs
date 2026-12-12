@@ -70,11 +70,34 @@ public partial class SettingDownload : ISettingPage
 
         EnableFuzzySearch.IsChecked = GlobalModel.Config.Data.IsEnableFuzzySearch;
 
+        GithubModeBox.SelectedIndex = (int)GlobalModel.Config.Data.GithubDownloadMode;
         UpdateProxyControls();
         if (LauncherHttp.HasInvalidConfiguration)
             ShowProxyError("Settings.Download.Proxy.InvalidActive");
 
         IsEdit = true;
+    }
+
+    private void GithubModeBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!IsEdit) return;
+        var mode = (GithubDownloadMode)GithubModeBox.SelectedIndex;
+        var config = GlobalModel.Config;
+        var previous = config.Data.GithubDownloadMode;
+        if (mode == previous || !System.Enum.IsDefined(mode)) return;
+
+        config.Data.GithubDownloadMode = mode;
+        try
+        {
+            config.Save();
+            GithubSaveError.IsVisible = false;
+        }
+        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+        {
+            config.Data.GithubDownloadMode = previous;
+            GithubModeBox.SelectedIndex = (int)previous;
+            GithubSaveError.IsVisible = true;
+        }
     }
 
     private void UpdateProxyControls()

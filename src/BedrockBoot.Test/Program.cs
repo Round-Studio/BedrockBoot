@@ -31,6 +31,12 @@ namespace BedrockBoot.Microsoft
     {
         static async Task Main(string[] args)
         {
+            if (args is ["--pclse"])
+            {
+                PclSeImportTests.Run();
+                return;
+            }
+
             var instance = GameInfoHelper.GetVersionConfig(@"D:\BedrockBoot\bedrock_versions\26.60");
             var manager = new CapesPackManager(instance);
             var pack = manager.LoadPacks()[0];

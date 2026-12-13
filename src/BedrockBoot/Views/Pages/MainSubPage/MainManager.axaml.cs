@@ -257,7 +257,7 @@ public partial class MainManager : BedrockBootPage
             var currentFolder = configData.GameFolders[configData.GameFolderSelIndex];
             var versionsPath = Path.Combine(currentFolder.GameFolderPath, GameInfoHelper.GetGameFolderRootName(currentFolder.GameFolderPath));
 
-            if (!Directory.Exists(versionsPath))
+            if (currentFolder.GameFolderType != GameFolderType.PCLSE && !Directory.Exists(versionsPath))
             {
                 ShowNoGamesUI(false);
                 return;

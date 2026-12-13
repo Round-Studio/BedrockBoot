@@ -28,6 +28,7 @@ public interface IDownload
     BuildInfo BuildInfo { get; set; }
     string InstallFolder { get; set; }
     string GameName { get; set; }
+    string? UpdateDirectory { get; set; }
     bool IsUsePack { get; set; }
 
     Action<string, DownloadProgressInfo> DownloadProgress { get; set; }

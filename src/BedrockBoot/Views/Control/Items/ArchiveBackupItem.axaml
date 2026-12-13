@@ -67,7 +67,7 @@
             <StackPanel Grid.Column="2"
                         VerticalAlignment="Center"
                         Margin="12">
-                <Button Classes="NoBorder"
+                <Button Classes="AccentFill NoBorder"
                         Name="BackupBtn"
                         Click="BackupBtn_OnClick"
                         Background="{DynamicResource AccentBackgroundBrush}"

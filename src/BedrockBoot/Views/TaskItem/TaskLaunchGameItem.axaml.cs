@@ -235,7 +235,8 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                     DialogHost.Show(new DialogInfo
                     {
                         Title = I18nManager.Instance["Shared.Status.Error.Title"],
-                        Content = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message)
+                        Content = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message),
+                        CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"]
                     });
                 });
             }

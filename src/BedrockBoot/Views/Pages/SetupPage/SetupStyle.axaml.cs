@@ -17,12 +17,10 @@
  */
 
 using Avalonia.Controls;
-using Avalonia.Styling;
 using BedrockBoot.Standard.Enum;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Standard.Enum.Config;
 using BedrockBoot.Standard.Interface;
-using OnePointUI.Avalonia.Style.Core;
 
 namespace BedrockBoot.Views.Pages.SetupPage;
 
@@ -40,13 +38,8 @@ public partial class SetupStyle : ISetting
     {
         if (IsEdit)
         {
-            GlobalModel.Config.Data.StyleConfig.LightThemeType = (ThemeModelEnum)ChooseThemeBox.SelectedIndex;
-            GlobalModel.Config.Save();
-
-            ThemeManager.Instance.SetThemeModel(
-                GlobalModel.Config.Data.StyleConfig.LightThemeType == ThemeModelEnum.Light
-                    ? ThemeVariant.Light
-                    : ThemeVariant.Dark);
+            if (ChooseThemeBox.SelectedIndex >= 0)
+                App.AccentTheme.SetMode((ThemeModelEnum)ChooseThemeBox.SelectedIndex);
         }
     }
 }

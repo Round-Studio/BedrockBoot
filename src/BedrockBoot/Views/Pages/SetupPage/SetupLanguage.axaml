@@ -31,13 +31,7 @@
                       Height="36"
                       Name="ChooseLanguageBox"
                       SelectionChanged="ChooseLanguageBox_OnSelectionChanged"
-                      ItemsSource="{x:Static bedrockBoot:I18nManager.LanguageDict}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{ReflectionBinding Value.DisplayName}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
+                      ItemsSource="{x:Static bedrockBoot:I18nManager.LanguageDict}" />
         </Grid>
     </StackPanel>
 </UserControl>

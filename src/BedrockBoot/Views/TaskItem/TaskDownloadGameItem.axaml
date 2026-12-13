@@ -58,6 +58,13 @@
                                      Name="InsInstallGameBar" />
                     </DockPanel>
 
+                    <DockPanel Name="InsShareDataPanel"
+                               IsVisible="False">
+                        <TextBlock Width="100" Text="{DynamicResource Task.Game.Step.ShareData}" />
+                        <ProgressBar HorizontalAlignment="Stretch"
+                                     Name="InsShareDataBar" />
+                    </DockPanel>
+
                     <Grid ColumnDefinitions="*,*">
                         <TextBlock Grid.Column="0"
                                    Foreground="Gray"

@@ -2,6 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <x:String x:Key="LanguageName">简体中文 - BedrockBoot 官方</x:String>
 
+    <x:String x:Key="Enable">开</x:String>
+    <x:String x:Key="Disable">关</x:String>
+
     <x:String x:Key="Shared.Action.Apply">应用</x:String>
     <x:String x:Key="Shared.Action.Back">返回</x:String>
     <x:String x:Key="Shared.Action.Browse">浏览</x:String>
@@ -620,6 +623,8 @@
     <x:String x:Key="Task.Game.Step.Merge">合并文件</x:String>
     <x:String x:Key="Task.Game.Step.Unzip">解压文件</x:String>
     <x:String x:Key="Task.Game.Step.Deploy">部署游戏</x:String>
+    <x:String x:Key="Task.Game.Step.ShareData">合并共享资源</x:String>
+    <x:String x:Key="Task.Game.ShareData.Failed">资源共享合并失败：{0}</x:String>
     <x:String x:Key="Task.Game.Status.Preparing">步骤：下载准备中... ({0}%)</x:String>
     <x:String x:Key="Task.Game.Notice.Title">安装游戏</x:String>
     <x:String x:Key="Task.LeviModUpdate.Title">更新 LeviLamina 模组</x:String>
@@ -810,7 +815,7 @@
     <x:String x:Key="Setting.Personalization.Background.Type.Acrylic">亚克力 (Acrylic)</x:String>
 
     <x:String x:Key="Settings.Color.Theme.Title">主题模式</x:String>
-    <x:String x:Key="Settings.Color.Theme.Desc">浅色 or 深色</x:String>
+    <x:String x:Key="Settings.Color.Theme.Desc">选择浅色、深色或跟随系统</x:String>
     <x:String x:Key="Settings.Color.Theme.Dark">深色</x:String>
     <x:String x:Key="Settings.Color.Theme.Light">浅色</x:String>
 
@@ -1303,7 +1308,9 @@
     <x:String x:Key="Tools.RecoverFiles.Title">找回文件</x:String>
     <x:String x:Key="Tools.RecoverFiles.Description">用于找回因版本隔离导致的 存档 / 资源包 等文件丢失</x:String>
     <x:String x:Key="LaunchWindow.UwpConflict.Title">启动时出现错误</x:String>
-    <x:String x:Key="LaunchWindow.UwpConflict.Content">Windows 检测到已安装的 Minecraft 应用包，无法注册此 UWP 版本。请先卸载已安装的版本，再重新启动游戏。&#10;&#10;若之前是在 Microsoft Store 安装的，请前往系统设置手动卸载。&#10;&#10;若您之前通过其他方式安装的，可以尝试点击下方按钮卸载。</x:String>
+    <x:String x:Key="LaunchWindow.UwpConflict.Content">Windows 检测到已安装的 Minecraft 应用包，无法注册此 UWP 版本。请先卸载已安装的版本，再重新启动游戏。</x:String>
+    <x:String x:Key="Task.Game.UwpConflict.Content">Windows 检测到已安装的 Minecraft 应用包，无法注册此 UWP 版本。请先卸载已安装的版本，再重试安装。</x:String>
+    <x:String x:Key="UwpConflict.UninstallInstructions">若之前是在 Microsoft Store 安装的，请前往系统设置手动卸载。&#10;&#10;若您之前通过其他方式安装的，可以尝试点击下方按钮卸载。</x:String>
     <x:String x:Key="LaunchWindow.UwpConflict.TryUninstall">尝试卸载</x:String>
     <x:String x:Key="LaunchWindow.UwpConflict.OpenSettings">前往设置卸载</x:String>
     <x:String x:Key="MainPage.Tools.Uninstall.Error.Content">卸载失败。请在 Windows 设置的「已安装的应用」中手动卸载 Minecraft。&#10;&#10;{0}</x:String>
@@ -1428,7 +1435,7 @@
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">导入第三方启动器配置</x:String>
 
     <x:String x:Key="Setup.Style.Title">个性化</x:String>
-    <x:String x:Key="Setup.Style.Description">启动器的个性化设置</x:String>
+    <x:String x:Key="Setup.Style.Description">选择主题模式。更多个性化设置请前往“启动器设置 > 个性化”。</x:String>
     <x:String x:Key="Setup.Style.Theme.Dark">深色 (Dark)</x:String>
     <x:String x:Key="Setup.Style.Theme.Light">浅色 (Light)</x:String>
 
@@ -1712,6 +1719,7 @@
     <x:String x:Key="Setup.Step.Language.Message">选择启动器的显示语言</x:String>
     <x:String x:Key="Setup.Language.Title">语言 / Language</x:String>
     <x:String x:Key="Setup.Language.Description">选择您偏好的显示语言，之后可以随时在设置中更改</x:String>
+    <x:String x:Key="Setup.Language.FollowSystem">跟随系统（Follow System Language）</x:String>
     <x:String x:Key="Setup.Step.Agreement.Title">用户协议</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">阅读并同意用户协议后继续</x:String>
     <x:String x:Key="Setup.Agreement.Title">用户协议</x:String>
@@ -2447,4 +2455,17 @@
     <x:String x:Key="UI.Page.Multiplayer.XboxService">Xbox 服务</x:String>
     <x:String x:Key="UI.Page.Multiplayer.XboxStatusUnavailable">无法获取 Xbox 登录状态，可能会导致无法进行多人游戏</x:String>
     <x:String x:Key="WebServer.HttpListenerNotSupported">需要 Windows XP SP2 或 Server 2003 以上系统。</x:String>
+    <x:String x:Key="Settings.Color.Theme.System">跟随系统</x:String>
+    <x:String x:Key="Settings.Color.Current">当前强调色</x:String>
+    <x:String x:Key="Settings.Color.Source">强调色来源</x:String>
+    <x:String x:Key="Settings.Color.SystemAccent">使用系统强调色</x:String>
+    <x:String x:Key="Settings.Color.Recent">最近使用的颜色</x:String>
+    <x:String x:Key="Settings.Color.Presets">预设颜色</x:String>
+    <x:String x:Key="Settings.Color.Custom">自定义颜色</x:String>
+    <x:String x:Key="Settings.Color.ChooseColor">选择颜色</x:String>
+    <x:String x:Key="Settings.Color.Preview.Switch">启用示例按钮</x:String>
+    <x:String x:Key="Settings.Color.Preview.Text">强调色文字</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Title">示例按钮</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Message">这只是用来预览按钮样式的示例。</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">自动适配强调色</x:String>
 </ResourceDictionary>

@@ -67,7 +67,7 @@ public partial class DialogChooseLeviLaminaModInstallInstanceContent : UserContr
         });
 
         ComboBox.ItemsSource = _ableInstance.Select(x =>
-            $"{x.Game.Info.VersionName} ({x.Game.Info.Version}) - LeviLamina {x.Version}").ToArray();
+            $"[{x.Game.VersionsRootPath}] {x.Game.Info.VersionName} ({x.Game.Info.Version}) - LeviLamina {x.Version}").ToArray();
         NotFound.IsVisible = _ableInstance.Count <= 0;
         ComboBox.IsVisible = _ableInstance.Count > 0;
         if (_ableInstance.Count > 0)

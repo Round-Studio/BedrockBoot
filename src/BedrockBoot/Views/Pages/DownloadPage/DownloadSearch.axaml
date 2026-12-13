@@ -48,7 +48,7 @@
                     Height="32"
                     Margin="5"
                     VerticalAlignment="Bottom"
-                    Classes="NoBorder"
+                    Classes="AccentFill NoBorder"
                     Name="SearchBtn"
                     Click="SearchBtn_OnClick"
                     Background="{DynamicResource AccentBackgroundBrush}">

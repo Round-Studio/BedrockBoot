@@ -57,7 +57,6 @@ using BedrockBoot.Models.Native;
 using BedrockBoot.Models.Pack.Plugin;
 using BedrockBoot.Models.Pack.System.DropFile;
 using BedrockBoot.Models.Pack.Theme;
-using BedrockBoot.Models.Style;
 using BedrockBoot.Service;
 using BedrockBoot.Service.Protocol;
 using BedrockBoot.Service.Protocol.Routes;
@@ -328,13 +327,13 @@ public partial class MainWindow : Window
             Core.Global.GlobalModel.Config.Data.StyleConfig.FallbackFont);
         MediaManager.Instance.Enabled = Core.Global.GlobalModel.Config.Data.IsPlayBackgroundMusic;
         var musicName = Core.Global.GlobalModel.Config.Data.StyleConfig.BackgroundMusic;
-        if (Core.Global.GlobalModel.Config.Data.StyleConfig.IsUseThemePack)
+        var style = Core.Global.GlobalModel.Config.Data.StyleConfig;
+        if (style.IsUseThemePack)
         {
+            var packHash = style.SelectThemePackHash;
             Task.Run(() =>
             {
-                var packConfig =
-                    ThemePackManager.GetPackManifestWithHash(Core.Global.GlobalModel.Config.Data.StyleConfig
-                        .SelectThemePackHash);
+                var packConfig = ThemePackManager.GetPackManifestWithHash(packHash);
 
                 if (packConfig == null)
                     return;
@@ -351,6 +350,9 @@ public partial class MainWindow : Window
 
                 Dispatcher.UIThread.Invoke(() =>
                 {
+                    if (!style.IsUseThemePack || style.SelectThemePackHash != packHash)
+                        return;
+
                     ReSetBackground();
                     BackgroundView.ApplyImageBackground(new StyleConfig
                     {
@@ -370,10 +372,9 @@ public partial class MainWindow : Window
         }
         else
         {
+            App.AccentTheme.SetThemePack(null);
             ReSetBackground();
             UpdateBack();
-            App.LoadColor(AccentColor.Colors[Core.Global.GlobalModel.Config.Data.StyleConfig.AccentColorIndex],
-                Core.Global.GlobalModel.Config.Data.StyleConfig.LightThemeType);
 
             var music = musicName;
             Task.Run(() => MediaManager.Instance.Play(music));

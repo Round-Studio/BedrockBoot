@@ -36,12 +36,18 @@ internal static class UwpUninstallDialog
 {
     private static I18nManager I18n => I18nManager.Instance;
 
-    public static void ShowConflict()
+    public static void ShowConflict() =>
+        ShowConflict(I18n["LaunchWindow.UwpConflict.Title"], I18n["LaunchWindow.UwpConflict.Content"]);
+
+    public static void ShowInstallConflict(string gameName) =>
+        ShowConflict(string.Format(I18n["Task.Game.Notice.Failed"], gameName), I18n["Task.Game.UwpConflict.Content"]);
+
+    private static void ShowConflict(string title, string reason)
     {
         DialogHost.Show(new DialogInfo
         {
-            Title = I18n["LaunchWindow.UwpConflict.Title"],
-            Content = CreateMessage(I18n["LaunchWindow.UwpConflict.Content"]),
+            Title = title,
+            Content = CreateMessage(reason + "\n\n" + I18n["UwpConflict.UninstallInstructions"]),
             SecondaryButtonText = I18n["Shared.Action.Cancel"],
             PrimaryButtonText = I18n["LaunchWindow.UwpConflict.TryUninstall"],
             PrimaryAction = ShowUninstall,

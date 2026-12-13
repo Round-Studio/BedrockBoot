@@ -58,6 +58,16 @@ public static class BedrockbootUrlProtocol
     ///     命名管道名称：与 exe 名称无关，改名前缀的多个进程共用同一条管道
     /// </summary>
     private const string PipeName = @"RoundStudio.BedrockBoot.UrlProtocol";
+    private const string ActivateWindowCommand = "activate-window";
+    private static readonly TaskCompletionSource MainWindowReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+#if WINDOWS
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool GetNamedPipeServerProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint processId);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(uint processId);
+#endif
 
     /// <summary>
     ///     单例互斥体名称：同样与 exe 名称无关。
@@ -138,7 +148,8 @@ public static class BedrockbootUrlProtocol
             Console.WriteLine(@"检测到已有 BedrockBoot 实例在运行");
             if (string.IsNullOrEmpty(payload))
             {
-                Console.WriteLine(@"本进程退出，保证仅保留一个实例");
+                var activated = TryForwardAsync(ActivateWindowCommand).GetAwaiter().GetResult();
+                Console.WriteLine(activated ? @"已请求激活主窗口，本进程退出" : @"唤醒主窗口失败，本进程退出");
                 return true;
             }
 
@@ -272,6 +283,7 @@ public static class BedrockbootUrlProtocol
     /// </summary>
     public static void ExecutePendingRequest()
     {
+        MainWindowReady.TrySetResult();
         var request = TakePendingRequest();
         if (request == null)
             return;
@@ -516,7 +528,13 @@ public static class BedrockbootUrlProtocol
         {
             var payload = await ReadLineBytesAsync(server, IpcReadTimeout).ConfigureAwait(false);
 
-            if (!string.IsNullOrWhiteSpace(payload))
+            if (payload == ActivateWindowCommand)
+            {
+                // 管道先于 Avalonia 启动。等主窗口就绪并执行激活后再回复第二个进程。
+                await MainWindowReady.Task.WaitAsync(ForwardDeadline).ConfigureAwait(false);
+                await Dispatcher.UIThread.InvokeAsync(Models.CoreInitialize.ShowMainWindow);
+            }
+            else if (!string.IsNullOrWhiteSpace(payload))
             {
                 Console.WriteLine($@"收到 BedrockBoot 协议请求: {payload}");
 
@@ -548,6 +566,11 @@ public static class BedrockbootUrlProtocol
                     await client.ConnectAsync(connectCts.Token).ConfigureAwait(false);
                 }
 
+#if WINDOWS
+                // 将本次用户启动获得的前台权限交给已连接的主实例。
+                if (payload == ActivateWindowCommand && GetNamedPipeServerProcessId(client.SafePipeHandle, out var pid))
+                    AllowSetForegroundWindow(pid);
+#endif
                 var data = Encoding.UTF8.GetBytes(payload + "\n");
                 await client.WriteAsync(data, CancellationToken.None).ConfigureAwait(false);
                 await client.FlushAsync(CancellationToken.None).ConfigureAwait(false);

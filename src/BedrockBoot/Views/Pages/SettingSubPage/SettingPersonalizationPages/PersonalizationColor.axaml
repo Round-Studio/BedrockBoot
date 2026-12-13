@@ -12,13 +12,14 @@
             <onePoint:SettingCard x:Name="ThemeCard"
                                   Header="{DynamicResource Settings.Color.Theme.Title}"
                                   Description="{DynamicResource Settings.Color.Theme.Desc}" Glyph="&#xE793;">
-                <ListBox x:Name="ChooseTheme" Classes="Segmented"
+                <ComboBox x:Name="ChooseTheme"
+                          Width="200"
                          AutomationProperties.Name="{DynamicResource Settings.Color.Theme.Title}"
                          SelectionChanged="ChooseTheme_OnSelectionChanged">
-                    <ListBoxItem Classes="Segmented" Content="{DynamicResource Settings.Color.Theme.Dark}" />
-                    <ListBoxItem Classes="Segmented" Content="{DynamicResource Settings.Color.Theme.Light}" />
-                    <ListBoxItem Classes="Segmented" Content="{DynamicResource Settings.Color.Theme.System}" />
-                </ListBox>
+                    <ComboBoxItem Content="{DynamicResource Settings.Color.Theme.Dark}" />
+                    <ComboBoxItem Content="{DynamicResource Settings.Color.Theme.Light}" />
+                    <ComboBoxItem Content="{DynamicResource Settings.Color.Theme.System}" />
+                </ComboBox>
             </onePoint:SettingCard>
 
             <onePoint:SettingExpander x:Name="AccentExpander"
@@ -29,7 +30,7 @@
                         <Border x:Name="CurrentSwatch" Width="24" Height="24" CornerRadius="5" VerticalAlignment="Center"
                                 BorderBrush="{DynamicResource PrimaryBorderBrush}" BorderThickness="1" />
                         <TextBlock x:Name="CurrentHex" VerticalAlignment="Center" />
-                        <ComboBox x:Name="AccentSource" MinWidth="132" VerticalAlignment="Center"
+                        <ComboBox x:Name="AccentSource" Width="174" VerticalAlignment="Center"
                                   AutomationProperties.Name="{DynamicResource Settings.Color.Source}"
                                   SelectionChanged="AccentSource_OnSelectionChanged">
                             <ComboBoxItem x:Name="SystemAccentOption" Content="{DynamicResource Settings.Color.SystemAccent}" />

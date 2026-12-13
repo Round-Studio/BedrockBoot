@@ -29,6 +29,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.Core.Models.Download;
+using BedrockBoot.Models.Global;
 
 namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
 {
@@ -42,6 +43,8 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
         private string tooth;
         private string toothPath;
         private HashSet<string> installedDependencies = new HashSet<string>();
+        // 下载包与解压用的工作目录（启动器临时目录下，一次安装一个），安装结束即清理
+        private string workDir;
 
         public int TotalProgress { get; private set; }
         public event EventHandler<int> ProgressChanged;
@@ -70,6 +73,8 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
                 ParseInstallString(installString);
 
                 installDir = InstallDirectory;
+                workDir = Path.Combine(PathsList.TempPath, $"levimod_{Guid.NewGuid():N}");
+                Directory.CreateDirectory(workDir);
 
                 if (!Directory.Exists(installDir))
                 {
@@ -105,6 +110,17 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
             {
                 Console.WriteLine($@"安装失败: {ex.Message}");
                 throw;
+            }
+            finally
+            {
+                try
+                {
+                    if (Directory.Exists(workDir)) Directory.Delete(workDir, true);
+                }
+                catch
+                {
+                    // 临时目录清理失败不影响安装
+                }
             }
         }
 
@@ -528,8 +544,16 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
 
             Console.WriteLine($@"下载主程序: {url}");
 
+            // type = "mcmod"（如 YsmBedrock）：包内不带放置规则，整个压缩包就是一个模组目录，
+            // 解压到 ll.mods 下（一模一文件夹），不走 placements
+            if (string.Equals(asset.Type, "mcmod", StringComparison.OrdinalIgnoreCase))
+            {
+                await DownloadAndExtractMcmodAsync(url);
+                return;
+            }
+
             string fileName = $"temp-{Guid.NewGuid():N}.zip";
-            string filePath = Path.Combine(installDir, fileName);
+            string filePath = Path.Combine(workDir, fileName);
 
             try
             {
@@ -557,14 +581,92 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
                 var effectiveVariant = await TryLoadEmbeddedVariantAsync(filePath) ?? variant;
 
                 await ExtractAndPlaceFilesAsync(filePath, effectiveVariant);
-
-                File.Delete(filePath);
-                Console.WriteLine(@"清理临时文件");
             }
             catch (Exception ex)
             {
                 throw new Exception($"下载或解压失败: {ex.Message}");
             }
+        }
+
+        // mcmod 包：解压到 ll.mods/<manifest.json 的 name>；该目录已存在（重装/升级）时原地覆盖，保留 .bb 来源标记等文件
+        private async Task DownloadAndExtractMcmodAsync(string url)
+        {
+            string filePath = Path.Combine(workDir, $"asset-{Guid.NewGuid():N}.zip");
+            string extractDir = Path.Combine(workDir, $"extract_{Guid.NewGuid():N}");
+
+            try
+            {
+                var progress = new Progress<BedrockBoot.Standard.Entity.Progress.DownloadProgress>();
+                progress.ProgressChanged += (s, p) => UpdateProgress(50 + ((int)p.ProgressPercentage * 30 / 100));
+
+                if (!await _downloader.DownloadAsync(url, filePath, progress, CancellationToken.None))
+                    throw new Exception("下载失败");
+
+                Console.WriteLine(@"下载完成");
+
+                ZipFile.ExtractToDirectory(filePath, extractDir);
+
+                string modRoot = ResolveMcmodRoot(extractDir, out string manifestName);
+                string folderName = SanitizeFolderName(manifestName)
+                                    ?? SanitizeFolderName(tooth.Split('/').LastOrDefault())
+                                    ?? "ImportedMod";
+                string destDir = Path.Combine(installDir, "config", "BedrockBoot2", "levilamina", "ll.mods", folderName);
+
+                Console.WriteLine($@"解压模组目录: {destDir}");
+                CopyDirectory(modRoot, destDir);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"下载或解压失败: {ex.Message}");
+            }
+        }
+
+        // 模组根 = manifest.json 所在目录：优先压缩包根，其次唯一顶层目录，最后全盘搜索到的第一处
+        private static string ResolveMcmodRoot(string extractDir, out string manifestName)
+        {
+            manifestName = null;
+
+            var rootManifest = Path.Combine(extractDir, "manifest.json");
+            if (File.Exists(rootManifest))
+            {
+                manifestName = ReadManifestName(rootManifest);
+                return extractDir;
+            }
+
+            var topDirs = Directory.GetDirectories(extractDir);
+            if (topDirs.Length == 1)
+            {
+                var topManifest = Path.Combine(topDirs[0], "manifest.json");
+                if (File.Exists(topManifest))
+                {
+                    manifestName = ReadManifestName(topManifest);
+                    return topDirs[0];
+                }
+            }
+
+            var manifest = Directory.GetFiles(extractDir, "manifest.json", SearchOption.AllDirectories).FirstOrDefault();
+            if (manifest != null) manifestName = ReadManifestName(manifest);
+            return manifest != null ? Path.GetDirectoryName(manifest) : extractDir;
+        }
+
+        private static string ReadManifestName(string manifestPath)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(manifestPath));
+                return doc.RootElement.TryGetProperty("name", out var name) ? name.GetString() : null;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($@"读取 {manifestPath} 失败: {ex.Message}");
+                return null;
+            }
+        }
+
+        private static string SanitizeFolderName(string name)
+        {
+            var clean = string.IsNullOrWhiteSpace(name) ? "" : string.Concat(name.Split(Path.GetInvalidFileNameChars())).Trim();
+            return clean.Length == 0 ? null : clean;
         }
 
         // 读取发布包根目录下的清单（lip.toml 优先，回落 tooth.json），用于获取与压缩包结构一致的变体与放置规则
@@ -610,7 +712,7 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
             {
                 if (zipPath != null)
                 {
-                    tempExtractDir = Path.Combine(installDir, $"temp_extract_{Guid.NewGuid():N}");
+                    tempExtractDir = Path.Combine(workDir, $"extract_{Guid.NewGuid():N}");
                     Directory.CreateDirectory(tempExtractDir);
                     ZipFile.ExtractToDirectory(zipPath, tempExtractDir);
                     Console.WriteLine($@"解压到临时目录: {tempExtractDir}");

@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import { onBeforeUnmount, reactive } from 'vue'
+import { createReleaseClient } from '../../releaseData'
+import type { StableVersions } from '../../downloadSources'
 import GithubRelease from "../controls/GithubRelease.vue";
 import CodeBlock from "../controls/CodeBlock.vue";
 import { t } from "../../i18n";
+
+const client = createReleaseClient(reactive<StableVersions>({}))
+onBeforeUnmount(client.dispose)
 </script>
 
 <template>
@@ -9,14 +15,14 @@ import { t } from "../../i18n";
     <div class="header">
       <h1>{{ t('download.title') }}</h1>
     </div>
-    <p v-html="t('download.speedTip')"></p>
+    <p>{{ t('download.speedTip') }}</p>
 
     <div class="header">
       <h1>{{ t('download.stableTitle') }}</h1>
       <p>{{ t('download.stableDesc') }}</p>
     </div>
-    <h2>{{ t('download.officialSource') }}</h2>
-    <GithubRelease></GithubRelease>
+    <h2>{{ t('download.packages') }}</h2>
+    <GithubRelease :client="client" />
 
     <h2>{{ t('download.aurSource') }}</h2>
     <CodeBlock code="paru -S bedrockboot" />
@@ -25,8 +31,8 @@ import { t } from "../../i18n";
       <h1>{{ t('download.previewTitle') }}</h1>
       <p>{{ t('download.previewDesc') }}</p>
     </div>
-    <h2>{{ t('download.officialSource') }}</h2>
-    <GithubRelease :prerelease="true"></GithubRelease>
+    <h2>{{ t('download.packages') }}</h2>
+    <GithubRelease :client="client" prerelease />
   </div>
 </template>
 

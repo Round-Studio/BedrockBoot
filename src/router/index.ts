@@ -9,16 +9,19 @@ const routes: Array<RouteRecordRaw> = [
     {
         path: '/download',
         name: 'Download',
+        meta: { titleKey: 'topbar.download' },
         component: () => import('../components/views/Download.vue')
     },
     {
         path: '/privacyPolicy',
         name: 'PrivacyPolicy',
+        meta: { titleKey: 'privacy.title' },
         component: () => import('../components/views/PrivacyPolicy.vue')
     },
     {
         path: '/404',
         name: 'NotFound',
+        meta: { titleKey: 'notfound.pageTitle' },
         component: () => import('../components/views/NotFound.vue')
     },
     {

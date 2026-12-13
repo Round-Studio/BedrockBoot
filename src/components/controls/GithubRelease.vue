@@ -1,39 +1,24 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { t } from '../../i18n'
+import { currentLocale, t } from '../../i18n'
+import type { ReleaseAsset } from '../../downloadSources'
+import type { Release, ReleaseClient } from '../../releaseData'
+import DownloadMirrors from './DownloadMirrors.vue'
+import ReleaseNotes from './ReleaseNotes.vue'
 
 const props = defineProps<{
   prerelease?: boolean
+  client: ReleaseClient
 }>()
-
-interface Release {
-  name: string
-  tag_name: string
-  published_at: string
-  body: string
-  html_url: string
-  assets: {
-    name: string
-    browser_download_url: string
-    size: number
-  }[]
-}
 
 const release = ref<Release | null>(null)
 const loading = ref(true)
 const error = ref(false)
-const fallbackVersion = ref<string | null>(null)
-
-const RELEASE_VERSION_URL =
-  'https://raw.githubusercontent.com/Round-Studio/BedrockBoot/refs/heads/version/info/release'
-const PREVIEW_VERSION_URL =
-  'https://raw.githubusercontent.com/Round-Studio/BedrockBoot/refs/heads/version/info/preview'
-// 代理镜像：仅用于获取版本号，不要用于下载链接（避免消耗镜像流量）
-const VERSION_PROXY_BASE = 'https://github1.roundstudio.top/'
+const selected = ref<ReleaseAsset | null>(null)
 
 const formatDate = (dateStr: string) => {
   const date = new Date(dateStr)
-  return date.toLocaleDateString('zh-CN', {
+  return date.toLocaleDateString(currentLocale.value, {
     year: 'numeric',
     month: 'long',
     day: 'numeric'
@@ -46,58 +31,21 @@ const formatSize = (bytes: number) => {
   return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
 }
 
-const fetchWithTimeout = (url: string, timeoutMs = 10000): Promise<Response> => {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer))
+async function loadRelease() {
+  loading.value = true
+  error.value = false
+  try {
+    await props.client.loadRelease(Boolean(props.prerelease), data => {
+      release.value = data
+      loading.value = false
+    })
+  } catch {
+    loading.value = false
+    error.value = true
+  }
 }
 
-onMounted(async () => {
-  fallbackVersion.value = null
-  try {
-    const response = await fetchWithTimeout('https://api.github.com/repos/Round-Studio/BedrockBoot/releases')
-    if (!response.ok) throw new Error()
-    const data = await response.json()
-
-    let filtered = props.prerelease
-        ? data.filter((r: any) => r.prerelease === true)
-        : data.filter((r: any) => r.prerelease === false)
-
-    filtered.sort((a: any, b: any) =>
-        new Date(b.published_at).getTime() - new Date(a.published_at).getTime()
-    )
-
-    release.value = filtered[0] || null
-    loading.value = false
-  } catch {
-    // GitHub API 访问失败（网络错误、超时等）时，回退到 raw 版本号文件获取版本号
-    const versionUrl = props.prerelease ? PREVIEW_VERSION_URL : RELEASE_VERSION_URL
-    // 依次尝试：raw 直连 → 代理镜像（仅用于版本号，不用于下载）
-    const candidates = [versionUrl, VERSION_PROXY_BASE + versionUrl]
-    try {
-      let version = ''
-      for (const candidate of candidates) {
-        try {
-          const response = await fetchWithTimeout(candidate)
-          if (!response.ok) throw new Error()
-
-          version = (await response.text()).trim()
-          if (version) break
-          throw new Error()
-        } catch {
-          // 尝试下一个来源
-        }
-      }
-      if (!version) throw new Error()
-
-      fallbackVersion.value = version
-      loading.value = false
-    } catch {
-      error.value = true
-      loading.value = false
-    }
-  }
-})
+onMounted(loadRelease)
 </script>
 
 <template>
@@ -109,81 +57,7 @@ onMounted(async () => {
 
     <div v-else-if="error" class="release-error">
       <p>{{ t('release.loadFailed') }}</p>
-      <button @click="onMounted">{{ t('release.retry') }}</button>
-    </div>
-
-    <div v-else-if="fallbackVersion" class="release-item">
-      <div class="release-header">
-        <div class="release-title">
-          <h2>v{{ fallbackVersion }}</h2>
-          <span class="release-tag">v{{ fallbackVersion }}</span>
-        </div>
-      </div>
-
-      <div class="release-assets">
-        <h3>{{ t('release.download') }}</h3>
-        <div class="asset-list">
-          <a
-              :href="`https://github.com/Round-Studio/BedrockBoot/releases/download/v${fallbackVersion}/BedrockBoot-x86_64-linux.AppImage`"
-              class="asset-item"
-              download
-          >
-            <span class="asset-name">BedrockBoot-x86_64-linux.AppImage</span>
-          </a>
-          <a
-              :href="`https://github.com/Round-Studio/BedrockBoot/releases/download/v${fallbackVersion}/BedrockBoot-x86_64-win.exe`"
-              class="asset-item"
-              download
-          >
-            <span class="asset-name">BedrockBoot-x86_64-win.exe</span>
-          </a>
-        </div>
-      </div>
-
-      <a
-          :href="`https://github.com/Round-Studio/BedrockBoot/releases/tag/v${fallbackVersion}`"
-          target="_blank"
-          class="release-link"
-      >
-        {{ t('release.viewNotes') }}
-      </a>
-    </div>
-
-    <div v-else-if="fallbackVersion" class="release-item">
-      <div class="release-header">
-        <div class="release-title">
-          <h2>v{{ fallbackVersion }}</h2>
-          <span class="release-tag">v{{ fallbackVersion }}</span>
-        </div>
-      </div>
-
-      <div class="release-assets">
-        <h3>下载</h3>
-        <div class="asset-list">
-          <a
-              :href="`https://github.com/Round-Studio/BedrockBoot/releases/download/v${fallbackVersion}/BedrockBoot-x86_64-linux.AppImage`"
-              class="asset-item"
-              download
-          >
-            <span class="asset-name">BedrockBoot-x86_64-linux.AppImage</span>
-          </a>
-          <a
-              :href="`https://github.com/Round-Studio/BedrockBoot/releases/download/v${fallbackVersion}/BedrockBoot-x86_64-win.exe`"
-              class="asset-item"
-              download
-          >
-            <span class="asset-name">BedrockBoot-x86_64-win.exe</span>
-          </a>
-        </div>
-      </div>
-
-      <a
-          :href="`https://github.com/Round-Studio/BedrockBoot/releases/tag/v${fallbackVersion}`"
-          target="_blank"
-          class="release-link"
-      >
-        查看完整发布说明
-      </a>
+      <button @click="loadRelease">{{ t('release.retry') }}</button>
     </div>
 
     <div v-else-if="!release" class="release-empty">
@@ -194,31 +68,34 @@ onMounted(async () => {
       <div class="release-header">
         <div class="release-title">
           <h2>{{ release.name || release.tag_name }}</h2>
-          <span class="release-tag">{{ release.tag_name }}</span>
+          <span v-if="release.name && release.name !== release.tag_name" class="release-tag">{{ release.tag_name }}</span>
         </div>
-        <span class="release-date">{{ formatDate(release.published_at) }}</span>
+        <span v-if="release.published_at" class="release-date">{{ formatDate(release.published_at) }}</span>
       </div>
 
       <div class="release-assets">
         <h3>{{ t('release.download') }}</h3>
         <div class="asset-list">
-          <a
-              v-for="asset in release.assets"
-              :key="asset.name"
-              :href="asset.browser_download_url"
-              class="asset-item"
-              download
+          <button
+            v-for="asset in release.assets"
+            :key="asset.browser_download_url"
+            class="asset-item"
+            type="button"
+            aria-haspopup="dialog"
+            @click="selected = asset"
           >
             <span class="asset-name">{{ asset.name }}</span>
-            <span class="asset-size">{{ formatSize(asset.size) }}</span>
-          </a>
+            <span v-if="asset.size != null" class="asset-size">{{ formatSize(asset.size) }}</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </button>
         </div>
       </div>
 
-      <a :href="release.html_url" target="_blank" class="release-link">
-        {{ t('release.viewNotes') }}
-      </a>
+      <ReleaseNotes :key="release.tag_name" :release="release" />
     </div>
+    <DownloadMirrors v-if="selected" :asset="selected" :client="client" @close="selected = null" />
   </div>
 </template>
 
@@ -318,6 +195,8 @@ onMounted(async () => {
 }
 
 .release-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -363,9 +242,13 @@ onMounted(async () => {
 }
 
 .asset-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
+  font-family: inherit;
+  text-align: left;
+  min-height: 46px;
   padding: 8px 16px;
   border: 1px solid var(--hover-color);
   border-radius: 4px;
@@ -382,27 +265,18 @@ onMounted(async () => {
 
 .asset-name {
   font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.asset-item svg {
+  grid-column: 3;
+  opacity: 0.6;
 }
 
 .asset-size {
   font-size: 12px;
   opacity: 0.6;
   font-family: monospace;
-}
-
-.release-link {
-  display: inline-block;
-  margin-top: 4px;
-  font-size: 14px;
-  color: var(--text-color);
-  opacity: 0.7;
-  text-decoration: none;
-  transition: all 0.16s ease-in-out;
-}
-
-.release-link:hover {
-  opacity: 1;
-  text-decoration: underline;
 }
 
 @media (max-width: 768px) {
@@ -424,9 +298,18 @@ onMounted(async () => {
   }
 
   .asset-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: 10px 12px;
+  }
+
+  .asset-size {
+    grid-column: 1;
+  }
+
+  .asset-item svg {
+    grid-column: 2;
+    grid-row: 1 / 3;
   }
 }
 </style>

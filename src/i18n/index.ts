@@ -73,11 +73,7 @@ export const setLocale = (setting: LocaleSetting) => {
     autoMode.value = false
     currentLocale.value = setting
   }
-  document.documentElement.lang = currentLocale.value
 }
-
-// 初始化 <html lang>
-document.documentElement.lang = currentLocale.value
 
 const resolve = (obj: unknown, path: string): string | undefined =>
   path

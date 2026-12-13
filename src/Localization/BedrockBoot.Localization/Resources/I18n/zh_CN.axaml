@@ -2467,5 +2467,5 @@
     <x:String x:Key="Settings.Color.Preview.Text">强调色文字</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">示例按钮</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">这只是用来预览按钮样式的示例。</x:String>
-    <x:String x:Key="Settings.Color.Adaptive">自动适配强调色</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">为强调色适配合适的对比度</x:String>
 </ResourceDictionary>

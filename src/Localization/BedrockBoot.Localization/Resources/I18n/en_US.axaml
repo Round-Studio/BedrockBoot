@@ -2465,5 +2465,5 @@
     <x:String x:Key="Settings.Color.Preview.Text">Accent text</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">Preview button</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">This button is only here to preview its appearance.</x:String>
-    <x:String x:Key="Settings.Color.Adaptive">Automatically adapt accent colors</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">Give accent colors suitable contrast</x:String>
 </ResourceDictionary>

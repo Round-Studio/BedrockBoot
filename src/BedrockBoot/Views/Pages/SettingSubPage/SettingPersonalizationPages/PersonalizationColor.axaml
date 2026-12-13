@@ -63,7 +63,7 @@
                                 Click="CustomButton_OnClick" />
                     </onePoint:SettingCard>
 
-                    <onePoint:SettingCard Header="{DynamicResource Settings.Color.Adaptive}" Glyph="&#xE770;">
+                    <onePoint:SettingCard Header="{DynamicResource Settings.Color.Adaptive}" Glyph="&#xE7A1;">
                         <ToggleSwitch x:Name="AdaptiveColors" IsCheckedChanged="AdaptiveColors_OnIsCheckedChanged"
                                       AutomationProperties.Name="{DynamicResource Settings.Color.Adaptive}" />
                     </onePoint:SettingCard>

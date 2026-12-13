@@ -1358,7 +1358,7 @@
     <x:String x:Key="Settings.Color.Preview.Text">アクセントカラーの文字</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">プレビューボタン</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">このボタンは見た目を確認するためのサンプルです。</x:String>
-    <x:String x:Key="Settings.Color.Adaptive">アクセントカラーを自動調整</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">アクセントカラーに適切なコントラストを合わせる</x:String>
 
     <x:String x:Key="Overlay.Title">ゲームオーバーレイ</x:String>
     <x:String x:Key="Overlay.Monitor.Title">プロセス・パフォーマンス監視</x:String>

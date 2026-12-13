@@ -19,7 +19,7 @@
                                             FontWeight="Bold"
                                             Text="{DynamicResource Manager.Title}" />
 
-            <Button Padding="12,8"
+            <Button Padding="12,0"
                     Height="32"
                     Name="ImportGameBtn"
                     Click="ImportGameBtn_OnClick">
@@ -33,7 +33,7 @@
                 </StackPanel>
             </Button>
 
-            <Button Padding="12,8"
+            <Button Padding="12,0"
                     Height="32"
                     Name="ImportIntegrationPackBtn"
                     Click="ImportIntegrationPackBtn_OnClick">

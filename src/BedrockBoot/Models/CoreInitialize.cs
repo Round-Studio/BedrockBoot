@@ -387,7 +387,7 @@ public class CoreInitialize
                 new()
                 {
                     Text = I18n["Tray.Menu.OpenMainWindow"],
-                    OnClick = () => Dispatcher.UIThread.Post(ShowMainWindowFromTray)
+                    OnClick = () => Dispatcher.UIThread.Post(ShowMainWindow)
                 },
                 new() { IsSeparator = true },
                 new()
@@ -417,8 +417,8 @@ public class CoreInitialize
         tray?.Initialize();
     }
 
-    /// <summary>从托盘菜单恢复主窗口显示。</summary>
-    private static void ShowMainWindowFromTray()
+    /// <summary>从托盘或重复启动请求恢复并激活主窗口。</summary>
+    internal static void ShowMainWindow()
     {
         var window = GlobalModel.MainWindow;
         if (window == null) return;

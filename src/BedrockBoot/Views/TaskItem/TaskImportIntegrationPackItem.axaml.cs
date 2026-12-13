@@ -141,7 +141,14 @@ public partial class TaskImportIntegrationPackItem : UserControl, ITaskItem
                         MainProgressBar.IsIndeterminate = false;
                         MainProgressBar.Value = 0;
                         MainText.Text = progress.Message;
-
+#if WINDOWS
+                        if (progress.IsUwpPackageConflict)
+                        {
+                            Console.WriteLine(progress.Message);
+                            Helper.UwpUninstallDialog.ShowInstallConflict(installName);
+                            return;
+                        }
+#endif
                         GlobalModel.MainWindow?.Notice?.AddNotice(new NoticeInfo
                         {
                             Title = I18nManager.Instance["Task.IntegrationPack.Notice.Title"],

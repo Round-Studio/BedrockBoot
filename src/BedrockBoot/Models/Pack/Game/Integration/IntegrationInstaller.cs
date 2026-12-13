@@ -142,6 +142,10 @@ public class IntegrationInstaller
             {
                 Progress = 0,
                 Message = $"{title}: {message} {ex}",
+#if WINDOWS
+                IsUwpPackageConflict = gameVersions.BuildType == MinecraftBuildTypeVersion.UWP &&
+                                       BedrockBoot.Windows.Models.Game.UwpPackageConflict.IsMatch(ex),
+#endif
                 Status = InstallIntegrationProgressType.Failed
             });
         };

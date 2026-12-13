@@ -1383,7 +1383,7 @@
     <x:String x:Key="Settings.Color.Preview.Text">Текст цвета акцента</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">Кнопка предпросмотра</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">Эта кнопка нужна только для предпросмотра её оформления.</x:String>
-    <x:String x:Key="Settings.Color.Adaptive">Автоматически адаптировать цвет акцента</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">Подбирать подходящий контраст для цвета акцента</x:String>
 
     <x:String x:Key="Overlay.Title">Оверлей игры</x:String>
     <x:String x:Key="Overlay.Monitor.Title">Мониторинг процесса и производительности</x:String>

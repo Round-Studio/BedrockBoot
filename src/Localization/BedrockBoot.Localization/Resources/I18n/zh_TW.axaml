@@ -1386,7 +1386,7 @@
     <x:String x:Key="Settings.Color.Preview.Text">強調色文字</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">示例按鈕</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">這個按鈕只用於預覽樣式。</x:String>
-    <x:String x:Key="Settings.Color.Adaptive">自動調整強調色</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">為強調色適配合適的對比度</x:String>
     <x:String x:Key="Overlay.Title">遊戲疊層</x:String>
     <x:String x:Key="Overlay.Monitor.Title">處理程序與效能監控</x:String>
     <x:String x:Key="Overlay.Monitor.Running">執行中</x:String>

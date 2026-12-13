@@ -1378,7 +1378,7 @@
     <x:String x:Key="Settings.Color.Preview.Text">輔助色文字</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">示例按鈕</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">呢個按鈕只係用嚟預覽樣式。</x:String>
-    <x:String x:Key="Settings.Color.Adaptive">自動調整輔助色</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">為輔助色配合適嘅對比度</x:String>
     <x:String x:Key="Overlay.Title">遊戲疊層</x:String>
     <x:String x:Key="Overlay.Monitor.Title">處理程序同效能監控</x:String>
     <x:String x:Key="Overlay.Monitor.Running">運行緊</x:String>

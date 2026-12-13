@@ -17,6 +17,7 @@
  */
 
 using System.Collections.Concurrent;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Models.Global;
 
@@ -150,7 +151,7 @@ public class GithubFilesDownloader
         {
             var uri = new Uri(sourceUrl);
 
-            using var testClient = new HttpClient();
+            using var testClient = new HttpClient(LauncherHttp.CreateHandler());
 
             var actualTimeout = sourceName == "Github" ? timeoutSeconds * 2 : timeoutSeconds;
             testClient.Timeout = TimeSpan.FromSeconds(actualTimeout);

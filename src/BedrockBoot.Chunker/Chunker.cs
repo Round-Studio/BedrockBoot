@@ -17,6 +17,7 @@
  */
 
 using System.Diagnostics;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Chunker.Base.Entry;
 using BedrockBoot.Chunker.Base.Entry.Info;
@@ -144,7 +145,7 @@ public class Chunker
         if (dowType == DownloadType.DownloadSource)
         {
             HttpClient _httpClient;
-            _httpClient = new HttpClient();
+            _httpClient = new HttpClient(LauncherHttp.CreateHandler());
             _httpClient.DefaultRequestHeaders.Add("User-Agent", "BedrockBoot.Chunker");
             string jsonString = await _httpClient.GetStringAsync(ChunkerDownloadManifest);
 
@@ -182,7 +183,7 @@ public class Chunker
         if (dowType == DownloadType.Github)
         {
             progress.Report(new DownloadProgressEventArgs("获取更新...", 10));
-            var github = new GitHubClient(new ProductHeaderValue("BedrockBoot"));
+            var github = LauncherGitHub.Create(new ProductHeaderValue("BedrockBoot"));
 
             // 获取指定仓库的所有发布
             var owner = "HiveGamesOSS";

@@ -24,6 +24,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Core.Global;
 
 namespace BedrockBoot.Models.Helper;
@@ -226,7 +227,7 @@ public static class RegionDetector
     {
         try
         {
-            using var client = new HttpClient();
+            using var client = new HttpClient(LauncherHttp.CreateHandler());
             client.Timeout = TimeSpan.FromSeconds(IpQueryTimeoutSeconds);
             await using var stream = await client.GetStreamAsync(url, token);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: token);

@@ -23,6 +23,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -116,7 +117,7 @@ public partial class ExceptionWindow : OnePointWindow
 
     public async Task<string?> UploadLogToMclogs(string content)
     {
-        using var client = new HttpClient();
+        using var client = new HttpClient(LauncherHttp.CreateHandler());
 
         // 设置 User-Agent（mclo.gs 建议带上应用名称和版本）
         client.DefaultRequestHeaders.Add("User-Agent", $"BedrockBoot2/{GlobalModel.BodyVersion}");

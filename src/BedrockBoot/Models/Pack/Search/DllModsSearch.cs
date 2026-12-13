@@ -23,6 +23,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Enum.Search;
 using BedrockBoot.Models.Global;
@@ -126,7 +127,7 @@ namespace BedrockBoot.Models.Pack.Search
             if (_cachedPackages != null && DateTime.Now - _cacheTime < _cacheDuration)
                 return _cachedPackages;
 
-            using var client = new HttpClient();
+            using var client = new HttpClient(LauncherHttp.CreateHandler());
             client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
 
             var response = await client.GetAsync(IndexUrl);

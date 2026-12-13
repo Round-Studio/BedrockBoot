@@ -28,6 +28,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Core.Models.Download;
 using BedrockBoot.Models.Global;
 
@@ -35,7 +36,7 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
 {
     public class LipClient
     {
-        private readonly HttpClient httpClient = new HttpClient();
+        private readonly HttpClient httpClient = new HttpClient(LauncherHttp.CreateHandler());
         private readonly GithubFilesDownloader _downloader;
         private string installDir;
         private string label;

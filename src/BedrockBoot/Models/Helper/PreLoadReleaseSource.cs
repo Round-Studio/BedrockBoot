@@ -21,6 +21,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Models.Global;
 
 namespace BedrockBoot.Models.Helper;
@@ -220,7 +221,7 @@ public static class PreLoadReleaseSource
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(timeoutBudget);
 
-        using var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        using var client = new HttpClient(LauncherHttp.CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "BedrockBoot");
 
         foreach (var url in urls)

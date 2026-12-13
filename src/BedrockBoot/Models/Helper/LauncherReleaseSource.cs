@@ -21,6 +21,7 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Standard.Enum.Config;
 
@@ -156,7 +157,7 @@ public static class LauncherReleaseSource
         using var total = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         total.CancelAfter(TotalTimeout);
 
-        using var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        using var client = new HttpClient(LauncherHttp.CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "BedrockBoot");
 
         foreach (var candidate in urls)

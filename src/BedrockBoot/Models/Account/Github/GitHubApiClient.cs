@@ -21,6 +21,7 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using Octokit;
 using OnePointUI.Avalonia.Base.Entry;
 
@@ -41,7 +42,7 @@ public static class GitHubApiClient
 
     public static GitHubClient CreateClient(string? token)
     {
-        var client = new GitHubClient(new ProductHeaderValue(ProductName));
+        var client = LauncherGitHub.Create(new ProductHeaderValue(ProductName));
         if (!string.IsNullOrEmpty(token))
             client.Credentials = new Credentials(token);
 
@@ -153,8 +154,8 @@ public static class GitHubApiClient
     private static async Task<(bool Ok, HttpStatusCode StatusCode, string Body)> ProbeSignedUrlAsync(
         string url, CancellationToken cancellationToken)
     {
-        using var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false };
-        using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
+        using var handler = new SocketsHttpHandler { AllowAutoRedirect = false };
+        using var http = new HttpClient(LauncherHttp.Apply(handler)) { Timeout = TimeSpan.FromSeconds(20) };
         http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", ProductName);
 
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -176,9 +177,8 @@ public static class GitHubApiClient
         {
             AllowAutoRedirect = false,
             AutomaticDecompression = DecompressionMethods.All,
-            UseProxy = false
         };
-        using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
+        using var http = new HttpClient(LauncherHttp.Apply(handler)) { Timeout = TimeSpan.FromSeconds(30) };
         http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", ProductName);
 
         using var request = new HttpRequestMessage(HttpMethod.Get, url);

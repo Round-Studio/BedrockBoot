@@ -25,6 +25,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -115,7 +116,7 @@ public class GitHubOAuthManager
         }
 
         var tokens = await ExchangeCodeForTokenAsync(code, redirectUri);
-        var client = new GitHubClient(new ProductHeaderValue("BedrockBoot"));
+        var client = LauncherGitHub.Create(new ProductHeaderValue("BedrockBoot"));
         client.Credentials = new Credentials(tokens.AccessToken);
 
         var user = await client.User.Current();
@@ -151,7 +152,7 @@ public class GitHubOAuthManager
         var clientSecret = BedrockBoot.Core.Keys.GithubSecret;
         var basic = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{clientId}:{clientSecret}"));
 
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        using var http = new HttpClient(LauncherHttp.CreateHandler()) { Timeout = TimeSpan.FromSeconds(15) };
 
         try
         {

@@ -23,6 +23,7 @@ using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using Avalonia.Controls;
 using BedrockBoot.Core.Models.Xbox;
 using BedrockBoot.GravityCone;
@@ -73,7 +74,7 @@ public partial class GravityConeInit : UserControl
 
     private async Task<bool> GetNodesAsync()
     {
-        using var client = new HttpClient();
+        using var client = new HttpClient(LauncherHttp.CreateHandler());
 
         try
         {

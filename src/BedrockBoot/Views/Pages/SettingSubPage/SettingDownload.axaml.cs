@@ -20,13 +20,17 @@ using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Standard.Enum.Config;
 using BedrockBoot.Standard.Interface;
+using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.Pages.MainSubPage;
 using BedrockBoot.Views.Pages.SettingSubPage.SettingDownloadPages;
 using BedrockBoot.Views.Pages.SettingSubPage.SettingGamePages;
 using BedrockBoot.Views.Pages.SettingSubPage.SettingUniversalPages;
 using OnePointUI.Avalonia.Base.Entry;
+using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using GlobalModel = BedrockBoot.Core.Global.GlobalModel;
 
 namespace BedrockBoot.Views.Pages.SettingSubPage;
@@ -66,7 +70,84 @@ public partial class SettingDownload : ISettingPage
 
         EnableFuzzySearch.IsChecked = GlobalModel.Config.Data.IsEnableFuzzySearch;
 
+        UpdateProxyControls();
+        if (LauncherHttp.HasInvalidConfiguration)
+            ShowProxyError("Settings.Download.Proxy.InvalidActive");
+
         IsEdit = true;
+    }
+
+    private void UpdateProxyControls()
+    {
+        var mode = GlobalModel.Config.Data.HttpProxyMode;
+        ProxyModeBox.SelectedIndex = System.Enum.IsDefined(mode) ? (int)mode : -1;
+        EditProxyButton.IsVisible = mode == HttpProxyMode.Custom;
+    }
+
+    private void ProxyModeBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!IsEdit) return;
+        var mode = (HttpProxyMode)ProxyModeBox.SelectedIndex;
+        if (mode == GlobalModel.Config.Data.HttpProxyMode || !System.Enum.IsDefined(mode)) return;
+
+        if (mode == HttpProxyMode.Custom)
+        {
+            // 确认地址后才切换模式，取消弹窗时保留原选项。
+            UpdateProxyControls();
+            ShowProxyDialog();
+        }
+        else if (!TrySaveProxySettings(mode, null))
+        {
+            UpdateProxyControls();
+            ShowProxyError("Settings.Download.Proxy.SaveFailed");
+        }
+    }
+
+    private void EditProxyButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        ShowProxyDialog();
+    }
+
+    private void ShowProxyDialog()
+    {
+        DialogHost.Show(new DialogInfo
+        {
+            Title = I18nManager.Instance["Settings.Download.Proxy.Address"],
+            Content = new DialogProxyAddressContent(GlobalModel.Config.Data.HttpProxyAddress,
+                address => TrySaveProxySettings(HttpProxyMode.Custom, address))
+        });
+    }
+
+    private bool TrySaveProxySettings(HttpProxyMode mode, string? address)
+    {
+        var config = GlobalModel.Config;
+        var oldMode = config.Data.HttpProxyMode;
+        var oldAddress = config.Data.HttpProxyAddress;
+        if (oldMode == mode && oldAddress == address) return true;
+
+        config.Data.HttpProxyMode = mode;
+        config.Data.HttpProxyAddress = address;
+        try
+        {
+            config.Save();
+        }
+        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+        {
+            config.Data.HttpProxyMode = oldMode;
+            config.Data.HttpProxyAddress = oldAddress;
+            return false;
+        }
+
+        UpdateProxyControls();
+        ProxyErrorText.IsVisible = false;
+        Models.Global.GlobalModel.MainWindow.SetReboot();
+        return true;
+    }
+
+    private void ShowProxyError(string key)
+    {
+        ProxyErrorText.Text = I18nManager.Instance[key];
+        ProxyErrorText.IsVisible = true;
     }
 
     private void GameFolderBtn_OnClick(object? sender, RoutedEventArgs e)

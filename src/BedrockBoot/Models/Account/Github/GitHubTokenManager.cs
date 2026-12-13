@@ -23,6 +23,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
 using Round.SDK.Entity;
@@ -326,7 +327,7 @@ public static class GitHubTokenManager
 
     private static async Task<GitHubTokenSet> RequestRefreshAsync(string refreshToken)
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        using var http = new HttpClient(LauncherHttp.CreateHandler()) { Timeout = TimeSpan.FromSeconds(20) };
         using var content = new FormUrlEncodedContent(new[]
         {
             new KeyValuePair<string, string>("client_id", BedrockBoot.Core.Keys.GithubClientId),

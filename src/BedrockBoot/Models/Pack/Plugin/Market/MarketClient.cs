@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Pack.Market;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
@@ -40,7 +41,7 @@ public class MarketClient
 
     public MarketClient(HttpClient? httpClient = null)
     {
-        _httpClient = httpClient ?? new HttpClient();
+        _httpClient = httpClient ?? new HttpClient(LauncherHttp.CreateHandler());
     }
 
     /// <summary>
@@ -185,7 +186,7 @@ public class MarketClient
     private static async Task<(bool Success, string Html)> RequestReadmeAsync(string owner, string repo,
         string? token)
     {
-        using var httpClient = new HttpClient();
+        using var httpClient = new HttpClient(LauncherHttp.CreateHandler());
         using var request = new HttpRequestMessage(HttpMethod.Get,
             $"https://api.github.com/repos/{owner}/{repo}/readme");
 

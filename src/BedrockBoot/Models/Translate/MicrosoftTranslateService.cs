@@ -23,13 +23,14 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Interface;
 
 namespace BedrockBoot.Models.Translate;
 
 public class MicrosoftTranslateService : ITranslationService
 {
-    private static readonly HttpClient _httpClient = new();
+    private static readonly HttpClient _httpClient = new(LauncherHttp.CreateHandler());
 
     // 2026-09 起 edge.microsoft.com/translate/auth 令牌接口已下线（404），
     // 现走 Edge 浏览器翻译的新端点，免鉴权，响应结构与原认知服务 API 相同

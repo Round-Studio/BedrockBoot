@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using BedrockBoot.Core.Models;
 using BedrockBoot.Proton.Enum;
 using Octokit;
 
@@ -23,7 +24,7 @@ namespace BedrockBoot.Proton.Global;
 
 public class SourceList
 {
-    private static GitHubClient _client = new GitHubClient(new ProductHeaderValue("BedrockBoot.Linux"));
+    private static GitHubClient _client = LauncherGitHub.Create(new ProductHeaderValue("BedrockBoot.Linux"));
     public static Dictionary<ProtonSource, Task<IReadOnlyList<Release>>> ProtonRepository { get; } = new()
     {
         {

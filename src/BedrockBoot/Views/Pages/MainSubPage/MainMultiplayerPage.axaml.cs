@@ -22,6 +22,7 @@ using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Core.Models.Xbox;
@@ -75,7 +76,7 @@ public partial class MainMultiplayerPage : BedrockBootPage
         });
         Task.Run(async () =>
         {
-            using var client = new HttpClient();
+            using var client = new HttpClient(LauncherHttp.CreateHandler());
 
             try
             {

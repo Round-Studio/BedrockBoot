@@ -25,6 +25,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Core.Models.Download.Legacy;
 using BedrockBoot.Core.Models.Download.Scheduling;
 using BedrockBoot.Standard.Entity.Progress;
@@ -62,12 +63,11 @@ public class MultiThreadDownloader : IDisposable
             PooledConnectionIdleTimeout = TimeSpan.FromMinutes(1),
             MaxConnectionsPerServer = _maxConcurrency * 2,
             AutomaticDecompression = DecompressionMethods.All,
-            UseProxy = false,
             AllowAutoRedirect = true,
             MaxAutomaticRedirections = 5
         };
 
-        _httpClient = new HttpClient(_handler);
+        _httpClient = new HttpClient(LauncherHttp.Apply(_handler));
         _defaultTimeout = TimeSpan.FromSeconds(defaultTimeoutSeconds);
         // HttpClient.Timeout 覆盖整个响应体读取，大文件慢速网络必然超时。
         // 这里设为无限，短请求（如获取文件信息）单独用 CancellationTokenSource 控制超时。
@@ -407,12 +407,11 @@ public class MultiThreadDownloader : IDisposable
             PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
             MaxConnectionsPerServer = 1,
             AutomaticDecompression = DecompressionMethods.All,
-            UseProxy = false,
             AllowAutoRedirect = true,
             MaxAutomaticRedirections = 5
         };
 
-        var client = new HttpClient(handler)
+        var client = new HttpClient(LauncherHttp.Apply(handler))
         {
             // 分段下载耗时取决于分段大小与网速，超时交由 CancellationToken 控制
             Timeout = Timeout.InfiniteTimeSpan

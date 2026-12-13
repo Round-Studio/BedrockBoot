@@ -1,0 +1,307 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Net;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using BedrockBoot.Core.Global;
+using BedrockBoot.Core.Models;
+using BedrockBoot.Core.Models.Download;
+using BedrockBoot.Models.Global;
+using BedrockBoot.Standard.Enum.Config;
+
+if (args.Length != 0)
+{
+    await RunAsync(args[0]);
+    return;
+}
+
+// Fresh processes are necessary: both .NET's default proxy and the launcher policy
+// capture their settings during initialization.
+foreach (var scenario in new[] { "direct", "legacy-default", "system", "custom", "bypass", "invalid", "unavailable", "https", "downloads" })
+{
+    var process = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+    if (Path.GetFileNameWithoutExtension(process.FileName).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+        process.ArgumentList.Add(Assembly.GetExecutingAssembly().Location);
+    process.ArgumentList.Add(scenario);
+    using var child = Process.Start(process)!;
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+    try { await child.WaitForExitAsync(timeout.Token); }
+    catch (OperationCanceledException)
+    {
+        child.Kill(entireProcessTree: true);
+        throw new Exception($"Timed out: {scenario}");
+    }
+    Check(child.ExitCode == 0, $"Scenario failed: {scenario}");
+}
+
+static async Task RunAsync(string scenario)
+{
+    foreach (var valid in new[] { "http://127.0.0.1:7890", " http://proxy.local/ ", "http://[::1]:8080" })
+        Check(LauncherHttp.TryParseProxyAddress(valid, out _), $"Expected valid address: {valid}");
+    foreach (var invalid in new[] { "", "proxy:8080", "https://proxy:443", "socks5://localhost:1080", "http://u:p@proxy",
+                 "http://@proxy", "http://proxy:0", "http://proxy:65536", "http://proxy/path/..", "http://proxy?#" })
+        Check(!LauncherHttp.TryParseProxyAddress(invalid, out _), $"Expected invalid address: {invalid}");
+
+    await using var origin = new LocalEndpoint();
+    await using var proxy = new LocalEndpoint();
+    // Never inherit the developer/CI host proxy. Test only two loopback listeners.
+    foreach (var key in new[] { "http_proxy", "https_proxy", "all_proxy", "no_proxy" })
+    {
+        Environment.SetEnvironmentVariable(key, null);
+        Environment.SetEnvironmentVariable(key.ToUpperInvariant(), null);
+    }
+    // Direct and custom must ignore an environment proxy that cannot connect.
+    var envAddress = scenario is "direct" or "custom" ? "http://127.0.0.1:1" : proxy.Address;
+    Environment.SetEnvironmentVariable("http_proxy", envAddress);
+    Environment.SetEnvironmentVariable("HTTP_PROXY", envAddress);
+    if (scenario is "bypass" or "custom")
+    {
+        Environment.SetEnvironmentVariable("no_proxy", "127.0.0.1");
+        Environment.SetEnvironmentVariable("NO_PROXY", "127.0.0.1");
+    }
+
+    switch (scenario)
+    {
+        case "legacy-default":
+            Check(LauncherHttp.ActiveMode == HttpProxyMode.System, "Default policy is not System");
+            break;
+        case "direct":
+            LauncherHttp.Configure(HttpProxyMode.Direct, null);
+            LauncherHttp.Configure(HttpProxyMode.Custom, proxy.Address);
+            Check(LauncherHttp.AllowsDirectIpProbe, "The running policy changed without restart");
+            break;
+        case "system":
+        case "bypass":
+            LauncherHttp.Configure(HttpProxyMode.System, null);
+            break;
+        case "invalid":
+            LauncherHttp.Configure(HttpProxyMode.Custom, "http://u:p@127.0.0.1");
+            Check(LauncherHttp.HasInvalidConfiguration, "Invalid mode did not fail closed");
+            break;
+        case "unavailable":
+            LauncherHttp.Configure(HttpProxyMode.Custom, "http://127.0.0.1:1");
+            break;
+        default:
+            LauncherHttp.Configure(HttpProxyMode.Custom, proxy.Address);
+            break;
+    }
+
+    if (scenario != "direct")
+        Check(!LauncherHttp.AllowsDirectIpProbe, "The active policy permits a raw IP probe");
+
+    using var client = new HttpClient(LauncherHttp.CreateHandler()) { Timeout = TimeSpan.FromSeconds(5) };
+    if (scenario is "invalid" or "unavailable")
+    {
+        try
+        {
+            await client.GetAsync(origin.Address + "/status");
+            throw new Exception("Unexpected success");
+        }
+        catch (HttpRequestException)
+        {
+            Check(origin.Requests.IsEmpty && proxy.Requests.IsEmpty, "Request fell back to another network route");
+        }
+        Console.WriteLine($"PASS {scenario}");
+        return;
+    }
+
+    if (scenario == "https")
+    {
+        var target = new UriBuilder(origin.Address) { Scheme = "https", Path = "tls" }.Uri;
+        // The proxy accepts CONNECT and becomes the fixture origin after the
+        // tunnel is established. Default validation must still reject its cert.
+        try
+        {
+            await client.GetAsync(target);
+            throw new Exception("An untrusted certificate was unexpectedly accepted");
+        }
+        catch (HttpRequestException ex) when (ex.InnerException is AuthenticationException) { }
+
+        using var trusted = new HttpClient(LauncherHttp.Apply(new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback = (request, certificate, _, _) =>
+                request.RequestUri == target && certificate?.Thumbprint == proxy.TlsCertificate.Thumbprint
+        })) { Timeout = TimeSpan.FromSeconds(5) };
+        Check((await trusted.GetByteArrayAsync(target)).AsSpan().SequenceEqual(LocalEndpoint.Payload),
+            "HTTPS body incorrect after CONNECT");
+        Check(origin.Requests.IsEmpty &&
+              proxy.Requests.Count(r => r.Method == "CONNECT" && r.Target == target.Authority) == 2 &&
+              proxy.Requests.Count(r => r.Method == "GET" && r.Target == "/tls") == 1,
+            "HTTPS connection did not use the selected proxy");
+        Console.WriteLine("PASS https: CONNECT and TLS certificate validation");
+        return;
+    }
+
+    if (scenario != "downloads")
+    {
+        Check((await client.GetByteArrayAsync(origin.Address + "/status")).AsSpan().SequenceEqual(LocalEndpoint.Payload),
+            "HTTP response did not arrive intact");
+        var routed = scenario is "custom" or "system" or "legacy-default";
+        Check(origin.Requests.Count == (routed ? 0 : 1) && proxy.Requests.Count == (routed ? 1 : 0),
+            "Wrong route for mode");
+        if (routed)
+            Check(proxy.Requests.Single().Target == origin.Address + "/status", "Proxy did not receive the absolute target");
+        Console.WriteLine($"PASS {scenario}");
+        return;
+    }
+
+    var scratch = Directory.CreateTempSubdirectory("bb-proxy-smoke-").FullName;
+    PathsList.TempPath = Path.Combine(scratch, "parts");
+    try
+    {
+        using var downloader = new MultiThreadDownloader(defaultTimeoutSeconds: 6);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+
+        foreach (var (path, legacy, isRange, isFallback) in new[]
+                 {
+                     ("adaptive", false, true, false), ("legacy", true, true, false),
+                     ("range-ignored", false, true, true), ("plain", false, false, true)
+                 })
+        {
+            GlobalModel.Config.Data.IsUseStaticChunkDownload = legacy;
+            var output = Path.Combine(scratch, path);
+            Check(await downloader.DownloadAsync(origin.Address + "/" + path, output, cancellationToken: timeout.Token),
+                $"{path} canceled");
+            Check(File.ReadAllBytes(output).AsSpan().SequenceEqual(LocalEndpoint.Payload), $"{path} payload mismatch");
+            var requests = proxy.Requests.Where(r => r.Target == origin.Address + "/" + path).ToArray();
+            Check(requests.Any(r => r.Method == "HEAD"), $"{path} missing proxied HEAD");
+            Check(requests.Any(r => r.Range != null) == isRange, $"{path} incorrect proxied Range traffic");
+            Check(requests.Any(r => r.Method == "GET" && r.Range == null) == isFallback,
+                $"{path} incorrect proxied single-stream traffic");
+        }
+        using var single = new SingleThreadDownloader();
+        var result = Path.Combine(scratch, "single");
+        Check(await single.DownloadAsync(origin.Address + "/single", result, cancellationToken: timeout.Token),
+            "SingleThreadDownloader failed");
+        Check(File.ReadAllBytes(result).AsSpan().SequenceEqual(LocalEndpoint.Payload), "Single-thread payload mismatch");
+        Check(proxy.Requests.Any(r => r.Target == origin.Address + "/single"), "SingleThreadDownloader bypassed proxy");
+        Check(origin.Requests.IsEmpty, "At least one probe or transfer bypassed the proxy");
+    }
+    finally
+    {
+        Directory.Delete(scratch, recursive: true);
+    }
+    Console.WriteLine("PASS downloads: adaptive, legacy, Range ignored, no Range, single-thread");
+}
+
+static void Check(bool condition, string message)
+{
+    if (!condition) throw new Exception(message);
+}
+
+sealed class LocalEndpoint : IAsyncDisposable
+{
+    internal static readonly byte[] Payload = Enumerable.Range(0, 5 * 1024 * 1024)
+        .Select(i => (byte)((i * 31 + i / 13) % 251)).ToArray();
+    internal sealed record Request(string Method, string Target, string? Range);
+    public ConcurrentQueue<Request> Requests { get; } = new();
+    private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+    private readonly CancellationTokenSource _stop = new();
+    private readonly Task _listening;
+    private readonly Lazy<X509Certificate2> _tlsCertificate = new(CreateTlsCertificate);
+    public X509Certificate2 TlsCertificate => _tlsCertificate.Value;
+    public string Address => $"http://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}";
+
+    public LocalEndpoint()
+    {
+        _listener.Start();
+        _listening = ListenAsync();
+    }
+
+    private async Task ListenAsync()
+    {
+        try
+        {
+            while (!_stop.IsCancellationRequested)
+            {
+                var connection = await _listener.AcceptTcpClientAsync(_stop.Token);
+                _ = ReplyAsync(connection);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private static X509Certificate2 CreateTlsCertificate()
+    {
+        using var key = RSA.Create(2048);
+        var certificate = new CertificateRequest("CN=BedrockBoot loopback test", key, HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1);
+        var names = new SubjectAlternativeNameBuilder();
+        names.AddIpAddress(IPAddress.Loopback);
+        certificate.CertificateExtensions.Add(names.Build());
+        using var generated = certificate.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        // PKCS#12 import gives Windows Schannel a usable server key without installing a trusted certificate.
+        return X509CertificateLoader.LoadPkcs12(generated.Export(X509ContentType.Pkcs12), string.Empty);
+    }
+
+    private async Task ReplyAsync(TcpClient connection)
+    {
+        using (connection)
+        {
+            try { await ReplyAsync(connection.GetStream()); }
+            catch (IOException) { } // Client may abort a rejected Range response or TLS connection.
+            catch (AuthenticationException) { } // The first certificate validation is expected to fail.
+            catch (OperationCanceledException) { }
+        }
+    }
+
+    private async Task ReplyAsync(Stream stream)
+    {
+        using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+        var line = await reader.ReadLineAsync(_stop.Token);
+        var parts = line?.Split(' ');
+        if (parts is not { Length: 3 }) return;
+        string? range = null;
+        while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync(_stop.Token)))
+            if (line.StartsWith("Range:", StringComparison.OrdinalIgnoreCase))
+                range = line[6..].Trim();
+
+        var (method, target) = (parts[0], parts[1]);
+        Requests.Enqueue(new Request(method, target, range));
+        if (method == "CONNECT")
+        {
+            await stream.WriteAsync("HTTP/1.1 200 Connection Established\r\n\r\n"u8.ToArray(), _stop.Token);
+            using var tls = new SslStream(stream, leaveInnerStreamOpen: true);
+            await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+            {
+                ServerCertificate = TlsCertificate
+            }, _stop.Token);
+            await ReplyAsync(tls);
+            return;
+        }
+        var end = Payload.Length - 1;
+        var start = 0;
+        var rangeIgnored = target.EndsWith("/range-ignored", StringComparison.Ordinal);
+        var advertisesRange = !target.EndsWith("/plain", StringComparison.Ordinal) &&
+                              !target.EndsWith("/single", StringComparison.Ordinal);
+        var partial = range != null && advertisesRange && !rangeIgnored;
+        if (partial)
+        {
+            var values = range![6..].Split('-');
+            start = int.Parse(values[0]);
+            if (values[1].Length != 0) end = Math.Min(end, int.Parse(values[1]));
+        }
+        var header = $"HTTP/1.1 {(partial ? "206 Partial Content" : "200 OK")}\r\n" +
+                     $"Content-Length: {end + 1 - start}\r\n" +
+                     (advertisesRange ? "Accept-Ranges: bytes\r\n" : "") +
+                     (partial ? $"Content-Range: bytes {start}-{end}/{Payload.Length}\r\n" : "") +
+                     "Connection: close\r\n\r\n";
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(header), _stop.Token);
+        if (method != "HEAD")
+            await stream.WriteAsync(Payload.AsMemory(start, end + 1 - start), _stop.Token);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _stop.CancelAsync();
+        await _listening;
+        _listener.Stop();
+        if (_tlsCertificate.IsValueCreated) _tlsCertificate.Value.Dispose();
+        _stop.Dispose();
+    }
+}

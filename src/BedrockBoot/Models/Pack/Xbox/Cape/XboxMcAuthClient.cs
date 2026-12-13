@@ -23,6 +23,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 using XUserLauncher.Core;
 
@@ -51,7 +52,7 @@ public class XboxMcAuthClient
             return null;
         }
 
-        using var httpClient = new HttpClient();
+        using var httpClient = new HttpClient(LauncherHttp.CreateHandler());
 
         var request = new Dictionary<string, object>
         {
@@ -128,7 +129,7 @@ public class XboxMcAuthClient
             return (null, null, null);
         }
 
-        using var httpClient = new HttpClient();
+        using var httpClient = new HttpClient(LauncherHttp.CreateHandler());
 
         var request = new Dictionary<string, object>
         {
@@ -219,7 +220,7 @@ public class XboxMcAuthClient
             return null;
         }
 
-        using var httpClient = new HttpClient();
+        using var httpClient = new HttpClient(LauncherHttp.CreateHandler());
 
         var request = new Dictionary<string, object>
         {
@@ -306,7 +307,7 @@ public class XboxMcAuthClient
             return (null, null, null);
         }
 
-        using var httpClient = new HttpClient();
+        using var httpClient = new HttpClient(LauncherHttp.CreateHandler());
 
         var request = new Dictionary<string, object>
         {

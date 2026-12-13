@@ -25,6 +25,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 
 namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
 {
@@ -175,7 +176,7 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
 
         private static HttpClient CreateClient()
         {
-            var client = new HttpClient();
+            var client = new HttpClient(LauncherHttp.CreateHandler());
             client.DefaultRequestHeaders.UserAgent.TryParseAdd($"BedrockBoot/{Global.GlobalModel.BodyVersion}");
             return client;
         }

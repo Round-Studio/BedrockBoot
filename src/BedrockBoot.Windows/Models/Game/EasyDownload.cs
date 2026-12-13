@@ -218,7 +218,7 @@ public class EasyDownload : IDownload
     {
         var installDir = Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName);
 
-        await CoreGlobal.BedrockCore.InstallPackageAsync(new LocalGamePackageOptions
+        await GamePackageInstaller.InstallAsync(new LocalGamePackageOptions
         {
             FileFullPath = packagePath,
             GameName = GameName,

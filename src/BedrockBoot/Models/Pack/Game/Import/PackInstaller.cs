@@ -19,8 +19,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.Standard.Entity.Game;
@@ -67,14 +65,14 @@ public class PackInstaller
     private async Task InstallWithUWP(string dir, string gameName, CancellationToken token)
     {
         var path = Path.Combine(GameInfoHelper.GetVersionsPath(dir), gameName);
-        var manifest = PackageIdentity.ParseFromXml(ExtractAppxManifestFromAppx(PackFile));
+        var manifest = PackageIdentity.ParseFromXml(GamePackageInstaller.ReadUwpManifest(PackFile));
         var gameType = GetVersionTypeWithUWP(manifest.Name);
 
         // 确保目标目录的父目录存在
         var parentDir = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(parentDir) && !Directory.Exists(parentDir)) Directory.CreateDirectory(parentDir);
 
-        await CoreGlobal.BedrockCore.InstallPackageAsync(new LocalGamePackageOptions
+        await GamePackageInstaller.InstallAsync(new LocalGamePackageOptions
         {
             GameName = gameName,
             Type = MinecraftBuildTypeVersion.UWP,
@@ -116,23 +114,6 @@ public class PackInstaller
         if (packName.Contains("beta"))
             return MinecraftGameTypeVersion.Preview;
         return MinecraftGameTypeVersion.Release;
-    }
-
-    private string ExtractAppxManifestFromAppx(string zipPath)
-    {
-        using var archive = ZipFile.OpenRead(zipPath);
-
-        // 查找AppxManifest.xml文件
-        var manifestEntry = archive.Entries
-            .FirstOrDefault(e => e.FullName.EndsWith("AppxManifest.xml",
-                StringComparison.OrdinalIgnoreCase));
-
-        if (manifestEntry == null) throw new FileNotFoundException("AppxManifest.xml not found in the archive");
-
-        // 读取到内存
-        using var stream = manifestEntry.Open();
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
     }
 
     #endregion

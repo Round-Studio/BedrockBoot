@@ -29,6 +29,7 @@
                     <TextBlock Margin="4,0,0,0"
                                Text="{DynamicResource Manager.IncludeGame}" />
                     <onePointControls:LabelBox Text="Beta"
+                                               VerticalAlignment="Center"
                                                Margin="8,0,0,0" />
                 </StackPanel>
             </Button>

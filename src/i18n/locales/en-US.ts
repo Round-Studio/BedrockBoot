@@ -2,7 +2,11 @@ import { zhCN } from './zh-CN'
 
 // English (US)
 export const enUS: typeof zhCN = {
+  siteTitle: 'BedrockBoot Official Website',
   topbar: {
+    theme: 'Dark mode',
+    language: 'Language',
+    shortLanguage: 'EN',
     download: 'Download',
     docs: 'Docs',
     followSystem: 'Follow System',
@@ -36,10 +40,10 @@ export const enUS: typeof zhCN = {
   },
   download: {
     title: 'Get BedrockBoot',
-    speedTip: 'Downloads can be slow on some networks. Try the <a href="https://github.akams.cn/"><button class="border-btn">GitHub mirror site</button></a> to speed things up.',
+    speedTip: 'Select a file to download it from GitHub or a mirror.',
     stableTitle: 'Stable',
     stableDesc: 'Slower updates, but stable. Best for daily use.',
-    officialSource: 'Official Source',
+    packages: 'Installers',
     aurSource: 'AUR (Linux)',
     previewTitle: 'Preview',
     previewDesc: 'Faster updates, partially unstable. For early adopters.',
@@ -50,9 +54,28 @@ export const enUS: typeof zhCN = {
     retry: 'Retry',
     noRelease: 'No releases yet',
     download: 'Download',
+    expand: 'Show changes',
+    collapse: 'Hide changes',
+    changesLoading: 'Loading changes…',
+    changesFailed: 'Could not load changes.',
     viewNotes: 'View full release notes',
   },
+  mirror: {
+    title: 'Choose a download source',
+    direct: 'GitHub (direct)',
+    donate: 'Donate',
+    donateTo: 'Donate to {name}',
+    checking: 'Checking',
+    unavailable: 'Unavailable',
+    unknown: 'No timing',
+    timeout: 'Timed out',
+    retry: 'Check again',
+    close: 'Close',
+    hint: 'Green means the file check passed. Blue confirms only the version.',
+    invalid: 'Invalid file URL. Download the file from the release notes page.',
+  },
   notfound: {
+    pageTitle: '404 Page Not Found',
     title: 'What happened?',
     desc: 'You have reached a page that does not exist (log roll)',
     backHome: 'Back to Home',

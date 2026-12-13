@@ -76,8 +76,12 @@ import { t } from '../../i18n'
   height: 100%;
 }
 
+.hero > a,
 .hero-btn {
-  width: 360px;
+  width: min(100%, 360px);
+}
+
+.hero-btn {
   height: 36px;
   display: flex;
   align-items: center;

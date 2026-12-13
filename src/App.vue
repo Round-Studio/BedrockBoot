@@ -1,6 +1,18 @@
 <script setup lang="ts">
-import TopBar from "./components/bar/TopBar.vue";
-import FootBar from "./components/bar/FootBar.vue";
+import { watchEffect } from 'vue'
+import { useRoute } from 'vue-router'
+import { currentLocale, t } from './i18n'
+import TopBar from './components/bar/TopBar.vue'
+import FootBar from './components/bar/FootBar.vue'
+
+const route = useRoute()
+watchEffect(() => {
+  document.documentElement.lang = currentLocale.value
+  const page = route.meta.titleKey
+  document.title = typeof page === 'string'
+    ? `${t(page)} | ${t('siteTitle')}`
+    : `${t('siteTitle')} | ${t('home.tagline')}`
+})
 </script>
 
 <template>

@@ -50,7 +50,9 @@ public class MediaMonitor
     /// <summary>外部音乐停止播放</summary>
     public event Action? ExternalPlaybackStopped;
 
-    private bool _started;
+#if WINDOWS
+    private int _startRequested;
+#endif
     private bool _externalPlaying;
 
     // 自动静音状态：静音前记录 MediaManager.Enabled 原值，外部播放结束后还原
@@ -73,25 +75,31 @@ public class MediaMonitor
     /// </summary>
     public void Start()
     {
-        if (_started) return;
-        _started = true;
-
 #if WINDOWS
-        SMTCHelper.Initialize();
-        SMTCHelper.PlaybackStateChanged += OnPlaybackStateChanged;
-        SMTCHelper.MediaTrackChanged += OnMediaTrackChanged;
+        if (Interlocked.Exchange(ref _startRequested, 1) != 0) return;
 
-        // 启动检测：SMTC 会话枚举是异步的，轮询一小段时间等焦点会话出现
-        Task.Run(async () =>
+        // 系统媒体服务可能不可用或响应缓慢，不能阻塞主窗口构造。
+        _ = Task.Run(async () =>
         {
+            SMTCHelper.Initialize();
+            if (!SMTCHelper.IsStarted)
+            {
+                Volatile.Write(ref _startRequested, 0);
+                return;
+            }
+
+            SMTCHelper.PlaybackStateChanged += OnPlaybackStateChanged;
+            SMTCHelper.MediaTrackChanged += OnMediaTrackChanged;
+
+            // 等焦点会话出现；若事件已处理播放状态，不要重复静音。
             for (var i = 0; i < 16; i++)
             {
                 await Task.Delay(500);
-                if (SMTCHelper.IsPlaying()) break;
-            }
-
-            if (SMTCHelper.IsPlaying())
+                if (_externalPlaying) return;
+                if (!SMTCHelper.IsPlaying()) continue;
                 SetExternalPlaying(true);
+                return;
+            }
         });
 #endif
     }

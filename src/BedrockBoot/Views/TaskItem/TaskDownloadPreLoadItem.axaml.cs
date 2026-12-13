@@ -60,7 +60,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
 {
     private readonly ReleaseAsset? _asset;
     private readonly string? _directUrl;
-    private readonly string _tagName;
+    private readonly string _tagName = "";
     private readonly PreLoadDownloadTrigger _trigger;
 
     /// <summary>PreLoad 下载/替换共用同一落盘路径与目标 DLL，重叠任务必须串行执行</summary>
@@ -137,7 +137,9 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
 
                 var progressHandler = new Progress<DownloadProgress>(progress =>
                 {
-                    ReportProgress(progress.ProgressPercentage, $"{progress.ProgressPercentage:F2} %");
+                    var status = string.IsNullOrEmpty(progress.Message)
+                        ? $"{progress.ProgressPercentage:F2} %" : progress.Message;
+                    ReportProgress(progress.ProgressPercentage, status);
                     Dispatcher.UIThread.Invoke(() =>
                     {
                         if (ProgressBar.IsIndeterminate)
@@ -147,7 +149,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
                         }
 
                         ProgressBar.Value = (int)progress.ProgressPercentage;
-                        ProgressText.Text = $"{progress.ProgressPercentage:F2} %";
+                        ProgressText.Text = status;
                     });
                 });
 
@@ -163,7 +165,10 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
                         if (IsGitHubUrl(_directUrl))
                         {
                             var directDownload = new GithubFilesDownloader(
-                                BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 256 * 1024);
+                                BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 256 * 1024)
+                            {
+                                MinimumFileSize = 1024 * 1024
+                            };
                             await directDownload.DownloadAsync(_directUrl, downloadPath, progressHandler, token);
                         }
                         else
@@ -190,8 +195,12 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
                         {
                             // 未登录只能走免鉴权的浏览器直连（公开仓库可用）
                             var download = new GithubFilesDownloader(
-                                BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 256 * 1024);
-                            await download.DownloadAsync(_asset!.BrowserDownloadUrl, downloadPath, progressHandler, token);
+                                BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 256 * 1024)
+                            {
+                                MinimumFileSize = 1024 * 1024,
+                                ExpectedFileSize = _asset!.Size > 0 ? _asset.Size : null
+                            };
+                            await download.DownloadAsync(_asset.BrowserDownloadUrl, downloadPath, progressHandler, token);
                         }
                         else
                         {
@@ -239,7 +248,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
                 Console.WriteLine(@"PreLoad.NET 组件下载任务已取消");
-                _tcs?.TrySetResult(false);
+                _tcs?.TrySetCanceled(token);
             }
             catch (Exception ex)
             {
@@ -248,7 +257,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
                 ShowFailure(string.Format(I18nManager.Instance["Task.Update.Error.FailFormat"], ex.Message));
                 _tcs?.TrySetResult(false);
             }
-        }, token);
+        });
     }
 
     /// <summary>切到失败状态：停止进度动画并把错误文案写到卡片上</summary>
@@ -290,7 +299,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
     }
 
     /// <summary>
-    ///     派发下载任务并等待结果：true = 已下载并替换成功，false = 失败/取消。
+    ///     派发下载任务并等待结果：true = 已下载并替换成功，false = 失败，取消则中止整条回退流程。
     ///     启动守卫用它阻塞等待组件就绪。
     /// </summary>
     public static Task<bool> StartDownloadAndWait(ReleaseAsset asset, string tagName,

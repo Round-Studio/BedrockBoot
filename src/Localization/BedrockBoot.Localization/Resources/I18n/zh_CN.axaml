@@ -1059,6 +1059,16 @@
     <x:String x:Key="Settings.Download.SoftwareUpdate.Desc">BedrockBoot 的更新设置</x:String>
     <x:String x:Key="Settings.Download.FuzzySearch.Title">模糊匹配</x:String>
     <x:String x:Key="Settings.Download.FuzzySearch.Desc">对搜索资源时的模糊匹配行为进行配置，启用后搜索结果会更丰富，但也会出现不相关的结果。该选项不影响搜索 Minecraft 的行为。</x:String>
+    <x:String x:Key="Settings.Download.Github.Title">GitHub 下载源</x:String>
+    <x:String x:Key="Settings.Download.Github.Desc">自动选择会先尝试官方源，失败后切换镜像。所有请求沿用 HTTP 代理设置，下载源修改对新任务生效。</x:String>
+    <x:String x:Key="Settings.Download.Github.Auto">自动选择</x:String>
+    <x:String x:Key="Settings.Download.Github.Official">仅使用官方源</x:String>
+    <x:String x:Key="Settings.Download.Github.Mirror">优先使用镜像</x:String>
+    <x:String x:Key="Settings.Download.Github.SaveFailed">无法保存 GitHub 下载源设置。</x:String>
+    <x:String x:Key="Core.Github.Selecting">正在选择 GitHub 下载源</x:String>
+    <x:String x:Key="Core.Github.Downloading">正在从 {0} 下载</x:String>
+    <x:String x:Key="Core.Github.Switching">正在切换到 {0} 重新下载</x:String>
+    <x:String x:Key="Core.Github.AllFailed">GitHub 下载失败，已尝试的源均不可用。</x:String>
     <x:String x:Key="Settings.Download.Proxy.Title">HTTP 代理</x:String>
     <x:String x:Key="Settings.Download.Proxy.Desc">用于启动器的 HTTP(S) 请求，不改变游戏或浏览器的代理。&#x0a;Linux 的系统代理模式读取代理环境变量。修改后需要重启启动器。</x:String>
     <x:String x:Key="Settings.Download.Proxy.System">使用系统代理</x:String>

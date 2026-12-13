@@ -69,9 +69,8 @@ public class MultiThreadDownloader : IDisposable
 
         _httpClient = new HttpClient(LauncherHttp.Apply(_handler));
         _defaultTimeout = TimeSpan.FromSeconds(defaultTimeoutSeconds);
-        // HttpClient.Timeout 覆盖整个响应体读取，大文件慢速网络必然超时。
-        // 这里设为无限，短请求（如获取文件信息）单独用 CancellationTokenSource 控制超时。
-        _httpClient.Timeout = Timeout.InfiniteTimeSpan;
+        // 所有请求都使用 ResponseHeadersRead。响应体单独按每次读取的空闲时间限制。
+        _httpClient.Timeout = _defaultTimeout;
 
         _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd(
             "Mozilla/5.0 (compatible; ImprovedMultiThreadDownloader/1.0)");
@@ -110,62 +109,42 @@ public class MultiThreadDownloader : IDisposable
     private async Task<(long fileSize, bool supportsRange)> GetFileInfoAsync(Uri uri,
         CancellationToken ct)
     {
-        // 获取文件信息是短请求，单独限制超时，避免 HttpClient 无限超时导致挂起
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeoutCts.CancelAfter(_defaultTimeout);
-        var cancellationToken = timeoutCts.Token;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(_defaultTimeout);
+        // 部分镜像拒绝 HEAD 或忽略 Range。所有探测共用预算，取消或代理认证失败立即退出。
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            budget.Token.ThrowIfCancellationRequested();
+            using var request = new HttpRequestMessage(attempt == 0 ? HttpMethod.Head : HttpMethod.Get, uri);
+            if (attempt == 1) request.Headers.Range = new RangeHeaderValue(0, 1);
 
-        try
-        {
-            using var headRequest = new HttpRequestMessage(HttpMethod.Head, uri);
-            using var headResponse = await _httpClient.SendAsync(headRequest, HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
-            if (headResponse.IsSuccessStatusCode)
+            try
             {
-                var contentLength = headResponse.Content.Headers.ContentLength ?? -1;
-                var supportsRange = headResponse.Headers.AcceptRanges?.ToString()
-                    .Equals("bytes", StringComparison.OrdinalIgnoreCase) == true;
-                return (contentLength, supportsRange);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"HEAD 请求失败: {ex.Message}");
-        }
+                using var response = await DownloadHttp.SendAsync(_httpClient, request, budget.Token);
+                if (!response.IsSuccessStatusCode)
+                {
+                    if (response.StatusCode == HttpStatusCode.ProxyAuthenticationRequired || attempt == 2)
+                        response.EnsureSuccessStatusCode();
+                    continue;
+                }
 
-        try
-        {
-            using var getRequest = new HttpRequestMessage(HttpMethod.Get, uri);
-            getRequest.Headers.Range = new RangeHeaderValue(0, 1);
-            using var getResponse = await _httpClient.SendAsync(getRequest, HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
-            if (getResponse.IsSuccessStatusCode)
-            {
-                var contentRange = getResponse.Content.Headers.ContentRange;
-                var supportsRange = contentRange != null && contentRange.HasLength;
-                var contentLength = contentRange?.Length ?? getResponse.Content.Headers.ContentLength ?? -1;
-                return (contentLength, supportsRange);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"带 Range 的 GET 请求失败: {ex.Message}");
-        }
+                var headers = response.Content.Headers;
+                if (attempt == 1 && response.StatusCode == HttpStatusCode.PartialContent)
+                {
+                    if (headers.ContentRange is { From: 0, Length: > 0 } range)
+                        return (range.Length.Value, true);
+                    continue;
+                }
 
-        try
-        {
-            using var fullRequest = new HttpRequestMessage(HttpMethod.Get, uri);
-            using var fullResponse = await _httpClient.SendAsync(fullRequest, HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
-            if (fullResponse.IsSuccessStatusCode)
-            {
-                var contentLength = fullResponse.Content.Headers.ContentLength ?? -1;
-                return (contentLength, false);
+                var supportsRange = attempt == 0 && response.Headers.AcceptRanges.Contains("bytes",
+                    StringComparer.OrdinalIgnoreCase);
+                return (headers.ContentLength ?? -1, supportsRange);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"完整 GET 请求失败: {ex.Message}");
+            catch (HttpRequestException ex) when (attempt < 2 &&
+                                                  ex.StatusCode != HttpStatusCode.ProxyAuthenticationRequired)
+            {
+                Console.WriteLine($@"文件信息请求失败: {ex.Message}");
+            }
         }
 
         return (-1, false);
@@ -180,7 +159,7 @@ public class MultiThreadDownloader : IDisposable
     /// <param name="cancellationToken">用于取消操作的令牌</param>
     /// <returns>如果下载成功则返回 true，否则返回 false</returns>
     [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(HttpClient))]
-    public async Task<bool> DownloadAsync(string url, string filePath, IProgress<DownloadProgress> progress = null,
+    public async Task<bool> DownloadAsync(string url, string filePath, IProgress<DownloadProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(url)) throw new Exception("错误: URL 不能为空或空白");
@@ -254,18 +233,9 @@ public class MultiThreadDownloader : IDisposable
             Console.WriteLine(@"下载已被取消");
             return false;
         }
-        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException ||
-                                               (ex.InnerException == null && ex.CancellationToken == default))
+        catch (OperationCanceledException ex)
         {
-            throw new Exception($"下载失败: 请求超时 (超过 {_defaultTimeout.TotalSeconds} 秒)");
-        }
-        catch (HttpRequestException ex)
-        {
-            throw new Exception($"下载失败: 网络请求错误{ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            throw new Exception($"下载过程中发生未预期的错误: {ex}");
+            throw new TimeoutException("下载请求超时", ex);
         }
     }
 
@@ -281,6 +251,7 @@ public class MultiThreadDownloader : IDisposable
         TryDelete(partPath);
 
         using var responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var reader = new DownloadReader(responseStream, cancellationToken);
         using var fileStream =
             new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None, _bufferSize, true);
 
@@ -305,7 +276,7 @@ public class MultiThreadDownloader : IDisposable
 
         try
         {
-            while ((bytesRead = await responseStream.ReadAsync(buffer, cancellationToken)) > 0)
+            while ((bytesRead = await reader.ReadAsync(buffer)) > 0)
             {
                 await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
                 totalBytesRead += bytesRead;
@@ -346,6 +317,7 @@ public class MultiThreadDownloader : IDisposable
         TryDelete(partPath);
 
         using var responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var reader = new DownloadReader(responseStream, cancellationToken);
         using var fileStream =
             new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None, _bufferSize, true);
 
@@ -370,7 +342,7 @@ public class MultiThreadDownloader : IDisposable
 
         try
         {
-            while ((bytesRead = await responseStream.ReadAsync(buffer, cancellationToken)) > 0)
+            while ((bytesRead = await reader.ReadAsync(buffer)) > 0)
             {
                 await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
                 totalBytesRead += bytesRead;
@@ -413,8 +385,7 @@ public class MultiThreadDownloader : IDisposable
 
         var client = new HttpClient(LauncherHttp.Apply(handler))
         {
-            // 分段下载耗时取决于分段大小与网速，超时交由 CancellationToken 控制
-            Timeout = Timeout.InfiniteTimeSpan
+            Timeout = _defaultTimeout
         };
 
         client.DefaultRequestHeaders.UserAgent.ParseAdd(

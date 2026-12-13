@@ -17,11 +17,9 @@
  */
 
 using System;
-using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using BedrockBoot.Core.Models;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Standard.Enum.Config;
 
@@ -44,7 +42,7 @@ namespace BedrockBoot.Models.Helper;
 ///     <para>
 ///     这些文件都在 raw.githubusercontent.com 上，属于普通网页请求，不消耗 api.github.com
 ///     的 Rate Limit 配额，限流或未登录时依然可读。读取时与下载链路共用
-///     <see cref="SourceList.UpdateDownloadSources" /> 里的加速源：原始地址失败会依次换镜像，
+///     <see cref="SourceList.UpdateDownloadSources" /> 里的加速源，允许镜像时，
 ///     GitHub 直连不通时仍能拿到版本号和更新日志（见 <see cref="GithubMirrorUrls" />）。
 ///     </para>
 /// </summary>
@@ -101,8 +99,7 @@ public static class LauncherReleaseSource
     ///     读取指定通道的最新版本号（不带 v）。文件缺失、内容异常或网络失败返回 null，
     ///     由调用方决定是否继续抛错/走强制下载。
     ///     <para>
-    ///     原始地址排在首位，后面依次是 <see cref="SourceList.UpdateDownloadSources" /> 里的
-    ///     GitHub 加速源，与下载链路保持同一套镜像，GitHub 直连不通时仍能读到版本号。
+    ///     按当前 GitHub 下载策略读取版本号，与文件下载共用地址展开规则。
     ///     </para>
     /// </summary>
     public static async Task<string?> TryGetVersionAsync(UpdateType updateType,
@@ -146,66 +143,12 @@ public static class LauncherReleaseSource
     }
 
     /// <summary>
-    ///     依次尝试“原始地址 + 各加速源”，返回第一个通过 <paramref name="isValid" /> 的非空正文。
-    ///     每个候选地址单独限时，失败（含内容不可用）立刻换源；整体预算耗尽即放弃。
+    ///     版本号与日志保留各自的正文校验，复用镜像选择及超时处理。
     /// </summary>
-    private static async Task<string?> TryGetTextAsync(string url, string label,
-        Func<string, bool> isValid, CancellationToken cancellationToken)
-    {
-        var urls = GithubMirrorUrls.Expand(url);
-
-        using var total = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        total.CancelAfter(TotalTimeout);
-
-        using var client = new HttpClient(LauncherHttp.CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
-        client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "BedrockBoot");
-
-        foreach (var candidate in urls)
-        {
-            if (total.IsCancellationRequested)
-            {
-                Console.WriteLine($@"启动器{label}获取超出总预算（{TotalTimeout.TotalSeconds:F0} 秒），放弃剩余源");
-                return null;
-            }
-
-            using var request = CancellationTokenSource.CreateLinkedTokenSource(total.Token);
-            request.CancelAfter(PerRequestTimeout);
-
-            try
-            {
-                using var response = await client.GetAsync(candidate, request.Token);
-                if (!response.IsSuccessStatusCode)
-                {
-                    Console.WriteLine($@"启动器{label}地址不可用（{candidate}）：HTTP {(int)response.StatusCode}");
-                    continue;
-                }
-
-                var text = await response.Content.ReadAsStringAsync(request.Token);
-                if (string.IsNullOrWhiteSpace(text)) continue;
-                if (isValid(text)) return text;
-
-                // 加速源把错误页当正文返回是常见现象，换个源继续而不是直接判死
-                Console.WriteLine(
-                    $@"启动器{label}内容不可用，换下一个源：{candidate}（{Truncate(text)}）");
-            }
-            catch (OperationCanceledException) when (total.IsCancellationRequested)
-            {
-                Console.WriteLine($@"启动器{label}获取超出总预算（{TotalTimeout.TotalSeconds:F0} 秒），放弃剩余源");
-                return null;
-            }
-            catch (OperationCanceledException)
-            {
-                Console.WriteLine(
-                    $@"启动器{label}地址超时（{PerRequestTimeout.TotalSeconds:F0} 秒），换下一个源：{candidate}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($@"启动器{label}地址请求失败（{candidate}）：{ex.Message}");
-            }
-        }
-
-        return null;
-    }
+    private static Task<string?> TryGetTextAsync(string url, string label,
+        Func<string, bool> isValid, CancellationToken cancellationToken) =>
+        GithubMirrorUrls.TryGetTextAsync(url, $"启动器{label}", TotalTimeout, PerRequestTimeout,
+            isValid, cancellationToken);
 
     /// <summary>加速源把错误页当正文返回时（HTML 或 raw 的 404 文本），这里拦掉</summary>
     private static bool LooksLikeErrorPage(string text)
@@ -215,7 +158,4 @@ public static class LauncherReleaseSource
                trimmed.StartsWith("404", StringComparison.Ordinal) ||
                trimmed.StartsWith("Not Found", StringComparison.OrdinalIgnoreCase);
     }
-
-    private static string Truncate(string text) =>
-        text.Length <= 80 ? text.ReplaceLineEndings(" ") : text[..80].ReplaceLineEndings(" ") + "…";
 }

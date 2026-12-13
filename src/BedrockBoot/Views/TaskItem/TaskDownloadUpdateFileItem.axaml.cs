@@ -107,6 +107,7 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
             {
                 string downloadUrl;
                 string assetName;
+                long? expectedSize = null;
                 string? userToken = null;
 
                 // 直链来源有二：强制下载构造传入的地址，或 API 不可用时由 version 分支版本号拼出的地址。
@@ -119,7 +120,7 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
                     downloadUrl = directUrl;
                     assetName = Path.GetFileName(new Uri(directUrl).AbsolutePath);
                 }
-                else if (Result.Source == UpdateSource.Release)
+                else if (Result?.Source == UpdateSource.Release)
                 {
                     var asset = SelectPreferredAsset();
                     if (asset == null)
@@ -127,6 +128,7 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
 
                     downloadUrl = asset.BrowserDownloadUrl;
                     assetName = asset.Name;
+                    if (asset.Size > 0) expectedSize = asset.Size;
                 }
                 else
                 {
@@ -156,7 +158,9 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
 
                 var progressHandler = new Progress<DownloadProgress>(progress =>
                 {
-                    ReportProgress(progress.ProgressPercentage, $"{progress.ProgressPercentage:F2} %");
+                    var status = string.IsNullOrEmpty(progress.Message)
+                        ? $"{progress.ProgressPercentage:F2} %" : progress.Message;
+                    ReportProgress(progress.ProgressPercentage, status);
                     Dispatcher.UIThread.Invoke(() =>
                     {
                         if (ProgressBar.IsIndeterminate)
@@ -166,7 +170,7 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
                         }
 
                         ProgressBar.Value = (int)progress.ProgressPercentage;
-                        ProgressText.Text = $"{progress.ProgressPercentage:F2} %";
+                        ProgressText.Text = status;
                     });
                 });
 
@@ -185,17 +189,16 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
                 {
                     var download = new GithubFilesDownloader(
                         GlobalModel.Config.Data.DownloadChunkCount,
-                        256 * 1024);
+                        256 * 1024)
+                    {
+                        MinimumFileSize = 1024 * 1024,
+                        ExpectedFileSize = expectedSize
+                    };
 
                     await download.DownloadAsync(downloadUrl, downloadPath, progressHandler, token);
                 }
 
                 await Task.Delay(100, token);
-
-                // 直链走的是加速源探测，可能拿到 200 状态的 HTML 错误页；
-                // 启动器体积远超 1MB，用它兜底，避免把错误页面当成新版本写回去
-                if (directUrl != null && new FileInfo(downloadPath).Length < 1024 * 1024)
-                    throw new InvalidOperationException(I18nManager.Instance["Task.Update.Error.BadPayload"]);
 
                 if (string.IsNullOrWhiteSpace(_currentExecutablePath) || !File.Exists(_currentExecutablePath))
                     throw new FileNotFoundException(I18nManager.Instance["Task.Update.Error.NoExecutable"], _currentExecutablePath);

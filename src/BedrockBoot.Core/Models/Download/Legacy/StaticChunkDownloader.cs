@@ -157,7 +157,7 @@ internal static class StaticChunkDownloader
             {
                 throw;
             }
-            catch (Exception ex) when (retry < maxRetries)
+            catch (Exception ex) when (retry < maxRetries && DownloadHttp.IsTransient(ex))
             {
                 Console.WriteLine($@"[下载] 分段 {partIndex} 下载失败，第 {retry + 1} 次重试: {ex.Message}");
 
@@ -191,8 +191,8 @@ internal static class StaticChunkDownloader
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         request.Headers.Range = new RangeHeaderValue(start, end);
 
-        using var response = await partHttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead,
-            cancellationToken);
+        using var response = await DownloadHttp.SendAsync(partHttpClient, request, cancellationToken);
+        DownloadHttp.EnsureRangeResponse(response);
 
         // 分段必须由服务器以 206 + 匹配的 Content-Range 回应；返回 200（整份）会让合并结果必坏
         if (response.StatusCode != HttpStatusCode.PartialContent)
@@ -205,6 +205,7 @@ internal static class StaticChunkDownloader
                 $"分段 {partIndex} 的 Content-Range 不符（请求 {start}-{end}，返回 {contentRange?.ToString() ?? "空"}）");
 
         using var responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var reader = new DownloadReader(responseStream, cancellationToken);
         using var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None,
             bufferSize, FileOptions.Asynchronous);
 
@@ -216,7 +217,7 @@ internal static class StaticChunkDownloader
         long lastSpeedCheckBytes = 0;
         var lastSpeedCheckTime = DateTime.UtcNow;
 
-        while ((bytesRead = await responseStream.ReadAsync(buffer, cancellationToken)) > 0)
+        while ((bytesRead = await reader.ReadAsync(buffer)) > 0)
         {
             await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
 

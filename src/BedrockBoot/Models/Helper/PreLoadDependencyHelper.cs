@@ -160,6 +160,10 @@ public static class PreLoadDependencyHelper
                 "Task.PreLoad.Notice.StartupFailedTitle");
             return false;
         }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
         catch (Exception ex)
         {
             Console.WriteLine($@"PreLoad.NET 组件就绪检查失败: {ex}");
@@ -223,6 +227,10 @@ public static class PreLoadDependencyHelper
             ShowNotice(I18nManager.Instance[remote == null
                 ? "Task.PreLoad.Guard.FetchFailed"
                 : "Task.PreLoad.Guard.DownloadFailed"]);
+            return false;
+        }
+        catch (OperationCanceledException)
+        {
             return false;
         }
         catch (Exception ex)
@@ -306,7 +314,7 @@ public static class PreLoadDependencyHelper
     /// <summary>
     ///     按解析到的版本下载并落地组件：下载优先 CNB，失败再走 GitHub。
     ///     <paramref name="includeCnb" /> 为 false 时只走 GitHub——CNB 刚刚已经失败过，
-    ///     兜底时再试一遍只会白等一轮超时。不抛异常，失败返回 false。
+    ///     兜底时再试一遍只会白等一轮超时。失败返回 false，用户取消向上传递。
     /// </summary>
     /// <param name="trigger">下载触发场景，只影响失败提示的标题（启动失败 / 检查更新失败）</param>
     public static async Task<bool> DownloadRemoteAsync(PreLoadRemoteVersion remote, bool includeCnb = true,
@@ -323,6 +331,10 @@ public static class PreLoadDependencyHelper
             return remote.Asset != null
                 ? await TaskDownloadPreLoadItem.StartDownloadAndWait(remote.Asset, remote.Tag, trigger)
                 : await DownloadByDirectLinkAsync(remote.Tag, trigger);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -371,6 +383,10 @@ public static class PreLoadDependencyHelper
             try
             {
                 await DownloadRemoteAsync(remote);
+            }
+            catch (OperationCanceledException)
+            {
+                // 用户取消后不再切换下载通道。
             }
             catch (Exception ex)
             {

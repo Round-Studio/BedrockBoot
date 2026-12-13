@@ -92,6 +92,23 @@
                                           Glyph="&#xE895;" />
 
             <onePointControls:SettingCard Margin="5, 0"
+                                          Header="{DynamicResource Settings.Download.Github.Title}"
+                                          Description="{DynamicResource Settings.Download.Github.Desc}"
+                                          Glyph="&#xE8F1;">
+                <StackPanel Spacing="6">
+                    <ComboBox Name="GithubModeBox" Width="210"
+                              AutomationProperties.Name="{DynamicResource Settings.Download.Github.Title}"
+                              SelectionChanged="GithubModeBox_OnSelectionChanged">
+                        <ComboBoxItem Content="{DynamicResource Settings.Download.Github.Auto}" />
+                        <ComboBoxItem Content="{DynamicResource Settings.Download.Github.Official}" />
+                        <ComboBoxItem Content="{DynamicResource Settings.Download.Github.Mirror}" />
+                    </ComboBox>
+                    <TextBlock Name="GithubSaveError" IsVisible="False" MaxWidth="210" TextWrapping="Wrap"
+                               Text="{DynamicResource Settings.Download.Github.SaveFailed}" />
+                </StackPanel>
+            </onePointControls:SettingCard>
+
+            <onePointControls:SettingCard Margin="5, 0"
                                           Header="{DynamicResource Settings.Download.Proxy.Title}"
                                           Description="{DynamicResource Settings.Download.Proxy.Desc}"
                                           Glyph="&#xE839;">

@@ -45,7 +45,7 @@
                     Click="LoginOnlyBtn_OnClick"
                     Content="{DynamicResource Settings.Account.GitHub.Scope.LoginOnly.Title}" />
             <Button Name="FullAccessBtn"
-                    Classes="NoBorder"
+                    Classes="AccentFill NoBorder"
                     Height="32"
                     Padding="18,2"
                     IsEnabled="False"

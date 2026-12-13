@@ -39,18 +39,8 @@ public partial class PlayData : UserControl
 
     private IBrush ChartLineColor => GetResourceBrush("AccentBackgroundBrush", new SolidColorBrush(Color.Parse("#4CAF50")));
     
-    private IBrush ChartFillColor
-    {
-        get
-        {
-            if (this.TryFindResource("AccentBackgroundBrush", out var res) && res is ISolidColorBrush solidBrush)
-            {
-                var color = solidBrush.Color;
-                return new SolidColorBrush(Color.FromArgb(40, color.R, color.G, color.B));
-            }
-            return GetResourceBrush("AccentSubtleBrush", new SolidColorBrush(Color.FromArgb(40, 76, 175, 80)));
-        }
-    }
+    private IBrush ChartFillColor =>
+        GetResourceBrush("AccentSubtleBrush", new SolidColorBrush(Color.FromArgb(40, 76, 175, 80)));
 
     private IBrush GridLineColor => GetResourceBrush("PrimaryBorderBrush", new SolidColorBrush(Color.FromArgb(30, 128, 128, 128)));
     private IBrush LabelColor => GetResourceBrush("PrimaryForegroundSecondaryBrush", new SolidColorBrush(Color.FromArgb(153, 128, 128, 128)));

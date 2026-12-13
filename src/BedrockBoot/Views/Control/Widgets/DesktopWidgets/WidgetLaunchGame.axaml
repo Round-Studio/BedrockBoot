@@ -7,6 +7,9 @@
              mc:Ignorable="d" d:DesignWidth="360" d:DesignHeight="180"
              x:Class="BedrockBoot.Views.Control.Widgets.DesktopWidgets.WidgetLaunchGame">
     <UserControl.Styles>
+        <Style Selector="Grid#NameHoverHost.AccentSurface :is(TextBlock)">
+            <Setter Property="Foreground" Value="{DynamicResource AccentWhiteTextBrush}" />
+        </Style>
         <!-- 复用主页欢迎语（LineTextBlock）的悬停效果：静止时只有一条强调色下划线，
              悬停时下划线铺满整块、光晕跟进、文字转白，暗示这里可以点。
              高度由代码按 NameHoverHost 的实际高度驱动（选择器 + 绑定的写法在运行时不生效）。 -->
@@ -79,7 +82,7 @@
             
             <Button Grid.Column="1"
                     Name="LaunchButton"
-                    Classes="NoBorder"
+                    Classes="AccentFill NoBorder"
                     Width="64" Height="64"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Bottom"

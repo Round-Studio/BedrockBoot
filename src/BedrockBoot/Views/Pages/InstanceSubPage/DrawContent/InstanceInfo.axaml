@@ -83,12 +83,12 @@
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <onePointControls:FontIcon Glyph="&#xE768;"
                                                                    FontSize="18"
-                                                                   Foreground="White"
+                                                                   Foreground="{DynamicResource AccentWhiteTextBrush}"
                                                                    VerticalAlignment="Center" />
                                         <TextBlock Text="{DynamicResource Shared.Action.Launch}"
                                                    FontSize="18"
                                                    FontWeight="Bold"
-                                                   Foreground="White" />
+                                                   Foreground="{DynamicResource AccentWhiteTextBrush}" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>

@@ -2,6 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <x:String x:Key="LanguageName">Русский - Hydrooxygen</x:String>
 
+    <x:String x:Key="Enable">Вкл.</x:String>
+    <x:String x:Key="Disable">Выкл.</x:String>
+
     <x:String x:Key="Shared.Action.Apply">Применить</x:String>
     <x:String x:Key="Shared.Action.Back">Назад</x:String>
     <x:String x:Key="Shared.Action.Browse">Обзор</x:String>
@@ -638,7 +641,7 @@
     <x:String x:Key="Setting.Personalization.Background.Type.Acrylic">Акрил</x:String>
 
     <x:String x:Key="Settings.Color.Theme.Title">Тематический режим</x:String>
-    <x:String x:Key="Settings.Color.Theme.Desc">Светлый или Темный</x:String>
+    <x:String x:Key="Settings.Color.Theme.Desc">Выберите светлую, тёмную или системную тему</x:String>
     <x:String x:Key="Settings.Color.Theme.Dark">Темный</x:String>
     <x:String x:Key="Settings.Color.Theme.Light">Свет</x:String>
 
@@ -1124,6 +1127,7 @@
     <x:String x:Key="Setup.Step.Language.Message">Выберите язык интерфейса лаунчера</x:String>
     <x:String x:Key="Setup.Language.Title">Язык / Language</x:String>
     <x:String x:Key="Setup.Language.Description">Выберите предпочитаемый язык интерфейса; позже его можно изменить в настройках</x:String>
+    <x:String x:Key="Setup.Language.FollowSystem">Как в системе (Follow System Language)</x:String>
     <x:String x:Key="Setup.Step.Agreement.Title">Пользовательское соглашение</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">Ознакомьтесь с пользовательским соглашением и примите его, чтобы продолжить</x:String>
     <x:String x:Key="Setup.Agreement.Title">Пользовательское соглашение</x:String>
@@ -1179,7 +1183,7 @@
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">Импорт сторонних конфигураций</x:String>
 
     <x:String x:Key="Setup.Style.Title">Персонализация</x:String>
-    <x:String x:Key="Setup.Style.Description">Настройки персонализации лаунчера</x:String>
+    <x:String x:Key="Setup.Style.Description">Выберите режим темы. Другие параметры доступны в разделе «Настройки лаунчера > Персонализация».</x:String>
     <x:String x:Key="Setup.Style.Theme.Dark">Темная тема</x:String>
     <x:String x:Key="Setup.Style.Theme.Light">Светлая тема</x:String>
 
@@ -1367,6 +1371,19 @@
     <x:String x:Key="Settings.Account.Github.Logout">Выйти из Github</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutConfirm">Выйти из текущего аккаунта Github?&#x0a;После выхода функции, требующие входа (например, скачивание обновлений Commit), станут недоступны.</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutAction">Выйти</x:String>
+    <x:String x:Key="Settings.Color.Theme.System">Как в системе</x:String>
+    <x:String x:Key="Settings.Color.Current">Текущий цвет акцента</x:String>
+    <x:String x:Key="Settings.Color.Source">Источник цвета акцента</x:String>
+    <x:String x:Key="Settings.Color.SystemAccent">Использовать системный цвет акцента</x:String>
+    <x:String x:Key="Settings.Color.Recent">Недавно использованные цвета</x:String>
+    <x:String x:Key="Settings.Color.Presets">Предустановленные цвета</x:String>
+    <x:String x:Key="Settings.Color.Custom">Пользовательский цвет</x:String>
+    <x:String x:Key="Settings.Color.ChooseColor">Выбрать цвет</x:String>
+    <x:String x:Key="Settings.Color.Preview.Switch">Включить кнопки предпросмотра</x:String>
+    <x:String x:Key="Settings.Color.Preview.Text">Текст цвета акцента</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Title">Кнопка предпросмотра</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Message">Эта кнопка нужна только для предпросмотра её оформления.</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">Автоматически адаптировать цвет акцента</x:String>
 
     <x:String x:Key="Overlay.Title">Оверлей игры</x:String>
     <x:String x:Key="Overlay.Monitor.Title">Мониторинг процесса и производительности</x:String>

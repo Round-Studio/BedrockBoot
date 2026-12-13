@@ -63,6 +63,7 @@
   <Folder Name="/Plugin/" />
   <Folder Name="/Test/">
     <Project Path="src/BedrockBoot.Test/BedrockBoot.Test.csproj" />
+    <Project Path="src/BedrockBoot.Theme.Tests/BedrockBoot.Theme.Tests.csproj" />
   </Folder>
   <Project Path="src/BedrockBoot.Dependence/BedrockBoot.Dependence.csproj" />
   <Project Path="src/BedrockBoot.GravityCone/BedrockBoot.GravityCone.csproj" />

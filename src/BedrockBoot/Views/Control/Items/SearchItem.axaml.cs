@@ -55,10 +55,12 @@ public partial class SearchItem : UserControl
         if (info.VersionTypeLabels.Count > 0 || info.HeaderLabels.Count > 0) HeaderLabelsPanel.IsVisible = true;
 
         info.Labels.ForEach(s => LabelsPanel.Children.Add(new LabelBox { Text = s }));
-        info.VersionTypeLabels.ForEach(s => HeaderLabelsPanel.Children.Add(new LabelBox { Text = s }));
+        foreach (var label in info.VersionTypeLabels)
+            HeaderLabelsPanel.Children.Add(new LabelBox { Text = label, Classes = { "VersionMetadata" } });
         info.HeaderLabels.ForEach(s => HeaderLabelsPanel.Children.Add(new LabelBox { Text = s }));
 
-        if (info.ResourceType == SearchResourceType.Minecraft && info.VersionTypeLabels.Count > 0)
+        if (info.ResourceType == SearchResourceType.Minecraft && info.VersionTypeLabels.Count > 0 &&
+            !string.IsNullOrEmpty(info.Id))
             _ = AddLoaderLabelsAsync(info.Id);
 
         Update();

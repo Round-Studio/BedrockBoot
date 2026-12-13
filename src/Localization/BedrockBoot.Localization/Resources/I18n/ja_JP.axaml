@@ -2,6 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <x:String x:Key="LanguageName">日本語 - BedrockBoot 公式</x:String>
 
+    <x:String x:Key="Enable">オン</x:String>
+    <x:String x:Key="Disable">オフ</x:String>
+
     <x:String x:Key="Shared.Action.Apply">適用</x:String>
     <x:String x:Key="Shared.Action.Back">戻る</x:String>
     <x:String x:Key="Shared.Action.Browse">参照</x:String>
@@ -634,7 +637,7 @@
     <x:String x:Key="Setting.Personalization.Background.Type.Acrylic">アクリル (Acrylic)</x:String>
 
     <x:String x:Key="Settings.Color.Theme.Title">テーマモード</x:String>
-    <x:String x:Key="Settings.Color.Theme.Desc">ライト or ダーク</x:String>
+    <x:String x:Key="Settings.Color.Theme.Desc">ライト、ダーク、またはシステム設定に従うを選択</x:String>
     <x:String x:Key="Settings.Color.Theme.Dark">ダーク</x:String>
     <x:String x:Key="Settings.Color.Theme.Light">ライト</x:String>
 
@@ -1118,6 +1121,7 @@
     <x:String x:Key="Setup.Step.Language.Message">ランチャーの表示言語を選択してください</x:String>
     <x:String x:Key="Setup.Language.Title">言語 / Language</x:String>
     <x:String x:Key="Setup.Language.Description">お好みの表示言語を選択してください。後から設定でいつでも変更できます</x:String>
+    <x:String x:Key="Setup.Language.FollowSystem">システムに従う（Follow System Language）</x:String>
     <x:String x:Key="Setup.Step.Agreement.Title">ユーザー契約</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">ユーザー契約に目を通し、同意のうえ続行してください</x:String>
     <x:String x:Key="Setup.Agreement.Title">ユーザー契約</x:String>
@@ -1173,7 +1177,7 @@
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">サードパーティランチャー設定をインポート</x:String>
 
     <x:String x:Key="Setup.Style.Title">パーソナライズ</x:String>
-    <x:String x:Key="Setup.Style.Description">ランチャーのパーソナライズ設定</x:String>
+    <x:String x:Key="Setup.Style.Description">テーマモードを選択してください。その他の設定は「ランチャー設定 > パーソナライズ」で変更できます。</x:String>
     <x:String x:Key="Setup.Style.Theme.Dark">ダーク (Dark)</x:String>
     <x:String x:Key="Setup.Style.Theme.Light">ライト (Light)</x:String>
 
@@ -1342,6 +1346,19 @@
     <x:String x:Key="Settings.Account.Github.Logout">Github からログアウト</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutConfirm">現在ログインしている Github アカウントからログアウトしますか？&#x0a;ログアウトすると、Commit 版の更新のダウンロードなど、ログインが必要な機能は使用できなくなります。</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutAction">ログアウト</x:String>
+    <x:String x:Key="Settings.Color.Theme.System">システム設定に従う</x:String>
+    <x:String x:Key="Settings.Color.Current">現在のアクセントカラー</x:String>
+    <x:String x:Key="Settings.Color.Source">アクセントカラーの取得元</x:String>
+    <x:String x:Key="Settings.Color.SystemAccent">システムのアクセントカラーを使用</x:String>
+    <x:String x:Key="Settings.Color.Recent">最近使用した色</x:String>
+    <x:String x:Key="Settings.Color.Presets">プリセットカラー</x:String>
+    <x:String x:Key="Settings.Color.Custom">カスタム色</x:String>
+    <x:String x:Key="Settings.Color.ChooseColor">色を選択</x:String>
+    <x:String x:Key="Settings.Color.Preview.Switch">プレビューボタンを有効にする</x:String>
+    <x:String x:Key="Settings.Color.Preview.Text">アクセントカラーの文字</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Title">プレビューボタン</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Message">このボタンは見た目を確認するためのサンプルです。</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">アクセントカラーを自動調整</x:String>
 
     <x:String x:Key="Overlay.Title">ゲームオーバーレイ</x:String>
     <x:String x:Key="Overlay.Monitor.Title">プロセス・パフォーマンス監視</x:String>

@@ -32,6 +32,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="BedrockBoot.Theme.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
         <TrimmerRootAssembly Include="BedrockBoot" />
         <TrimmerRootAssembly Include="BedrockBoot.Standard" />
         <TrimmerRootAssembly Include="BedrockBoot.Core" />
@@ -81,6 +85,8 @@
     <ItemGroup>
         <PackageReference Include="Avalonia" Version="12.2.0"/>
         <PackageReference Include="Avalonia.Desktop" Version="12.2.0"/>
+        <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.2.0"/>
+        <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0"/>
         <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="12.2.0"/>
         <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.0"/>
         <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.0"/>

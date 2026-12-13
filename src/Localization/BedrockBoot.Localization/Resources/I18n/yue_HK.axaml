@@ -2,6 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <x:String x:Key="LanguageName">粵語（中國廣東） - Dime12022</x:String>
 
+    <x:String x:Key="Enable">開</x:String>
+    <x:String x:Key="Disable">關</x:String>
+
     <x:String x:Key="Shared.Action.Apply">套用</x:String>
     <x:String x:Key="Shared.Action.Back">返回</x:String>
     <x:String x:Key="Shared.Action.Browse">瀏覽</x:String>
@@ -634,7 +637,7 @@
     <x:String x:Key="Setting.Personalization.Background.Type.Acrylic">壓克力 (Acrylic)</x:String>
 
     <x:String x:Key="Settings.Color.Theme.Title">主題模式</x:String>
-    <x:String x:Key="Settings.Color.Theme.Desc">淺色 or 深色</x:String>
+    <x:String x:Key="Settings.Color.Theme.Desc">揀淺色、深色或者跟系統設定</x:String>
     <x:String x:Key="Settings.Color.Theme.Dark">深色</x:String>
     <x:String x:Key="Settings.Color.Theme.Light">淺色</x:String>
 
@@ -1152,6 +1155,7 @@
     <x:String x:Key="Setup.Step.Language.Message">揀選啟動器嘅顯示語言</x:String>
     <x:String x:Key="Setup.Language.Title">語言 / Language</x:String>
     <x:String x:Key="Setup.Language.Description">揀選你偏好嘅顯示語言，之後可以隨時喺設定度改</x:String>
+    <x:String x:Key="Setup.Language.FollowSystem">跟隨系統（Follow System Language）</x:String>
     <x:String x:Key="Setup.Step.Agreement.Title">用戶協議</x:String>
     <x:String x:Key="Setup.Step.Agreement.Message">睇完並同意用戶協議之後繼續</x:String>
     <x:String x:Key="Setup.Agreement.Title">用戶協議</x:String>
@@ -1207,7 +1211,7 @@
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">匯入第三方啟動器設定</x:String>
 
     <x:String x:Key="Setup.Style.Title">個人化</x:String>
-    <x:String x:Key="Setup.Style.Description">啟動器嘅個人化設定</x:String>
+    <x:String x:Key="Setup.Style.Description">揀選主題模式。想調整更多個人化選項，可以去「啟動器設定 > 個人化」。</x:String>
     <x:String x:Key="Setup.Style.Theme.Dark">深色 (Dark)</x:String>
     <x:String x:Key="Setup.Style.Theme.Light">淺色 (Light)</x:String>
 
@@ -1362,6 +1366,19 @@
     <x:String x:Key="Settings.Account.Github.LogoutConfirm">你確定要登出而家登入緊嘅 Github 帳號？&#x0a;登出之後，下載 Commit 版本更新等要登入嘅功能就用唔到。</x:String>
     <x:String x:Key="Settings.Account.Github.LogoutAction">登出</x:String>
 
+    <x:String x:Key="Settings.Color.Theme.System">跟隨系統</x:String>
+    <x:String x:Key="Settings.Color.Current">而家嘅輔助色</x:String>
+    <x:String x:Key="Settings.Color.Source">輔助色來源</x:String>
+    <x:String x:Key="Settings.Color.SystemAccent">用系統輔助色</x:String>
+    <x:String x:Key="Settings.Color.Recent">最近使用嘅顏色</x:String>
+    <x:String x:Key="Settings.Color.Presets">預設顏色</x:String>
+    <x:String x:Key="Settings.Color.Custom">自訂顏色</x:String>
+    <x:String x:Key="Settings.Color.ChooseColor">揀顏色</x:String>
+    <x:String x:Key="Settings.Color.Preview.Switch">啟用示例按鈕</x:String>
+    <x:String x:Key="Settings.Color.Preview.Text">輔助色文字</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Title">示例按鈕</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Message">呢個按鈕只係用嚟預覽樣式。</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">自動調整輔助色</x:String>
     <x:String x:Key="Overlay.Title">遊戲疊層</x:String>
     <x:String x:Key="Overlay.Monitor.Title">處理程序同效能監控</x:String>
     <x:String x:Key="Overlay.Monitor.Running">運行緊</x:String>

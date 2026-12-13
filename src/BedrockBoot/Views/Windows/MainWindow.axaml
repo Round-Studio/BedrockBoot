@@ -432,9 +432,9 @@
                                                     Margin="18,18,12,12">
                                             <onePointControls:FontIcon Name="BorderIcon"
                                                                        FontSize="20"
-                                                                       Foreground="{DynamicResource AccentBackgroundBrush}"
+                                                                       Foreground="{DynamicResource AccentTextBrush}"
                                                                        VerticalAlignment="Center" />
-                                            <TextBlock Foreground="{DynamicResource AccentBackgroundBrush}"
+                                            <TextBlock Foreground="{DynamicResource AccentTextBrush}"
                                                        FontWeight="Bold"
                                                        FontSize="18"
                                                        Name="BorderTitle"
@@ -735,7 +735,7 @@
                         <StackPanel Grid.Row="0"
                                     Orientation="Horizontal">
                             <TextBlock Text="{DynamicResource MainWindow.Account.Choose.Title}"
-                                       Foreground="{DynamicResource AccentBackgroundBrush}"
+                                       Foreground="{DynamicResource AccentTextBrush}"
                                        FontWeight="Bold"
                                        FontSize="18" />
                         </StackPanel>

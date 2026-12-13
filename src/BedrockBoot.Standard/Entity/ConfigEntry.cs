@@ -113,9 +113,6 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isChooseAccountBeforeLaunch")]
         public bool IsChooseAccountBeforeLaunch { get; set; } = false;
 
-        [JsonPropertyName("isOpenGameLayering")]
-        public bool IsOpenGameLayering { get; set; } = true;
-
         [JsonPropertyName("isUseMultipleUsers")]
         public bool IsUseMultipleUsers { get; set; } = false;
 

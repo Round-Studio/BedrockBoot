@@ -120,6 +120,14 @@
                        FontSize="14"
                        Text="{DynamicResource Settings.Download.Group.Advanced}" />
 
+            <onePointControls:SettingCard Header="{DynamicResource Settings.Game.Overlay.Title}"
+                                          Description="{DynamicResource Settings.Game.Overlay.Desc}"
+                                          Glyph="&#xF156;">
+                <ToggleSwitch Name="IsOpenGameLayering"
+                              IsCheckedChanged="BoolTypeConfig_OnChanged">
+                </ToggleSwitch>
+            </onePointControls:SettingCard>
+
             <onePointControls:SettingExpander Header="{DynamicResource Instance.Info.HttpPatch.Title}"
                                               Description="{DynamicResource Instance.Info.HttpPatch.Desc}"
                                               Glyph="&#xE839;">

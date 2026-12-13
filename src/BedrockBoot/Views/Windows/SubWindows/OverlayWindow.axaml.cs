@@ -29,6 +29,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Standard.Entity.Game;
+using Microsoft.Win32.SafeHandles;
 
 namespace BedrockBoot.Views.Windows.SubWindows;
 
@@ -78,7 +79,8 @@ public partial class OverlayWindow : Window
     private volatile bool _pendingAction;
     private DispatcherTimer? _syncTimer;
     private IntPtr _targetHwnd = IntPtr.Zero;
-    private string _targetProcessName = string.Empty;
+    private readonly int _targetPid;
+    private volatile bool _closed;
 
     public OverlayWindow(Process targetProcess, string expectedVersion, VersionConfig? versionConfig = null)
     {
@@ -90,7 +92,7 @@ public partial class OverlayWindow : Window
 
         // 保存目标进程和期望版本
         _targetProcess = targetProcess;
-        _targetProcessName = targetProcess.ProcessName.ToLower();
+        _targetPid = targetProcess.Id;
         _expectedVersion = expectedVersion;
 
         VersionBox.Text = $"Game Overlay (Ver.{GlobalModel.BodyVersion})";
@@ -113,6 +115,32 @@ public partial class OverlayWindow : Window
 
         Opened += OnWindowOpened;
         Closed += OnWindowClosed;
+    }
+
+    // 只申请同步权限，不创建或修改游戏端的手动复位事件。旧版未创建或无权限时不抛异常。
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern SafeWaitHandle OpenEventW(uint desiredAccess, bool inheritHandle, string name);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint WaitForSingleObject(SafeWaitHandle handle, uint milliseconds);
+
+    internal static bool IsGameOverlayReady(int pid)
+    {
+        const uint SYNCHRONIZE = 0x00100000;
+        const uint WAIT_OBJECT_0 = 0;
+        using var ready = OpenEventW(SYNCHRONIZE, false, $@"Local\BedrockBoot.GameOverlay.Ready.{pid}");
+        return !ready.IsInvalid && WaitForSingleObject(ready, 0) == WAIT_OBJECT_0;
+    }
+
+    private bool ShouldYieldToGameOverlay()
+    {
+        if (_closed) return true;
+        if (!IsGameOverlayReady(_targetPid)) return false;
+
+        // 窗口查找和快捷键回调都不等待 UI 线程清理。
+        _closed = true;
+        Dispatcher.UIThread.Post(Close);
+        return true;
     }
 
     // --- Win32 API 导入 ---
@@ -218,6 +246,7 @@ public partial class OverlayWindow : Window
             {
                 try
                 {
+                    if (ShouldYieldToGameOverlay()) return;
                     var foundHwnd = FindTargetWindow();
 
                     if (foundHwnd != IntPtr.Zero)
@@ -225,6 +254,7 @@ public partial class OverlayWindow : Window
                         // 在UI线程中更新目标窗口句柄
                         Dispatcher.UIThread.Invoke(() =>
                         {
+                            if (ShouldYieldToGameOverlay()) return;
                             _targetHwnd = foundHwnd;
 
                             // 检查是否是UWP应用
@@ -272,7 +302,7 @@ public partial class OverlayWindow : Window
         
             GetWindowThreadProcessId(hWnd, out uint pid);
         
-            if (pid == _targetProcess.Id)
+            if (pid == _targetPid)
             {
                 foundHandle = hWnd;
                 return false;
@@ -284,7 +314,7 @@ public partial class OverlayWindow : Window
                 EnumChildWindows(hWnd, (childHwnd, l) =>
                 {
                     GetWindowThreadProcessId(childHwnd, out uint childPid);
-                    if (childPid == _targetProcess.Id)
+                    if (childPid == _targetPid)
                     {
                         isMatch = true;
                         return false;
@@ -394,6 +424,8 @@ public partial class OverlayWindow : Window
 
     private void SetOverlayState(bool visible)
     {
+        if (_closed || (visible && ShouldYieldToGameOverlay())) return;
+
         // 如果当前正在动画中，记录下一个动作，稍后执行
         if (_isAnimating)
         {
@@ -424,6 +456,7 @@ public partial class OverlayWindow : Window
         {
             // 隐藏操作：先执行淡出动画，然后隐藏
             await AnimateOpacity(1, 0, 150); // 150ms淡出
+            if (_closed) return;
             HideOverlayInternal();
         }
 
@@ -449,7 +482,7 @@ public partial class OverlayWindow : Window
         for (var i = 1; i <= steps; i++)
         {
             // 检查是否在动画过程中被中断
-            if (!_isAnimating) break;
+            if (_closed || !_isAnimating) return;
 
             var newOpacity = startOpacity + stepValue * i;
             if (newOpacity < 0) newOpacity = 0;
@@ -596,7 +629,7 @@ public partial class OverlayWindow : Window
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN))
+        if (!_closed && nCode >= 0 && (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN))
         {
             var vkCode = Marshal.ReadInt32(lParam);
 
@@ -607,7 +640,7 @@ public partial class OverlayWindow : Window
             {
                 var foreground = GetForegroundWindow();
                 // 仅当游戏窗口或叠层窗口在前端时响应
-                if (foreground == _targetHwnd || foreground == _myHandle)
+                if ((foreground == _targetHwnd || foreground == _myHandle) && !ShouldYieldToGameOverlay())
                 {
                     // 异步切换 UI 状态，避免阻塞钩子链
                     Dispatcher.UIThread.Post(() => SetOverlayState(!_isOverlayVisible));
@@ -622,7 +655,7 @@ public partial class OverlayWindow : Window
             {
                 var foreground = GetForegroundWindow();
                 // 仅当叠层窗口在前端时响应ESC
-                if (foreground == _myHandle && _isOverlayVisible)
+                if (foreground == _myHandle && _isOverlayVisible && !ShouldYieldToGameOverlay())
                 {
                     // 异步隐藏叠层，避免阻塞钩子链
                     Dispatcher.UIThread.Post(() => SetOverlayState(false));
@@ -638,11 +671,13 @@ public partial class OverlayWindow : Window
 
     private void OnTargetProcessExited(object? sender, EventArgs e)
     {
+        _closed = true;
         Dispatcher.UIThread.Post(Close);
     }
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {
+        _closed = true;
         _syncTimer?.Stop();
         if (_hookID != IntPtr.Zero) UnhookWindowsHookEx(_hookID);
         if (_targetProcess != null) _targetProcess.Exited -= OnTargetProcessExited;

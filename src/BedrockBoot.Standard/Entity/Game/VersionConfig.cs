@@ -77,6 +77,7 @@ public class VersionConfig
         [JsonPropertyName("sysWindowsConfig")] public SysWindowsConfig SysWindowsConfig { get; set; } = new();
         [JsonPropertyName("modsLoaderSelectIndex")] public int ModsLoaderSelectIndex { get; set; } = 0;
         [JsonPropertyName("isEnableHttpPatch")] public bool IsEnableHttpPatch { get; set; } = true;
+        [JsonPropertyName("isEnableUiOverlay")] public bool IsEnableUiOverlay { get; set; } = true;
         [JsonPropertyName("httpPatchConfig")] public HttpPatchEntry HttpPatchConfig { get; set; } = new();
         [JsonPropertyName("visualConfig")] public VisualEntry VisualConfig { get; set; } = new();
     }

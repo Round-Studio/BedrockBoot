@@ -80,6 +80,7 @@ public partial class InstanceSetting : UserControl
         PatchServerDiscoveryBlock.IsChecked = VersionInfo.Config.HttpPatchConfig.IsEnableServerDiscoveryBlock;
         PatchVisualBlur.IsChecked = VersionInfo.Config.VisualConfig.IsEnableMotionBlur;
         MotionValue.Value = VersionInfo.Config.VisualConfig.MotionBlurStrength;
+        IsOpenGameLayering.IsChecked = VersionInfo.Config.IsEnableUiOverlay;
 
         IsEdit = true;
     }
@@ -99,6 +100,7 @@ public partial class InstanceSetting : UserControl
             VersionInfo.Config.IsEnableHttpPatch = (bool)HttpPatchEnable.IsChecked!;
             VersionInfo.Config.HttpPatchConfig.IsEnableServerDiscoveryBlock = (bool)PatchServerDiscoveryBlock.IsChecked!;
             VersionInfo.Config.VisualConfig.IsEnableMotionBlur = (bool)PatchVisualBlur.IsChecked!;
+            VersionInfo.Config.IsEnableUiOverlay = (bool)IsOpenGameLayering.IsChecked;
 
             GameInfoHelper.SaveVersionConfig(VersionInfo);
         }

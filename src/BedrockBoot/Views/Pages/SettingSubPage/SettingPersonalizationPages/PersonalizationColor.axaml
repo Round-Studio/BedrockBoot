@@ -50,7 +50,7 @@
                         <StackPanel Spacing="4">
                             <TextBlock x:Name="PresetsTitle" FontWeight="SemiBold"
                                        Text="{DynamicResource Settings.Color.Presets}" />
-                            <widgets:AccentPresetPicker x:Name="ColorsView" HorizontalAlignment="Left"
+                            <widgets:AccentPresetPicker x:Name="ColorsView" MaxWidth="540" HorizontalAlignment="Left"
                                                        SelectionChanged="ColorsView_OnSelectionChanged"
                                                        AutomationProperties.Name="{DynamicResource Settings.Color.Presets}" />
                         </StackPanel>

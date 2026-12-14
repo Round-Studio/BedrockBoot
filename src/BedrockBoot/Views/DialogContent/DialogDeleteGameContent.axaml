@@ -11,16 +11,9 @@
 
         <StackPanel Margin="12,0,0,0"
                     VerticalAlignment="Center">
-            <!-- 文案（含「进度：」前缀与两位小数）整条由 i18n 提供，避免前缀重复拼接 -->
             <TextBlock FontSize="16"
                        Name="DeleteProgressText"
-                       Text="0.00 %" />
-
-
-            <ProgressBar Name="DeleteProgressBar"
-                         MinWidth="200"
-                         Margin="0,8,0,0"
-                         CornerRadius="3" />
+                       Text="正在删除实例文件..." />
         </StackPanel>
     </StackPanel>
 </UserControl>

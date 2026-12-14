@@ -75,32 +75,38 @@ namespace BedrockBoot.Models.Pack.Search
         public async Task<List<SearchResultItemInfo>> GetRecommendAsync(int count = 3)
         {
             var result = await _apiClient.GetFeaturedModsAsync();
-            var items = new List<SearchResultItemInfo>();
-            result.Data.Featured.ForEach(i =>
-            {
-                var authorNames = i.Authors.Select(a => a.Name).ToList();
-                var categories = i.Categories.Select(category => TranslateCategory(category, i.ClassId)).ToList();
-                var item = new SearchResultItemInfo
-                {
-                    Name = i.Name,
-                    Id = i.Id.ToString(),
-                    Description = i.Summary,
-                    DateUpdated = i.DateReleased,
-                    DateCreated = i.DateCreated,
-                    Authors = authorNames,
-                    DownloadCount = (uint)i.DownloadCount,
-                    IconUri = i.Logo.Url,
-                    Labels = categories,
-                    Images = i.Screenshots.Select(a => a.Url).ToList(),
-                    SourceWebsite = i.Links.WebsiteUrl,
-                    JsonData = JsonSerializer.Serialize(i),
-                    ResourceType = SearchResourceType.ResourcePack
-                };
-                item.OnClick = s => { DownloadRoot.Instance.NavigateTo(new ResultRoot(item)); };
-                items.Add(item);
-            });
+            return result.Data.Featured.Select(ToSearchResult).ToList();
+        }
 
-            return items;
+        public async Task<SearchResultItemInfo?> GetByIdAsync(string id)
+        {
+            if (!int.TryParse(id, out var modId) || modId <= 0)
+                throw new FormatException(string.Format(I18nManager.Instance["CopyService.ParseCurseForgeFailed"], id));
+
+            var mod = await _apiClient.GetModDetailsAsync(modId);
+            return mod == null ? null : ToSearchResult(mod);
+        }
+
+        internal static SearchResultItemInfo ToSearchResult(CurseForgeResponse.ModData mod)
+        {
+            var item = new SearchResultItemInfo
+            {
+                Name = mod.Name,
+                Id = mod.Id.ToString(),
+                Description = mod.Summary,
+                DateUpdated = mod.DateReleased,
+                DateCreated = mod.DateCreated,
+                Authors = mod.Authors?.Select(author => author.Name).ToList() ?? [],
+                DownloadCount = (uint)mod.DownloadCount,
+                IconUri = mod.Logo?.Url ?? string.Empty,
+                Labels = mod.Categories?.Select(category => TranslateCategory(category, mod.ClassId)).ToList() ?? [],
+                Images = mod.Screenshots?.Select(image => image.Url).ToList(),
+                SourceWebsite = mod.Links?.WebsiteUrl ?? string.Empty,
+                JsonData = JsonSerializer.Serialize(mod),
+                ResourceType = SearchResourceType.ResourcePack
+            };
+            item.OnClick = _ => DownloadRoot.Instance.NavigateTo(new ResultRoot(item));
+            return item;
         }
 
         public SearchResourceType SearchType => SearchResourceType.ResourcePack;
@@ -123,35 +129,10 @@ namespace BedrockBoot.Models.Pack.Search
             var result = await _apiClient.SearchModsAsync(keyword, pageSize,
                 classId: _filter.ClassId, index: currentIndex, categoryId: _filter.CategoryId);
 
-            var filteredData = result.Data
+            var items = result.Data
                 .Where(mod => IsResourcePackMatch(mod, keyword))
+                .Select(ToSearchResult)
                 .ToList();
-
-            var items = new List<SearchResultItemInfo>();
-            filteredData.ForEach(i =>
-            {
-                var authorNames = i.Authors.Select(a => a.Name).ToList();
-                var categories = i.Categories.Select(category => TranslateCategory(category, i.ClassId)).ToList();
-
-                var item = new SearchResultItemInfo
-                {
-                    Name = i.Name,
-                    Id = i.Id.ToString(),
-                    Description = i.Summary,
-                    DateUpdated = i.DateReleased,
-                    DateCreated = i.DateCreated,
-                    Authors = authorNames,
-                    DownloadCount = (uint)i.DownloadCount,
-                    IconUri = i.Logo.Url,
-                    Labels = categories,
-                    Images = i.Screenshots.Select(a => a.Url).ToList(),
-                    SourceWebsite = i.Links.WebsiteUrl,
-                    JsonData = JsonSerializer.Serialize(i),
-                    ResourceType = SearchResourceType.ResourcePack
-                };
-                item.OnClick = s => { DownloadRoot.Instance.NavigateTo(new ResultRoot(item)); };
-                items.Add(item);
-            });
 
             return new SearchResultPage
             {

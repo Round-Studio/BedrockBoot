@@ -15,8 +15,7 @@
                            Text="Name" />
                 <onePointControls:LabelBox Name="HostBox"
                                            Text="{DynamicResource Multiplayer.Lobby.HostBadge}"
-                                           Foreground="White"
-                                           FontSize="12" />
+                                           FontSize="12" Foreground="{DynamicResource AccentWhiteTextBrush}" />
             </StackPanel>
         </onePointControls:SettingCard.Header>
     </onePointControls:SettingCard>

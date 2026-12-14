@@ -33,6 +33,7 @@ using BedrockBoot.Models.Pack.Game.Archive;
 using BedrockBoot.Models.Pack.Game.ResourcePack;
 using BedrockBoot.Views.Control.Items;
 using GlobalModel = BedrockBoot.Core.Global.GlobalModel;
+using BedrockBoot.Models.Helper;
 
 namespace BedrockBoot.Views.Windows.SystemMethod;
 
@@ -63,7 +64,7 @@ public partial class ImportTemplatePack : Window
         var folders = GlobalModel.Config.Data.GameFolders;
         if (folders == null || folders.Count <= 0) return;
 
-        FolderComboBox.ItemsSource = folders.Select(f => $"{f.GameFolderName} - {f.GameFolderPath}").ToList();
+        FolderComboBox.ItemsSource = folders.Select(f => GameFolderHelper.GetDisplayLabel(f)).ToList();
 
         if (GlobalModel.Config.Data.GameFolderSelIndex < folders.Count)
             FolderComboBox.SelectedIndex = GlobalModel.Config.Data.GameFolderSelIndex;
@@ -98,7 +99,7 @@ public partial class ImportTemplatePack : Window
 
         if (_currentArchiveManifest?.Manifest != null && _currentArchiveManifest.Manifest.Count > 0)
         {
-            UserComboBox.ItemsSource = _currentArchiveManifest.Manifest.Keys.ToList();
+            UserComboBox.ItemsSource = GdkUserFolderHelper.GetItems(selectedGame, _currentArchiveManifest.Manifest.Keys);
             UserComboBox.SelectedIndex = 0;
             ImportButton.IsEnabled = true;
         }
@@ -162,12 +163,10 @@ public partial class ImportTemplatePack : Window
 
     private async void ImportButton_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrEmpty(_filePath) || UserComboBox.SelectedItem == null) return;
-
-        var targetUser = (string)UserComboBox.SelectedItem;
+        if (string.IsNullOrEmpty(_filePath) || UserComboBox.SelectedItem is not UserFolderItem user) return;
 
         LoadingCard.BigTitle = I18nManager.Instance["Import.Status.Importing"];
-        LoadingCard.Message = string.Format(I18nManager.Instance["Import.Status.ImportingTo"], targetUser);
+        LoadingCard.Message = string.Format(I18nManager.Instance["Import.Status.ImportingTo"], user.DisplayName);
         LoadingCard.IsVisible = true;
         PacksScrollViewer.IsVisible = false;
         ImportButton.IsEnabled = false;
@@ -180,7 +179,7 @@ public partial class ImportTemplatePack : Window
             {
                 var man = new ResourcePackManager(GameInfoHelper.GetVersionConfig(selectedGame.VersionPath));
                 man.GetAllPack();
-                man.AddRangePacks(new List<string> { _filePath }, targetUser);
+                man.AddRangePacks(new List<string> { _filePath }, user.Folder);
             });
             Close();
         }

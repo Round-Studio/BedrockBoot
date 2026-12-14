@@ -25,13 +25,13 @@ namespace BedrockBoot.Windows.Models.Helper;
 
 public static class SMTCHelper
 {
-    private static MediaManager? _mediaManager;
-    private static bool _isStarted;
+    private static readonly Lock LifecycleLock = new();
+    private static volatile MediaManager? _mediaManager;
 
     /// <summary>
     /// MediaManager 是否已启动
     /// </summary>
-    public static bool IsStarted => _isStarted;
+    public static bool IsStarted => _mediaManager != null;
 
     /// <summary>
     /// 任一会话的曲目信息发生变化（含切歌）
@@ -48,14 +48,26 @@ public static class SMTCHelper
     /// </summary>
     public static void Initialize()
     {
-        if (_isStarted) return;
+        lock (LifecycleLock)
+        {
+            if (IsStarted) return;
 
-        _mediaManager = new MediaManager();
-        _mediaManager.OnAnyMediaPropertyChanged += OnAnyMediaPropertyChanged;
-        _mediaManager.OnAnyPlaybackStateChanged += OnAnyPlaybackStateChanged;
-        _mediaManager.OnFocusedSessionChanged += OnFocusedSessionChanged;
-        _mediaManager.Start();
-        _isStarted = true;
+            MediaManager? manager = null;
+            try
+            {
+                manager = new MediaManager();
+                manager.Start();
+                manager.OnAnyMediaPropertyChanged += OnAnyMediaPropertyChanged;
+                manager.OnAnyPlaybackStateChanged += OnAnyPlaybackStateChanged;
+                manager.OnFocusedSessionChanged += OnFocusedSessionChanged;
+                _mediaManager = manager;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[SMTC] 系统媒体服务启动失败，跳过媒体监视：{ex}");
+                if (manager != null) Release(manager);
+            }
+        }
     }
 
     /// <summary>
@@ -63,15 +75,28 @@ public static class SMTCHelper
     /// </summary>
     public static void Shutdown()
     {
-        if (_mediaManager != null)
+        lock (LifecycleLock)
         {
-            _mediaManager.OnAnyMediaPropertyChanged -= OnAnyMediaPropertyChanged;
-            _mediaManager.OnAnyPlaybackStateChanged -= OnAnyPlaybackStateChanged;
-            _mediaManager.OnFocusedSessionChanged -= OnFocusedSessionChanged;
-            _mediaManager.Dispose();
+            var manager = _mediaManager;
             _mediaManager = null;
+            if (manager != null) Release(manager);
         }
-        _isStarted = false;
+    }
+
+    private static void Release(MediaManager manager)
+    {
+        try
+        {
+            manager.OnAnyMediaPropertyChanged -= OnAnyMediaPropertyChanged;
+            manager.OnAnyPlaybackStateChanged -= OnAnyPlaybackStateChanged;
+            manager.OnFocusedSessionChanged -= OnFocusedSessionChanged;
+            // WindowsMediaController 2.5.6 的 Dispose 会直接访问 WindowsSessionManager。
+            if (manager.WindowsSessionManager is not null) manager.Dispose();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[SMTC] 释放媒体会话失败：{ex.Message}");
+        }
     }
 
     private static void OnAnyMediaPropertyChanged(MediaManager.MediaSession sender, GlobalSystemMediaTransportControlsSessionMediaProperties args)
@@ -95,10 +120,15 @@ public static class SMTCHelper
     /// </summary>
     public static MediaManager.MediaSession? GetCurrentSession()
     {
-        if (!_isStarted || _mediaManager == null)
+        try
+        {
+            return _mediaManager?.GetFocusedSession();
+        }
+        catch
+        {
+            // 服务断开或会话已释放时，按无可用媒体处理。
             return null;
-
-        return _mediaManager.GetFocusedSession();
+        }
     }
 
     /// <summary>

@@ -69,10 +69,10 @@ public partial class PluginItem : UserControl
                 Title = I18nManager.Instance["Settings.Plugin.Manager.Delete"],
                 Content = I18nManager.Instance["UI.Item.Plugin.DeleteConfirm"] + "\n" +
                           string.Format(I18nManager.Instance["Settings.Plugin.Manager.Delete.Plugin"], info.PackName),
-                CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"],
-                PrimaryButtonText = I18nManager.Instance["Shared.Action.Cancel"],
-                AccountButton = DialogButtons.CloseButton,
-                CloseAction = () =>
+                PrimaryButtonText = I18nManager.Instance["Shared.Action.Delete"],
+                CloseButtonText = I18nManager.Instance["Shared.Action.Cancel"],
+                AccountButton = DialogButtons.PrimaryButton,
+                PrimaryAction = () =>
                 {
                     if (PluginLoader.Delete(_info))
                     {

@@ -22,6 +22,11 @@ using System.IO;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using BedrockBoot.Core.Global;
+using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Models.Helper;
+using BedrockBoot.Standard.Entity;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 
@@ -34,6 +39,84 @@ public partial class DialogAddGameFolderContent : UserControl
         InitializeComponent();
     }
 
+    public bool ShowLauncherDirectoryOption { get; set; } = true;
+
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        if (!ShowLauncherDirectoryOption) return;
+
+        GlobalModel.Config.AfterSave += OnConfigAfterSave;
+        RefreshLauncherDirectoryOption();
+    }
+
+    protected override void OnUnloaded(RoutedEventArgs e)
+    {
+        GlobalModel.Config.AfterSave -= OnConfigAfterSave;
+        base.OnUnloaded(e);
+    }
+
+    private void OnConfigAfterSave(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
+    {
+        if (IsLoaded) RefreshLauncherDirectoryOption();
+    });
+
+    private void RefreshLauncherDirectoryOption()
+    {
+        var isAvailable = !GameInfoHelper.IsGameFolderRegistered(GameInfoHelper.LauncherDirectoryEntry);
+        if (!isAvailable) UseLauncherDirectoryCheckBox.IsChecked = false;
+        UseLauncherDirectoryCheckBox.IsVisible = isAvailable;
+    }
+
+    private string? _manualPath;
+    private string? _manualName;
+
+    private void UseLauncherDirectory_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        var useLauncherDirectory = UseLauncherDirectoryCheckBox.IsChecked == true;
+        if (useLauncherDirectory)
+        {
+            _manualPath = PathInputBox.Text;
+            _manualName = PathNameInputBox.Text;
+            PathInputBox.Text = GameInfoHelper.ResolveGamePath(GameInfoHelper.LauncherDirectoryEntry);
+            PathNameInputBox.Text = GameFolderHelper.LauncherDirectoryName;
+        }
+        else
+        {
+            PathInputBox.Text = _manualPath;
+            PathNameInputBox.Text = _manualName;
+        }
+
+        PathInputBox.IsEnabled = !useLauncherDirectory;
+        PathNameInputBox.IsEnabled = !useLauncherDirectory;
+        OpenChooseFolderBtn.IsEnabled = !useLauncherDirectory;
+    }
+
+    internal GameFolderInfo? GetNewFolder() => CreateFolderInfo(FolderPath, FolderName);
+
+    internal static GameFolderInfo? CreateFolderInfo(string path, string? name)
+    {
+        path = path.Trim();
+        var fullPath = GameInfoHelper.GetExistingGameDirectory(path);
+        if (fullPath == null) return null;
+
+        if (GameInfoHelper.IsLauncherDirectoryEntry(path))
+            return new GameFolderInfo
+            {
+                GameFolderPath = GameInfoHelper.LauncherDirectoryEntry,
+                GameFolderName = GameFolderHelper.LauncherDirectoryName
+            };
+
+        var folderName = Path.GetFileName(fullPath);
+        return new GameFolderInfo
+        {
+            GameFolderPath = path,
+            GameFolderName = string.IsNullOrWhiteSpace(name)
+                ? (string.IsNullOrEmpty(folderName) ? fullPath : folderName)
+                : name
+        };
+    }
+
     private static I18nManager i18n => I18nManager.Instance;
 
     /// <summary>
@@ -41,7 +124,9 @@ public partial class DialogAddGameFolderContent : UserControl
     /// </summary>
     public string FolderPath
     {
-        get => PathInputBox.Text ?? string.Empty;
+        get => UseLauncherDirectoryCheckBox.IsChecked == true
+            ? GameInfoHelper.LauncherDirectoryEntry
+            : PathInputBox.Text ?? string.Empty;
         set => PathInputBox.Text = value;
     }
 
@@ -70,7 +155,7 @@ public partial class DialogAddGameFolderContent : UserControl
                 AllowMultiple = false
             });
 
-        if (folders is { Count: > 0 })
+        if (UseLauncherDirectoryCheckBox.IsChecked != true && folders is { Count: > 0 })
             try
             {
                 var folder = folders[0];

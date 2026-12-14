@@ -16,6 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using System;
+using System.Collections.Generic;
 using BedrockBoot.Standard.Interface.Platform;
 
 namespace BedrockBoot.Linux.Models.Helper.Tray;
@@ -23,6 +25,10 @@ namespace BedrockBoot.Linux.Models.Helper.Tray;
 public class TrayHelper : ITrayService
 {
     public void Initialize()
+    {
+    }
+
+    public void SetMenuItems(IReadOnlyList<TrayMenuItem> items)
     {
     }
 

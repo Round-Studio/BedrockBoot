@@ -16,10 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-using System.Collections.Generic;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Models.Pack.Game.Isolation;
 
@@ -27,10 +25,7 @@ namespace BedrockBoot.Views.DialogContent;
 
 public partial class DialogChooseInstanceUserContent : UserControl
 {
-    private readonly VersionConfig? _config;
-    private readonly List<string> users;
-
-    public string ChooseUser => users[InstanceUsers.SelectedIndex];
+    public string? ChooseUser => (InstanceUsers.SelectedItem as UserFolderItem)?.Folder;
 
     public DialogChooseInstanceUserContent()
     {
@@ -39,9 +34,8 @@ public partial class DialogChooseInstanceUserContent : UserControl
 
     public DialogChooseInstanceUserContent(VersionConfig config) : this()
     {
-        _config = config;
-        users = IsolationCore.GetInstanceUsers(config);
-        InstanceUsers.ItemsSource = users;
-        InstanceUsers.SelectedIndex = 0;
+        var users = IsolationCore.GetInstanceUsers(config);
+        InstanceUsers.ItemsSource = GdkUserFolderHelper.GetItems(config, users);
+        InstanceUsers.SelectedIndex = users.Count > 0 ? 0 : -1;
     }
 }

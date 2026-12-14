@@ -139,7 +139,7 @@ namespace BedrockBoot.Core.Models
                 AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
             };
 
-            _httpClient = new HttpClient(handler)
+            _httpClient = new HttpClient(LauncherHttp.Apply(handler))
             {
                 Timeout = TimeSpan.FromSeconds(options.Timeout)
             };

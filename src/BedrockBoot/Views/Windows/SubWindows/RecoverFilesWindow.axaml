@@ -16,9 +16,8 @@
                             Title="{DynamicResource RecoverFiles.Title}">
     <windowFrame:OnePointWindow.TitleBarContent>
         <StackPanel Orientation="Horizontal">
-            <onePointControls:LabelBox Text="Beta"
+            <onePointControls:LabelBox Text="Beta" Foreground="{DynamicResource AccentWhiteTextBrush}"
                                        FontSize="14"
-                                       Foreground="White"
                                        Margin="0,0,5,0"
                                        VerticalAlignment="Center" />
         </StackPanel>

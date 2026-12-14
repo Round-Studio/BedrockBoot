@@ -17,7 +17,13 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.Media;
+using Avalonia.Threading;
 using BedrockBoot.Standard.Interface.Platform;
 
 namespace BedrockBoot.Windows.Models.Helper.Tray;
@@ -29,6 +35,7 @@ public class TrayHelper : ITrayService
 
     private const uint NIM_ADD = 0x0;
     private const uint NIM_MODIFY = 0x1;
+    private const uint NIF_MESSAGE = 0x1;
     private const uint NIF_ICON = 0x2;
     private const uint NIF_TIP = 0x4;
     private const uint NIF_INFO = 0x10;
@@ -37,12 +44,20 @@ public class TrayHelper : ITrayService
     private const int SM_CXSMICON = 49;
     private const int SM_CYSMICON = 50;
 
+    // 托盘回调消息（WM_APP 区段，避免与其他消息冲突）
+    private const uint WM_TRAY_CALLBACK = 0x8000; // WM_APP
+    private const uint WM_CONTEXTMENU = 0x007B;
+    private const uint WM_LBUTTONDBLCLK = 0x0203;
+    private const uint WM_RBUTTONUP = 0x0205;
+
     private static readonly object Sync = new();
     private static readonly WndProcDelegate WndProcKeepAlive = WndProc;
     private static IntPtr _ownerWindow;
     private static IntPtr _iconHandle;
     private static bool _initialized;
     private static bool _added;
+    private static ContextMenu? _contextMenu;
+    private static IReadOnlyList<TrayMenuItem> _menuItems = Array.Empty<TrayMenuItem>();
 
     public void Initialize()
     {
@@ -62,7 +77,8 @@ public class TrayHelper : ITrayService
             if (_iconHandle == IntPtr.Zero) Console.WriteLine(@"托盘图标为空图标");
 
             var data = CreateData();
-            data.uFlags = NIF_ICON | NIF_TIP;
+            data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+            data.uCallbackMessage = WM_TRAY_CALLBACK;
             data.szTip = ToolTip;
 
             _added = Shell_NotifyIcon(NIM_ADD, ref data);
@@ -70,6 +86,14 @@ public class TrayHelper : ITrayService
                 Console.WriteLine(@"托盘图标已创建");
             else
                 Console.WriteLine(@"创建托盘图标失败");
+        }
+    }
+
+    public void SetMenuItems(IReadOnlyList<TrayMenuItem> items)
+    {
+        lock (Sync)
+        {
+            _menuItems = items ?? Array.Empty<TrayMenuItem>();
         }
     }
 
@@ -95,6 +119,96 @@ public class TrayHelper : ITrayService
                 Console.WriteLine(@"已通过托盘显示通知");
         }
     }
+
+    private static void HandleTrayCallback(IntPtr lParam)
+    {
+        var message = (uint)(lParam.ToInt64() & 0xFFFFFFFF);
+
+        // 左键双击 / 右键抬起都打开菜单；如需左键直接恢复窗口再拆分
+        if (message != WM_RBUTTONUP && message != WM_LBUTTONDBLCLK && message != WM_CONTEXTMENU) return;
+
+        IReadOnlyList<TrayMenuItem> items;
+        lock (Sync)
+        {
+            items = _menuItems;
+        }
+
+        if (items.Count == 0) return;
+
+        if (!GetCursorPos(out var point)) return;
+
+        SetForegroundWindow(_ownerWindow);
+        var position = new PixelPoint(point.X, point.Y);
+        Dispatcher.UIThread.Post(() => ShowContextMenu(items, position));
+    }
+
+    private static void ShowContextMenu(IReadOnlyList<TrayMenuItem> items, PixelPoint position)
+    {
+        _contextMenu?.Close();
+
+        var menu = new ContextMenu
+        {
+            Placement = PlacementMode.AnchorAndGravity,
+            PlacementRect = new Rect(position.X, position.Y, 1, 1),
+            PlacementAnchor = PopupAnchor.TopLeft,
+            PlacementGravity = PopupGravity.BottomRight
+        };
+        foreach (var item in items)
+        {
+            if (item.IsSeparator)
+            {
+                menu.Items.Add(new Separator());
+                continue;
+            }
+
+            var entry = new MenuItem
+            {
+                Header = item.Text,
+                Background = Brushes.Transparent
+            };
+            entry.Click += (_, _) =>
+            {
+                try
+                {
+                    item.OnClick?.Invoke();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($@"托盘菜单项执行失败：{ex}");
+                }
+            };
+            menu.Items.Add(entry);
+        }
+
+        // ContextMenu 需要已连接到可视树的定位目标，主窗口隐藏时也能使用这个宿主。
+        var anchor = new Border();
+        var host = new Window
+        {
+            Content = anchor,
+            Width = 1,
+            Height = 1,
+            Position = position,
+            Background = Brushes.Transparent,
+            TransparencyLevelHint = [WindowTransparencyLevel.Transparent],
+            WindowDecorations = WindowDecorations.None,
+            ShowInTaskbar = false,
+            CanResize = false,
+            Topmost = true
+        };
+
+        menu.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_contextMenu, menu))
+                _contextMenu = null;
+
+            Dispatcher.UIThread.Post(host.Close);
+        };
+
+        _contextMenu = menu;
+        host.Show();
+        menu.Open(anchor);
+    }
+
 
     private static string Limit(string? value, int maxLength)
     {
@@ -133,7 +247,16 @@ public class TrayHelper : ITrayService
     }
 
     private static IntPtr WndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
-        => DefWindowProc(hWnd, msg, wParam, lParam);
+    {
+        switch (msg)
+        {
+            case WM_TRAY_CALLBACK:
+                HandleTrayCallback(lParam);
+                return IntPtr.Zero;
+            default:
+                return DefWindowProc(hWnd, msg, wParam, lParam);
+        }
+    }
 
     private static IntPtr LoadTrayIcon()
     {
@@ -207,6 +330,17 @@ public class TrayHelper : ITrayService
         public IntPtr hBalloonIcon;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out POINT point);
+
+
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool Shell_NotifyIcon(uint dwMessage, ref NOTIFYICONDATAW lpData);
 
@@ -233,4 +367,7 @@ public class TrayHelper : ITrayService
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr GetModuleHandle(string? lpModuleName);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
 }

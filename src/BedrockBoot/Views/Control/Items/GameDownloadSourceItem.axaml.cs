@@ -20,6 +20,7 @@ using System;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -61,7 +62,7 @@ public partial class GameDownloadSourceItem : UserControl
         try
         {
             // 对于测速任务，使用短生命周期的 HttpClient 是合理的，但需注意 DNS 缓存
-            using var client = new HttpClient();
+            using var client = new HttpClient(LauncherHttp.CreateHandler());
             client.Timeout = TimeSpan.FromSeconds(15);
 
             var stopwatch = Stopwatch.StartNew();

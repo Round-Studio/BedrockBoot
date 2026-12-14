@@ -20,6 +20,7 @@
                         Click="TestAllBtn_OnClick" />
             </onePointControls:SettingCard>
 
+            <TextBlock Name="ActiveProxyText" Margin="5, 0" TextWrapping="Wrap" />
             <StackPanel Name="GroupsHost"
                         Spacing="8" />
         </StackPanel>

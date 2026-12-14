@@ -16,8 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using System;
 using System.Net.Http;
+using BedrockBoot.Models.Pack.DllMods;
+using BedrockBoot.Standard.Enum.Search;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using BedrockBoot.Standard.Entity.Info;
@@ -28,7 +32,7 @@ namespace BedrockBoot.Views.Control.Items;
 
 public partial class SearchItem : UserControl
 {
-    private static readonly HttpClient _httpClient = new();
+    private static readonly HttpClient _httpClient = new(LauncherHttp.CreateHandler());
     private ImageLoader _imageLoader = new ImageLoader();
     public SearchItem()
     {
@@ -49,15 +53,37 @@ public partial class SearchItem : UserControl
         Authors.Text = string.Join(", ", info.Authors);
 
         if (info.Labels.Count > 0) LabelsPanel.IsVisible = true;
-        if (info.HeaderLabels.Count > 0) HeaderLabelsPanel.IsVisible = true;
+        if (info.VersionTypeLabels.Count > 0 || info.HeaderLabels.Count > 0) HeaderLabelsPanel.IsVisible = true;
 
         info.Labels.ForEach(s => LabelsPanel.Children.Add(new LabelBox { Text = s }));
+        foreach (var label in info.VersionTypeLabels)
+            HeaderLabelsPanel.Children.Add(new LabelBox { Text = label, Classes = { "VersionMetadata" } });
         info.HeaderLabels.ForEach(s => HeaderLabelsPanel.Children.Add(new LabelBox { Text = s }));
+
+        if (info.ResourceType == SearchResourceType.Minecraft && info.VersionTypeLabels.Count > 0 &&
+            !string.IsNullOrEmpty(info.Id))
+            _ = AddLoaderLabelsAsync(info.Id);
 
         Update();
     }
 
     public SearchResultItemInfo SearchResultItemInfo { get; set; }
+
+    private async Task AddLoaderLabelsAsync(string gameVersion)
+    {
+        foreach (var entry in LoadersManager.AllLoaders)
+        {
+            try
+            {
+                if (await entry.AbleToInstallAsync(gameVersion))
+                    HeaderLabelsPanel.Children.Add(new LabelBox { Text = entry.Create().LoaderName });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Loader compatibility check failed ({entry.Key}, {gameVersion}): {ex.Message}");
+            }
+        }
+    }
 
     private async Task Update()
     {

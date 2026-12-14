@@ -73,8 +73,9 @@ public partial class InstanceInfo : UserControl
         VersionName.Text = VersionInfo.Info.VersionName;
         VersionReady.Text =
             $"{VersionInfo.Info.Version} · {VersionInfo.Info.VersionType} · {VersionInfo.Info.BuildType}";
-        CustomizationBox.IsEnabled = VersionInfo.Info.GameIconType == GameIconType.Customization;
-        IconPathInput.Text = VersionInfo.Info.GameIconPath;
+        ChooseIconBtn.IsEnabled = VersionInfo.Info.GameIconType == GameIconType.Customization;
+        if (!string.IsNullOrEmpty(VersionInfo.Info.GameIconPath))
+            ChooseIconBtn.Description = VersionInfo.Info.GameIconPath;
         
         if ((int)VersionInfo.Info.GameIconType >= 2025)
         {
@@ -110,13 +111,14 @@ public partial class InstanceInfo : UserControl
         IconBox.Update(image);
         
         // 图标显示 74x74，按 160 宽解码（兼容 2x）
-        GameIcon.Source = await _imageLoader.LoadIconAsync(IconHelper.GetGameIconUrl(VersionInfo), 160);
+        GameIconCard.ImageIcon = await _imageLoader.LoadIconAsync(IconHelper.GetGameIconUrl(VersionInfo));
     }
 
     private void TextTypeConfig_OnChanged(object? sender, TextChangedEventArgs e)
     {
         if (IsEdit)
         {
+            if (InstanceName.Text == VersionInfo.Info.VersionName) return;
             if (string.IsNullOrEmpty(InstanceName.Text))
                 VersionInfo.Info.VersionName = Path.GetFileName(VersionInfo.VersionPath);
             else VersionInfo.Info.VersionName = InstanceName.Text;
@@ -261,7 +263,7 @@ public partial class InstanceInfo : UserControl
 
     private void GameIconSel_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (IsEdit && _isEditGameIcon)
+        if (IsEdit && _isEditGameIcon && GameIconSel.SelectedIndex != (int)VersionInfo.Info.GameIconType)
         {
             VersionInfo.Info.GameIconType = (GameIconType)GameIconSel.SelectedIndex;
 

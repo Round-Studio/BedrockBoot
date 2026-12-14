@@ -37,6 +37,6 @@ public partial class DialogChooseLeviLaminaInstallVersionContent : UserControl
     {
         _versions = versions;
         ComboBox.ItemsSource = _versions;
-        ComboBox.SelectedIndex = _versions.Count - 1;
+        ComboBox.SelectedIndex = _versions.Count > 0 ? 0 : -1;
     }
 }

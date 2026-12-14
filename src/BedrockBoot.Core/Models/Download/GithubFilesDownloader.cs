@@ -16,277 +16,130 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-using System.Collections.Concurrent;
-using BedrockBoot.Standard.Entity.Progress;
+using System.Net;
+using System.Security.Cryptography;
+using BedrockBoot.Core.Models.Download.Github;
+using BedrockBoot.Localization;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Standard.Entity.Progress;
+using BedrockBoot.Standard.Enum.Config;
 
 namespace BedrockBoot.Core.Models.Download;
 
 public class GithubFilesDownloader
 {
-    private readonly MultiThreadDownloader _downloader;
+    private readonly int _maxConcurrency;
+    private readonly int _bufferSize;
+    private readonly int _defaultTimeoutSeconds;
 
     public GithubFilesDownloader(int maxConcurrency = 4, int bufferSize = 81920, int defaultTimeoutSeconds = 20)
     {
-        _downloader = new MultiThreadDownloader(maxConcurrency, bufferSize, defaultTimeoutSeconds);
+        _maxConcurrency = maxConcurrency;
+        _bufferSize = bufferSize;
+        _defaultTimeoutSeconds = defaultTimeoutSeconds;
     }
 
-    private async Task<(string SourceName, string Url)> TestDownloadSourcesAsync(
-        string fileUrl,
-        long testSize = 1024 * 512,
-        int timeoutSeconds = 20)
+    public long MinimumFileSize { get; init; } = 1;
+    public long? ExpectedFileSize { get; init; }
+    public string? ExpectedSha256 { get; init; }
+
+    public Task<bool> DownloadAsync(string fileUrl, string savePath,
+        IProgress<DownloadProgress>? progressCallback = null, CancellationToken cancellationToken = default)
     {
-        var cts = new CancellationTokenSource();
-        var completionSource = new TaskCompletionSource<(string SourceName, string Url)>();
-        var testTasks = new List<Task>();
-        var activeSources = new ConcurrentDictionary<string, CancellationTokenSource>();
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileUrl);
+        ArgumentException.ThrowIfNullOrWhiteSpace(savePath);
+        var mode = GithubSourceResolver.Mode;
+        return DownloadFromSourcesAsync(GithubSourceResolver.Resolve(fileUrl, mode), mode, savePath,
+            progressCallback, cancellationToken);
+    }
 
-        foreach (var source in SourceList.UpdateDownloadSources)
-        {
-            var sourceKey = source.Key;
-            var sourcePattern = source.Value;
-            var sourceCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
+    internal async Task<bool> DownloadFromSourcesAsync(IReadOnlyList<GithubCandidate> sources,
+        GithubDownloadMode mode, string savePath, IProgress<DownloadProgress>? progress, CancellationToken token)
+    {
+        if (token.IsCancellationRequested) return false;
+        if (LauncherHttp.HasInvalidConfiguration)
+            throw new InvalidOperationException(Localizer.Get("Settings.Download.Proxy.InvalidActive"));
 
-            activeSources[sourceKey] = sourceCts;
-
-            testTasks.Add(Task.Run(async () =>
-            {
-                try
-                {
-                    var sourceUrl = sourcePattern.Replace("{url}", fileUrl)
-                        .Replace("{route}", fileUrl.Replace("https://github.com/", "").Replace("http://github.com/", ""));
-
-                    var result = await TestSingleSourceAsync(
-                        sourceKey,
-                        sourceUrl,
-                        testSize,
-                        timeoutSeconds,
-                        sourceCts.Token);
-
-                    if (result.Speed > 0 && !completionSource.Task.IsCompleted)
-                    {
-                        Console.WriteLine($@"源 {sourceKey} 测试成功，速度: {result.Speed:F2} B/s，开始下载");
-
-                        if (completionSource.TrySetResult((sourceKey, sourceUrl)))
-                        {
-                            cts.Cancel();
-                            Console.WriteLine($@"使用第一个成功源: {sourceKey}");
-                        }
-                    }
-                }
-                catch (OperationCanceledException) when (sourceCts.Token.IsCancellationRequested)
-                {
-                }
-                catch (Exception ex)
-                {
-                    if (!completionSource.Task.IsCompleted)
-                    {
-                        Console.WriteLine($@"源 {sourceKey} 测试失败: {ex.Message}");
-                    }
-                }
-                finally
-                {
-                    activeSources.TryRemove(sourceKey, out _);
-                    sourceCts.Dispose();
-                }
-            }, sourceCts.Token));
-        }
-
+        var selector = new GithubSourceSelector();
+        using var downloader = new MultiThreadDownloader(_maxConcurrency, _bufferSize, _defaultTimeoutSeconds);
+        // 每次尝试都写入同目录临时文件。通过校验后才替换目标，绝不拼接不同镜像的内容。
+        var staging = Path.Combine(Path.GetDirectoryName(savePath) ?? "", $".github-{Guid.NewGuid():N}.download");
+        var switching = false;
         try
         {
-            var timeoutTask = Task.Delay(TimeSpan.FromSeconds(timeoutSeconds * 2), cts.Token);
-            var completedTask = await Task.WhenAny(completionSource.Task, timeoutTask);
+            if (sources.Count > 1)
+                progress?.Report(new DownloadProgress { Message = Localizer.Get("Core.Github.Selecting") });
 
-            if (completedTask == timeoutTask)
+            await foreach (var source in selector.SelectAsync(sources, mode, token).ConfigureAwait(false))
             {
-                cts.Cancel();
+                token.ThrowIfCancellationRequested();
+                var key = switching ? "Core.Github.Switching" : "Core.Github.Downloading";
+                var message = Localizer.Get(key, SourceList.GetSourceDisplayName(source.Id));
+                Console.WriteLine(message);
+                progress?.Report(new DownloadProgress { Message = message });
 
-                Console.WriteLine($@"所有加速源测试超时，使用 GitHub 原始源");
-                var githubUrl = SourceList.UpdateDownloadSources["Github"].Replace("{url}", fileUrl)
-                    .Replace("{route}", fileUrl.Replace("https://github.com/", "").Replace("http://github.com/", ""));
-                return ("Github (fallback)", githubUrl);
+                try
+                {
+                    if (!await downloader.DownloadAsync(source.Url.AbsoluteUri, staging, progress, token)
+                            .ConfigureAwait(false))
+                        return false;
+
+                    await ValidateAsync(source, staging, token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!token.IsCancellationRequested && CanSwitch(ex))
+                {
+                    // 校验失败的整包不应在下一次传输期间继续占用磁盘。
+                    if (File.Exists(staging)) File.Delete(staging);
+                    selector.Failed(source, ex);
+                    switching = true;
+                    continue;
+                }
+
+                token.ThrowIfCancellationRequested();
+                File.Move(staging, savePath, true);
+                GithubSourceSelector.Succeeded(source);
+                return true;
             }
 
-            await Task.Delay(100, CancellationToken.None);
-            return await completionSource.Task;
+            token.ThrowIfCancellationRequested();
+            throw selector.AllFailed(Localizer.Get("Core.Github.AllFailed"));
         }
-        catch (Exception ex)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            cts.Cancel();
-
-            try
-            {
-                await Task.WhenAll(testTasks);
-            }
-            catch
-            {
-            }
-
-            Console.WriteLine($@"所有加速源测试失败: {ex.Message}，使用 GitHub 原始源");
-            var githubUrl = SourceList.UpdateDownloadSources["Github"].Replace("{url}", fileUrl)
-                .Replace("{route}", fileUrl.Replace("https://github.com/", "").Replace("http://github.com/", ""));
-            return ("Github (fallback)", githubUrl);
+            return false;
         }
         finally
         {
-            foreach (var sourceCts in activeSources.Values)
+            try
             {
-                sourceCts.Dispose();
+                if (File.Exists(staging)) File.Delete(staging);
             }
-
-            activeSources.Clear();
-            cts.Dispose();
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Console.WriteLine($"GitHub 临时文件清理失败: {ex.Message}");
+            }
         }
     }
 
-    private async Task<(string SourceName, double Speed, string Url)> TestSingleSourceAsync(
-        string sourceName,
-        string sourceUrl,
-        long testSize,
-        int timeoutSeconds,
-        CancellationToken cancellationToken = default)
+    private static bool CanSwitch(Exception error) => error is TimeoutException or RangeNotHonoredException
+        or InvalidDataException or HttpRequestException { StatusCode: not HttpStatusCode.ProxyAuthenticationRequired };
+
+    private async Task ValidateAsync(GithubCandidate source, string path, CancellationToken token)
     {
-        try
-        {
-            var uri = new Uri(sourceUrl);
+        await using var file = File.OpenRead(path);
+        if (file.Length < MinimumFileSize || ExpectedFileSize is { } size && size != file.Length)
+            throw new InvalidDataException($"下载长度异常 ({file.Length} bytes)");
 
-            using var testClient = new HttpClient();
+        var prefix = new byte[512];
+        var read = await file.ReadAtLeastAsync(prefix, prefix.Length, throwOnEndOfStream: false,
+            cancellationToken: token).ConfigureAwait(false);
+        if (GithubSourceSelector.LooksLikeErrorPage(source, prefix.AsSpan(0, read)))
+            throw new InvalidDataException("下载源返回 HTML 错误页");
 
-            var actualTimeout = sourceName == "Github" ? timeoutSeconds * 2 : timeoutSeconds;
-            testClient.Timeout = TimeSpan.FromSeconds(actualTimeout);
-            testClient.DefaultRequestHeaders.UserAgent.ParseAdd(
-                "Mozilla/5.0 (compatible; DownloadSourceTester/1.0)");
-
-            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-
-            using var headRequest = new HttpRequestMessage(HttpMethod.Head, uri);
-            using var headResponse = await testClient.SendAsync(headRequest, cancellationToken);
-
-            if (!headResponse.IsSuccessStatusCode)
-            {
-                Console.WriteLine($@"源 {sourceName} HEAD请求失败: {headResponse.StatusCode}");
-                return (sourceName, 0, sourceUrl);
-            }
-
-            var supportsRange = headResponse.Headers.AcceptRanges?.ToString()
-                .Equals("bytes", StringComparison.OrdinalIgnoreCase) == true;
-
-            long testStart = 0;
-            long testEnd = Math.Min(testSize - 1, headResponse.Content.Headers.ContentLength ?? testSize - 1);
-
-            if (supportsRange && testEnd > testStart)
-            {
-                using var testRequest = new HttpRequestMessage(HttpMethod.Get, uri);
-                testRequest.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(testStart, testEnd);
-
-                using var testResponse = await testClient.SendAsync(testRequest, cancellationToken);
-
-                if (!testResponse.IsSuccessStatusCode)
-                {
-                    Console.WriteLine($@"源 {sourceName} Range请求失败: {testResponse.StatusCode}");
-                    return (sourceName, 0, sourceUrl);
-                }
-
-                var buffer = new byte[Math.Min(testSize, 1024 * 10)];
-                using var stream = await testResponse.Content.ReadAsStreamAsync(cancellationToken);
-                var bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken);
-
-                stopwatch.Stop();
-
-                if (bytesRead == 0)
-                {
-                    Console.WriteLine($@"源 {sourceName} 未读取到数据");
-                    return (sourceName, 0, sourceUrl);
-                }
-
-                var speed = bytesRead / stopwatch.Elapsed.TotalSeconds;
-                return (sourceName, speed, sourceUrl);
-            }
-            else
-            {
-                using var testRequest = new HttpRequestMessage(HttpMethod.Get, uri);
-
-                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                timeoutCts.CancelAfter(TimeSpan.FromSeconds(sourceName == "Github" ? 10 : 3));
-
-                using var testResponse = await testClient.SendAsync(testRequest, timeoutCts.Token);
-
-                if (!testResponse.IsSuccessStatusCode)
-                {
-                    Console.WriteLine($@"源 {sourceName} GET请求失败: {testResponse.StatusCode}");
-                    return (sourceName, 0, sourceUrl);
-                }
-
-                var buffer = new byte[Math.Min(testSize, 1024 * 10)];
-                using var stream = await testResponse.Content.ReadAsStreamAsync(timeoutCts.Token);
-                var bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, timeoutCts.Token);
-
-                stopwatch.Stop();
-
-                if (bytesRead == 0)
-                {
-                    Console.WriteLine($@"源 {sourceName} 未读取到数据");
-                    return (sourceName, 0, sourceUrl);
-                }
-
-                var speed = bytesRead / stopwatch.Elapsed.TotalSeconds;
-                return (sourceName, speed, sourceUrl);
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            if (!(ex is TaskCanceledException) && !(ex is OperationCanceledException))
-            {
-#if DEBUG
-                Console.WriteLine($@"源 {sourceName} 测试失败: {ex.Message}");
-#endif
-            }
-
-            return (sourceName, 0, sourceUrl);
-        }
-    }
-
-    public async Task<bool> DownloadAsync(
-        string fileUrl,
-        string savePath,
-        IProgress<DownloadProgress> progressCallback = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(fileUrl))
-            throw new ArgumentException("文件URL不能为空", nameof(fileUrl));
-
-        if (string.IsNullOrWhiteSpace(savePath))
-            throw new ArgumentException("保存路径不能为空", nameof(savePath));
-
-        try
-        {
-            Console.WriteLine(@"开始并行测试下载源...");
-            var (selectedSourceName, selectedUrl) = await TestDownloadSourcesAsync(fileUrl);
-
-            Console.WriteLine($@"使用下载源: {selectedSourceName}");
-            Console.WriteLine($@"下载URL: {selectedUrl}");
-
-            var result = await _downloader.DownloadAsync(
-                selectedUrl,
-                savePath,
-                progressCallback,
-                cancellationToken);
-
-            if (result)
-            {
-                Console.WriteLine($@"文件下载完成: {savePath}");
-            }
-
-            return result;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"下载失败: {ex.Message}");
-            throw new Exception($"Github文件下载失败: {ex.Message}", ex);
-        }
+        if (ExpectedSha256 is null) return;
+        file.Position = 0;
+        var digest = await SHA256.HashDataAsync(file, token).ConfigureAwait(false);
+        if (!Convert.ToHexString(digest).Equals(ExpectedSha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("SHA-256 校验失败");
     }
 }

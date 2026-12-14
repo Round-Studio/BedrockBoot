@@ -81,42 +81,46 @@ namespace BedrockBoot.Models.Pack.Search
                 .ToList();
 
             var currentIndex = (page - 1) * pageSize;
-            var currentPagePlugins = filteredResult
+            var items = filteredResult
                 .Skip(currentIndex)
                 .Take(pageSize)
+                .Select(ToSearchResult)
                 .ToList();
-
-            var items = new List<SearchResultItemInfo>();
-            currentPagePlugins.ForEach(plugin =>
-            {
-                plugin.IconUrl = $"{SourceList.MarketApiHost}{plugin.IconUrl}";
-                var item = new SearchResultItemInfo
-                {
-                    Name = plugin.PluginName,
-                    Id = $"{plugin.RepositoryOwner}.{plugin.RepositoryName}",
-                    Description = plugin.Description,
-                    Authors = new List<string>() { plugin.Username },
-                    ResourceType = SearchResourceType.PluginPack,
-                    DownloadCount = 0,
-                    IconUri = plugin.IconUrl,
-                    Labels = plugin.Labels,
-                    Images = null,
-                    SourceWebsite = plugin.RepositoryUrl,
-                    JsonData = JsonSerializer.Serialize(plugin)
-                };
-                item.OnClick = s =>
-                {
-                    Console.WriteLine($@"View Plugin: {s}");
-                    DownloadRoot.Instance.NavigateTo(new ResultRoot(item));
-                };
-                items.Add(item);
-            });
 
             return new SearchResultPage
             {
                 Items = items,
                 TotalCount = filteredResult.Count
             };
+        }
+
+        public async Task<SearchResultItemInfo?> GetByIdAsync(string id)
+        {
+            var plugins = await _marketClient.GetPluginsAsync();
+            var plugin = plugins.FirstOrDefault(p => string.Equals(GetShareId(p), id, StringComparison.OrdinalIgnoreCase));
+            return plugin == null ? null : ToSearchResult(plugin);
+        }
+
+        private static string GetShareId(MarketResponse.PluginInfo plugin) =>
+            $"{plugin.RepositoryOwner}.{plugin.RepositoryName}";
+
+        private static SearchResultItemInfo ToSearchResult(MarketResponse.PluginInfo plugin)
+        {
+            plugin.IconUrl = $"{SourceList.MarketApiHost}{plugin.IconUrl}";
+            var item = new SearchResultItemInfo
+            {
+                Name = plugin.PluginName,
+                Id = GetShareId(plugin),
+                Description = plugin.Description,
+                Authors = [plugin.Username],
+                ResourceType = SearchResourceType.PluginPack,
+                IconUri = plugin.IconUrl,
+                Labels = plugin.Labels,
+                SourceWebsite = plugin.RepositoryUrl,
+                JsonData = JsonSerializer.Serialize(plugin)
+            };
+            item.OnClick = _ => DownloadRoot.Instance.NavigateTo(new ResultRoot(item));
+            return item;
         }
 
         private bool IsPluginMatch(MarketResponse.PluginInfo plugin, string keyword)

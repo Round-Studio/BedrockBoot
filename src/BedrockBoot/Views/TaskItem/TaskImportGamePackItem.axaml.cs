@@ -79,7 +79,7 @@ public partial class TaskImportGamePackItem : UserControl, ITaskItem
         ProgressUpdated?.Invoke(this);
     }
 
-    public async Task Install(Action installed)
+    public async Task Install(Action? installed = null)
     {
         var body = new PackInstaller(PackFile)
         {
@@ -107,7 +107,7 @@ public partial class TaskImportGamePackItem : UserControl, ITaskItem
                 });
             }
         });
-        body.ImportedAction = () => installed.Invoke();
+        body.ImportedAction = installed;
 
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
@@ -120,6 +120,15 @@ public partial class TaskImportGamePackItem : UserControl, ITaskItem
         {
             Dispatcher.UIThread.Invoke(() =>
             {
+#if WINDOWS
+                if (body.GameBuildType == MinecraftBuildTypeVersion.UWP &&
+                    BedrockBoot.Windows.Models.Game.UwpPackageConflict.IsMatch(e))
+                {
+                    Console.WriteLine($"UWP 导入失败 ({InstallName}): {e}");
+                    Helper.UwpUninstallDialog.ShowInstallConflict(InstallName);
+                    return;
+                }
+#endif
                 DialogHost.Show(new DialogInfo
                 {
                     // 错误信息国际化
@@ -137,7 +146,14 @@ public partial class TaskImportGamePackItem : UserControl, ITaskItem
         var body = new TaskImportGamePackItem(packFile, installFolder, installName, type, knowGameTypeCheckBox);
         var tuid = GlobalModel.TaskManager.AddTask(body);
 
-        await body.Install(() => { GlobalModel.TaskManager.RemoveTask(tuid); });
+        try
+        {
+            await body.Install();
+        }
+        finally
+        {
+            GlobalModel.TaskManager.RemoveTask(tuid);
+        }
     }
 
     private void CancelButton_OnClick(object? sender, RoutedEventArgs e)

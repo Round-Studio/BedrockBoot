@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -58,7 +59,8 @@ public class CurseForgeDownloadResult : IDownloadResult
 
         if (!string.IsNullOrEmpty(descriptionHtml))
         {
-            var controls = HtmlToControlConverter.ConvertHtmlToControls(descriptionHtml);
+            Uri.TryCreate(SearchInfo.SourceWebsite, UriKind.Absolute, out var document);
+            var controls = HtmlToControlConverter.ConvertHtmlToControls(descriptionHtml, document ?? new Uri("https://www.curseforge.com/"));
             return controls;
         }
 
@@ -90,9 +92,12 @@ public class CurseForgeDownloadResult : IDownloadResult
             Version = string.Join('.', x.GameVersions),
             FileSize = (uint)x.FileLength,
             IsEnableSaveAs = true,
-            OnDownload = (s) =>
+            OnDownload = async (s) =>
             {
-                var dialog = new DialogChooseGameContent();
+                var folderIndex = await DownloadPrerequisites.RequireInstalledGameAsync();
+                if (folderIndex == null) return;
+
+                var dialog = new DialogChooseGameContent(folderIndex);
 
                 DialogHost.Show(new DialogInfo
                 {
@@ -114,6 +119,7 @@ public class CurseForgeDownloadResult : IDownloadResult
             },
             OnSaveAs = async (s) =>
             {
+                if (await DownloadPrerequisites.RequireInstalledGameAsync() == null) return;
                 var topLevel = TopLevel.GetTopLevel(GlobalModel.MainWindow);
                 if (topLevel == null) return;
 

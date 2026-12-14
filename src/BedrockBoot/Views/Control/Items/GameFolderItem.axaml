@@ -7,22 +7,22 @@
              x:Class="BedrockBoot.Views.Control.Items.GameFolderItem">
     <Grid ColumnDefinitions="*,Auto">
         <Grid Grid.Column="0"
+              Margin="8,6"
+              Name="FolderDetails"
               RowDefinitions="*,*">
-            <StackPanel Grid.Row="0"
-                        Orientation="Horizontal"
-                        Margin="0,4,0,0"
-                        Spacing="4">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
                 <onePointControls:LabelBox VerticalAlignment="Center"
                                            IsVisible="True"
+                                           Margin="0,0,4,0"
                                            Name="FolderType"
                                            Text="Folder Type"></onePointControls:LabelBox>
-                <TextBlock FontSize="16"
+                <TextBlock Grid.Column="1" FontSize="16"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
                            Name="FolderNameBox">
                     Folder Name
                 </TextBlock>
-            </StackPanel>
+            </Grid>
             <TextBlock Grid.Row="1"
                        Margin="0,0,0,4"
                        FontSize="11"

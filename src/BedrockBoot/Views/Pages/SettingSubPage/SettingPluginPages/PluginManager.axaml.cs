@@ -94,7 +94,6 @@ public partial class PluginManager : ISettingPage
             var success = await PluginLoader.Install(selectedPath);
 
             if (success) UpdateUI();
-            // 此处可根据需要调用 OnePointUI 的通知组件提示：导入成功，重启生效
         }
     }
 }

@@ -79,15 +79,6 @@
                            Text="{DynamicResource Settings.Game.Group.Accessibility}" />
 
                 <onePointControls:SettingCard Margin="5, 0"
-                                              Header="{DynamicResource Settings.Game.Overlay.Title}"
-                                              Description="{DynamicResource Settings.Game.Overlay.Desc}"
-                                              Glyph="&#xF156;">
-                    <ToggleSwitch Name="IsOpenGameLayering"
-                                  IsCheckedChanged="IsOpenGameLayering_OnIsCheckedChanged">
-                    </ToggleSwitch>
-                </onePointControls:SettingCard>
-
-                <onePointControls:SettingCard Margin="5, 0"
                                               Name="MouseLockBtn"
                                               Click="MouseLockBtn_OnClick"
                                               IsClickable="True"

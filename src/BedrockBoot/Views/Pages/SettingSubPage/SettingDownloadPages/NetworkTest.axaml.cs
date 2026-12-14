@@ -22,12 +22,15 @@ using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
+using BedrockBoot.Core.Models.Download.Github;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Standard.Enum.Config;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.Pages.MainSubPage;
 using OnePointUI.Avalonia.Base.Entry;
@@ -56,6 +59,20 @@ public partial class NetworkTest : ISettingPage
             }
         };
 
+        if (LauncherHttp.HasInvalidConfiguration)
+            ActiveProxyText.Text = I18nManager.Instance["Settings.Download.Proxy.InvalidActive"];
+        else
+        {
+            var modeKey = LauncherHttp.ActiveMode switch
+            {
+                HttpProxyMode.Direct => "Settings.Download.Proxy.Direct",
+                HttpProxyMode.Custom => "Settings.Download.Proxy.Custom",
+                _ => "Settings.Download.Proxy.System"
+            };
+            ActiveProxyText.Text = string.Format(I18nManager.Instance["Settings.Download.Proxy.Active"],
+                I18nManager.Instance[modeKey]);
+        }
+
         BuildEntries();
         BuildUI();
     }
@@ -82,13 +99,10 @@ public partial class NetworkTest : ISettingPage
         foreach (var src in SourceList.CurseForgeSource)
             _entries.Add(new NetworkTestEntry(curseForge, SourceList.GetSourceDisplayName(src.Key), src.Value));
 
-        // Update Download Sources（含占位符 {url} 的源用统一探针 URL 替换）
-        const string probeRouterUrl = "https://github.com/microsoft/vscode/releases";
-        foreach (var src in SourceList.UpdateDownloadSources)
-        {
-            var url = src.Value.Replace("{url}", probeRouterUrl);
-            _entries.Add(new NetworkTestEntry(update, SourceList.GetSourceDisplayName(src.Key), url));
-        }
+        // 使用公开文件地址，按生效的下载策略展开 {url} 和 {route}。
+        const string probeUrl = "https://github.com/Round-Studio/BedrockBoot/raw/2.0-develop/README.md";
+        foreach (var source in GithubSourceResolver.Resolve(probeUrl, GithubSourceResolver.Mode))
+            _entries.Add(new NetworkTestEntry(update, SourceList.GetSourceDisplayName(source.Id), source.Url.AbsoluteUri));
 
         // Game File Download Sources（占位符 {router} 替换为根路径）
         foreach (var src in SourceList.GameFileDownloadSource)
@@ -182,7 +196,7 @@ public partial class NetworkTest : ISettingPage
         try
         {
             using var handler = new HttpClientHandler { AllowAutoRedirect = true };
-            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
+            using var client = new HttpClient(LauncherHttp.Apply(handler)) { Timeout = TimeSpan.FromSeconds(15) };
             client.DefaultRequestHeaders.UserAgent.ParseAdd("BedrockBoot.NetworkTest");
 
             var stopwatch = Stopwatch.StartNew();

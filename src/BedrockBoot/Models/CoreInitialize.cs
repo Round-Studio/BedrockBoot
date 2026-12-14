@@ -23,6 +23,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Entity.Manifest;
@@ -32,14 +34,16 @@ using BedrockBoot.Models.Account.Microsoft;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Helper.GravityCone;
-using BedrockBoot.Models.Pack.Game.Loaders;
+using BedrockBoot.Models.Pack.DllMods;
 using BedrockBoot.Models.Pack.Game.Options;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Interface.ModLoader;
+using BedrockBoot.Standard.Interface.Platform;
 using BedrockBoot.Views.Control.Widgets.DesktopWidgets;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DrawContent;
+using BedrockBoot.Views.TaskItem;
 using BedrockLauncher.Core;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Base.Enum;
@@ -65,6 +69,12 @@ public class CoreInitialize
 
     public static async Task Init()
     {
+        // 协议门放在最前：未同意前不做任何注册与初始化，
+        // 同意（弹窗或初次使用向导的协议页）之后由重新进入的 Init 补跑，
+        // 这样桌面小组件注册也不会被跑两遍
+        CheckUserAgreement();
+        if (!Core.Global.GlobalModel.Config.Data.IsAgreeTerms) return;
+
         DesktopWorkspace.WidgetRegister(new()
         {
             Name = I18nManager.Instance["Widget.Clock.Name"],
@@ -81,9 +91,6 @@ public class CoreInitialize
             WidgetTypeof = typeof(WidgetLaunchGame),
             DefaultSize = WidgetSize.Large
         });
-
-        CheckUserAgreement();
-        if (!Core.Global.GlobalModel.Config.Data.IsAgreeTerms) return;
 
         // 加载功能配置文件
         try
@@ -180,25 +187,27 @@ public class CoreInitialize
             GameInfoHelper.SaveVersionConfig(conf);
         });
 
+        // 多账户模式下启动器打开就刷新默认账户的凭证，与"启动前选择账户"开关无关；
+        // 上次刷新在阈值内时任务项自己会跳过网络请求
+        if (Core.Global.GlobalModel.Config.Data.IsUseMultipleUsers)
+            _ = RefreshDefaultAccountOnStartup();
+
         RegisterService.API.LaunchingEvent.Add(path =>
         {
             var conf = GameInfoHelper.GetVersionConfig(path);
             if (!conf.Config.IsModes) return;
-            LoadersManager.ModsLoaders.ForEach(loader =>
+            LoadersManager.AllLoaders.ForEach(entry =>
             {
-                if (typeof(IModsLoader).IsAssignableFrom(loader))
+                var instance = entry.Create();
+                instance.InitLoader(conf);
+                try
                 {
-                    var instance = (IModsLoader)Activator.CreateInstance(loader);
-                    instance.InitLoader(conf);
-                    try
-                    {
-                        instance.PreLaunch();
-                        Console.WriteLine($@"模组加载器 {instance.LoaderName} 准备完毕");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($@"准备模组加载器 {instance.LoaderName} 时出现错误：{ex}");
-                    }
+                    instance.PreLaunch();
+                    Console.WriteLine($@"模组加载器 {instance.LoaderName} 准备完毕");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($@"准备模组加载器 {instance.LoaderName} 时出现错误：{ex}");
                 }
             });
         });
@@ -280,8 +289,11 @@ public class CoreInitialize
                             x.BUID == MsAccountManager.Accounts.SelectUserBUID);
                 }
 
+                if (account == null) return null;
+
+                // 启动前的刷新走任务项：任务列表可见、失败弹对话框，与启动器启动时共用同一入口
                 Console.WriteLine(@"正在刷新账户凭证...");
-                var refreshed = await MsAccountManager.RefreshAccountAsync(account);
+                var refreshed = await TaskRefreshAccountItem.StartRefreshAndWait(account);
                 Console.WriteLine(@"刷新完毕。");
 
                 return refreshed;
@@ -341,16 +353,89 @@ public class CoreInitialize
         }
     }
 
+    /// <summary>
+    ///     启动器启动时后台刷新默认账户凭证（多账户模式）。走任务项展示进度，
+    ///     刷新失败由任务项自己弹 DialogHost 提示，不阻塞主窗口继续初始化。
+    /// </summary>
+    private static async Task RefreshDefaultAccountOnStartup()
+    {
+        try
+        {
+            var accounts = MsAccountManager.Accounts;
+            var account = accounts?.Accounts.Find(x => x.BUID == accounts?.SelectUserBUID);
+            if (account?.AuthResult == null) return;
+
+            await TaskRefreshAccountItem.StartRefreshAndWait(account);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"启动时刷新账户凭证失败：{ex}");
+        }
+    }
+
     /// <summary>主窗口路径的完整核心初始化：平台装配 + 托盘图标。</summary>
     private static async Task InitBedrockCoreAsync()
     {
         await InitPlatformAsync();
-        PlatformCore.Tray?.Initialize();
+
+        // 托盘右键菜单：打开主窗口 + 退出
+        var tray = PlatformCore.Tray;
+        if (tray != null)
+        {
+            tray.SetMenuItems(new List<TrayMenuItem>
+            {
+                new()
+                {
+                    Text = I18n["Tray.Menu.OpenMainWindow"],
+                    OnClick = () => Dispatcher.UIThread.Post(ShowMainWindow)
+                },
+                new() { IsSeparator = true },
+                new()
+                {
+                    Text = I18n["Tray.Menu.OfficialWebsite"],
+                    OnClick = () => PlatformCore.OpenFolder.Open("https://bb.roundstudio.top/")
+                },
+                new()
+                {
+                    Text = I18n["Tray.Menu.Repository"],
+                    OnClick = () => PlatformCore.OpenFolder.Open("https://github.com/Round-Studio/BedrockBoot")
+                },
+                new()
+                {
+                    Text = I18n["Tray.Menu.BugReport"],
+                    OnClick = () => PlatformCore.OpenFolder.Open("https://github.com/Round-Studio/BedrockBoot/issues")
+                },
+                new() { IsSeparator = true },
+                new()
+                {
+                    Text = I18n["Tray.Menu.Exit"],
+                    OnClick = () => Dispatcher.UIThread.Post(() => Environment.Exit(0))
+                }
+            });
+        }
+
+        tray?.Initialize();
+    }
+
+    /// <summary>从托盘或重复启动请求恢复并激活主窗口。</summary>
+    internal static void ShowMainWindow()
+    {
+        var window = GlobalModel.MainWindow;
+        if (window == null) return;
+
+        if (window.WindowState == WindowState.Minimized)
+            window.WindowState = WindowState.Normal;
+        window.Show();
+        window.Activate();
     }
 
     private static void CheckUserAgreement()
     {
         if (Core.Global.GlobalModel.Config.Data.IsAgreeTerms) return;
+
+        // 初次使用向导已把用户协议做成独立步骤（语言选择之后），
+        // 同意后由向导页回灌配置并重新调用 Init，这里不再弹协议对话框
+        if (Core.Global.GlobalModel.Config.Data.IsFirstRun) return;
 
         DialogHost.Show(new DialogInfo
         {

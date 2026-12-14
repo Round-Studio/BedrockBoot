@@ -358,9 +358,19 @@ public class EasyLauncher : ILauncher
                 LaunchCompleted?.Invoke();
             }
         }
+        catch (Exception ex) when (VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.UWP &&
+                                   MinecraftProcess == null &&
+                                   ex is not OperationCanceledException)
+        {
+            LaunchingCount--;
+            var failure = new UwpLaunchException(ex);
+            Console.WriteLine($"UWP 启动失败: {failure.Message}");
+            Console.WriteLine(ex);
+            throw failure;
+        }
         catch (Exception ex)
         {
-            Console.WriteLine($@"启动游戏时发生错误: {ex.StackTrace}");
+            Console.WriteLine($@"启动游戏时发生错误 (0x{ex.HResult:X8}): {ex}");
 
             // 确保计时器停止
             if (_gameplayStopwatch.IsRunning)

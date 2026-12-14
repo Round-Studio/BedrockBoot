@@ -26,12 +26,13 @@ using BedrockBoot.Standard.Entity.Game.Pack.Mods;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Core.Models.Pack.Game.Mods;
 using BedrockBoot.Models.Global;
-using BedrockBoot.Models.Pack.Game.Loaders.LoaderInstance;
-using BedrockBoot.Models.Pack.Game.Loaders.ModsManagers;
+using BedrockBoot.Models.Pack.DllMods.Loaders;
+using BedrockBoot.Models.Pack.DllMods.ModsManagers;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.DialogContent;
 using OnePointUI.Avalonia.Base.Entry;
+using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using Round.SDK.Helper;
 
@@ -40,6 +41,7 @@ namespace BedrockBoot.Views.Control.Items;
 public partial class GameModItem : ISetting
 {
     private readonly IModsLoader _modsLoader;
+    private readonly Models.Helper.ImageLoader _imageLoader = new();
 
     public GameModItem()
     {
@@ -95,7 +97,40 @@ public partial class GameModItem : ISetting
         PreLoadBox.IsVisible =
             (ModInfo.ModInjectType == ModType.Native && ModInfo.ModLoaderType == typeof(PreLoadNet));
 
+        LoadModIcon();
+
         IsEdit = true;
+    }
+
+    /// <summary>
+    ///     来源图标（LeviLamina mod 安装/更新时拉到 .bb/icon.png）优先；
+    ///     没有图标时回落默认字形。异步解码，失败静默保持字形。
+    /// </summary>
+    private async void LoadModIcon()
+    {
+        var iconUri = ModInfo?.IconUri;
+        if (string.IsNullOrWhiteSpace(iconUri))
+        {
+            Card.IsFontIcon = true;
+            return;
+        }
+
+        try
+        {
+            var bitmap = await _imageLoader.LoadIconAsync(iconUri, 64);
+            if (bitmap == null)
+            {
+                Card.IsFontIcon = true;
+                return;
+            }
+
+            Card.IsFontIcon = false;
+            Card.ImageIcon = bitmap;
+        }
+        catch
+        {
+            Card.IsFontIcon = true;
+        }
     }
 
     private void DeleteBtn_OnClick(object? sender, RoutedEventArgs e)
@@ -104,9 +139,10 @@ public partial class GameModItem : ISetting
         {
             Title = i18n["Instance.Mod.Delete.Title"],
             Content = $"{i18n["Instance.Mod.Delete.Content"]} {ModInfo.ModName}?\n{i18n["Common.Action.Irreversible"]}",
-            CloseButtonText = i18n["MainWindow.Common.Confirm"],
-            PrimaryButtonText = i18n["MainWindow.Common.Cancel"],
-            CloseAction = () =>
+            PrimaryButtonText = i18n["Shared.Action.Delete"],
+            CloseButtonText = i18n["MainWindow.Common.Cancel"],
+            AccountButton = DialogButtons.PrimaryButton,
+            PrimaryAction = () =>
             {
                 try
                 {
@@ -216,5 +252,11 @@ public partial class GameModItem : ISetting
             _modsLoader.ModsManager.SetEnable(ModInfo);
             IsEdit = true;
         }
+    }
+
+    protected override void OnUnloaded(RoutedEventArgs e)
+    {
+        base.OnUnloaded(e);
+        _imageLoader.Dispose();
     }
 }

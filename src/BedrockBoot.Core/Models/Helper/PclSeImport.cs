@@ -31,9 +31,6 @@ public static class PclSeImport
     private static readonly StringComparer Comparer = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
-    public static bool PathsEqual(string left, string right) =>
-        PclSeDirectory.Normalize(left) is { } normalized && Comparer.Equals(normalized, PclSeDirectory.Normalize(right));
-
     public static List<string> Discover(string launcherRoot)
     {
         var roots = new HashSet<string>(Comparer);

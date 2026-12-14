@@ -17,10 +17,9 @@
  */
 
 using System.Collections.Generic;
-using System.IO;
 using Avalonia.Interactivity;
-using BedrockBoot.Standard.Entity;
 using BedrockBoot.Core.Global;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.Control.Items;
 using BedrockBoot.Views.DialogContent;
@@ -68,23 +67,13 @@ public partial class GameFolders : ISettingPage
             SecondaryButtonText = I18nManager.Instance["MainWindow.Common.Cancel"],
             PrimaryButtonText = I18nManager.Instance["Setting.Game.Folders.Dialog.Add.ImportOther"],
             AccountButton = DialogButtons.CloseButton,
-            CloseAction = () =>
+            CloseAction = async () =>
             {
-                if (Directory.Exists(dialog.FolderPath))
-                {
-                    var name = string.IsNullOrEmpty(dialog.FolderName)
-                        ? Path.GetFileName(Path.GetDirectoryName(dialog.FolderPath))
-                        : dialog.FolderName;
+                var folder = dialog.GetNewFolder();
+                if (folder == null || !GameFolderHelper.TryRegister(folder)) return;
 
-                    GlobalModel.Config.Data.GameFolders.Add(new GameFolderInfo
-                    {
-                        GameFolderPath = dialog.FolderPath,
-                        GameFolderName = name
-                    });
-                    GlobalModel.Config.Save();
-
-                    UpdateUI();
-                }
+                await GameFolderHelper.ShowBoundAsync(folder);
+                UpdateUI();
             },
             PrimaryAction = () =>
             {

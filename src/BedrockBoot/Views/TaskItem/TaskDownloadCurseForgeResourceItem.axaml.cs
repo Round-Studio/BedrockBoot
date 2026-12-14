@@ -22,16 +22,18 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Entity.Game.Pack.ResourcePack.CurseForge;
 using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Standard.Entity.Task;
 using BedrockBoot.Core.Models.Download;
+using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Pack.Game.Archive;
 using BedrockBoot.Models.Pack.Game.ResourcePack;
+using BedrockBoot.Service.Download;
 using OnePointUI.Avalonia.Base.Entry;
+using Round.SDK.Helper;
 
 namespace BedrockBoot.Views.TaskItem;
 
@@ -51,7 +53,7 @@ public partial class TaskDownloadCurseForgeResourceItem : UserControl, ITaskItem
 
     public CurseForgeResponse.ModFile ModFile { get; set; }
     public Action CallBack { get; set; }
-    private CancellationTokenSource _cts;
+    private CancellationTokenSource? _cts;
 
     private double _taskProgress;
     private string _taskStatusText = "";
@@ -72,7 +74,6 @@ public partial class TaskDownloadCurseForgeResourceItem : UserControl, ITaskItem
         _taskProgress = progress;
         _taskStatusText = statusText;
         _taskIsIndeterminate = isIndeterminate;
-        if (progress >= 100) _taskIsCompleted = true;
         ProgressUpdated?.Invoke(this);
     }
 
@@ -83,9 +84,10 @@ public partial class TaskDownloadCurseForgeResourceItem : UserControl, ITaskItem
 
     public async Task Download(string savePath, VersionConfig? version = null)
     {
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
-        var download = new MultiThreadDownloader
+        using var cancellation = new CancellationTokenSource();
+        _cts = cancellation;
+        var token = cancellation.Token;
+        using var download = new MultiThreadDownloader
         {
             AdditionalHeaders = new Dictionary<string, string>
             {
@@ -93,48 +95,62 @@ public partial class TaskDownloadCurseForgeResourceItem : UserControl, ITaskItem
             }
         };
 
-        var url = new Uri(ModFile.DownloadUrl).AbsoluteUri.Replace("edge.forgecdn.net", "mediafilez.forgecdn.net");
-        Console.WriteLine($@"下载文件：{url}");
-
-        await download.DownloadAsync(url, savePath, new Progress<DownloadProgress>(xprogress =>
+        try
         {
-            ReportProgress(xprogress.ProgressPercentage, string.Format(I18nManager.Instance["Task.CurseForge.Status.Progress"], xprogress.ProgressPercentage));
-            Dispatcher.UIThread.Invoke(() =>
+            var url = new Uri(ModFile.DownloadUrl).AbsoluteUri.Replace("edge.forgecdn.net", "mediafilez.forgecdn.net");
+            var speedCalculator = new DownloadSpeedCalculator();
+            var progress = new Progress<DownloadProgress>(p =>
             {
-                if (DownloadProgressBar.IsIndeterminate) DownloadProgressBar.IsIndeterminate = false;
-
-                DownloadProgressBar.Value = xprogress.ProgressPercentage;
-                MainText.Text = string.Format(I18nManager.Instance["Task.CurseForge.Status.Progress"],
-                    xprogress.ProgressPercentage);
-                MainSpeedText.Text = "??? / s";
+                if (_cts == null || !CancelBtn.IsEnabled) return;
+                ReportProgress(p.ProgressPercentage, string.Format(I18nManager.Instance["Task.CurseForge.Status.Progress"], p.ProgressPercentage));
+                DownloadProgressBar.IsIndeterminate = false;
+                DownloadProgressBar.Value = p.ProgressPercentage;
+                MainText.Text = StatusText;
+                var bytesPerSecond = speedCalculator.UpdateSpeed(p.DownloadedBytes, p.TotalBytes);
+                MainSpeedText.Text = string.Format(I18nManager.Instance["Common.Unit.Speed"], SizeHelper.FormatBytes(bytesPerSecond));
             });
-        }), token);
 
-        if (version != null)
-        {
-            DownloadProgressBar.IsIndeterminate = true;
-            // 导入状态国际化
-            MainText.Text = I18nManager.Instance["Task.CurseForge.Status.Importing"];
+            if (!await download.DownloadAsync(url, savePath, progress, token) || token.IsCancellationRequested) return;
 
-            Task.Run(() =>
+            if (version == null)
             {
-                if (savePath.EndsWith(".mcworld"))
+                ResourceNotice.Downloaded(ModFile.DisplayName);
+            }
+            else
+            {
+                CancelBtn.IsEnabled = false;
+                DownloadProgressBar.IsIndeterminate = true;
+                MainText.Text = I18nManager.Instance["Task.CurseForge.Status.Importing"];
+                MainSpeedText.Text = string.Empty;
+                ReportProgress(Progress, MainText.Text, true);
+                var imported = await Task.Run(() =>
                 {
-                    var worldManager = new ArchiveCheck(version);
-                    worldManager.ImportWorldPack(savePath);
-                }
-                else
-                {
+                    if (savePath.EndsWith(".mcworld", StringComparison.OrdinalIgnoreCase))
+                        return new ArchiveCheck(version).TryImportWorldPack(savePath);
                     var manager = new ResourcePackManager(version);
                     manager.GetAllPack();
-                    manager.AddRangePacks(new List<string> { savePath });
+                    return manager.TryAddRangePacks([savePath]);
+                });
+                if (!imported)
+                {
+                    ResourceNotice.Failed(ModFile.DisplayName);
+                    return;
                 }
-
-                if (CallBack != null) Dispatcher.UIThread.Invoke(CallBack);
-            }, token);
+                ResourceNotice.Installed(ModFile.DisplayName);
+            }
+            _taskIsCompleted = true;
+            ReportProgress(100, I18nManager.Instance[version == null ? "Resource.Notice.Downloaded" : "Resource.Notice.Installed"]);
         }
-
-        Dispatcher.UIThread.Invoke(CallBack);
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            ResourceNotice.Failed(ModFile.DisplayName, ex);
+        }
+        finally
+        {
+            _cts = null;
+            CallBack?.Invoke();
+        }
     }
 
     public static void Download(CurseForgeResponse.ModFile modFile, string savePath, VersionConfig version = null)
@@ -156,6 +172,5 @@ public partial class TaskDownloadCurseForgeResourceItem : UserControl, ITaskItem
     private void CancelButton_OnClick(object? sender, RoutedEventArgs e)
     {
         _cts?.Cancel();
-        CallBack?.Invoke();
     }
 }

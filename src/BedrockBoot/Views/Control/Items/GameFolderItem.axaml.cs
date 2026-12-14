@@ -23,6 +23,7 @@ using Avalonia.Interactivity;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Core.Global;
+using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Views.Pages.MainSubPage;
@@ -39,10 +40,15 @@ public partial class GameFolderItem : UserControl
         InitializeComponent();
     }
 
-    public GameFolderItem(GameFolderInfo info) : this()
+    public GameFolderItem(GameFolderInfo info) : this(info, showDetails: true)
+    {
+    }
+
+    internal GameFolderItem(GameFolderInfo info, bool showDetails) : this()
     {
         GameFolderInfo = info;
-        UpdateUI();
+        FolderDetails.IsVisible = showDetails;
+        if (showDetails) UpdateUI();
     }
 
     private static I18nManager i18n => I18nManager.Instance;
@@ -50,8 +56,9 @@ public partial class GameFolderItem : UserControl
 
     private void UpdateUI()
     {
-        FolderPathBox.Text = GameFolderInfo.GameFolderPath;
-        FolderNameBox.Text = GameFolderInfo.GameFolderName;
+        FolderPathBox.Text = GameFolderHelper.GetDisplayPath(GameFolderInfo);
+        ToolTip.SetTip(FolderPathBox, FolderPathBox.Text);
+        FolderNameBox.Text = GameFolderHelper.GetDisplayName(GameFolderInfo);
         FolderType.Text = GameFolderInfo.GameFolderType.ToString();
         FolderType.IsVisible = GameFolderInfo.GameFolderType != GameFolderType.BedrockBoot;
     }
@@ -65,7 +72,7 @@ public partial class GameFolderItem : UserControl
 
         try
         {
-            PlatformCore.OpenFolder!.Open(GameFolderInfo.GameFolderPath);
+            PlatformCore.OpenFolder!.Open(GameInfoHelper.ResolveGamePath(GameFolderInfo.GameFolderPath));
         }
         catch (Exception ex)
         {
@@ -82,10 +89,10 @@ public partial class GameFolderItem : UserControl
         {
             Title = i18n["Setting.Folder.Delete.Title"],
             Content = i18n["Setting.Folder.Delete.Content"],
-            SecondaryButtonText = i18n["MainWindow.Common.Cancel"],
-            CloseButtonText = i18n["MainWindow.Common.Delete"],
-            AccountButton = DialogButtons.SecondaryButton,
-            CloseAction = () =>
+            PrimaryButtonText = i18n["MainWindow.Common.Delete"],
+            CloseButtonText = i18n["MainWindow.Common.Cancel"],
+            AccountButton = DialogButtons.CloseButton,
+            PrimaryAction = () =>
             {
                 var folders = GlobalModel.Config.Data.GameFolders;
                 var itemToRemove = folders.Find(x =>
@@ -103,7 +110,7 @@ public partial class GameFolderItem : UserControl
                     GlobalModel.Config.Save();
 
                     // 通知主界面或管理页更新 UI
-                    MainManager.Instance.UpdateUI();
+                    MainManager.Instance?.UpdateUI();
                 }
             }
         });

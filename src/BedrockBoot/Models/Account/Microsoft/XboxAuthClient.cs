@@ -23,6 +23,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 
 namespace BedrockBoot.Models.Account.Microsoft;
@@ -31,7 +32,7 @@ public class XboxAuthClient
 {
     public async Task<string?> GetXboxUserTokenAsync(string? accessToken)
     {
-        using (var httpClient = new HttpClient())
+        using (var httpClient = new HttpClient(LauncherHttp.CreateHandler()))
         {
             var request = new Dictionary<string, object>
             {
@@ -69,7 +70,7 @@ public class XboxAuthClient
 
     public async Task<(string? xstsToken, string? userHash, string? xuid)> GetXstsTokenAsync(string? xboxUserToken)
     {
-        using (var httpClient = new HttpClient())
+        using (var httpClient = new HttpClient(LauncherHttp.CreateHandler()))
         {
             var request = new Dictionary<string, object>
             {

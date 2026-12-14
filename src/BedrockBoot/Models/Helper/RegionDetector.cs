@@ -24,6 +24,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Core.Global;
 
 namespace BedrockBoot.Models.Helper;
@@ -226,7 +227,7 @@ public static class RegionDetector
     {
         try
         {
-            using var client = new HttpClient();
+            using var client = new HttpClient(LauncherHttp.CreateHandler());
             client.Timeout = TimeSpan.FromSeconds(IpQueryTimeoutSeconds);
             await using var stream = await client.GetStreamAsync(url, token);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: token);
@@ -303,12 +304,17 @@ public static class RegionDetector
         }
     }
 
-    /// <summary>启动器语言（I18nManager 语言键，如 zh_CN）；未设置返回 null 不计分</summary>
+    /// <summary>启动器语言（I18nManager 语言键，如 zh_CN）；配置为 "auto" 时解析成实际生效语言；未设置返回 null 不计分</summary>
     private static string? GetLauncherLanguage()
     {
         try
         {
-            return GlobalModel.Config?.Data?.Language;
+            var key = GlobalModel.Config?.Data?.Language;
+            if (string.IsNullOrEmpty(key))
+                return null;
+
+            // "auto"（跟随系统）不是真实语言，先解析成实际生效语言再参与打分
+            return I18nManager.ResolveLanguage(key);
         }
         catch
         {

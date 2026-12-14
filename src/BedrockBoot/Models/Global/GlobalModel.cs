@@ -19,8 +19,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using BedrockBoot.Core.Models.Helper;
@@ -52,8 +52,12 @@ public class GlobalModel
     public static FunctionOptionEntry FunctionOption { get; set; }
     public static CustomManifest CustomManifest { get; set; } = new();
 
+#if RELEASE
     public static string BodyVersion =>
         $"{Assembly.GetExecutingAssembly().GetName().Version!.ToString()}-{CheckUpdate.GetBodyUpdateType()}";
+#else
+    public static string BodyVersion => "LocalBuild-Debug";
+#endif
 
     public static Action? MainPageUpdateInstance { get; set; }
 
@@ -77,7 +81,7 @@ public class GlobalModel
                 if (storageProvider == null)
                 {
                     Console.WriteLine(@"无法获取主窗口的顶层存储提供程序");
-                    return;
+                    return null;
                 }
 
                 var options = new FilePickerOpenOptions
@@ -94,39 +98,15 @@ public class GlobalModel
                 };
 
                 var files = await storageProvider.StorageProvider.OpenFilePickerAsync(options);
-                if (files != null && files.Count > 0)
+                if (files.Count == 0) return null;
+
+                var folder = Path.Combine(Path.GetDirectoryName(files[0].Path.LocalPath), "BMCBL");
+                return Directory.Exists(folder) ? new GameFolderInfo
                 {
-                    var selectedFile = files[0];
-
-                    var filePath = selectedFile.Path.LocalPath;
-                    var folder = Path.Combine(Path.GetDirectoryName(filePath), "BMCBL");
-                    var realPath = Path.Combine(folder, "versions");
-                    if (Directory.Exists(folder))
-                    {
-                        /*var inPath = Path.Combine(folder, GameInfoHelper.GetGameFolderRootName(currentFolder.GameFolderPath));
-                        if (Directory.Exists(realPath) &&
-                            !Directory.Exists(inPath))
-                        {
-                            Directory.CreateSymbolicLink(inPath, realPath);
-                        }*/
-
-                        BedrockBoot.Core.Global.GlobalModel.Config.Data.GameFolders.Add(new GameFolderInfo
-                        {
-                            GameFolderName = "BMCBL",
-                            GameFolderPath = folder,
-                            GameFolderType = GameFolderType.BMCBL
-                        });
-                        BedrockBoot.Core.Global.GlobalModel.Config.Save();
-
-                        MainWindow?.CloseDraw();
-                        DialogHost.Show(new DialogInfo
-                        {
-                            Title = I18nManager.Instance["Global.Import.Success.Title"],
-                            Content = I18nManager.Instance["Global.Import.Bmcbl.Success"],
-                            CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"]
-                        });
-                    }
-                }
+                    GameFolderName = "BMCBL",
+                    GameFolderPath = folder,
+                    GameFolderType = GameFolderType.BMCBL
+                } : null;
             }
         },
         new OtherLauncherInfo() // LeviLauncher
@@ -141,36 +121,20 @@ public class GlobalModel
             OnImport = s =>
             {
                 var conf = new ConfigEntity<ConfigLeviLauncher>(s, false);
-                /*var realPath = Path.Combine(conf.Data.BaseRoot, "versions");
-                var inPath = Path.Combine(conf.Data.BaseRoot, GameInfoHelper.GetGameFolderRootName(currentFolder.GameFolderPath));
-                if (!Directory.Exists(realPath)) Directory.CreateDirectory(realPath);
-
-                if (!Directory.Exists(inPath)) Directory.CreateSymbolicLink(inPath, realPath);*/
-                BedrockBoot.Core.Global.GlobalModel.Config.Data.GameFolders.Add(new GameFolderInfo
+                var folder = conf.Data.BaseRoot;
+                return Task.FromResult<GameFolderInfo?>(Directory.Exists(folder) ? new GameFolderInfo
                 {
                     GameFolderName = "LeviLauncher",
-                    GameFolderPath = conf.Data.BaseRoot,
+                    GameFolderPath = folder,
                     GameFolderType = GameFolderType.LeviLauncher
-                });
-                BedrockBoot.Core.Global.GlobalModel.Config.Save();
-
-                GlobalModel.MainWindow.CloseDraw();
-                DialogHost.Show(new DialogInfo
-                {
-                    Title = I18nManager.Instance["Global.Import.Success.Title"],
-                    Content = I18nManager.Instance["Global.Import.Levi.Success"],
-                    CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"]
-                });
+                } : null);
             }
         },
         new OtherLauncherInfo() // PCLSE
         {
             Name = "PCLSE",
             IconUrl = "avares://BedrockBoot/Assets/Icon/Other/PCLSE.png",
-            ConfigFile = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "PCLSE",
-                "config.v1.json"),
+            ConfigFile = string.Empty,
             IsExists = false,
             OnImport = async _ =>
             {
@@ -188,6 +152,9 @@ public class GlobalModel
                         CloseButtonText = "确定"
                     });
                 }
+
+                // PCLSE 可同时导入多个目录，已统一保存，不再走单目录注册。
+                return null;
             }
         },
         new OtherLauncherInfo() // Portal
@@ -196,9 +163,9 @@ public class GlobalModel
     };
 
     /// <summary>
-    /// 导入 PCLSE 的基岩版目录。异常由 OnImport 捕获并提示，不能从 async void 中逸出。
+    /// 导入 PCLSE 的基岩版目录。异常由 OnImport 捕获并提示。
     /// </summary>
-    private static async System.Threading.Tasks.Task ImportPclSeAsync()
+    private static async Task ImportPclSeAsync()
     {
         var storageProvider = TopLevel.GetTopLevel(MainWindow);
         if (storageProvider == null)
@@ -225,15 +192,14 @@ public class GlobalModel
         var launcherRoot = Path.GetDirectoryName(launcherPath);
         if (string.IsNullOrWhiteSpace(launcherRoot)) return;
 
-        var candidates = await System.Threading.Tasks.Task.Run(() => PclSeImport.Discover(launcherRoot));
+        var candidates = await Task.Run(() => PclSeImport.Discover(launcherRoot));
         var registeredFolders = BedrockBoot.Core.Global.GlobalModel.Config.Data.GameFolders;
         var additions = new List<GameFolderInfo>();
         var updates = new List<(GameFolderInfo Folder, string Name, GameFolderType Type)>();
 
         foreach (var normalized in candidates)
         {
-            var existing = registeredFolders.FirstOrDefault(folder =>
-                PclSeImport.PathsEqual(folder.GameFolderPath, normalized));
+            var existing = GameInfoHelper.FindGameFolder(normalized);
             if (existing == null)
             {
                 additions.Add(new GameFolderInfo

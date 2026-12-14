@@ -8,7 +8,7 @@
     <Grid>
         <onePointControls:SettingCard IsClickable="True"
                                       Name="Card"
-                                      Glyph="&#xE7C3;"
+                                      Glyph=""
                                       IsShowActionIcon="False"
                                       Header="Name">
             <StackPanel Orientation="Horizontal"
@@ -23,7 +23,7 @@
                     <onePointControls:FontIcon Glyph="&#xE74E;"
                                                FontSize="14" />
                 </Button>
-                <Button Classes="NoBorder"
+                <Button Classes="AccentFill NoBorder"
                         Padding="16,0"
                         Name="DownloadBtn"
                         Click="DownloadBtn_OnClick"
@@ -43,7 +43,8 @@
                                           IsVisible="False">
             <onePointControls:SettingExpander.Header>
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <onePointControls:LabelBox Name="ReleaseTypeTag" />
+                    <onePointControls:LabelBox Name="ReleaseTypeTag" 
+                                               VerticalAlignment="Center"/>
                     <TextBlock Name="FileNameHeader" VerticalAlignment="Center" />
                 </StackPanel>
             </onePointControls:SettingExpander.Header>
@@ -74,7 +75,7 @@
                                 ToolTip.Tip="{DynamicResource Shared.Action.Save}" Padding="8">
                             <onePointControls:FontIcon Glyph="&#xE74E;" FontSize="14" />
                         </Button>
-                        <Button Classes="NoBorder" Padding="16,0" Name="ExpanderDownloadBtn"
+                        <Button Classes="AccentFill NoBorder" Padding="16,0" Name="ExpanderDownloadBtn"
                                 Click="DownloadBtn_OnClick" Background="{DynamicResource AccentBackgroundBrush}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <onePointControls:FontIcon Glyph="&#xE896;" VerticalAlignment="Center" />

@@ -1,0 +1,31 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="420"
+             x:Class="BedrockBoot.Views.DialogContent.Loader.LeviLamina.DialogLeviModCheckProgressContent">
+    <StackPanel Orientation="Vertical"
+                Width="420">
+        <StackPanel Orientation="Horizontal"
+                    Spacing="10"
+                    Margin="0,0,0,10">
+            <onePointControls:ProgressRing Name="CheckRing"
+                                           Width="28"
+                                           Height="28" />
+            <TextBlock Name="StatusText"
+                       Text="正在检查模组更新…"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+
+        <ProgressBar Name="OverallProgress"
+                     Minimum="0"
+                     Maximum="1"
+                     IsIndeterminate="True"
+                     Margin="0,0,0,8" />
+
+        <TextBlock Name="CountText"
+                   FontSize="11"
+                   Opacity="0.7" />
+    </StackPanel>
+</UserControl>

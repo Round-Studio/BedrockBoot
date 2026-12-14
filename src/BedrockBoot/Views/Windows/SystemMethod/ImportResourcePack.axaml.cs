@@ -28,6 +28,7 @@ using BedrockBoot.Core.Global;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Pack.Game.ResourcePack;
 using BedrockBoot.Views.Control.Items;
+using BedrockBoot.Models.Helper;
 
 namespace BedrockBoot.Views.Windows.SystemMethod;
 
@@ -59,7 +60,7 @@ public partial class ImportResourcePack : Window
 
         if (folders == null || folders.Count <= 0) return;
 
-        FolderComboBox.ItemsSource = folders.Select(f => $"{f.GameFolderName} - {f.GameFolderPath}").ToList();
+        FolderComboBox.ItemsSource = folders.Select(f => GameFolderHelper.GetDisplayLabel(f)).ToList();
 
         // 恢复上次选择的索引
         if (GlobalModel.Config.Data.GameFolderSelIndex < folders.Count)

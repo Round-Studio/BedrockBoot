@@ -25,17 +25,16 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 using BedrockBoot.Core.Global;
-using BedrockBoot.MSAL;
-using Microsoft.Identity.Client;
 using GlobalModel = BedrockBoot.Models.Global.GlobalModel;
 
 namespace BedrockBoot.Models.Account.Microsoft;
 
 public class MsaDeviceCodeClient
 {
-    readonly HttpClient _http = new();
+    readonly HttpClient _http = new(LauncherHttp.CreateHandler());
 
     public class TokenData
     {
@@ -276,48 +275,6 @@ public class MsaDeviceCodeClient
     public async Task<TokenData?> RefreshTokenAsync(MsUserConfig account)
     {
         var refreshToken = account.AuthResult?.RefreshToken;
-
-        // MSAL (WAM) 账户没有 refresh_token，必须通过 MSAL 静默获取令牌。
-        // 兼容改动前创建的账户：Windows 下 refresh_token 为空即视为 MSAL 账户。
-        var useMsal = OperatingSystem.IsWindows() &&
-                      (account.IsMsal || string.IsNullOrEmpty(refreshToken));
-
-        if (useMsal)
-        {
-            try
-            {
-                var msal = new MSALCore(GlobalModel.MainWindow.TryGetPlatformHandle()!.Handle);
-                var result = await msal.AcquireTokenSilentAsync(account.MsalHomeAccountId)
-                    .ConfigureAwait(false);
-
-                if (result != null)
-                {
-                    return new TokenData
-                    {
-                        RefreshToken = refreshToken ?? "",
-                        AccessToken = result.AccessToken,
-                        ExpiresIn = Math.Max(60, (int)(result.ExpiresOn - DateTimeOffset.UtcNow).TotalSeconds),
-                        SavedAt = DateTimeOffset.UtcNow.ToString("o"),
-                        IsMsal = true,
-                        MsalHomeAccountId = result.Account?.HomeAccountId?.Identifier ?? account.MsalHomeAccountId,
-                    };
-                }
-            }
-            catch (MsalUiRequiredException ex)
-            {
-                Console.WriteLine($@"MSAL 刷新需要用户交互: [{ex.ErrorCode}] {ex.Message}");
-            }
-            catch (MsalException ex)
-            {
-                Console.WriteLine($@"MSAL 刷新异常: [{ex.ErrorCode}] {ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($@"MSAL 刷新失败: {ex.Message}");
-            }
-
-            return null;
-        }
 
         // 设备代码流账户：使用 refresh_token 换取新令牌
         if (string.IsNullOrEmpty(refreshToken)) return null;

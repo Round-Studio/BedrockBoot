@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="BedrockBoot.Views.Pages.SettingSubPage.SettingUniversalPages.UniversalUrlScheme">
+    <ScrollViewer>
+        <StackPanel Margin="20,15"
+                    Spacing="8">
+            <TextBlock FontWeight="Bold"
+                       FontSize="14"
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.Group.Official}" />
+            
+            <onePointControls:SettingCard Name="UrlProtocolCard"
+                                          Header="{DynamicResource Settings.Universal.UrlProtocol.Title}"
+                                          Description="{DynamicResource Settings.Universal.UrlProtocol.Desc}"
+                                          IsFontIcon="False"
+                                          ImageIcon="avares://BedrockBoot/Assets/Icon/BedrockBoot.Icon.256x.png">
+                <ToggleSwitch Name="UseUrlProtocol"
+                              IsCheckedChanged="UseUrlProtocol_OnIsCheckedChanged" />
+            </onePointControls:SettingCard>
+
+            <TextBlock Opacity="0.8"
+                       TextWrapping="WrapWithOverflow"
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.Shortcut.Tip}" />
+
+            <TextBlock Opacity="0.8"
+                       TextWrapping="WrapWithOverflow"
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.Docs.Tip}" />
+            
+            <TextBlock FontWeight="Bold"
+                       FontSize="14"
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.Group.ThirdParty}" />
+            
+            <TextBlock Opacity="0.8"
+                       TextWrapping="WrapWithOverflow"
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.ThirdParty.Tip}" />
+            
+            <TextBlock Opacity="0.8"
+                       TextWrapping="WrapWithOverflow"
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.ThirdParty.Compatibility}" />
+            
+            <onePointControls:SettingCard Name="LLUrlProtocolCard"
+                                          Header="LeviLauncher"
+                                          Description="{DynamicResource Settings.Universal.UrlProtocol.LeviLauncher.Desc}"
+                                          IsFontIcon="False"
+                                          ImageIcon="avares://BedrockBoot/Assets/Icon/Other/LeviLauncher.png">
+                <ToggleSwitch Name="LLUseUrlProtocol"
+                              IsCheckedChanged="LLUseUrlProtocol_OnIsCheckedChanged" />
+            </onePointControls:SettingCard>
+            
+            <TextBlock Opacity="0.8"
+                       TextWrapping="WrapWithOverflow"
+                       Text="{DynamicResource Settings.Universal.UrlProtocol.ThirdParty.Note}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

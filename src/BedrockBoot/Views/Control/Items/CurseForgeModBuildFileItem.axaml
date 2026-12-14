@@ -58,7 +58,7 @@
                                                    FontSize="14" />
 					</Button>
 
-					<Button Classes="NoBorder"
+					<Button Classes="AccentFill NoBorder"
                             Padding="16,0"
                             Name="DownloadBtn"
                             Click="DownloadBtn_OnClick"

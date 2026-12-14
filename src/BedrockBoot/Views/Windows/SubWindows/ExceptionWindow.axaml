@@ -14,9 +14,8 @@
                             Title="BedrockBoot">
 
     <windowFrame:OnePointWindow.TitleBarContent>
-        <onePointControls:LabelBox Text="{DynamicResource ExceptionWindow.TitleBar}"
+        <onePointControls:LabelBox Text="{DynamicResource ExceptionWindow.TitleBar}" Foreground="{DynamicResource AccentWhiteTextBrush}"
                                    FontSize="14"
-                                   Foreground="White"
                                    Background="DarkRed"
                                    Margin="0,0,5,0"
                                    VerticalAlignment="Center" />
@@ -81,9 +80,8 @@
                         Content="{DynamicResource ExceptionWindow.Button.Return}"
                         Padding="15,10"
                         Click="CloseButton_OnClick"
-                        Classes="NoBorder"
-                        Background="{DynamicResource SystemFillColorCriticalBrush}"
-                        Foreground="White" />
+                        Classes="NoBorder ColorFill"
+                        Background="{DynamicResource SystemFillColorCriticalBrush}" Foreground="{DynamicResource AccentWhiteTextBrush}" />
             </StackPanel>
 
             <StackPanel Grid.Row="3"

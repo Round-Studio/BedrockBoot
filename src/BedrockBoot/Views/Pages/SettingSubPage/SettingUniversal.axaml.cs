@@ -59,6 +59,7 @@ public partial class SettingUniversal : ISettingPage
 #if LINUX
         JumpListCard.IsVisible = false;
         DeveloperModeCheckCard.IsVisible = false;
+        UrlProtocolCard.IsVisible = false;
         HelpInfo.IsVisible = false;
 #endif
 
@@ -154,5 +155,10 @@ public partial class SettingUniversal : ISettingPage
     private void Language_OnClick(object? sender, RoutedEventArgs e)
     {
         MainSettingPage.NavigateTo(new UniversalLanguage());
+    }
+
+    private void UrlProtocolCard_OnClick(object? sender, RoutedEventArgs e)
+    {
+        MainSettingPage.NavigateTo(new UniversalUrlScheme());
     }
 }

@@ -121,12 +121,12 @@
                                             Spacing="12">
                                     <onePointControls:FontIcon VerticalAlignment="Center"
                                                                FontSize="18"
-                                                               Foreground="White"
+                                                               Foreground="{DynamicResource AccentWhiteTextBrush}"
                                                                Glyph="&#xE768;" />
 
                                     <TextBlock Text="{DynamicResource Main.Action.Launch}"
                                                VerticalAlignment="Center"
-                                               Foreground="White"
+                                               Foreground="{DynamicResource AccentWhiteTextBrush}"
                                                FontSize="16" />
                                 </StackPanel>
                             </Border>
@@ -152,12 +152,12 @@
                                             Spacing="12">
                                     <onePointControls:FontIcon VerticalAlignment="Center"
                                                                FontSize="18"
-                                                               Foreground="White"
+                                                               Foreground="{DynamicResource AccentWhiteTextBrush}"
                                                                Glyph="&#xE768;" />
 
                                     <TextBlock Text="{DynamicResource Main.Action.Launch}"
                                                VerticalAlignment="Center"
-                                               Foreground="White"
+                                               Foreground="{DynamicResource AccentWhiteTextBrush}"
                                                FontSize="16" />
                                 </StackPanel>
                             </Border>

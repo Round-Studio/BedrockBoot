@@ -30,6 +30,7 @@ using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using BedrockBoot.Models.Search;
+using BedrockBoot.Service;
 
 namespace BedrockBoot.Views.Control.Widgets.Search;
 
@@ -38,10 +39,13 @@ public partial class SearchOverlay : UserControl
     private static I18nManager i18n => I18nManager.Instance;
 
     private CancellationTokenSource? _searchCts;
+    private string? _query;
+    private Task _pendingSearch = Task.CompletedTask;
 
     public SearchOverlay()
     {
         InitializeComponent();
+        SearchBox.PastingFromClipboard += CopyService.PasteIntoSearchBox;
 
         // TextBox 会吞掉方向键等按键，改为在容器上捕获（包含已处理事件）
         CardRoot.AddHandler(KeyDownEvent, Overlay_OnKeyDown, RoutingStrategies.Bubble, true);
@@ -76,6 +80,7 @@ public partial class SearchOverlay : UserControl
         ResultList.ItemsSource = null;
         ResultList.IsVisible = false;
         EmptyBox.IsVisible = true;
+        _ = SearchCurrentTextAsync();
 
         SearchBox.Focus();
         SearchBox.CaretIndex = SearchBox.Text?.Length ?? 0;
@@ -98,14 +103,21 @@ public partial class SearchOverlay : UserControl
 
     private void Backdrop_OnPointerPressed(object? sender, PointerPressedEventArgs e) => Close();
 
-    private void SearchBox_OnTextChanged(object? sender, TextChangedEventArgs e)
+    private void SearchBox_OnTextChanged(object? sender, TextChangedEventArgs e) => _ = SearchCurrentTextAsync();
+
+    private Task SearchCurrentTextAsync()
     {
+        var query = SearchBox.Text?.Trim() ?? string.Empty;
+        if (query == _query && _searchCts is { IsCancellationRequested: false }) return _pendingSearch;
+
         _searchCts?.Cancel();
         _searchCts = new CancellationTokenSource();
-        _ = RunSearchAsync(_searchCts.Token);
+        _query = query;
+        ResultList.IsEnabled = false;
+        return _pendingSearch = RunSearchAsync(query, _searchCts.Token);
     }
 
-    private async Task RunSearchAsync(CancellationToken token)
+    private async Task RunSearchAsync(string query, CancellationToken token)
     {
         try
         {
@@ -116,8 +128,6 @@ public partial class SearchOverlay : UserControl
         {
             return;
         }
-
-        var query = SearchBox.Text?.Trim() ?? string.Empty;
 
         List<SearchResult> results;
         try
@@ -133,6 +143,7 @@ public partial class SearchOverlay : UserControl
 
         var isEmpty = results.Count == 0;
         ResultList.ItemsSource = results;
+        ResultList.IsEnabled = true;
         ResultList.IsVisible = !isEmpty;
         EmptyBox.IsVisible = isEmpty;
 
@@ -150,7 +161,7 @@ public partial class SearchOverlay : UserControl
         if (results.Count > 0) ResultList.SelectedIndex = 0;
     }
 
-    private void Overlay_OnKeyDown(object? sender, KeyEventArgs e)
+    private async void Overlay_OnKeyDown(object? sender, KeyEventArgs e)
     {
         switch (e.Key)
         {
@@ -160,7 +171,10 @@ public partial class SearchOverlay : UserControl
                 break;
             case Key.Enter:
                 e.Handled = true;
-                ExecuteResult(ResultList.SelectedItem as SearchResult);
+                var search = SearchCurrentTextAsync();
+                await search;
+                if (search == _pendingSearch && _searchCts is { IsCancellationRequested: false })
+                    ExecuteResult(ResultList.SelectedItem as SearchResult);
                 break;
             case Key.Down:
                 e.Handled = true;

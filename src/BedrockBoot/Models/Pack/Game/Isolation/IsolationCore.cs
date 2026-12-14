@@ -133,9 +133,7 @@ public class IsolationCore
             InstanceFolderType.WorldTemplateFolder => GetInstanceFolderPath(versionConfig, "world_templates", user),
             InstanceFolderType.UserFolder => versionConfig.Info.BuildType == MinecraftBuildTypeVersion.UWP
                 ? string.Empty
-                : versionConfig.Info.VersionType == MinecraftGameTypeVersion.Preview
-                    ? Path.Combine(GetRealPath(versionConfig), " Preview", "Users")
-                    : Path.Combine(GetRealPath(versionConfig), "Users"),
+                : GetUsersRoot(versionConfig),
             InstanceFolderType.ScreenshotFolder => GetInstanceFolderPath(versionConfig, "Screenshots", user),
             InstanceFolderType.DevelopBehaviorPackFolder => GetInstanceFolderPath(versionConfig,"development_behavior_packs",user),
             InstanceFolderType.DevelopResourcePackFolder => GetInstanceFolderPath(versionConfig,"development_resource_packs",user),
@@ -166,6 +164,20 @@ public class IsolationCore
         return new List<string> { "Shared" };
     }
 
+    private static string GetUsersRoot(VersionConfig versionConfig)
+    {
+        var root = GetRealPath(versionConfig);
+        var users = Path.Combine(root, "Users");
+        // 预览版的数据根已由 GetRealPath 区分。兼容旧版启动器多拼了一层的目录。
+        if (versionConfig.Info.VersionType is MinecraftGameTypeVersion.Preview or MinecraftGameTypeVersion.Beta &&
+            !Directory.Exists(users))
+        {
+            var legacy = Path.Combine(root, " Preview", "Users");
+            if (Directory.Exists(legacy)) return legacy;
+        }
+        return users;
+    }
+
     private static string GetInstanceFolderPath(VersionConfig versionConfig, string folder, string user = "Shared")
     {
         Console.WriteLine("获取目标实例的文件夹路径，folder: {0}, user: {1}", folder, user);
@@ -174,22 +186,10 @@ public class IsolationCore
 
         if (versionConfig.Info.BuildType == MinecraftBuildTypeVersion.GDK)
         {
-            if (versionConfig.Info.VersionType == MinecraftGameTypeVersion.Preview ||
-                versionConfig.Info.VersionType == MinecraftGameTypeVersion.Beta)
-            {
-                var dir = Path.Combine(GetRealPath(versionConfig), " Preview", "Users", user, "games", "com.mojang",
-                    folder);
-                if (!Directory.Exists(dir))
-                    Directory.CreateDirectory(dir);
-                return dir;
-            }
-            else
-            {
-                var dir = Path.Combine(GetRealPath(versionConfig), "Users", user, "games", "com.mojang", folder);
-                if (!Directory.Exists(dir))
-                    Directory.CreateDirectory(dir);
-                return dir;
-            }
+            var dir = Path.Combine(GetUsersRoot(versionConfig), user, "games", "com.mojang", folder);
+            if (!Directory.Exists(dir))
+                Directory.CreateDirectory(dir);
+            return dir;
         }
 
         throw new NotSupportedException(string.Format(I18nManager.Instance["Pack.Isolation.UnsupportedBuildType"], versionConfig.Info.BuildType));

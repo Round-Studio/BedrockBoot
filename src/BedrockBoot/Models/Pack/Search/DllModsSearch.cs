@@ -23,6 +23,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Standard.Enum.Search;
 using BedrockBoot.Models.Global;
@@ -83,36 +84,11 @@ namespace BedrockBoot.Models.Pack.Search
                 .ToList();
 
             var currentIndex = (page - 1) * pageSize;
-            var currentPagePackages = filteredPackages
+            var items = filteredPackages
                 .Skip(currentIndex)
                 .Take(pageSize)
+                .Select(ToSearchResult)
                 .ToList();
-
-            var items = new List<SearchResultItemInfo>();
-            currentPagePackages.ForEach(pkg =>
-            {
-                var item = new SearchResultItemInfo
-                {
-                    Name = pkg.Header.Name,
-                    Id = pkg.Id,
-                    Description = pkg.Header.Description ?? string.Empty,
-                    Authors = new List<string>() { pkg.Header.Author },
-                    DownloadCount = 0,
-                    IconUri = "avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png",
-                    Labels = pkg.Header.Tags ?? new List<string>(),
-                    Images = null,
-                    SourceWebsite = pkg.Header.Reop,
-                    JsonData = JsonSerializer.Serialize(pkg),
-                    ResourceType = SearchResourceType.DllMods
-                };
-
-                item.OnClick = s =>
-                {
-                    Console.WriteLine(s);
-                    DownloadRoot.Instance.NavigateTo(new ResultRoot(item));
-                };
-                items.Add(item);
-            });
 
             return new SearchResultPage
             {
@@ -121,12 +97,37 @@ namespace BedrockBoot.Models.Pack.Search
             };
         }
 
+        public async Task<SearchResultItemInfo?> GetByIdAsync(string id)
+        {
+            var packages = await GetPackagesAsync();
+            var package = packages.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
+            return package == null ? null : ToSearchResult(package);
+        }
+
+        private static SearchResultItemInfo ToSearchResult(DllPackage pkg)
+        {
+            var item = new SearchResultItemInfo
+            {
+                Name = pkg.Header.Name,
+                Id = pkg.Id,
+                Description = pkg.Header.Description ?? string.Empty,
+                Authors = [pkg.Header.Author],
+                IconUri = "avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png",
+                Labels = pkg.Header.Tags ?? [],
+                SourceWebsite = pkg.Header.Reop,
+                JsonData = JsonSerializer.Serialize(pkg),
+                ResourceType = SearchResourceType.DllMods
+            };
+            item.OnClick = _ => DownloadRoot.Instance.NavigateTo(new ResultRoot(item));
+            return item;
+        }
+
         private async Task<List<DllPackage>> GetPackagesAsync()
         {
             if (_cachedPackages != null && DateTime.Now - _cacheTime < _cacheDuration)
                 return _cachedPackages;
 
-            using var client = new HttpClient();
+            using var client = new HttpClient(LauncherHttp.CreateHandler());
             client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
 
             var response = await client.GetAsync(IndexUrl);

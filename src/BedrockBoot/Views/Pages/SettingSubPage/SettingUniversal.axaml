@@ -74,6 +74,15 @@
                               IsCheckedChanged="CheckDeveloperModeAtStartup_OnIsCheckedChanged" />
             </onePointControls:SettingCard>
 
+            <onePointControls:SettingCard Margin="5, 0"
+                                          Name="UrlProtocolCard"
+                                          Header="{DynamicResource Settings.Universal.UrlProtocol.Entry.Title}"
+                                          Description="{DynamicResource Settings.Universal.UrlProtocol.Entry.Desc}"
+                                          IsClickable="True"
+                                          Click="UrlProtocolCard_OnClick"
+                                          Glyph="&#xE8EA;">
+            </onePointControls:SettingCard>
+
             <TextBlock Margin="5, 0"
                        FontWeight="Bold"
                        FontSize="14"

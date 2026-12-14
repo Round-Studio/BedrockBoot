@@ -18,6 +18,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Enum.Type;
@@ -80,16 +81,17 @@ public class DropFileHandler
             AccountButton = DialogButtons.CloseButton,
             CloseAction = async () =>
             {
+                if (ins.VersionConfig is not { } config || ins.SelectUser is not { } user) return;
                 DialogHost.Show(new DialogInfo
                 {
                     Title = i18n["Instance.Pack.Import.Progress.Title"],
                     Content = i18n["Instance.Pack.Import.Progress.Content"]
                 });
 
-                var manager = new ResourcePackManager(ins.VersionConfig);
+                var manager = new ResourcePackManager(config);
 
                 // 导入操作在后台执行
-                await Task.Run(() => { _files.ForEach(f => manager?.AddRangePacks(new() { f }, ins.SelectUser)); });
+                await Task.Run(() => _files.ForEach(f => manager.AddRangePacks(new() { f }, user)));
 
                 Dispatcher.UIThread.Invoke(() =>
                 {
@@ -186,14 +188,12 @@ public class DropFileHandler
             }
         });
     }
-    public void HandelPluginPacks()
+    public async void HandelPluginPacks()
     {
         Console.WriteLine(@"处理拖入的插件包文件");
         
-        _files.ForEach(f =>
-        {
-            _ = PluginLoader.Install(f);
-        });
+        var results = await Task.WhenAll(_files.Select(PluginLoader.Install));
+        if (results.Any(success => !success)) return;
         
         DialogHost.Show(new()
         {

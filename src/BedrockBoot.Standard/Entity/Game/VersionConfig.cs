@@ -37,6 +37,7 @@ public class VersionConfig
     [JsonIgnore] public string? VersionsRootPath { get; set; } = string.Empty;
     [JsonIgnore] public string? FolderName { get; set; } = string.Empty;
     [JsonIgnore] public string? BodyFile { get; set; } = string.Empty;
+    [JsonIgnore] public string? VersionHash { get; set; } = string.Empty;
     [JsonIgnore] public List<string> GameTags { get; set; } = new();
 
     public class SysWindowsConfig
@@ -76,6 +77,7 @@ public class VersionConfig
         [JsonPropertyName("sysWindowsConfig")] public SysWindowsConfig SysWindowsConfig { get; set; } = new();
         [JsonPropertyName("modsLoaderSelectIndex")] public int ModsLoaderSelectIndex { get; set; } = 0;
         [JsonPropertyName("isEnableHttpPatch")] public bool IsEnableHttpPatch { get; set; } = true;
+        [JsonPropertyName("isEnableUiOverlay")] public bool IsEnableUiOverlay { get; set; } = true;
         [JsonPropertyName("httpPatchConfig")] public HttpPatchEntry HttpPatchConfig { get; set; } = new();
         [JsonPropertyName("visualConfig")] public VisualEntry VisualConfig { get; set; } = new();
     }

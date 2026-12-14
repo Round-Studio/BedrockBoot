@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Service;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.DrawContent;
@@ -35,6 +36,7 @@ using BedrockBoot.Views.Pages.SettingSubPage.SettingPluginPages;
 using BedrockBoot.Views.Pages.SettingSubPage.SettingUniversalPages;
 using CoreGlobal = BedrockBoot.Core.Global.GlobalModel;
 using UiGlobal = BedrockBoot.Models.Global.GlobalModel;
+using BedrockBoot.Models.Helper;
 
 namespace BedrockBoot.Models.Search;
 
@@ -79,6 +81,16 @@ public class SearchEngine
 
         var results = new List<SearchResult>();
         if (query.Length == 0) return results;
+
+        if (CopyService.ParseShareCode(query) is { } code)
+            return [new SearchResult
+            {
+                Title = i18n["Search.Action.OpenSharedResource"],
+                Description = code.Id,
+                Category = i18n["MainPage.Nav.Download"],
+                Glyph = "\uE71B",
+                Execute = () => _ = CopyService.OpenSharedResourceAsync(code.Id, code.Type)
+            }];
 
         foreach (var entry in _entries)
         {
@@ -166,9 +178,9 @@ public class SearchEngine
 
                     foreach (var version in GameInfoHelper.GetVersionConfigs(folder.GameFolderPath))
                     {
-                        version.FolderName = string.IsNullOrEmpty(folder.GameFolderName)
-                            ? System.IO.Path.GetFileName(folder.GameFolderPath)
-                            : folder.GameFolderName;
+                        version.FolderName = string.IsNullOrEmpty(GameFolderHelper.GetDisplayName(folder))
+                            ? System.IO.Path.GetFileName(GameFolderHelper.GetDisplayPath(folder))
+                            : GameFolderHelper.GetDisplayName(folder);
                         list.Add(version);
                     }
                 }

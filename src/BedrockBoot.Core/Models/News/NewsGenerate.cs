@@ -18,6 +18,7 @@
 
 using System.Text;
 using System.Text.Json;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Info.News;
 using BedrockBoot.Standard.Enum.News;
 
@@ -63,7 +64,7 @@ public class NewsGenerate
     }
     public static async Task<List<MojangNewsManifest.PatchNoteEntry>> GetPatchNotesAsync(string url)
     {
-        using var client = new HttpClient();
+        using var client = new HttpClient(LauncherHttp.CreateHandler());
     
         // 发送请求
         var response = await client.GetAsync(url);

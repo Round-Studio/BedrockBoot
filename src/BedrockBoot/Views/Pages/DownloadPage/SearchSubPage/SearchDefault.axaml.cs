@@ -19,7 +19,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -39,6 +38,7 @@ using BedrockBoot.Views.DrawContent;
 using BedrockBoot.Views.Pages.DownloadPage.ResultSubPage;
 using BedrockLauncher.Core;
 using OnePointUI.Avalonia.Base.Entry;
+using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using Round.SDK.Entity;
 
@@ -168,14 +168,14 @@ public partial class SearchDefault : UserControl
                 {
                     ReleaseBtn.Version = release.Name;
                     ReleaseBtn.Description = $"{release.Id}, {release.DateUpdated:yyyy-MM-dd}";
-                    ReleaseBtn.Labels = release.Labels;
+                    ReleaseBtn.SetLabels(release);
                 }
 
                 if (preview != null)
                 {
                     PreviewBtn.Version = preview.Name;
                     PreviewBtn.Description = $"{preview.Id}, {preview.DateUpdated:yyyy-MM-dd}";
-                    PreviewBtn.Labels = preview.Labels;
+                    PreviewBtn.SetLabels(preview);
                 }
 
                 RecommendationPanel.IsVisible = true;
@@ -350,17 +350,7 @@ public partial class SearchDefault : UserControl
 
     private void NavigateToResult(CurseForgeResponse.ModData mod)
     {
-        var item = new SearchResultItemInfo
-        {
-            Name = mod.Name, Id = mod.Id.ToString(), Description = mod.Summary,
-            DateUpdated = mod.DateReleased, Authors = mod.Authors.Select(a => a.Name).ToList(),
-            DownloadCount = (uint)mod.DownloadCount, IconUri = mod.Logo?.Url,
-            Labels = mod.Categories
-                .Select(category => CurseForgeSearch.TranslateCategory(category, mod.ClassId))
-                .ToList(),
-            SourceWebsite = mod.Links?.WebsiteUrl, JsonData = JsonSerializer.Serialize(mod),
-            ResourceType = SearchResourceType.ResourcePack
-        };
+        var item = CurseForgeSearch.ToSearchResult(mod);
         DownloadRoot.Instance.NavigateTo(new ResultRoot(item));
     }
 
@@ -408,9 +398,10 @@ public partial class SearchDefault : UserControl
         {
             Content = i18n["Download.Search.History.Clear.Confirm.Content"],
             Title = i18n["Download.Search.History.Clear.Confirm.Title"],
-            CloseButtonText = i18n["Shared.Action.Confirm"],
-            PrimaryButtonText = i18n["Shared.Action.Cancel"],
-            CloseAction = () =>
+            PrimaryButtonText = i18n["Shared.Action.Confirm"],
+            CloseButtonText = i18n["Shared.Action.Cancel"],
+            AccountButton = DialogButtons.PrimaryButton,
+            PrimaryAction = () =>
             {
                 var searchHis = new ConfigEntity<List<SearchInfo>>(PathsList.HistoryPath);
                 searchHis.Data.Clear();

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <!-- Compile the real transport and downloader code without restoring the GUI or Git submodules. -->
+  <ItemGroup>
+    <Compile Include="../../src/BedrockBoot.Standard/Enum/Config/HttpProxyMode.cs" Link="Production/HttpProxyMode.cs" />
+    <Compile Include="../../src/BedrockBoot.Standard/Entity/Progress/DownloadProgress.cs" Link="Production/DownloadProgress.cs" />
+    <Compile Include="../../src/BedrockBoot.Core/Models/LauncherHttp.cs" Link="Production/LauncherHttp.cs" />
+    <Compile Include="../../src/BedrockBoot.Standard/Enum/Config/GithubDownloadMode.cs" Link="Production/GithubDownloadMode.cs" />
+    <Compile Include="../../src/BedrockBoot.Core/Models/Download/DownloadHttp.cs" Link="Production/DownloadHttp.cs" />
+    <Compile Include="../../src/BedrockBoot.Core/Models/Download/GithubFilesDownloader.cs" Link="Production/GithubFilesDownloader.cs" />
+    <Compile Include="../../src/BedrockBoot.Core/Models/Download/Github/*.cs" Link="Production/Github/%(Filename)%(Extension)" />
+    <Compile Include="../../src/BedrockBoot.Core/Models/Download/MultiThreadDownloader.cs" Link="Production/MultiThreadDownloader.cs" />
+    <Compile Include="../../src/BedrockBoot.Core/Models/Download/SingleThreadDownloader.cs" Link="Production/SingleThreadDownloader.cs" />
+    <Compile Include="../../src/BedrockBoot.Core/Models/Download/ProgressManager.cs" Link="Production/ProgressManager.cs" />
+    <Compile Include="../../src/BedrockBoot.Core/Models/Download/RangeNotHonoredException.cs" Link="Production/RangeNotHonoredException.cs" />
+    <Compile Include="../../src/BedrockBoot.Core/Models/Download/Legacy/*.cs" Link="Production/Legacy/%(Filename)%(Extension)" />
+    <Compile Include="../../src/BedrockBoot.Core/Models/Download/Scheduling/*.cs" Link="Production/Scheduling/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

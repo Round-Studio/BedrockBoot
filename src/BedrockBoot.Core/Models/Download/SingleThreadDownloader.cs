@@ -25,6 +25,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Standard.Entity.Progress;
 
 namespace BedrockBoot.Core.Models.Download;
@@ -43,13 +44,12 @@ public class SingleThreadDownloader : IDisposable
         var handler = new HttpClientHandler
         {
             MaxConnectionsPerServer = config.MaxThreads,
-            UseProxy = false,
             AllowAutoRedirect = true,
             MaxAutomaticRedirections = 5,
             AutomaticDecompression = DecompressionMethods.All
         };
 
-        _httpClient = new HttpClient(handler)
+        _httpClient = new HttpClient(LauncherHttp.Apply(handler))
         {
             Timeout = config.Timeout
         };

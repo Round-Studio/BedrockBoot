@@ -37,6 +37,19 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("downloadChunkCount")]
         public int DownloadChunkCount { get; set; } = 4;
 
+        /// <summary>使用旧版固定分片下载（false = 自适应并发调度）</summary>
+        [JsonPropertyName("isUseStaticChunkDownload")]
+        public bool IsUseStaticChunkDownload { get; set; }
+
+        [JsonPropertyName("githubDownloadMode")]
+        public GithubDownloadMode GithubDownloadMode { get; set; } = GithubDownloadMode.Auto;
+
+        [JsonPropertyName("httpProxyMode")]
+        public HttpProxyMode HttpProxyMode { get; set; } = HttpProxyMode.System;
+
+        [JsonPropertyName("httpProxyAddress")]
+        public string? HttpProxyAddress { get; set; }
+
         [JsonPropertyName("versionSourceIndex")]
         public int VersionSourceIndex { get; set; } = 0;
 
@@ -68,6 +81,9 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isPlayBackgroundMusic")]
         public bool IsPlayBackgroundMusic { get; set; } = true;
 
+        [JsonPropertyName("isUrlProtocolEnabled")] public bool IsUrlProtocolEnabled { get; set; } = true;
+        [JsonPropertyName("isLeviLauncherProtocolEnabled")] public bool IsLeviLauncherProtocolEnabled { get; set; } = true;
+
         [JsonPropertyName("isEnableFuzzySearch")]
         public bool IsEnableFuzzySearch { get; set; } = true;
 
@@ -80,7 +96,10 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("catalogStrategy")]
         public CatalogStrategyEnum CatalogStrategy { get; set; } = CatalogStrategyEnum.Independence;
 
-        [JsonPropertyName("languageKey")] public string Language { get; set; } = "zh_CN";
+        /// <summary>
+        ///     界面语言键；<c>auto</c> 表示跟随系统（解析见 I18nManager.ResolveLanguage），默认跟随系统。
+        /// </summary>
+        [JsonPropertyName("languageKey")] public string Language { get; set; } = "auto";
 
         /// <summary>当前语言没有译文时的显示策略，见 <see cref="Localization.MissingKeyStyle" />。</summary>
         [JsonPropertyName("missingKeyStyle")]
@@ -93,9 +112,6 @@ namespace BedrockBoot.Standard.Entity
 
         [JsonPropertyName("isChooseAccountBeforeLaunch")]
         public bool IsChooseAccountBeforeLaunch { get; set; } = false;
-
-        [JsonPropertyName("isOpenGameLayering")]
-        public bool IsOpenGameLayering { get; set; } = true;
 
         [JsonPropertyName("isUseMultipleUsers")]
         public bool IsUseMultipleUsers { get; set; } = false;
@@ -149,8 +165,6 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isAutoBackupOnExit")]
         public bool IsAutoBackupOnExit { get; set; } = true;
 
-        [JsonPropertyName("isUseMSALAccount")] public bool IsUseMSALAccount { get; set; } = false;
-
         [JsonPropertyName("uiZoom")] public UIZoom UIZoom { get; set; } = UIZoom.Percent100;
     }
 
@@ -181,34 +195,30 @@ namespace BedrockBoot.Standard.Entity
     public class StyleConfig
     {
         [JsonPropertyName("isUseThemePack")] public bool IsUseThemePack { get; set; } = false;
-
-        [JsonPropertyName("selectThemePackHash")]
-        public string SelectThemePackHash { get; set; } = string.Empty;
-
+        [JsonPropertyName("selectThemePackHash")] public string SelectThemePackHash { get; set; } = string.Empty;
         [JsonPropertyName("lightThemeType")] public ThemeModelEnum LightThemeType { get; set; } = ThemeModelEnum.Dark;
         [JsonPropertyName("backgroundMusic")] public string BackgroundMusic { get; set; } = string.Empty;
         [JsonPropertyName("backgroundImage")] public string BackgroundImage { get; set; } = string.Empty;
-
-        [JsonPropertyName("backgroundImageOpacity")]
-        public int BackgroundImageOpacity { get; set; } = 100;
-
-        [JsonPropertyName("backgroundImageBlur")]
-        public int BackgroundImageBlur { get; set; } = 1;
-
-        [JsonPropertyName("backgroundAnimation")]
-        public bool BackgroundAnimation { get; set; } = false;
-
+        [JsonPropertyName("backgroundImageOpacity")] public int BackgroundImageOpacity { get; set; } = 100;
+        [JsonPropertyName("backgroundImageBlur")] public int BackgroundImageBlur { get; set; } = 1;
+        [JsonPropertyName("backgroundAnimation")] public bool BackgroundAnimation { get; set; } = false;
         [JsonPropertyName("background3d")] public bool Background3D { get; set; } = false;
         [JsonPropertyName("liveOpacity")] public int LiveOpacity { get; set; } = 40;
         [JsonPropertyName("liveBlur")] public bool LiveBlur { get; set; } = false;
         [JsonPropertyName("styleType")] public StyleType StyleType { get; set; } = StyleType.Default;
         [JsonPropertyName("accentColorIndex")] public int AccentColorIndex { get; set; } = 36;
+        [JsonPropertyName("baseAccentColor")] public string? BaseAccentColor { get; set; }
+        [JsonPropertyName("recentAccentColors")] public List<string> RecentAccentColors { get; set; } = [];
+        [JsonPropertyName("useSystemAccentColor")] public bool UseSystemAccentColor { get; set; }
+        [JsonPropertyName("useAdaptiveAccentColors")] public bool UseAdaptiveAccentColors { get; set; } = true;
         [JsonPropertyName("mediaSource")] public MediaSourceEnum MediaSource { get; set; } = MediaSourceEnum.PriorityThemePack;
         [JsonPropertyName("mainFont")] public string MainFont { get; set; } = "DINPro";
         [JsonPropertyName("fallbackFont")] public string FallbackFont { get; set; } = "Noto Sans SC";
         [JsonPropertyName("imageQuality")] public ImageQuality ImageQuality { get; set; } = ImageQuality.Medium;
         [JsonPropertyName("micaType")] public MicaType MicaType { get; set; } = MicaType.MicaAlt;
         [JsonPropertyName("isBlackTextForegroundColor")] public bool IsBlackTextForegroundColor { get; set; } = true;
+        [JsonPropertyName("isUseBlurBackdrop")] public bool IsUseBlurBackdrop { get; set; } = true;
+        [JsonPropertyName("blurBackdropRadius")] public int BlurBackdropRadius { get; set; } = 20;
     }
 
     public class HomeConfig

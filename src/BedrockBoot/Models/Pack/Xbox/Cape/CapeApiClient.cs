@@ -21,6 +21,7 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Tasks;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Models.Global;
 
 namespace BedrockBoot.Models.Pack.Xbox.Cape;
@@ -29,7 +30,7 @@ public static class CapeApiClient
 {
     public static string UserAgent { get; set; } = $"BedrockBoot/{GlobalModel.BodyVersion}";
 
-    private static readonly HttpClient _httpClient = new HttpClient();
+    private static readonly HttpClient _httpClient = new HttpClient(LauncherHttp.CreateHandler());
 
     public static async Task<CapeResponse?> GetPlayerCapesAsync(string xboxToken)
     {

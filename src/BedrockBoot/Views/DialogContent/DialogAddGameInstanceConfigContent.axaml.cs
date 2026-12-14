@@ -19,6 +19,7 @@
 using System.IO;
 using Avalonia.Controls;
 using BedrockBoot.Core.Global;
+using BedrockBoot.Models.Helper;
 
 namespace BedrockBoot.Views.DialogContent;
 
@@ -47,7 +48,7 @@ public partial class DialogAddGameInstanceConfigContent : UserControl
         {
             GameFolder.Items.Add(new ComboBoxItem
             {
-                Content = $"{f.GameFolderName} - {f.GameFolderPath}"
+                Content = GameFolderHelper.GetDisplayLabel(f)
             });
         });
         GameFolder.SelectedIndex = GlobalModel.Config.Data.GameFolderSelIndex;

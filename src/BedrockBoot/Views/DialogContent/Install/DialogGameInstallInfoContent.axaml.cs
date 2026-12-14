@@ -29,12 +29,17 @@ using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Core.Global;
+using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Models.Pack.DllMods;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina;
+using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Views.Control.Items;
 using BedrockBoot.Views.TaskItem;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.View;
+using BedrockBoot.Models.Helper;
 
 namespace BedrockBoot.Views.DialogContent.Install;
 
@@ -45,9 +50,16 @@ public partial class DialogGameInstallInfoContent : UserControl
         InitializeComponent();
     }
 
-    public DialogGameInstallInfoContent(BuildInfo info) : this()
+    private readonly string? _preferredLeviLaminaVersion;
+
+    public DialogGameInstallInfoContent(BuildInfo info) : this(info, null)
+    {
+    }
+
+    internal DialogGameInstallInfoContent(BuildInfo info, string? preferredLeviLaminaVersion) : this()
     {
         BuildInfo = info;
+        _preferredLeviLaminaVersion = preferredLeviLaminaVersion;
         UpdateUI();
     }
 
@@ -74,7 +86,7 @@ public partial class DialogGameInstallInfoContent : UserControl
         if (folders is { Count: > 0 })
         {
             foreach (var folder in folders)
-                InstallFolder.Items.Add($"[{folder.GameFolderName}] {folder.GameFolderPath}");
+                InstallFolder.Items.Add($"[{GameFolderHelper.GetDisplayName(folder)}] {GameFolderHelper.GetDisplayPath(folder)}");
             InstallFolder.SelectedIndex = Math.Clamp(GlobalModel.Config.Data.GameFolderSelIndex, 0, folders.Count - 1);
         }
 
@@ -104,11 +116,7 @@ public partial class DialogGameInstallInfoContent : UserControl
                     for (var i = 0; i < Sources.Count; i++)
                     {
                         var urlInfo = Sources[i];
-                        var item = new GameDownloadSourceItem(urlInfo)
-                        {
-                            Height = 64,
-                            Width = 220
-                        };
+                        var item = new GameDownloadSourceItem(urlInfo);
                         var currentIndex = i;
 
                         item.Pinged = index =>
@@ -126,10 +134,10 @@ public partial class DialogGameInstallInfoContent : UserControl
                         };
 
                         itemList.Add(item);
-                        SourceSelBox.Items.Add(new ItemViewItem()
+                        SourceSelBox.Items.Add(new ListBoxItem()
                         {
-                            Content = item,
-                            Padding = new Thickness(8)
+                            Padding = new (8),
+                            Content = item
                         });
                     }
                 });
@@ -141,6 +149,87 @@ public partial class DialogGameInstallInfoContent : UserControl
                 await ShowErrorDialog($"{i18n["MainWindow.Dialog.Error.Title"]}: {ex.Message}");
             }
         });
+
+        if (_preferredLeviLaminaVersion != null)
+            _leviLaminaVersions = [_preferredLeviLaminaVersion];
+
+        _ = PopulateLoadersAsync();
+    }
+
+    private async Task PopulateLoadersAsync()
+    {
+        foreach (var entry in LoadersManager.AllLoaders)
+        {
+            var isPreferredLoader = entry.Key == "levilamina" && _preferredLeviLaminaVersion != null;
+            var enabled = isPreferredLoader || entry.Key == "preload.net" ||
+                          await entry.AbleToInstallAsync(BuildInfo.ID);
+            ModLoadersBox.Items.Add(new ItemViewItem
+            {
+                Content = new ModLoaderInstallItem(entry.Create()),
+                Padding = new Thickness(12),
+                Tag = entry.Key,
+                IsEnabled = enabled
+            });
+            if (isPreferredLoader)
+                ModLoadersBox.SelectedIndex = ModLoadersBox.Items.Count - 1;
+            else if (ModLoadersBox.SelectedIndex < 0 && _preferredLeviLaminaVersion == null)
+                ModLoadersBox.SelectedIndex = 0;
+        }
+    }
+
+    private List<string> _leviLaminaVersions = new();
+
+    /// <summary>用户选中的加载器注册键；null 表示走默认（不装加载器）。</summary>
+    public string? SelectedLoaderKey =>
+        (ModLoadersBox.SelectedItem as ItemViewItem)?.Tag as string;
+
+    /// <summary>选中的 LeviLamina 版本；仅 SelectedLoaderKey == "levilamina" 时有意义。</summary>
+    public string? SelectedLeviLaminaVersion =>
+        LeviLaminaVersionChooseBox.SelectedItem as string;
+
+    private void ModLoadersBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        var isLevi = SelectedLoaderKey == "levilamina";
+        ModLoaderVersionChoosePanel.IsVisible = isLevi;
+
+        if (!isLevi) return;
+
+        // 版本库还没取回来时先挂加载态，取回后在 UI 线程补填
+        if (_leviLaminaVersions.Count == 0)
+        {
+            LeviLaminaVersionChooseBox.IsEnabled = false;
+            Task.Run(async () =>
+            {
+                try
+                {
+                    _leviLaminaVersions = (await LeviLaminaVersionDb.FetchAsync())
+                        .GetLeviLaminaVersions(BuildInfo.ID);
+                }
+                catch
+                {
+                    _leviLaminaVersions = new List<string>();
+                }
+
+                await Dispatcher.UIThread.InvokeAsync(FillLeviLaminaVersions);
+            });
+        }
+        else
+        {
+            FillLeviLaminaVersions();
+        }
+    }
+
+    private void FillLeviLaminaVersions()
+    {
+        LeviLaminaVersionChooseBox.Items.Clear();
+        foreach (var version in _leviLaminaVersions)
+            LeviLaminaVersionChooseBox.Items.Add(version);
+
+        if (_preferredLeviLaminaVersion != null && _leviLaminaVersions.Contains(_preferredLeviLaminaVersion))
+            LeviLaminaVersionChooseBox.SelectedItem = _preferredLeviLaminaVersion;
+        else
+            LeviLaminaVersionChooseBox.SelectedIndex = _leviLaminaVersions.Count > 0 ? 0 : -1;
+        LeviLaminaVersionChooseBox.IsEnabled = _leviLaminaVersions.Count > 0;
     }
 
     private async Task ShowErrorDialog(string message)
@@ -157,48 +246,15 @@ public partial class DialogGameInstallInfoContent : UserControl
         });
     }
 
-    private void InstallBtn_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (InstallFolder.Items.Count <= 0)
-        {
-            var dialog = new DialogAddGameFolderContent();
-            DialogHost.Show(new DialogInfo
-            {
-                Title = i18n["Download.Draw.AddFolder.Title"],
-                Content = dialog,
-                CloseButtonText = i18n["MainWindow.Common.Add"],
-                SecondaryButtonText = i18n["MainWindow.Common.Cancel"],
-                AccountButton = DialogButtons.CloseButton,
-                CloseAction = () =>
-                {
-                    if (Directory.Exists(dialog.FolderPath))
-                    {
-                        var name = string.IsNullOrEmpty(dialog.FolderName)
-                            ? Path.GetFileName(Path.GetDirectoryName(dialog.FolderPath))
-                            : dialog.FolderName;
-
-                        GlobalModel.Config.Data.GameFolders ??= new List<GameFolderInfo>();
-                        GlobalModel.Config.Data.GameFolders.Add(new GameFolderInfo
-                        {
-                            GameFolderPath = dialog.FolderPath,
-                            GameFolderName = name ?? "Minecraft"
-                        });
-                        GlobalModel.Config.Save();
-
-                        UpdateUI();
-                        ExecuteInstallTask();
-                    }
-                }
-            });
-        }
-        else
-        {
-            ExecuteInstallTask();
-        }
-    }
-
     public void ExecuteInstallTask()
     {
+        if ((_preferredLeviLaminaVersion != null && SelectedLoaderKey == null) ||
+            (SelectedLoaderKey == "levilamina" && SelectedLeviLaminaVersion == null))
+        {
+            ShowErrorDialogAsync(i18n["Download.Prerequisite.NoLevi.BuildUnavailable"]);
+            return;
+        }
+
         var usePack = UsePack;
         var hasLocalPack = usePack && HasAnyCachedPack();
 
@@ -246,17 +302,14 @@ public partial class DialogGameInstallInfoContent : UserControl
 
         var targetPath = targetFolder.GameFolderPath;
 
-        if (!Directory.Exists(targetPath))
+        try
         {
-            try
-            {
-                Directory.CreateDirectory(targetPath);
-            }
-            catch (Exception ex)
-            {
-                ShowErrorDialogAsync(string.Format(I18nManager.Instance["UI.Dialog.Install.CreateFolderFailed"], ex.Message));
-                return;
-            }
+            Directory.CreateDirectory(GameInfoHelper.ResolveGamePath(targetPath));
+        }
+        catch (Exception ex)
+        {
+            ShowErrorDialogAsync(string.Format(I18nManager.Instance["UI.Dialog.Install.CreateFolderFailed"], ex.Message));
+            return;
         }
 
         string selectedUrl = null;
@@ -272,7 +325,11 @@ public partial class DialogGameInstallInfoContent : UserControl
             selectedUrl,
             usePack,
             targetPath,
-            InstallName.Text
+            InstallName.Text,
+            installedCallBack: null,
+            installLeviLaminaVersion: SelectedLoaderKey == "levilamina"
+                ? SelectedLeviLaminaVersion
+                : null
         );
     }
 
@@ -314,7 +371,8 @@ public partial class DialogGameInstallInfoContent : UserControl
             .ElementAtOrDefault(InstallFolder.SelectedIndex);
         if (selectedFolder == null) return false;
 
-        var packagePath = Path.Combine(selectedFolder.GameFolderPath, "version_save", $"{BuildInfo.ID}.insPack");
+        var packagePath = Path.Combine(GameInfoHelper.ResolveGamePath(selectedFolder.GameFolderPath),
+            "version_save", $"{BuildInfo.ID}.insPack");
         if (File.Exists(packagePath)) return true;
 
         return Core.Models.Helper.GamePackageCacheIndex.Find(

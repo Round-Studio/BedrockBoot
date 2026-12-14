@@ -23,6 +23,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using BedrockBoot.Core.Models;
 using BedrockBoot.Models.Global;
 using GlobalModel = BedrockBoot.Core.Global.GlobalModel;
 
@@ -30,7 +31,7 @@ namespace BedrockBoot.Models.Helper;
 
 public class VersionHelper
 {
-    private static readonly HttpClient _httpClient = new HttpClient();
+    private static readonly HttpClient _httpClient = new HttpClient(LauncherHttp.CreateHandler());
     private static List<BuildInfo> _versions = null;
     private static readonly string CacheFilePath = Path.Combine(PathsList.TempPath, "version_cache.json");
     private static readonly TimeSpan CacheMaxAge = TimeSpan.FromHours(24); // 缓存24小时有效期

@@ -2,6 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <x:String x:Key="LanguageName">Русский - Hydrooxygen</x:String>
 
+    <x:String x:Key="Enable">Вкл.</x:String>
+    <x:String x:Key="Disable">Выкл.</x:String>
+
     <x:String x:Key="Shared.Action.Apply">Применить</x:String>
     <x:String x:Key="Shared.Action.Back">Назад</x:String>
     <x:String x:Key="Shared.Action.Browse">Обзор</x:String>
@@ -58,6 +61,7 @@
     <x:String x:Key="Search.Category.Aggregate">Агрегированный поиск</x:String>
     <x:String x:Key="Search.Action.Aggregate.Title">Искать «{0}»</x:String>
     <x:String x:Key="Search.Action.Aggregate.Desc">Поиск версий, пакетов ресурсов, плагинов и модов в центре загрузок</x:String>
+    <x:String x:Key="Search.Action.OpenSharedResource">Открыть ресурс по коду</x:String>
     <x:String x:Key="Search.Hint.Select">↑↓ навигация · Enter открыть · Esc закрыть</x:String>
 
 
@@ -375,6 +379,10 @@
     <x:String x:Key="Download.Game.Type.Preview">Предварительный просмотр</x:String>
     <x:String x:Key="Download.Game.Type.Beta">Бета</x:String>
     <x:String x:Key="Download.Game.Type.All">Все</x:String>
+    <x:String x:Key="Download.Result.Group.Unknown">Неизвестная версия</x:String>
+    <x:String x:Key="Download.Result.Prerelease">Предрелиз</x:String>
+    <x:String x:Key="Download.Result.Group.All">Все версии игры</x:String>
+    <x:String x:Key="Download.Result.VersionGroup.Count">{0} верс.</x:String>
 
     <x:String x:Key="Download.Assets.Status.Loading.Title">Сбор активов...</x:String>
     <x:String x:Key="Download.Assets.Status.Loading.Message">Все активы, вливайтесь!</x:String>
@@ -444,6 +452,7 @@
     <x:String x:Key="Draw.DownloadGame.Action.StartInstall">Начать установку</x:String>
 
     <x:String x:Key="Task.LeviLamina.Title">Установка ЛевиЛамины...</x:String>
+    <x:String x:Key="Task.LeviLamina.Title.Version.Format">Установка ЛевиЛамины v{0}...</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Manifest">Загрузка манифеста</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Core">Загрузка ядра</x:String>
     <x:String x:Key="Task.LeviLamina.Step.Logger">Загрузка регистратора</x:String>
@@ -461,11 +470,34 @@
     <x:String x:Key="Dialog.LeviLamina.Upgrade.Title">Обновление LeviLamina</x:String>
     <x:String x:Key="Dialog.LeviLamina.Upgrade.Content">Обновление с v{0} до v{1}.&#10;LeviLamina, PreLoader и данные среды выполнения будут переустановлены; все установленные файлы модов сохранятся.</x:String>
     <x:String x:Key="Dialog.LeviLamina.Upgrade.Latest">Уже установлена последняя версия</x:String>
+    <x:String x:Key="Dialog.ModUpdate.ChooseMatch.Title">Выбор источника модов</x:String>
+    <x:String x:Key="Dialog.ModUpdate.ChooseMatch.Desc">Для следующих модов найдено несколько удалённых источников. Выберите правильный для каждого мода и продолжите.</x:String>
+    <x:String x:Key="Dialog.ModUpdate.ChooseMatch.CardDesc">Локально v{0} · найдено совпадений: {1}</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.Title">Подтверждение обновления модов</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.Desc">Для следующих модов доступны обновления. Отметьте те, что нужно обновить, и подтвердите.</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.ExpanderDesc">v{0} → v{1}</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.SourceDesc">Источник: {0}</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.Update">Обновить</x:String>
+    <x:String x:Key="Dialog.ModUpdate.None.Title">Проверка завершена</x:String>
+    <x:String x:Key="Dialog.ModUpdate.None.Message">Все моды обновлены (или проверять нечего).</x:String>
+    <x:String x:Key="Dialog.ModUpdate.None.Incompatible">Все моды обновлены. Кроме того, новые удалённые версии {0} мод(ов) несовместимы с LeviLamina / версией игры этого экземпляра и были пропущены, чтобы не мешать запуску.</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Incompatible">Последняя удалённая версия требует более новый LeviLamina (несовместимо с текущей версией игры) — пропуск.</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Confirm.DescWithIncompatible">Для следующих модов доступны обновления. Отметьте те, что нужно обновить, и подтвердите. Кроме того, новые удалённые версии {0} мод(ов) несовместимы с LeviLamina / версией игры этого экземпляра и были пропущены автоматически.</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Check.Title">Проверка обновлений модов</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Check.Matching">Сопоставление источников модов…</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Check.Count">Завершено {0} / {1}</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Check.Cancelling">Отмена…</x:String>
+    <x:String x:Key="Dialog.ModUpdate.Check.Finishing">Сводка результатов…</x:String>
+    <x:String x:Key="Dialog.ModUpdate.CheckFailed.Title">Не удалось выполнить проверку</x:String>
+    <x:String x:Key="Dialog.ModUpdate.CheckFailed.Message">Не удалось проверить обновления модов: {0}</x:String>
+    <x:String x:Key="Dialog.ModUpdate.IndexUnreachable">Не удалось получить индекс модов с levimc.org. Проверьте сеть и повторите попытку.</x:String>
 
     <x:String x:Key="Task.CurseForge.Title">Скачать ресурсы</x:String>
     <x:String x:Key="Task.CurseForge.Step.File">Загрузка файла</x:String>
     <x:String x:Key="Task.CurseForge.Status.Preparing">Шаг: подготовка загрузки... ({0}%)</x:String>
     <x:String x:Key="Task.CurseForge.Status.Downloading">Загрузка {0}... ({1}%)</x:String>
+    <x:String x:Key="Resource.Notice.Installed">Установка завершена</x:String>
+    <x:String x:Key="Resource.Notice.Downloaded">Скачивание завершено</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Title">Скачать ресурсы</x:String>
     <x:String x:Key="Task.CurseForge.Notice.Added">Задача загрузки ресурса {0} добавлена в список.</x:String>
     <x:String x:Key="Task.CurseForge.Title.Format">Загрузка ресурса: {0}</x:String>
@@ -478,8 +510,21 @@
     <x:String x:Key="Task.Game.Step.Merge">Объединение файлов</x:String>
     <x:String x:Key="Task.Game.Step.Unzip">Извлечение файлов</x:String>
     <x:String x:Key="Task.Game.Step.Deploy">Развертывание игры</x:String>
+    <x:String x:Key="Task.Game.Step.ShareData">Объединение общих ресурсов</x:String>
+    <x:String x:Key="Task.Game.ShareData.Failed">Не удалось объединить общие ресурсы: {0}</x:String>
     <x:String x:Key="Task.Game.Status.Preparing">Шаг: подготовка загрузки... ({0}%)</x:String>
     <x:String x:Key="Task.Game.Notice.Title">Установить игру</x:String>
+    <x:String x:Key="Task.LeviModUpdate.Title">Обновление модов LeviLamina</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Success">Установка мода завершена</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Added">Задача установки добавлена в список задач.</x:String>
+    <x:String x:Key="Task.LeviModInstall.Notice.Title">Установка мода LeviLamina</x:String>
+    <x:String x:Key="Task.LeviModInstall.Status.Failed.Format">Не удалось установить мод {0}</x:String>
+    <x:String x:Key="Task.LeviModInstall.Status.Completed">Установка мода завершена</x:String>
+    <x:String x:Key="Task.LeviModInstall.Title.Format">Установка мода: {0}</x:String>
+    <x:String x:Key="Task.LeviModInstall.Title">Установка мода LeviLamina...</x:String>
+    <x:String x:Key="Task.LeviModUpdate.Title.Format">Обновление модов LeviLamina ({0})</x:String>
+    <x:String x:Key="Task.LeviModUpdate.Status.Completed">Обновление модов завершено</x:String>
+    <x:String x:Key="Task.LeviModUpdate.Status.DoneWithFailed">Обновление модов завершено, ошибок: {0}</x:String>
     <x:String x:Key="Task.Game.Notice.Added">Версия игры {0} добавлена в очередь загрузки.</x:String>
     <x:String x:Key="Task.Game.Notice.Success">Игра {0} успешно установлена!</x:String>
     <x:String x:Key="Task.Game.Notice.Failed">Не удалось установить игру {0}.</x:String>
@@ -496,6 +541,7 @@
     <x:String x:Key="Task.Update.Title.Format">Загрузка обновления: {0}</x:String>
     <x:String x:Key="Task.Update.Notice.Message">Загрузка файла обновления...</x:String>
     <x:String x:Key="Task.Update.Source.Prefix">Источник: {0}</x:String>
+    <x:String x:Key="Task.Update.Error.BadPayload">Скачанный файл повреждён (возможно, зеркало вернуло страницу ошибки); обновление прервано</x:String>
 
     <x:String x:Key="Task.ImportPack.Title">Импорт пакета...</x:String>
     <x:String x:Key="Task.ImportPack.Status.Preparing">Шаг: Подготовка импорта...</x:String>
@@ -527,8 +573,7 @@
     <x:String x:Key="Task.Launch.Notice.Added">В список добавлена ​​задача запуска игры {0}.</x:String>
     <x:String x:Key="Task.Launch.Status.Progress">({0:F2}%) {1}</x:String>
     <x:String x:Key="Task.Launch.Migration.Title">Уведомление о миграции</x:String>
-    <x:String x:Key="Task.Launch.Migration.Content">Эта версия требует миграции.
-Хотите начать миграцию сейчас?</x:String>
+    <x:String x:Key="Task.Launch.Migration.Content">Эта версия требует миграции.&#x0a;Хотите начать миграцию сейчас?</x:String>
     <x:String x:Key="Task.Launch.Migration.Action.Start">Начать миграцию</x:String>
     <x:String x:Key="Task.Launch.Migration.Action.Later">Не сейчас</x:String>
     <x:String x:Key="Task.Launch.Migration.View.Title">Перенести версию</x:String>
@@ -596,7 +641,7 @@
     <x:String x:Key="Setting.Personalization.Background.Type.Acrylic">Акрил</x:String>
 
     <x:String x:Key="Settings.Color.Theme.Title">Тематический режим</x:String>
-    <x:String x:Key="Settings.Color.Theme.Desc">Светлый или Темный</x:String>
+    <x:String x:Key="Settings.Color.Theme.Desc">Выберите светлую, тёмную или системную тему</x:String>
     <x:String x:Key="Settings.Color.Theme.Dark">Темный</x:String>
     <x:String x:Key="Settings.Color.Theme.Light">Свет</x:String>
 
@@ -797,8 +842,10 @@
     <x:String x:Key="Setting.Game.Isolation.Version">По версии (Версия)</x:String>
 
     <x:String x:Key="Settings.Download.Group.Base">Базовая загрузка</x:String>
-    <x:String x:Key="Settings.Download.Chunks.Title">Скачать чанки</x:String>
-    <x:String x:Key="Settings.Download.Chunks.Desc">Количество фрагментов загрузки для BedrockBoot</x:String>
+    <x:String x:Key="Settings.Download.Chunks.Title">Максимум соединений</x:String>
+    <x:String x:Key="Settings.Download.Chunks.Desc">Верхний предел одновременных соединений при загрузке. Фактическое число начинается с нескольких и растёт автоматически по скорости сети; если скорость не увеличивается, новые соединения не добавляются.</x:String>
+    <x:String x:Key="Settings.Download.Legacy.Title">Старое разделение на части</x:String>
+    <x:String x:Key="Settings.Download.Legacy.Desc">Файл заранее делится на указанное выше число частей и объединяется только после завершения всех частей — без адаптивной подстройки. При включении число выше означает фиксированное количество частей. Включайте, только если адаптивная загрузка работает неправильно на отдельных сайтах.</x:String>
     <x:String x:Key="Settings.Download.Group.Instance">Загрузка экземпляра</x:String>
     <x:String x:Key="Settings.Download.InstancePath.Title">Каталог экземпляров</x:String>
     <x:String x:Key="Settings.Download.InstancePath.Desc">Корневой каталог для хранения игр</x:String>
@@ -872,6 +919,8 @@
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">Установите, включать ли аппаратное декодирование при установке игры (GDK). Включение этой опции увеличивает скорость установки. Некоторые модели ЦП не поддерживают эту функцию.</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Title">Бета-функции</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Desc">Включить или отключить функции бета-версии BedrockBoot</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Title">Протокол BedrockBoot</x:String>
+    <x:String x:Key="Settings.Universal.UrlProtocol.Desc">Включение протокола ссылок bedrockboot:// позволяет устанавливать моды и другие ресурсы одним щелчком из браузера или внешних приложений. После отключения протокол будет удалён из системы</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Title">Примечания к выпуску</x:String>
     <x:String x:Key="Settings.Universal.Update.ReleaseNotes.Desc">Примечания к выпуску текущей версии</x:String>
     <x:String x:Key="Settings.Universal.Update.Changelog.Title">Журнал изменений</x:String>
@@ -882,12 +931,22 @@
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.Check">Проверить обновления</x:String>
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.Latest">Уже последняя версия</x:String>
     <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.NotInstalled">Не установлено</x:String>
-    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.CheckFailed">Не удалось проверить обновления; для приватных репозиториев войдите в GitHub</x:String>
+    <x:String x:Key="Settings.Universal.Update.GameComponent.PreLoad.CheckFailed">Не удалось проверить обновления</x:String>
     <x:String x:Key="Task.PreLoad.Update.Title">Обновление компонента PreLoad.NET</x:String>
+    <x:String x:Key="Task.AccountRefresh.Title">Обновление учётных данных Microsoft</x:String>
+    <x:String x:Key="Task.AccountRefresh.Refreshing">Обновление учётных данных...</x:String>
+    <x:String x:Key="Task.AccountRefresh.Done">Учётные данные обновлены</x:String>
+    <x:String x:Key="Task.AccountRefresh.Skipped">Данные ещё действительны, обновление пропущено</x:String>
+    <x:String x:Key="Task.AccountRefresh.Failed">Не удалось обновить учётные данные. Проверьте сеть и повторите попытку на странице управления аккаунтами</x:String>
+    <x:String x:Key="Task.AccountRefresh.Failed.Title">Ошибка обновления аккаунта</x:String>
+    <x:String x:Key="Task.PreLoad.Notice.StartupFailedTitle">Не удалось запустить</x:String>
+    <x:String x:Key="Task.PreLoad.Notice.CheckFailedTitle">Не удалось проверить обновления</x:String>
     <x:String x:Key="Task.PreLoad.Update.Notice.Message">Скачивание обновления компонента PreLoad.NET...</x:String>
     <x:String x:Key="Task.PreLoad.Update.Done">Готово, вступит в силу при следующем запуске игры</x:String>
-    <x:String x:Key="Task.PreLoad.Guard.FetchFailed">Компонент PreLoad.NET отсутствует, данные о версии недоступны; запуск игры заблокирован (проверьте сетевое подключение)</x:String>
+    <x:String x:Key="Task.PreLoad.Guard.FetchFailed">Компонент PreLoad.NET отсутствует, данные о версии недоступны; запуск игры заблокирован</x:String>
     <x:String x:Key="Task.PreLoad.Guard.DownloadFailed">Не удалось скачать компонент PreLoad.NET; запуск игры заблокирован</x:String>
+    <x:String x:Key="Task.PreLoad.BeforeUpdate.DependencyWarning">PreLoad.NET — компонент, от которого зависит лаунчер; если вовремя не обновить его, игра может работать некорректно.</x:String>
+    <x:String x:Key="Task.PreLoad.BeforeUpdate.Blocked">Не удалось обновить компонент PreLoad.NET, обновление лаунчера прервано. Проверьте сеть и повторите попытку.</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Group.Dependencies">Многопользовательские зависимости</x:String>
     <x:String x:Key="Settings.Universal.Dependency.ReadingVersion">Чтение информации о версии...</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Check.Title">Проверить обновления</x:String>
@@ -935,11 +994,40 @@
     <x:String x:Key="MainPage.Update.Title">Проверить обновления</x:String>
     <x:String x:Key="MainPage.Update.NewVersion">Обновить {0}</x:String>
     <x:String x:Key="MainPage.Update.CommitNeedLogin">Канал обновлений — Commit. Сначала войдите в аккаунт GitHub.&#x0a;Войдите через Настройки → Аккаунт.</x:String>
-    <x:String x:Key="MainPage.Update.Content">Доступно новое обновление:
-
-{0}</x:String>
+    <x:String x:Key="MainPage.Update.CommitNeedLoginHint">Перейдите в Настройки → Аккаунт и профиль и войдите в GitHub с полным доступом</x:String>
+    <x:String x:Key="MainPage.Update.CommitNeedScopeHint">Перейдите в Настройки → Аккаунт и профиль и предоставьте аккаунту GitHub полный доступ</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Scope.Title">Объём доступа GitHub</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Scope.Intro">Выберите объём доступа перед входом. Оба варианта снимают ограничение анонимных запросов к API GitHub; разница в том, можно ли скачивать обновления Commit.</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Scope.FullAccess.Title">Полный доступ</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Scope.FullAccess.Desc">Даёт право repo: чтение информации об обновлениях и скачивание артефактов обновлений Commit. Мы обещаем использовать это право только для скачивания обновлений Commit и никогда не читать, не изменять и не удалять другие ваши репозитории.</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Scope.LoginOnly.Title">Только вход</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Scope.LoginOnly.Desc">Даёт только user:email: информацию об обновлениях можно читать без ограничения анонимных запросов, но скачивать обновления Commit нельзя.</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Scope.Acknowledge">Я прочитал и согласен: полный доступ используется только для скачивания обновлений Commit</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Description.Manage">Управление аккаунтом GitHub</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Description">Войдите в GitHub, чтобы использовать канал обновлений Commit и другие функции</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Expired">Сеанс GitHub истёк, войдите снова</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Login.Title">Войти в GitHub</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Login.Desc">Авторизуйте аккаунт GitHub в браузере</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Logout.Title">Выйти</x:String>
+    <x:String x:Key="Settings.Account.Github.LoggedInAs">Аккаунт GitHub: {0}</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Logout.Desc">Удалить сохранённую локально авторизацию GitHub и отозвать её</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Scope.Status.Full">Текущий доступ: полный (обновления Commit можно скачивать)</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Scope.Status.LoginOnly">Текущий доступ: только вход (обходит ограничение анонимных запросов GitHub API, но обновления Commit скачать нельзя)</x:String>
+    <x:String x:Key="Settings.Account.GitHub.Scope.Status.Unknown">Текущий доступ: неизвестен (старая запись, рекомендуется войти снова)</x:String>
+    <x:String x:Key="Settings.Account.GitHub.GrantFullAccess.Title">Предоставить полный доступ</x:String>
+    <x:String x:Key="Settings.Account.GitHub.GrantFullAccess.Desc">Повторно авторизуйте GitHub и разрешите право repo, чтобы скачивать обновления Commit</x:String>
+    <x:String x:Key="Settings.Account.GitHub.RevokeFullAccess.Title">Отозвать полный доступ</x:String>
+    <x:String x:Key="Settings.Account.GitHub.RevokeFullAccess.Desc">Повторно авторизуйтесь в режиме «Только вход» и отзовите право repo</x:String>
+    <x:String x:Key="Settings.Account.GitHub.RevokeFullAccess.Confirm">После отзыва потребуется повторная авторизация в браузере, и обновления Commit нельзя будет скачивать автоматически. Продолжить?</x:String>
+    <x:String x:Key="Settings.Account.GitHub.RevokeFullAccess.Action">Отозвать</x:String>
+    <x:String x:Key="Settings.Account.GitHub.RevokeFullAccess.Failed">Не удалось отозвать: GitHub не подтвердил удаление авторизации (нет сети или токен уже недействителен). Локальные данные не изменены, повторите позже.</x:String>
+    <x:String x:Key="MainPage.Update.Content">Доступно новое обновление:&#x0a;&#x0a;{0}</x:String>
     <x:String x:Key="MainPage.Update.Action.Now">Обновить сейчас</x:String>
+    <x:String x:Key="MainPage.Update.Action.ManualDownload">Скачать вручную</x:String>
     <x:String x:Key="MainPage.Update.Action.Latest">Уже в последней версии</x:String>
+    <x:String x:Key="MainPage.Update.DirectDownload">Принудительно скачать последнюю версию</x:String>
+    <x:String x:Key="MainPage.Update.DirectDisplayName">Последняя версия</x:String>
+    <x:String x:Key="MainPage.Update.ChangelogUnavailable">Не удалось получить список изменений. Проверьте подключение к сети.</x:String>
 
     <x:String x:Key="Tools.Title">Ящик для инструментов</x:String>
     <x:String x:Key="Tools.Group.Help">Помощь</x:String>
@@ -948,8 +1036,8 @@
     <x:String x:Key="Tools.McFramework.Action">Открыть веб-страницу</x:String>
     <x:String x:Key="Tools.RecoverFiles.Title">Восстановить файлы</x:String>
     <x:String x:Key="Tools.RecoverFiles.Description">Используется для восстановления потерянных файлов, таких как сохранения/пакеты ресурсов, вызванных изоляцией версий.</x:String>
-    <x:String x:Key="Tools.UninstallMc.Title">Удалить локально установленный Minecraft</x:String>
-    <x:String x:Key="Tools.UninstallMc.Description">Используется для удаления ошибок, вызванных локально установленной версией Minecraft.</x:String>
+    <x:String x:Key="Tools.UninstallMc.Title">Попробовать удалить локально установленный Minecraft</x:String>
+    <x:String x:Key="Tools.UninstallMc.Description">Помогает устранить ошибки, вызванные локально установленной версией Minecraft. Если игра была установлена из Microsoft Store, откройте параметры Windows и удалите её вручную.</x:String>
     <x:String x:Key="Tools.CheckSdk.Title">Проверьте установку SDK 1.8</x:String>
     <x:String x:Key="Tools.CheckSdk.Description">Проверьте, установлен ли в системе SDK 1.8, одна из сред выполнения игры.</x:String>
     <x:String x:Key="Tools.Group.Tools">Инструменты</x:String>
@@ -1022,27 +1110,80 @@
     <x:String x:Key="Setup.Root.Slogan">Лаунчер Minecraft Bedrock Edition следующего поколения.</x:String>
     <x:String x:Key="Setup.Root.Action.Previous">Предыдущий</x:String>
     <x:String x:Key="Setup.Root.Action.Next">Далее</x:String>
+    <x:String x:Key="Setup.Root.Title">Первоначальная настройка</x:String>
+    <x:String x:Key="Setup.Root.WelcomeTitle">Добро пожаловать в BedrockBoot</x:String>
+    <x:String x:Key="Setup.Root.WelcomeMessage">Нажмите «Далее», чтобы продолжить</x:String>
+    <x:String x:Key="Setup.Step.Style.Title">Персонализация</x:String>
+    <x:String x:Key="Setup.Step.Style.Message">Выберите предпочитаемые параметры персонализации</x:String>
+    <x:String x:Key="Setup.Step.Layout.Title">Выбор макета</x:String>
+    <x:String x:Key="Setup.Step.Layout.Message">Выберите макет главной страницы лаунчера</x:String>
+    <x:String x:Key="Setup.Step.Completed.Title">Готово!</x:String>
+    <x:String x:Key="Setup.Step.Completed.Message">Нажмите «Начать» в центре, чтобы перейти на главный экран</x:String>
+    <x:String x:Key="Setup.Layout.Title">Макет</x:String>
+    <x:String x:Key="Setup.Layout.Description">Настройте макет главной страницы лаунчера</x:String>
+    <x:String x:Key="Setup.Layout.Left">Слева</x:String>
+    <x:String x:Key="Setup.Layout.Right">Справа</x:String>
+    <x:String x:Key="Setup.Step.Language.Title">Язык / Language</x:String>
+    <x:String x:Key="Setup.Step.Language.Message">Выберите язык интерфейса лаунчера</x:String>
+    <x:String x:Key="Setup.Language.Title">Язык / Language</x:String>
+    <x:String x:Key="Setup.Language.Description">Выберите предпочитаемый язык интерфейса; позже его можно изменить в настройках</x:String>
+    <x:String x:Key="Setup.Language.FollowSystem">Как в системе (Follow System Language)</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Title">Пользовательское соглашение</x:String>
+    <x:String x:Key="Setup.Step.Agreement.Message">Ознакомьтесь с пользовательским соглашением и примите его, чтобы продолжить</x:String>
+    <x:String x:Key="Setup.Agreement.Title">Пользовательское соглашение</x:String>
+    <x:String x:Key="Setup.Agreement.Description">Перед началом использования ознакомьтесь с соглашением ниже и примите его. Прокрутите страницу, чтобы прочитать соглашение полностью.</x:String>
+    <x:String x:Key="Setup.Agreement.Check">Я прочитал(а) и согласен(на) с условиями выше</x:String>
+    <x:String x:Key="Setting.Language.FollowSystem">Как в системе</x:String>
 
     <x:String x:Key="Setup.Step.Welcome">Добро пожаловать</x:String>
     <x:String x:Key="Setup.Step.Import">Импорт</x:String>
+    <x:String x:Key="Setup.Step.Import.Title">Настройка игровых папок</x:String>
+    <x:String x:Key="Setup.Step.Import.Message">Добавьте игровую папку или импортируйте её, в том числе из другого лаунчера.</x:String>
     <x:String x:Key="Setup.Step.Completed">Закончено</x:String>
     <x:String x:Key="Setup.Step.Style">Персонализация</x:String>
 
     <x:String x:Key="Setup.Welcome.Title">Добро пожаловать</x:String>
     <x:String x:Key="Setup.Welcome.Description">Добро пожаловать в BedrockBoot v2; это руководство по первоначальной настройке.</x:String>
 
-    <x:String x:Key="Setup.Import.Title">Импорт</x:String>
-    <x:String x:Key="Setup.Import.Description">Поскольку вы впервые используете BedrockBoot, нам необходимо выполнить некоторую настройку.</x:String>
-    <x:String x:Key="Setup.Import.Folder.Header">Импортировать каталог экземпляров</x:String>
-    <x:String x:Key="Setup.Import.Folder.Description">Импортируйте новый каталог экземпляра</x:String>
+    <x:String x:Key="Download.Prerequisite.NoDirectory.Title">Игровая папка не подключена</x:String>
+    <x:String x:Key="Download.Prerequisite.NoDirectory.Message">Подключите игровую папку перед скачиванием.</x:String>
+    <x:String x:Key="Download.Prerequisite.NoGame.Title">Нет установленных игр</x:String>
+    <x:String x:Key="Download.Prerequisite.NoGame.Message">Сначала скачайте Minecraft.</x:String>
+    <x:String x:Key="Download.Prerequisite.Go">Перейти</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.Title">Нет совместимого экземпляра LeviLamina</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.Message">Требуется игровой экземпляр с совместимой версией LeviLamina.</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.Requirement">Для мода требуется LeviLamina {0}. Подходящих экземпляров нет.</x:String>
+    <x:String x:Key="Download.Prerequisite.DownloadInstance">Скачать новый экземпляр</x:String>
+    <x:String x:Key="Download.Prerequisite.InstallLoader">Установить загрузчик</x:String>
+    <x:String x:Key="Download.Prerequisite.NoLevi.BuildUnavailable">Совместимая сборка Minecraft для скачивания не найдена. Доступные сборки можно посмотреть в поиске Minecraft.</x:String>
+
+    <x:String x:Key="Setup.Import.Title">Настройка папок игровых экземпляров</x:String>
+    <x:String x:Key="Setup.Import.Description">Перед первым запуском игры в BedrockBoot добавьте или импортируйте папку игровых экземпляров. Можно также импортировать папку из другого лаунчера.</x:String>
+    <x:String x:Key="Setup.Import.Folder.Header">Добавить папку игровых экземпляров</x:String>
+    <x:String x:Key="Setup.Import.Folder.Description">Выберите пустую папку для новых экземпляров или подключите существующую папку.</x:String>
     <x:String x:Key="Setup.Import.Other.Header">Импортировать другие конфигурации лаунчера</x:String>
     <x:String x:Key="Setup.Import.Other.Description">Импортируйте конфигурации из других сторонних программ запуска, таких как LeviLauncher.</x:String>
+    <x:String x:Key="Setup.Import.Current.Name">Папка лаунчера</x:String>
+    <x:String x:Key="Setup.Import.Preview.NoGames">Здесь нет установленных игр.</x:String>
+    <x:String x:Key="Setup.Import.Preview.NoGamesDetected">Игры не найдены</x:String>
+    <x:String x:Key="Setup.Import.Preview.GameCount">Игр: {0}</x:String>
+    <x:String x:Key="GameFolder.Notice.Added">Папка [{0}] успешно добавлена.</x:String>
+    <x:String x:Key="GameFolder.Notice.BindingSucceeded">Подключение выполнено</x:String>
+    <x:String x:Key="GameFolder.Notice.BoundDirectory">Подключённая папка: [{0}]</x:String>
+    <x:String x:Key="GameFolder.Notice.DetectedGames">Найдено игр: {0}</x:String>
+    <x:String x:Key="GameFolder.Notice.Duplicate">Эта папка уже добавлена.</x:String>
+    <x:String x:Key="GameFolder.Notice.BoundScanFailed">Папка [{0}] подключена, но игры в ней не удалось прочитать.</x:String>
+    <x:String x:Key="Setup.Import.Current.Header">Использовать папку лаунчера</x:String>
+    <x:String x:Key="Setup.Import.Current.Description">Использовать папку BedrockBoot для игровых экземпляров.</x:String>
+    <x:String x:Key="Setup.Import.Preview.Title">Подключённые игровые папки</x:String>
+    <x:String x:Key="Setup.Import.Preview.Empty">Игровые папки пока не подключены.</x:String>
+    <x:String x:Key="Setup.Import.Preview.ScanFailed">Не удалось прочитать игровые экземпляры в этой папке.</x:String>
     <x:String x:Key="Setup.Import.Dialog.AddFolder.Title">Добавить корневой каталог игры</x:String>
     <x:String x:Key="Setup.Import.Dialog.AddFolder.Action">Добавлять</x:String>
     <x:String x:Key="Setup.Import.Draw.ImportOther.Title">Импорт сторонних конфигураций</x:String>
 
     <x:String x:Key="Setup.Style.Title">Персонализация</x:String>
-    <x:String x:Key="Setup.Style.Description">Настройки персонализации лаунчера</x:String>
+    <x:String x:Key="Setup.Style.Description">Выберите режим темы. Другие параметры доступны в разделе «Настройки лаунчера > Персонализация».</x:String>
     <x:String x:Key="Setup.Style.Theme.Dark">Темная тема</x:String>
     <x:String x:Key="Setup.Style.Theme.Light">Светлая тема</x:String>
 
@@ -1054,6 +1195,8 @@
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">Нет полезной конфигурации</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">В системе не обнаружено файлов конфигурации сторонних лаунчеров Bedrock.</x:String>
 
+    <x:String x:Key="Tray.Menu.OpenMainWindow">Открыть главное окно</x:String>
+    <x:String x:Key="Tray.Menu.Exit">Выход</x:String>
     <x:String x:Key="MainWindow.Dialog.Error.Title">Ошибка</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Title">Система не поддерживается</x:String>
     <x:String x:Key="MainWindow.Dialog.UnsupportedSys.Content">Согласно нашим минимальным стандартам поддержки, версия вашей системы должна быть 19041 или выше.
@@ -1223,4 +1366,40 @@
     <x:String x:Key="Multiplayer.Init.GetPeers">Получение одноранговых серверов</x:String>
     <x:String x:Key="Multiplayer.Init.GetXboxUser">Получение локальной учетной записи</x:String>
     <x:String x:Key="Multiplayer.Init.InitCore">Инициализация многопользовательского ядра</x:String>
+    <x:String x:Key="Settings.Account.Github">Аккаунт GitHub</x:String>
+    <x:String x:Key="Settings.Account.Github.LoginError">При входе в Github произошла ошибка. Проверьте подключение к сети и повторите попытку.&#x0a;Если авторизация в браузере не завершилась за долгое время, начните вход заново.</x:String>
+    <x:String x:Key="Settings.Account.Github.Logout">Выйти из Github</x:String>
+    <x:String x:Key="Settings.Account.Github.LogoutConfirm">Выйти из текущего аккаунта Github?&#x0a;После выхода функции, требующие входа (например, скачивание обновлений Commit), станут недоступны.</x:String>
+    <x:String x:Key="Settings.Account.Github.LogoutAction">Выйти</x:String>
+    <x:String x:Key="Settings.Color.Theme.System">Как в системе</x:String>
+    <x:String x:Key="Settings.Color.Current">Текущий цвет акцента</x:String>
+    <x:String x:Key="Settings.Color.Source">Источник цвета акцента</x:String>
+    <x:String x:Key="Settings.Color.SystemAccent">Использовать системный цвет акцента</x:String>
+    <x:String x:Key="Settings.Color.Recent">Недавно использованные цвета</x:String>
+    <x:String x:Key="Settings.Color.Presets">Предустановленные цвета</x:String>
+    <x:String x:Key="Settings.Color.Custom">Пользовательский цвет</x:String>
+    <x:String x:Key="Settings.Color.ChooseColor">Выбрать цвет</x:String>
+    <x:String x:Key="Settings.Color.Preview.Switch">Включить кнопки предпросмотра</x:String>
+    <x:String x:Key="Settings.Color.Preview.Text">Текст цвета акцента</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Title">Кнопка предпросмотра</x:String>
+    <x:String x:Key="Settings.Color.Preview.Dialog.Message">Эта кнопка нужна только для предпросмотра её оформления.</x:String>
+    <x:String x:Key="Settings.Color.Adaptive">Подбирать подходящий контраст для цвета акцента</x:String>
+
+    <x:String x:Key="Overlay.Title">Оверлей игры</x:String>
+    <x:String x:Key="Overlay.Monitor.Title">Мониторинг процесса и производительности</x:String>
+    <x:String x:Key="Overlay.Monitor.Running">Работает</x:String>
+    <x:String x:Key="Overlay.Monitor.Exited">Завершён</x:String>
+    <x:String x:Key="Overlay.Monitor.Cpu">Загрузка ЦП</x:String>
+    <x:String x:Key="Overlay.Monitor.Memory">Память игры (рабочий набор)</x:String>
+    <x:String x:Key="Overlay.Monitor.MemoryDetail">Частная {0} · Пик {1}</x:String>
+    <x:String x:Key="Overlay.Monitor.SystemMemory">ОЗУ системы</x:String>
+    <x:String x:Key="Overlay.Monitor.Threads">Потоки</x:String>
+    <x:String x:Key="Overlay.Monitor.Handles">Дескрипторы</x:String>
+    <x:String x:Key="Overlay.Actions.Title">Быстрые действия</x:String>
+    <x:String x:Key="Overlay.Actions.ResumeGame">Вернуться в игру</x:String>
+    <x:String x:Key="Overlay.Actions.OpenFolder">Открыть папку экземпляра</x:String>
+    <x:String x:Key="Overlay.Actions.TrimMemory">Очистить рабочий набор</x:String>
+    <x:String x:Key="Overlay.Actions.TrimMemory.Done">Отправлен запрос на освобождение неиспользуемой памяти</x:String>
+    <x:String x:Key="Overlay.Actions.KillGame">Принудительно закрыть игру</x:String>
+    <x:String x:Key="Overlay.Actions.KillGame.Confirm">Нажмите ещё раз для завершения процесса</x:String>
 </ResourceDictionary>

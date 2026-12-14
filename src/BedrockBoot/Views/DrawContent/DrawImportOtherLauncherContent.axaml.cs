@@ -23,15 +23,24 @@ using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Models.Helper;
+using BedrockBoot.Standard.Entity;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls;
 
 namespace BedrockBoot.Views.DrawContent;
 
 public partial class DrawImportOtherLauncherContent : UserControl
 {
-    public DrawImportOtherLauncherContent()
+    private readonly Action<GameFolderInfo>? _onFolderBound;
+
+    public DrawImportOtherLauncherContent() : this(null)
+    {
+    }
+
+    public DrawImportOtherLauncherContent(Action<GameFolderInfo>? onFolderBound)
     {
         InitializeComponent();
+        _onFolderBound = onFolderBound;
         InitializeLauncherList();
     }
 
@@ -63,11 +72,26 @@ public partial class DrawImportOtherLauncherContent : UserControl
                 };
 
                 // 绑定点击事件执行具体的导入逻辑
-                item.Click += (sender, args) =>
+                item.Click += async (sender, args) =>
                 {
-                    launcher.OnImport?.Invoke(launcher.ConfigFile);
-                    // 导入后通常关闭侧边栏
-                    GlobalModel.MainWindow.CloseDraw();
+                    if (launcher.OnImport == null) return;
+
+                    item.IsEnabled = false;
+                    try
+                    {
+                        var folder = await launcher.OnImport(launcher.ConfigFile);
+                        if (folder == null || !GameFolderHelper.TryRegister(folder)) return;
+
+                        GlobalModel.MainWindow.CloseDraw();
+                        if (_onFolderBound != null)
+                            _onFolderBound(folder);
+                        else
+                            await GameFolderHelper.ShowBoundAsync(folder);
+                    }
+                    finally
+                    {
+                        item.IsEnabled = true;
+                    }
                 };
 
                 LaunchersBox.Children.Add(item);

@@ -68,15 +68,12 @@ public class DllModDownloadResult : IDownloadResult
 
     private async Task<IReadOnlyList<Release>> GetReleases()
     {
-        var github = GitHubApiClient.CreateClient();
         var owner = SearchInfo.SourceWebsite.Split("/")[^2];
         var repo = SearchInfo.SourceWebsite.Split("/")[^1];
 
-        var releasesTask = github.Repository.Release.GetAll(owner, repo);
-
         try
         {
-            return (await releasesTask);
+            return await GitHubApiClient.ExecuteAsync(c => c.Repository.Release.GetAll(owner, repo));
         }
         catch (Exception ex)
         {
@@ -108,9 +105,12 @@ public class DllModDownloadResult : IDownloadResult
                         FileSize = (uint)asset.Size,
                         Version = release.TagName,
                         VersionGroup = release.TagName,
-                        OnDownload = (s) =>
+                        OnDownload = async (s) =>
                         {
-                            var chooseInstanceDialog = new DialogChooseGameContent();
+                            var folderIndex = await DownloadPrerequisites.RequireInstalledGameAsync();
+                            if (folderIndex == null) return;
+
+                            var chooseInstanceDialog = new DialogChooseGameContent(folderIndex);
                             DialogHost.Show(new()
                             {
                                 Content = chooseInstanceDialog,
@@ -120,6 +120,7 @@ public class DllModDownloadResult : IDownloadResult
                                 CloseAction = () =>
                                 {
                                     var conf = chooseInstanceDialog.VersionConfig;
+                                    if (conf == null) return;
                                     var fileInfo = info?.Files[asset.Name];
                                     fileInfo?.Url = fileInfo.Url.Replace("{{tag}}", release.TagName);
 

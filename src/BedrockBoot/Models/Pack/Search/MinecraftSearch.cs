@@ -49,7 +49,7 @@ public class MinecraftSearch : ISearch
                 Id = release.ID,
                 Name = release.Key,
                 DateUpdated = Convert.ToDateTime(release.Date),
-                Labels = new List<string>
+                VersionTypeLabels = new List<string>
                 {
                     I18nManager.Instance["Download.Game.Type.Release"],
                     release.BuildType.ToString()
@@ -60,7 +60,7 @@ public class MinecraftSearch : ISearch
                 Id = preview.ID,
                 Name = preview.Key,
                 DateUpdated = Convert.ToDateTime(preview.Date),
-                Labels = new List<string>
+                VersionTypeLabels = new List<string>
                 {
                     I18nManager.Instance["Download.Game.Type.Preview"],
                     preview.BuildType.ToString()
@@ -141,21 +141,25 @@ public class MinecraftSearch : ISearch
             var items = new List<SearchResultItemInfo>();
             currentPageVersions.ForEach(i =>
             {
+                var tags = new List<string>()
+                {
+                    I18nManager.Instance[i.Type switch
+                    {
+                        MinecraftGameTypeVersion.Release => "Download.Game.Type.Release",
+                        MinecraftGameTypeVersion.Preview => "Download.Game.Type.Preview",
+                        MinecraftGameTypeVersion.Beta => "Download.Game.Type.Beta",
+                        _ => "Download.Game.Type.Release"
+                    }],
+                    i.BuildType.ToString()
+                };
+                
                 items.Add(new SearchResultItemInfo
                 {
                     Name = i.Key,
                     Description = $"{i.ID}, {Convert.ToDateTime(i.Date):yyyy-MM-dd}",
-                    HeaderLabels = new List<string>
-                    {
-                        I18nManager.Instance[i.Type switch
-                        {
-                            MinecraftGameTypeVersion.Release => "Download.Game.Type.Release",
-                            MinecraftGameTypeVersion.Preview => "Download.Game.Type.Preview",
-                            MinecraftGameTypeVersion.Beta => "Download.Game.Type.Beta",
-                            _ => "Download.Game.Type.Release"
-                        }],
-                        i.BuildType.ToString()
-                    },
+                    Id = i.ID,
+                    ResourceType = SearchResourceType.Minecraft,
+                    VersionTypeLabels = tags,
                     IconUri = i.Type == MinecraftGameTypeVersion.Release
                         ? "avares://BedrockBoot/Assets/Icon/Logo/Grass.png"
                         : "avares://BedrockBoot/Assets/Icon/Logo/GrassScript.png",

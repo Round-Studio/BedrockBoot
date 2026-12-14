@@ -50,7 +50,6 @@ public partial class SettingGame : ISettingPage
         IsolationTypeBox.SelectedIndex = (int)GlobalModel.Config.Data.IsolationModel;
         IsolationPriority.SelectedIndex = (int)GlobalModel.Config.Data.IsolationPriority;
         CatalogStrategy.SelectedIndex = ((int)GlobalModel.Config.Data.CatalogStrategy) - 1;
-        IsOpenGameLayering.IsChecked = GlobalModel.Config.Data.IsOpenGameLayering;
         IsCheckUwpDependence.IsChecked = GlobalModel.Config.Data.IsCheckUwpDependenceAtLaunch;
         IsUseNeoLaunchBox.IsVisible = false;
         ProtonBtn.IsVisible = false;
@@ -135,15 +134,6 @@ public partial class SettingGame : ISettingPage
             PlatformCore.CoreInit?.UpdateUseNeoLaunch(GlobalModel.Config.Data.IsUseNeoLaunch);
             ProtonBtn.IsVisible = !GlobalModel.Config.Data.IsUseNeoLaunch;
 #endif
-        }
-    }
-
-    private void IsOpenGameLayering_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
-    {
-        if (IsEdit)
-        {
-            GlobalModel.Config.Data.IsOpenGameLayering = (bool)IsOpenGameLayering.IsChecked!;
-            GlobalModel.Config.Save();
         }
     }
 

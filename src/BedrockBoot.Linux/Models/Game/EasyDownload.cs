@@ -123,13 +123,13 @@ public class EasyDownload : IDownload
 
     private void PrepareDownloadDirectory()
     {
-        var versionSavePath = Path.Combine(InstallFolder, "version_save");
+        var versionSavePath = Path.Combine(GameInfoHelper.ResolveGamePath(InstallFolder), "version_save");
         if (!Directory.Exists(versionSavePath)) Directory.CreateDirectory(versionSavePath);
     }
 
     private async Task<string> DownloadPackageAsync(string url, CancellationToken token)
     {
-        var packagePath = Path.Combine(InstallFolder, "version_save", $"{BuildInfo.ID}.insPack");
+        var packagePath = Path.Combine(GameInfoHelper.ResolveGamePath(InstallFolder), "version_save", $"{BuildInfo.ID}.insPack");
 
         if (IsUsePack)
         {
@@ -157,7 +157,7 @@ public class EasyDownload : IDownload
 
         StatusText?.Invoke(Localizer.Get("Core.Download.Status.DownloadingPackage"));
         var downloadCount = BedrockBoot.Core.Global.GlobalModel.Config == null ? 4 : BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount;
-        var downloader = new MultiThreadDownloader(downloadCount, 1024);
+        var downloader = new MultiThreadDownloader(downloadCount, 256 * 1024);
         var speedCalculator = new DownloadSpeedCalculator();
 
         await downloader.DownloadAsync(url, packagePath, new Progress<DownloadProgress>(progress =>
@@ -218,7 +218,7 @@ public class EasyDownload : IDownload
     {
         var installDir = _isUpdate && UpdateDirectory != null
             ? UpdateDirectory
-            : Path.Combine(InstallFolder, GameInfoHelper.GetGameFolderRootName(InstallFolder), GameName);
+            : Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName);
 
         await CoreGlobal.BedrockCore.InstallPackageAsync(new LocalGamePackageOptions
         {

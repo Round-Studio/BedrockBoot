@@ -1,6 +1,7 @@
 ﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:dialog="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;assembly=OnePointUI.Avalonia"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="320" d:DesignHeight="120"
         CanMaximize="False" 
@@ -41,7 +42,7 @@
                 <Button Name="UwpCancelBtn"
                         Content="{DynamicResource LaunchWindow.Status.UWP.Cancel}"
                         Padding="8"
-                        Classes="NoBorder"
+                        Classes="NoBorder ColorFill"
                         Background="{DynamicResource SystemFillColorCriticalBrush}"
                         Click="OnUwpCancelClick"/>
             </StackPanel>
@@ -52,9 +53,10 @@
                     Content="{DynamicResource LaunchWindow.Action.EndProcess}"
                     Padding="8"
                     Background="{DynamicResource SystemFillColorCriticalBrush}"
-                    Classes="NoBorder"
+                    Classes="NoBorder ColorFill"
                     IsEnabled="False"
                     Click="OnKillButtonClick"/>
         </StackPanel>
+        <dialog:DialogHost Name="LaunchDialogHost" />
     </Grid>
 </Window>

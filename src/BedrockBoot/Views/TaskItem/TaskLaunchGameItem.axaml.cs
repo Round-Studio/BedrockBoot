@@ -212,14 +212,31 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                 lc.Launched = process =>
                 {
                     MinecraftProcess = process;
-#if WINDOWS
-                    if (Core.Global.GlobalModel.Config.Data.IsOpenGameLayering)
-                        Dispatcher.UIThread.Invoke(() => new OverlayWindow(process, VersionInfo.Info.Version).Show());
-#endif
                 };
 
                 await lc.LaunchGame();
             }
+#if WINDOWS
+            catch (BedrockBoot.Windows.Models.Game.UwpLaunchException ex)
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    LaunchCompleted?.Invoke();
+                    if (ex.IsPackageAlreadyInstalled)
+                    {
+                        BedrockBoot.Views.Helper.UwpUninstallDialog.ShowConflict();
+                        return;
+                    }
+
+                    DialogHost.Show(new DialogInfo
+                    {
+                        Title = I18nManager.Instance["Shared.Status.Error.Title"],
+                        Content = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message),
+                        CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"]
+                    });
+                });
+            }
+#endif
             catch (TaskCanceledException)
             {
                 // 可选：添加取消状态的 UI 反馈
@@ -230,6 +247,47 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
             }
         });
     }
+
+/*#if WINDOWS
+    private void WatchOverlay(Process process)
+    {
+        OverlayWindow? fallback = null;
+
+        // 监视器属于本次启动，而非某个旧窗。游戏内叠层 Reset 后仍可恢复桌面回退。
+        bool UpdateOverlay()
+        {
+            try
+            {
+                if (!IsCancel && Core.Global.GlobalModel.Config.Data.IsOpenGameLayering && !process.HasExited)
+                {
+                    if (OverlayWindow.IsGameOverlayReady(process.Id))
+                    {
+                        fallback?.Close();
+                    }
+                    else if (fallback == null)
+                    {
+                        fallback = new OverlayWindow(process, VersionInfo.Info.Version, VersionInfo);
+                        fallback.Closed += (_, _) => fallback = null;
+                        fallback.Show();
+                    }
+
+                    return true;
+                }
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                // 进程已释放或无法查询，停止监视，避免继续占用快捷键。
+                Console.WriteLine($"停止监视游戏叠层：{ex.Message}");
+            }
+
+            fallback?.Close();
+            return false;
+        }
+
+        if (UpdateOverlay())
+            DispatcherTimer.Run(UpdateOverlay, TimeSpan.FromMilliseconds(300));
+    }
+#endif*/
 
     public static void Launch(VersionConfig gameInfo)
     {

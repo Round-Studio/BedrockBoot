@@ -31,6 +31,8 @@ internal sealed class PclSeDirectory : IDisposable
     private const uint OpenReparsePoint = 0x00200000;
     private const uint BackupSemantics = 0x02000000;
     private const uint GenericRead = 0x80000000;
+    // 仅请求 FILE_READ_ATTRIBUTES 不参与 Windows 共享检查，无法阻止目录被重命名。
+    private const uint ListDirectory = 0x01;
     private const uint ReadAttributes = 0x80;
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -82,7 +84,7 @@ internal sealed class PclSeDirectory : IDisposable
                 FileAttributes attributes;
                 if (OperatingSystem.IsWindows())
                 {
-                    var handle = CreateFileW(current, ReadAttributes, FileShare.Read, IntPtr.Zero,
+                    var handle = CreateFileW(current, ListDirectory | ReadAttributes, FileShare.Read, IntPtr.Zero,
                         FileMode.Open, BackupSemantics | OpenReparsePoint, IntPtr.Zero);
                     directory._handles.Add(handle);
                     if (handle.IsInvalid) return null;

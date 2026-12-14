@@ -102,6 +102,8 @@ internal static class PclSeImportTests
                 catch (InvalidDataException) { }
             }
 
+            CheckGrowingConfig();
+            if (OperatingSystem.IsWindows()) CheckDirectoryLock(root);
             CheckLinks(root, config, nested);
             Console.WriteLine("PCLSE 导入回归测试通过");
         }
@@ -110,6 +112,48 @@ internal static class PclSeImportTests
             GlobalModel.Config = previous;
             temp.Delete(true);
         }
+    }
+
+    // 模拟读取前看到小文件，随后文件增长，超过 512 KiB 时必须停止读取。
+    private sealed class GrowingConfig() : MemoryStream(new byte[1024 * 1024])
+    {
+        public override long Length => 1;
+    }
+
+    private static void CheckGrowingConfig()
+    {
+        using var stream = new GrowingConfig();
+        try
+        {
+            PclSeConfig.Read(stream);
+            throw new Exception("未拒绝读取中增长的配置文件");
+        }
+        catch (InvalidDataException)
+        {
+            Check(stream.Position == 512 * 1024 + 1, "配置读取必须受字节上限约束");
+        }
+    }
+
+    private static void CheckDirectoryLock(string root)
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(root, "lock", "instance"));
+        using (var pin = PclSeDirectory.Open(directory.FullName))
+        {
+            Check(pin != null, "未能打开测试目录");
+            foreach (var path in new[] { directory.FullName, directory.Parent!.FullName })
+            {
+                try
+                {
+                    Directory.Move(path, path + "-moved");
+                    throw new Exception("检查期间仍可替换目录");
+                }
+                catch (IOException ex) when ((ex.HResult & 0xffff) == 32)
+                {
+                    // ERROR_SHARING_VIOLATION
+                }
+            }
+        }
+        Directory.Move(directory.FullName, directory.FullName + "-released");
     }
 
     private static void CheckLinks(string root, string config, string target)

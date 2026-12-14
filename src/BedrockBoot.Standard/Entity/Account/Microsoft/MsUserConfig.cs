@@ -24,6 +24,7 @@ public class MsUserConfig
 {
     [JsonPropertyName("buid")] public string BUID { get; set; } = Guid.NewGuid().ToString("N");
     [JsonPropertyName("msAuth")] public XboxAuthEntry.AuthResult? AuthResult { get; set; }
+    [JsonPropertyName("xuid")] public string? Xuid { get; set; }
     [JsonPropertyName("userName")] public string? UserName { get; set; }
     [JsonPropertyName("userIconUrl")] public string? UserIconUrl { get; set; }
     [JsonPropertyName("isDefault")] public bool IsDefault { get; set; } = false;

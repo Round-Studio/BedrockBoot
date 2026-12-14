@@ -29,6 +29,7 @@ using BedrockBoot.Standard.Entity.Game.Pack.Archive;
 using BedrockBoot.Standard.Entity.Game.Pack.ResourcePack;
 using BedrockBoot.Standard.Enum;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.Game.Archive;
 using BedrockBoot.Models.Pack.Game.ResourcePack;
 using BedrockBoot.Views.Control.Items;
@@ -59,7 +60,7 @@ public partial class SavesView : UserControl
     public Action<ArchiveInfo>? EditAction { get; set; }
 
     private string SearchKey => SearchBox.Text ?? string.Empty;
-    private string CurrentUser => (UserChooseBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? string.Empty;
+    private string CurrentUser => (UserChooseBox.SelectedItem as UserFolderItem)?.Folder ?? string.Empty;
 
     private void UpdateUI()
     {
@@ -67,12 +68,7 @@ public partial class SavesView : UserControl
 
         var users = new ArchiveCheck(VersionInfo).GetInstanceWorldPackPath();
 
-        UserChooseBox.Items.Clear();
-        foreach (var user in users.Keys)
-            UserChooseBox.Items.Add(new ComboBoxItem
-            {
-                Content = user
-            });
+        UserChooseBox.ItemsSource = GdkUserFolderHelper.GetItems(VersionInfo, users.Keys);
 
         if (users.Count > 0)
         {

@@ -339,48 +339,37 @@ public class XboxLoginStatusChecker
         return false;
     }
     
-    private XboxUserInfo GetXboxUserInfo()
+    private static XboxUserInfo GetXboxUserInfo() => GetLocalXboxUsers().FirstOrDefault() ?? new();
+
+    /// <summary>仅读取本机 Xbox 资料，不启动服务或执行完整登录状态检测。</summary>
+    public static IEnumerable<XboxUserInfo> GetLocalXboxUsers()
     {
-        var userInfo = new XboxUserInfo();
-        
-        try
+        if (!OperatingSystem.IsWindows()) yield break;
+
+        foreach (var path in new[] { @"Software\Microsoft\XboxLive", @"Software\Microsoft\Xbox\Identity" })
         {
-            // 尝试从注册表获取更多用户信息
-            string[] registryPaths = new[]
+            XboxUserInfo? user = null;
+            try
             {
-                @"Software\Microsoft\XboxLive",
-                @"Software\Microsoft\Xbox\Identity"
-            };
-            
-            foreach (var path in registryPaths)
-            {
-                using (var key = Registry.CurrentUser.OpenSubKey(path))
+                using var key = Registry.CurrentUser.OpenSubKey(path);
+                if (key == null) continue;
+
+                user = new XboxUserInfo
                 {
-                    if (key != null)
-                    {
-                        userInfo.XUID = key.GetValue("UserXUID")?.ToString() ?? 
-                                       key.GetValue("Xuid")?.ToString();
-                        userInfo.Gamertag = key.GetValue("Gamertag")?.ToString();
-                        userInfo.UserId = key.GetValue("UserId")?.ToString();
-                        userInfo.Email = key.GetValue("Email")?.ToString();
-                        userInfo.DisplayName = key.GetValue("DisplayName")?.ToString();
-                        
-                        // 获取令牌过期时间
-                        var expirationObj = key.GetValue("TicketExpiration");
-                        if (expirationObj != null && expirationObj is byte[] bytes && bytes.Length >= 8)
-                        {
-                            long fileTime = BitConverter.ToInt64(bytes, 0);
-                            userInfo.TokenExpiration = DateTime.FromFileTime(fileTime);
-                        }
-                        
-                        break;
-                    }
-                }
+                    XUID = key.GetValue("UserXUID")?.ToString() ?? key.GetValue("Xuid")?.ToString(),
+                    Gamertag = key.GetValue("Gamertag")?.ToString(),
+                    UserId = key.GetValue("UserId")?.ToString(),
+                    Email = key.GetValue("Email")?.ToString(),
+                    DisplayName = key.GetValue("DisplayName")?.ToString()
+                };
+                if (key.GetValue("TicketExpiration") is byte[] { Length: >= 8 } bytes)
+                    user.TokenExpiration = DateTime.FromFileTime(BitConverter.ToInt64(bytes, 0));
             }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+                                       System.Security.SecurityException or ArgumentOutOfRangeException) { }
+
+            if (user != null) yield return user;
         }
-        catch { }
-        
-        return userInfo;
     }
     
     private bool DetermineLoginStatus(XboxStatus status)

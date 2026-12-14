@@ -32,8 +32,7 @@ public partial class DialogChooseGameContent : ISetting
 {
     private List<VersionConfig>? Versions;
     private readonly int? _preferredFolderIndex;
-    public string SelectUser => Users[InstanceUsers.SelectedIndex];
-    public List<string> Users { get; set; }
+    public string? SelectUser => (InstanceUsers.SelectedItem as UserFolderItem)?.Folder;
 
     public DialogChooseGameContent() : this(null)
     {
@@ -46,7 +45,11 @@ public partial class DialogChooseGameContent : ISetting
         Update();
     }
 
-    public DialogChooseGameContent(bool isEnableChooseUser = false) : this() => UserBox.IsVisible = isEnableChooseUser;
+    public DialogChooseGameContent(bool isEnableChooseUser = false) : this()
+    {
+        UserBox.IsVisible = isEnableChooseUser;
+        if (isEnableChooseUser) UpdateUsers();
+    }
 
     public VersionConfig? VersionConfig
     {
@@ -121,30 +124,20 @@ public partial class DialogChooseGameContent : ISetting
 
     private void GameInstance_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (GameInstance == null || GameInstance.SelectedIndex < 0) return;
-        if (Versions == null || Versions.Count == 0) return;
-        if (GameInstance.SelectedIndex >= Versions.Count) return;
-        UpdateUsers();
+        if (IsEnabled) UpdateUsers();
     }
 
     private void UpdateUsers()
     {
-        if (Versions == null || Versions.Count == 0)
+        if (!UserBox.IsVisible) return;
+        if (VersionConfig is not { } instance)
         {
-            InstanceUsers.ItemsSource = new List<string>();
+            InstanceUsers.ItemsSource = null;
             return;
         }
 
-        var selectedIndex = GameInstance?.SelectedIndex ?? -1;
-        if (selectedIndex < 0 || selectedIndex >= Versions.Count)
-        {
-            InstanceUsers.ItemsSource = new List<string>();
-            return;
-        }
-
-        var instance = Versions[selectedIndex];
-        Users = IsolationCore.GetInstanceUsers(instance) ?? new List<string>();
-        InstanceUsers.ItemsSource = Users;
-        InstanceUsers.SelectedIndex = Users.Count > 0 ? 0 : -1;
+        var users = IsolationCore.GetInstanceUsers(instance);
+        InstanceUsers.ItemsSource = GdkUserFolderHelper.GetItems(instance, users);
+        InstanceUsers.SelectedIndex = users.Count > 0 ? 0 : -1;
     }
 }

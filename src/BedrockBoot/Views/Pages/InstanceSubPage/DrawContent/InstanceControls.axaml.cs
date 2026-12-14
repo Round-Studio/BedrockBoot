@@ -284,7 +284,7 @@ public partial class InstanceControls : ISetting
             AccountButton = DialogButtons.CloseButton,
             CloseAction = () =>
             {
-                var user = dialog.ChooseUser;
+                if (dialog.ChooseUser is not { } user) return;
                 Core.Global.GlobalModel.Config.Data.PublicOptionsConfig = new()
                 {
                     PubOptionsInstancePath = VersionInfo.VersionPath,

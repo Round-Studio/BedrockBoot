@@ -21,6 +21,7 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using BedrockBoot.Standard.Entity.Game;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.Game.Server;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.Control.Items;
@@ -49,7 +50,7 @@ public partial class InstanceServer : ISetting
 
     private static I18nManager i18n => I18nManager.Instance;
 
-    private int SelIndex => UserChooseBox.SelectedIndex;
+    private string? CurrentUser => (UserChooseBox.SelectedItem as UserFolderItem)?.Folder;
     public VersionConfig VersionConfig { get; set; }
 
     /// <summary>
@@ -60,15 +61,8 @@ public partial class InstanceServer : ISetting
         if (_serverManager == null) return;
 
         IsEdit = false;
-        UserChooseBox.Items.Clear();
-
         var servers = _serverManager.GetServers();
-        foreach (var user in servers)
-            UserChooseBox.Items.Add(new ComboBoxItem
-            {
-                Content = user.Key,
-                Tag = user.Value
-            });
+        UserChooseBox.ItemsSource = GdkUserFolderHelper.GetItems(VersionConfig, servers.Keys);
 
         if (servers.Count >= 1)
         {
@@ -123,7 +117,7 @@ public partial class InstanceServer : ISetting
     /// </summary>
     private void AddServerBtn_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (_serverManager == null || SelIndex < 0) return;
+        if (_serverManager == null || CurrentUser is not { } currentUser) return;
 
         var body = new DialogAddGameServerContent();
         DialogHost.Show(new DialogInfo
@@ -134,14 +128,9 @@ public partial class InstanceServer : ISetting
             PrimaryButtonText = i18n["MainWindow.Common.Cancel"],
             CloseAction = () =>
             {
-                // 安全获取当前选中的用户 Key
-                var userKeys = _serverManager.GetServers().Keys.ToList();
-                if (SelIndex < userKeys.Count)
-                {
-                    var currentUser = userKeys[SelIndex];
-                    _serverManager.AddServer(currentUser, body.ServerItemInfo);
-                    UpdateServer(currentUser);
-                }
+                if (!_serverManager.GetServers().ContainsKey(currentUser)) return;
+                _serverManager.AddServer(currentUser, body.ServerItemInfo);
+                UpdateServer(currentUser);
             }
         });
     }
@@ -152,8 +141,7 @@ public partial class InstanceServer : ISetting
         {
             _searchKey = SearchBox.Text ?? string.Empty;
 
-            var userKeys = _serverManager.GetServers().Keys.ToList();
-            if (SelIndex >= 0 && SelIndex < userKeys.Count) UpdateServer(userKeys[SelIndex]);
+            if (CurrentUser is { } user) UpdateServer(user);
         }
     }
 
@@ -161,8 +149,7 @@ public partial class InstanceServer : ISetting
     {
         if (IsEdit && _serverManager != null)
         {
-            var userKeys = _serverManager.GetServers().Keys.ToList();
-            if (SelIndex >= 0 && SelIndex < userKeys.Count) UpdateServer(userKeys[SelIndex]);
+            if (CurrentUser is { } user) UpdateServer(user);
         }
     }
 }

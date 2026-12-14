@@ -216,6 +216,7 @@ public static class MsAccountManager
                         ExpiresIn = expiresIn,
                         SavedAt = DateTime.Now,
                     },
+                    Xuid = xstsToken.xuid == userInfo.Id ? xstsToken.xuid : null,
                     UserName = gamertag,
                     UserIconUrl = avatarUrl,
                     IsMsal = isMsal,

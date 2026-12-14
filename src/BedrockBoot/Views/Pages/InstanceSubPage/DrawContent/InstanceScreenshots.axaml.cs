@@ -17,7 +17,6 @@
  */
 
 using System.Collections.Generic;
-using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using BedrockBoot.Standard.Entity.Game;
@@ -48,10 +47,9 @@ public partial class InstanceScreenshots : ISetting
     public void UpdateUI()
     {
         IsEdit = false;
-        UserChooseBox.Items.Clear();
         var users = new ScreenshotsManager(VersionInfo).GetScreenshots();
-        users.Keys.ToList().ForEach(u => UserChooseBox.Items.Add(u));
-        UserChooseBox.SelectedIndex = 0;
+        UserChooseBox.ItemsSource = GdkUserFolderHelper.GetItems(VersionInfo, users.Keys);
+        UserChooseBox.SelectedIndex = users.Count > 0 ? 0 : -1;
         UpdateScreenshots(users);
 
         IsEdit = true;
@@ -64,14 +62,13 @@ public partial class InstanceScreenshots : ISetting
 
     private void UpdateScreenshots(Dictionary<string, List<ScreenshotsInfo>> users)
     {
-        if (UserChooseBox.SelectedIndex <= -1)
-            return;
-        var screenshots = users.Values.ToList()[UserChooseBox.SelectedIndex];
         ScreenshotsBox.Children.Clear();
-        screenshots.ForEach(ph => ScreenshotsBox.Children.Add(new ScreenshotsItem(ph)));
-        NullBox.IsVisible = false;
+        NullBox.IsVisible = true;
+        if (UserChooseBox.SelectedItem is not UserFolderItem user ||
+            !users.TryGetValue(user.Folder, out var screenshots)) return;
 
-        if (screenshots.Count <= 0) NullBox.IsVisible = true;
+        screenshots.ForEach(ph => ScreenshotsBox.Children.Add(new ScreenshotsItem(ph)));
+        NullBox.IsVisible = screenshots.Count == 0;
     }
 
     private void UserChooseBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -82,9 +79,8 @@ public partial class InstanceScreenshots : ISetting
 
     private void OpenFolderBtn_OnClick(object? sender, RoutedEventArgs e)
     {
+        if (UserChooseBox.SelectedItem is not UserFolderItem user) return;
         var paths = new ScreenshotsManager(VersionInfo).GetInstanceScreenshotsPath();
-        var path = paths.Values.ToList()[UserChooseBox.SelectedIndex];
-
-        PlatformCore.OpenFolder!.Open(path);
+        if (paths.TryGetValue(user.Folder, out var path)) PlatformCore.OpenFolder!.Open(path);
     }
 }

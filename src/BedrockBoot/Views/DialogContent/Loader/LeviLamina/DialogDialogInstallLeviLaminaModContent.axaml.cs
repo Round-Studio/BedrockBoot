@@ -98,6 +98,7 @@ public partial class DialogInstallLeviLaminaModContent : UserControl
         if (string.IsNullOrEmpty(tooth)) return;
 
         await LeviModInstallFinalizer.FinalizeAsync(_savePath, tooth, null);
+        _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(_savePath);
     }
 
     public void Dispose()

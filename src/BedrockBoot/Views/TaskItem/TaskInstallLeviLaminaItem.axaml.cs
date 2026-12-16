@@ -114,6 +114,7 @@ public partial class TaskInstallLeviLaminaItem : UserControl, ITaskItem
 
         Dispatcher.UIThread.Post(() =>
         {
+            if (!_failed) _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(_instance.VersionPath);
             CardTitle.Text = _failed
                 ? I18nManager.Instance["Task.LeviLamina.Notice.Failed"]
                 : I18nManager.Instance["Task.LeviLamina.Status.Completed"];

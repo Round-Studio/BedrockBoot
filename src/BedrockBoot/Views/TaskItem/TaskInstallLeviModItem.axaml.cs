@@ -84,6 +84,7 @@ public partial class TaskInstallLeviModItem : UserControl, ITaskItem
             var tooth = _installString.Split('@')[0].Split('#')[0];
             if (!string.IsNullOrEmpty(tooth))
                 await LeviModInstallFinalizer.FinalizeAsync(_instanceRootPath, tooth, null);
+            _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(_instanceRootPath);
         }
         catch (Exception ex)
         {

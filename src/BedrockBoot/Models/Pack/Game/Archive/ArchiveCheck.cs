@@ -155,6 +155,7 @@ public class ArchiveCheck
             CopyDirectory(worldPath, Path.Combine(path.Value, Path.GetFileName(worldPath)));
             imported = true;
         }
+        if (imported) _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(VersionConfig.VersionPath);
         return imported;
     }
     

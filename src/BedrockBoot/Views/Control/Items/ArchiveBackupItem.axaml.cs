@@ -181,6 +181,7 @@ public partial class ArchiveBackupItem : UserControl
             {
                 if (BackupInfo != null)
                     GlobalModel.ArchiveBackup.DeleteArchiveBackup(_manifest.Uuid, BackupInfo.FolderID);
+                    _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(_archiveInfo.VersionInfo?.VersionPath);
 
                 RefreshCallBack?.Invoke();
             }

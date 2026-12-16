@@ -82,6 +82,14 @@ public partial class DrawInstanceContent : UserControl
     }
 
     public VersionConfig VersionInfo { get; set; }
+
+    internal static void RefreshStorage(Avalonia.Visual item)
+    {
+        var instance = item.FindAncestorOfType<DrawInstanceContent>()?.VersionInfo;
+        if (instance?.VersionPath is { } path)
+            _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(path);
+    }
+
     public bool IsEditMode { get; set; }
 
 

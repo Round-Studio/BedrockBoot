@@ -205,6 +205,7 @@ public partial class ArchiveItem : UserControl
             PrimaryAction = () =>
             {
                 ArchiveInfo.Delete();
+                _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(ArchiveInfo.VersionInfo?.VersionPath);
 
                 RefreshCallBack?.Invoke();
             }

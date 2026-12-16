@@ -126,6 +126,7 @@ public partial class TaskImportIntegrationPackItem : UserControl, ITaskItem
 
                 if (progress.Status == InstallIntegrationProgressType.Success)
                 {
+                    _ = BedrockBoot.Models.Helper.StorageRefresh.InstalledAsync(installFolder, installName);
                     ReportProgress(100, text);
                     Dispatcher.UIThread.Invoke(() => { InsInstallGameBar.Value = (int)progress.Progress; });
                     SuccessCallBack?.Invoke();

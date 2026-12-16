@@ -104,6 +104,7 @@ public partial class InstanceServer : ISetting
                 DeleteServer = info =>
                 {
                     _serverManager.DeleteServer(userKey, info);
+                    _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(VersionConfig.VersionPath);
                     UpdateServer(userKey);
                 }
             });

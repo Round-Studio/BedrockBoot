@@ -41,7 +41,7 @@
             <settings:SettingExpander IsExpanded="True" Glyph="&#xE950;"
                                       Header="{DynamicResource Settings.Universal.Cache.ManualTitle}">
                 <settings:SettingExpander.RightContent>
-                    <Button Name="RefreshButton" IsVisible="False" Click="Refresh_OnClick"
+                    <Button Name="RefreshButton" Classes="NoBorder" IsVisible="False" Click="Refresh_OnClick"
                             Width="32" Height="32" Padding="0" VerticalAlignment="Center"
                             HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                             ToolTip.Tip="{DynamicResource Settings.Universal.Cache.Scan}"

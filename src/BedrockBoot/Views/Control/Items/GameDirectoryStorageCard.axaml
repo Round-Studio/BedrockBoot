@@ -23,7 +23,7 @@
                         <TextBlock Name="LastScanTime" FontSize="12" Text="{DynamicResource Settings.Universal.Cache.ScanRestore}" />
                     </StackPanel>
                 </StackPanel>
-                <Button Grid.Column="1" Name="RefreshInstalledButton" IsVisible="False" Click="Refresh_OnClick" VerticalAlignment="Top"
+                <Button Grid.Column="1" Name="RefreshInstalledButton" Classes="NoBorder" IsVisible="False" Click="Refresh_OnClick" VerticalAlignment="Top"
                         Width="32" Height="32" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                         ToolTip.Tip="{DynamicResource Settings.Universal.Cache.InstalledRefresh}"
                         AutomationProperties.Name="{DynamicResource Settings.Universal.Cache.InstalledRefresh}">

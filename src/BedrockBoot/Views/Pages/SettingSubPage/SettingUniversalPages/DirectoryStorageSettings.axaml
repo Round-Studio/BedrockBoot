@@ -64,21 +64,23 @@
                                                     <settings:FontIcon Glyph="&#xE74D;" FontSize="15" />
                                                 </Button>
                                                 <Image DockPanel.Dock="Left" Width="28" Height="28" Margin="0,0,6,0" DataContextChanged="Icon_OnDataContextChanged" />
-                                                <Button DockPanel.Dock="Right" Tag="Controls" Click="StorageSection_OnClick" Classes="NoBorder"
-                                                        Width="30" Height="30" Padding="5" Margin="4,0,0,0"
-                                                        AutomationProperties.Name="{DynamicResource Draw.Instance.Tab.Controls}"
-                                                        ToolTip.Tip="{DynamicResource Draw.Instance.Tab.Controls}">
-                                                    <settings:FontIcon Glyph="&#xE713;" FontSize="15" />
-                                                </Button>
+                                                <items:InstanceFolderButton DockPanel.Dock="Right" Margin="4,0,0,0"
+                                                    Width="30" Height="30" Padding="5"
+                                                    DataContextChanged="FolderButton_OnDataContextChanged">
+                                                    <settings:FontIcon Glyph="&#xE8B7;" FontSize="15" />
+                                                </items:InstanceFolderButton>
                                                 <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontSize="16"
                                                            FontWeight="SemiBold" TextWrapping="Wrap" />
                                             </DockPanel>
                                             <TextBlock Text="{Binding VersionLabel}" FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
                                         </StackPanel>
-                                        <items:InstanceFolderButton Grid.Column="1" VerticalAlignment="Top"
-                                            AutomationProperties.Name="{DynamicResource Settings.Universal.Cache.MoreActions}"
-                                            ToolTip.Tip="{DynamicResource Settings.Universal.Cache.MoreActions}"
-                                            DataContextChanged="FolderButton_OnDataContextChanged" />
+                                        <Button Grid.Column="1" VerticalAlignment="Top" Tag="Controls"
+                                                Click="StorageSection_OnClick" Classes="NoBorder"
+                                                Width="32" Height="32" Padding="6"
+                                                AutomationProperties.Name="{DynamicResource Draw.Instance.Tab.Controls}"
+                                                ToolTip.Tip="{DynamicResource Draw.Instance.Tab.Controls}">
+                                            <settings:FontIcon Glyph="&#xE712;" FontSize="16" />
+                                        </Button>
                                     </Grid>
                                     <WrapPanel>
                                         <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,2,14,2">

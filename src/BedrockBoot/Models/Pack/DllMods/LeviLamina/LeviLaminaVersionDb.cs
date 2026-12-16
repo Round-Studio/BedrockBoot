@@ -22,9 +22,10 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.Core.Models.Download;
+using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Models.Global;
 
 namespace BedrockBoot.Models.Pack.DllMods.LeviLamina;
 
@@ -32,89 +33,158 @@ public class LeviLaminaVersionDb
 {
     [JsonPropertyName("format_version")] public int FormatVersion { get; set; }
 
-    [JsonPropertyName("versions")] public Dictionary<string, List<string>> Versions { get; set; }
+    [JsonPropertyName("versions")] public Dictionary<string, List<string>> Versions { get; set; } = new();
 
-    private static LeviLaminaVersionDb _cache;
-    private static DateTime _cacheTime;
-    private static readonly TimeSpan _cacheDuration = TimeSpan.FromMinutes(30);
-    private static readonly object _lock = new object();
+    internal static readonly string CacheFilePath = Path.Combine(PathsList.TempPath, "levilamina_version_cache.json");
+    private static readonly TimeSpan CacheMaxAge = TimeSpan.FromHours(24);
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
     private static readonly IComparer<string> VersionComparer = Comparer<string>.Create(CompareVersions);
-
-    private static Task<LeviLaminaVersionDb>? _pendingRefresh;
+    private static readonly object CacheGate = new();
+    private static LeviLaminaVersionDb? _cache;
+    private static DateTime _cacheTime;
     private static DateTime _retryAfter;
+    private static int _cacheGeneration;
+    private static Task<LeviLaminaVersionDb?>? _pendingRefresh;
 
-    public static Task<LeviLaminaVersionDb> FetchAsync(bool forceRefresh = false)
+    public static Task<LeviLaminaVersionDb?> FetchAsync(bool forceRefresh = false)
     {
-        lock (_lock)
+        lock (CacheGate)
         {
             if (_pendingRefresh is { IsCompleted: false }) return _pendingRefresh;
+            if (!forceRefresh && CanReuseCache()) return Task.FromResult(_cache);
 
-            var now = DateTime.UtcNow;
-            if (!forceRefresh && ((_cache != null && now - _cacheTime < _cacheDuration) || now < _retryAfter))
-                return Task.FromResult(_cache);
-
-            return _pendingRefresh = Task.Run(RefreshAsync);
+            // A cold start may need disk I/O. Keep it off the caller's UI thread.
+            var generation = _cacheGeneration;
+            return Task.Run(() => LoadOrRefresh(forceRefresh, generation));
         }
     }
 
-    private static async Task<LeviLaminaVersionDb> RefreshAsync()
+    private static bool CanReuseCache()
     {
+        var now = DateTime.UtcNow;
+        return now < _retryAfter || (_cache != null && _cacheTime <= now && now - _cacheTime < CacheMaxAge);
+    }
+
+    private static Task<LeviLaminaVersionDb?> LoadOrRefresh(bool forceRefresh, int generation)
+    {
+        lock (CacheGate)
+        {
+            if (generation != _cacheGeneration) return Task.FromResult(_cache);
+            if (_pendingRefresh is { IsCompleted: false }) return _pendingRefresh;
+            if (_cache == null && DateTime.UtcNow >= _retryAfter &&
+                CacheFiles.Describe(PathsList.TempPath, CacheFilePath) is { } file)
+            {
+                try
+                {
+                    // Retain the original timestamp so a failed refresh never renews stale data.
+                    _cache = ReadDatabase(file.Path);
+                    _cacheTime = file.LastWriteUtc;
+                }
+                catch (Exception ex) when (ex is JsonException || CacheFiles.IsFileError(ex))
+                {
+                    Console.WriteLine($"[LeviLamina] Cannot read version cache: {ex.Message}");
+                }
+            }
+
+            if (!forceRefresh && CanReuseCache()) return Task.FromResult(_cache);
+            return _pendingRefresh = RefreshAsync(generation);
+        }
+    }
+
+    private static LeviLaminaVersionDb ReadDatabase(string path)
+    {
+        using var stream = File.OpenRead(path);
+        var result = JsonSerializer.Deserialize<LeviLaminaVersionDb>(stream, JsonOptions);
+        if (result?.Versions is not { Count: > 0 } versions ||
+            versions.Any(pair => string.IsNullOrWhiteSpace(pair.Key) || pair.Value == null ||
+                                 pair.Value.Any(string.IsNullOrWhiteSpace)) ||
+            !versions.Values.Any(list => list.Count > 0))
+            throw new JsonException("Invalid or empty LeviLamina version list.");
+        return result;
+    }
+
+    private static async Task<LeviLaminaVersionDb?> RefreshAsync(int generation)
+    {
+        string? tempFile = null;
         try
         {
-            string tempFile = Path.Combine(Path.GetTempPath(), $"levilamina-versiondb-{Guid.NewGuid():N}.json");
+            tempFile = Path.Combine(Path.GetTempPath(), $"levilamina-versiondb-{Guid.NewGuid():N}.json");
             var downloader = new GithubFilesDownloader();
-            await downloader.DownloadAsync(
-                "https://github.com/LiteLDev/levilamina-client-version-db/raw/main/v2/version-db.json",
-                tempFile, null, CancellationToken.None);
+            if (!await downloader.DownloadAsync(
+                    "https://github.com/LiteLDev/levilamina-client-version-db/raw/main/v2/version-db.json",
+                    tempFile))
+                throw new IOException("Version download did not complete.");
 
-            string json = await File.ReadAllTextAsync(tempFile);
-            try
+            var result = ReadDatabase(tempFile);
+            lock (CacheGate)
             {
-                File.Delete(tempFile);
-            }
-            catch
-            {
-            }
-
-            var options = new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            };
-            var result = JsonSerializer.Deserialize<LeviLaminaVersionDb>(json, options);
-
-            lock (_lock)
-            {
-                if (result?.Versions == null) throw new JsonException("Missing versions");
+                // An in-flight request must not repopulate a cache the user just cleared.
+                if (generation != _cacheGeneration) return result;
                 _retryAfter = DateTime.MinValue;
                 _cache = result;
                 _cacheTime = DateTime.UtcNow;
+                try
+                {
+                    CacheFiles.EnsurePlainDirectory(PathsList.TempPath);
+                    if (CacheFiles.IsKnownMissing(CacheFilePath) ||
+                        CacheFiles.Describe(PathsList.TempPath, CacheFilePath) != null)
+                        CacheFiles.WriteAtomically(CacheFilePath, JsonSerializer.SerializeToUtf8Bytes(result));
+                }
+                catch (Exception ex) when (CacheFiles.IsFileError(ex))
+                {
+                    Console.WriteLine($"[LeviLamina] Cannot save version cache: {ex.Message}");
+                }
             }
-
             return result;
         }
-        catch
+        catch (Exception ex)
         {
-            lock (_lock)
+            lock (CacheGate)
             {
+                if (generation != _cacheGeneration) return null;
                 _retryAfter = DateTime.UtcNow.AddMinutes(1);
+                Console.WriteLine($"[LeviLamina] Version refresh failed, cached={_cache != null}: {ex.Message}");
                 return _cache;
             }
         }
+        finally
+        {
+            try { if (tempFile != null) File.Delete(tempFile); }
+            catch (Exception ex) when (CacheFiles.IsFileError(ex))
+            {
+                Console.WriteLine($"[LeviLamina] Cannot remove temporary download: {ex.Message}");
+            }
+        }
     }
 
-    public static LeviLaminaVersionDb Fetch(bool forceRefresh = false)
-    {
-        return FetchAsync(forceRefresh).GetAwaiter().GetResult();
-    }
+    public static LeviLaminaVersionDb? Fetch(bool forceRefresh = false) =>
+        FetchAsync(forceRefresh).GetAwaiter().GetResult();
 
     public static void ClearCache()
     {
-        lock (_lock)
+        lock (CacheGate)
         {
-            _cache = null;
-            _cacheTime = DateTime.MinValue;
-            _retryAfter = DateTime.MinValue;
+            if (CacheFiles.Describe(PathsList.TempPath, CacheFilePath) is { } file)
+                CacheFiles.TryDelete(file);
+            ResetMemory();
         }
+    }
+
+    internal static void ClearPreviewed(Func<bool> clearDisk)
+    {
+        lock (CacheGate)
+        {
+            if (clearDisk()) ResetMemory();
+        }
+    }
+
+    private static void ResetMemory()
+    {
+        _cache = null;
+        _cacheTime = DateTime.MinValue;
+        _retryAfter = DateTime.MinValue;
+        _pendingRefresh = null;
+        _cacheGeneration++;
     }
 
     public List<string> GetLeviLaminaVersions(string? bedrockVersion)

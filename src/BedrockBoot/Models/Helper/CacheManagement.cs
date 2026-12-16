@@ -23,6 +23,7 @@ using System.IO;
 using System.Linq;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina;
 using BedrockBoot.Models.Translate;
 
 using Kind = BedrockBoot.Standard.Enum.Config.CacheCleanupCategories;
@@ -71,7 +72,8 @@ internal static class CacheManagement
     private static Dictionary<Kind, IReadOnlyList<CacheFiles.Entry>> ScanOrdinaryCaches() => new()
     {
         [Kind.Images] = ImageLoader.PreviewDiskCache(),
-        [Kind.Versions] = DescribeSingle(VersionHelper.CacheFilePath),
+        [Kind.Versions] = [.. DescribeSingle(VersionHelper.CacheFilePath),
+            .. DescribeSingle(LeviLaminaVersionDb.CacheFilePath)],
         [Kind.Translations] = DescribeSingle(TranslationCache.CacheFilePath)
     };
 
@@ -83,26 +85,32 @@ internal static class CacheManagement
         var packagesBusy = false;
         var indexUpdated = true;
 
-        void Remove(CacheFiles.Entry file, bool checkForOpenHandle = false)
+        bool Remove(CacheFiles.Entry file, bool checkForOpenHandle = false)
         {
             if (CacheFiles.TryDelete(file, checkForOpenHandle))
             {
                 removed++;
                 removedBytes += file.Bytes;
+                return true;
             }
-            else
-            {
-                skipped++;
-            }
+            skipped++;
+            return false;
         }
 
         if (selected.Contains(Kind.Images))
             ImageLoader.ClearPreviewedFiles(preview.Files[Kind.Images], file => Remove(file));
         if (selected.Contains(Kind.Versions))
-            VersionHelper.ClearPreviewed(() =>
+        {
+            foreach (var file in preview.Files[Kind.Versions])
             {
-                foreach (var file in preview.Files[Kind.Versions]) Remove(file);
-            });
+                if (CacheFiles.PathComparer.Equals(file.Path, VersionHelper.CacheFilePath))
+                    VersionHelper.ClearPreviewed(() => Remove(file));
+                else if (CacheFiles.PathComparer.Equals(file.Path, LeviLaminaVersionDb.CacheFilePath))
+                    LeviLaminaVersionDb.ClearPreviewed(() => Remove(file));
+                else
+                    skipped++;
+            }
+        }
         if (selected.Contains(Kind.Translations))
             TranslationCache.ClearPreviewed(() =>
             {

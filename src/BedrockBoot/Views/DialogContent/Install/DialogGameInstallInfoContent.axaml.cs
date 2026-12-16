@@ -202,8 +202,8 @@ public partial class DialogGameInstallInfoContent : UserControl
             {
                 try
                 {
-                    _leviLaminaVersions = (await LeviLaminaVersionDb.FetchAsync())
-                        .GetLeviLaminaVersions(BuildInfo.ID);
+                    var database = await LeviLaminaVersionDb.FetchAsync();
+                    _leviLaminaVersions = database?.GetLeviLaminaVersions(BuildInfo.ID) ?? [];
                 }
                 catch
                 {

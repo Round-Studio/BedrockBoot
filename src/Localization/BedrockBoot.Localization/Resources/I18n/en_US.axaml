@@ -2520,11 +2520,11 @@
     <x:String x:Key="Settings.Universal.Cache.InstalledFailed">Could not calculate instance sizes. Refresh to retry.</x:String>
     <x:String x:Key="Settings.Universal.Cache.Description">Only selected caches will be cleared. Installed games, worlds and the shared library are unaffected.</x:String>
     <x:String x:Key="Settings.Universal.Cache.Images">Cached images</x:String>
-    <x:String x:Key="Settings.Universal.Cache.Versions">Cached game version list</x:String>
+    <x:String x:Key="Settings.Universal.Cache.Versions">Cached version lists</x:String>
     <x:String x:Key="Settings.Universal.Cache.Translations">Cached translations</x:String>
     <x:String x:Key="Settings.Universal.Cache.Packages">Cached game installation packages</x:String>
     <x:String x:Key="Settings.Universal.Cache.PackageWarning">The launcher may need to download these packages again. Finish any installations and close other launcher copies before clearing them.</x:String>
-    <x:String x:Key="Settings.Universal.Cache.VersionsWarning">The list will refresh next time you browse available versions. Installed games are unaffected.</x:String>
+    <x:String x:Key="Settings.Universal.Cache.VersionsWarning">The next time you browse Minecraft or LeviLamina versions, the corresponding list will refresh. Installed games are unaffected.</x:String>
     <x:String x:Key="Settings.Universal.Cache.StartScan">Start scan</x:String>
     <x:String x:Key="Settings.Universal.Cache.Modified"> (modified, may be inaccurate)</x:String>
     <x:String x:Key="Settings.Universal.Cache.LastScan">Last scanned  {0}</x:String>

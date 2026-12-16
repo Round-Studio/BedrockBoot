@@ -2522,11 +2522,11 @@
     <x:String x:Key="Settings.Universal.Cache.InstalledFailed">无法统计实例大小。可刷新重试。</x:String>
     <x:String x:Key="Settings.Universal.Cache.Description">仅清理勾选的缓存。已安装的游戏、存档和共享资源库不受影响。</x:String>
     <x:String x:Key="Settings.Universal.Cache.Images">缓存的图片</x:String>
-    <x:String x:Key="Settings.Universal.Cache.Versions">缓存的游戏版本列表</x:String>
+    <x:String x:Key="Settings.Universal.Cache.Versions">缓存的版本列表</x:String>
     <x:String x:Key="Settings.Universal.Cache.Translations">缓存的翻译结果</x:String>
     <x:String x:Key="Settings.Universal.Cache.Packages">缓存的游戏安装包</x:String>
     <x:String x:Key="Settings.Universal.Cache.PackageWarning">清理后可能需要重新下载安装包。请先结束安装任务，并关闭其他启动器窗口。</x:String>
-    <x:String x:Key="Settings.Universal.Cache.VersionsWarning">清理后，下次查看可下载的游戏版本时会重新获取列表。已安装的游戏不受影响。</x:String>
+    <x:String x:Key="Settings.Universal.Cache.VersionsWarning">清理后，下次查看 Minecraft 或 LeviLamina 的可用版本时会重新获取对应列表。已安装的游戏不受影响。</x:String>
     <x:String x:Key="Settings.Universal.Cache.StartScan">开始扫描</x:String>
     <x:String x:Key="Settings.Universal.Cache.Modified">（已修改，可能不准确）</x:String>
     <x:String x:Key="Settings.Universal.Cache.LastScan">上次扫描时间  {0}</x:String>

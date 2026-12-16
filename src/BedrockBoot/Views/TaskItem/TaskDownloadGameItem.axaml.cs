@@ -205,6 +205,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
                 InsShareDataBar.Value = 0;
             });
 
+            using var lease = SharedAssetStorage.BeginChange(gameRoot);
             new ShareCore(gameRoot).MigrateInstanceToShareData(instance, UpdateShareProgress);
             UpdateShareProgress(1);
         }
@@ -280,7 +281,12 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
             // 安装成功后才检测资源共享：在 installed 回调之前完成合并，
             // 这样刷新版本列表和接力安装 LeviLamina 看到的都是合并后的实例
-            if (_installCompleted && !_installFailed && !_installCanceled) MigrateShareData();
+            if (IsInstallSucceeded)
+            {
+                MigrateShareData();
+                _ = BedrockBoot.Models.Helper.StorageRefresh.InstalledAsync(InstallFolder, GameName,
+                    HasShareData && BuildInfo.BuildType != MinecraftBuildTypeVersion.UWP);
+            }
 
             // 无论成功、失败还是取消都要回调，由调用方按 IsInstallSucceeded 决定后续动作
             installed?.Invoke();

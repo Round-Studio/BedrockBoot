@@ -28,8 +28,11 @@ public static class CacheFiles
     private const FileAttributes UnsafeAttributes = FileAttributes.ReparsePoint | FileAttributes.Offline |
                                                    FileAttributes.Device;
 
-    public static bool IsPlainDirectory(string path)
+    public static bool IsPlainDirectory(string path) => IsPlainDirectory(path, out _);
+
+    internal static bool IsPlainDirectory(string path, out string? reason)
     {
+        reason = null;
         try
         {
             for (DirectoryInfo? directory = new(Path.GetFullPath(path)); directory != null;
@@ -37,12 +40,16 @@ public static class CacheFiles
             {
                 var attributes = File.GetAttributes(directory.FullName);
                 if ((attributes & UnsafeAttributes) != 0 || !attributes.HasFlag(FileAttributes.Directory))
+                {
+                    reason = $"{directory.FullName}: {attributes}";
                     return false;
+                }
             }
             return true;
         }
         catch (Exception ex) when (IsFileError(ex))
         {
+            reason = ex.Message;
             return false;
         }
     }

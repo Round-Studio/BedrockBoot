@@ -41,6 +41,12 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isUseStaticChunkDownload")]
         public bool IsUseStaticChunkDownload { get; set; }
 
+        [JsonPropertyName("cacheAutoCleanupDays")]
+        public int CacheAutoCleanupDays { get; set; } = 30;
+
+        [JsonPropertyName("cacheAutoCleanupCategories")]
+        public CacheCleanupCategories CacheAutoCleanupCategories { get; set; } = CacheCleanupCategories.All;
+
         [JsonPropertyName("githubDownloadMode")]
         public GithubDownloadMode GithubDownloadMode { get; set; } = GithubDownloadMode.Auto;
 

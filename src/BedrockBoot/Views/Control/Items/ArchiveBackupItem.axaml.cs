@@ -62,7 +62,7 @@ public partial class ArchiveBackupItem : UserControl
     /// <summary>
     ///     更新存档卡片 UI
     /// </summary>
-    public void UpdateUI()
+    public async void UpdateUI()
     {
         if (BackupInfo == null) return;
 
@@ -73,8 +73,12 @@ public partial class ArchiveBackupItem : UserControl
         BackupLastPlayed.Text = string.Format(I18nManager.Instance["UI.Item.BackupLastPlayed"], lastPlayedTime.ToString("yyyy/MM/dd HH:mm"));
 
         // 异步或流式加载图标，防止文件占用
-        LoadBackupIcon(ArchiveCheck.GetInfo(Path.Combine(_manifest.BackupFolder, BackupInfo.FolderID),
-            _manifest.GameFolder)!.IconPath);
+        var folder = Path.GetFullPath(Path.Combine(_manifest.BackupFolder, BackupInfo.FolderID));
+        if (!BedrockBoot.Core.Models.Helper.CacheFiles.PathComparer.Equals(Path.GetDirectoryName(folder),
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(_manifest.BackupFolder)))) return;
+        LoadBackupIcon(Path.Combine(folder, "world_icon.jpeg"));
+        BackupSize.Text = SizeHelper.FormatBytes(await global::System.Threading.Tasks.Task.Run(() =>
+            BedrockBoot.Core.Models.Helper.InstalledGameStorage.FolderBytes(folder)));
     }
 
     private void LoadBackupIcon(string? path)

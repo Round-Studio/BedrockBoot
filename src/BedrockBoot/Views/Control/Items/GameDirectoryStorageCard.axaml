@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             xmlns:items="clr-namespace:BedrockBoot.Views.Control.Items"
+             x:Class="BedrockBoot.Views.Control.Items.GameDirectoryStorageCard">
+    <StackPanel>
+        <Border Name="DirectoryDivider" Height="1" IsHitTestVisible="False"
+                Background="{DynamicResource GeneralBorderBrush}"
+                Opacity="{DynamicResource GeneralBorderBrushOpacity}" />
+        <StackPanel Margin="16,12,16,16" Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <StackPanel Spacing="4">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <settings:FontIcon Glyph="&#xE8EC;" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Name="FolderName" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="5" Opacity="0.8" IsVisible="{Binding #FolderPath.IsVisible}">
+                        <settings:FontIcon Glyph="&#xE8B7;" FontSize="12" />
+                        <TextBlock Grid.Column="1" Name="FolderPath" FontSize="12" TextWrapping="Wrap" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="5" Opacity="0.75">
+                        <settings:FontIcon Glyph="&#xE823;" FontSize="12" />
+                        <TextBlock Name="LastScanTime" FontSize="12" Text="{DynamicResource Settings.Universal.Cache.ScanRestore}" />
+                    </StackPanel>
+                </StackPanel>
+                <Button Grid.Column="1" Name="RefreshInstalledButton" IsVisible="False" Click="Refresh_OnClick" VerticalAlignment="Top"
+                        Width="32" Height="32" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        ToolTip.Tip="{DynamicResource Settings.Universal.Cache.InstalledRefresh}"
+                        AutomationProperties.Name="{DynamicResource Settings.Universal.Cache.InstalledRefresh}">
+                    <settings:FontIcon Glyph="&#xE72C;" FontSize="16" />
+                </Button>
+            </Grid>
+            <settings:SettingCard Name="StartScanCard" IsVisible="False" IsClickable="True" Glyph="&#xE721;"
+                                  Header="{DynamicResource Settings.Universal.Cache.StartScan}" Click="Refresh_OnClick" />
+            <WrapPanel Name="OverviewHeading" IsVisible="False" VerticalAlignment="Center">
+                <TextBlock Name="OverviewSize" FontSize="26" FontWeight="SemiBold" Margin="0,0,12,0" />
+                <TextBlock Name="OverviewCount" VerticalAlignment="Center" Opacity="0.8" />
+            </WrapPanel>
+            <items:StorageBreakdownView Name="OverviewBreakdown" IsVisible="False" />
+            <TextBlock Name="InstalledStatus" TextWrapping="Wrap" IsVisible="False" />
+            <TextBlock Name="SaveWarning" IsVisible="False" TextWrapping="Wrap"
+                       Text="{DynamicResource Settings.Universal.Cache.ScanNotSaved}" />
+            <TextBlock Name="OverviewNote" IsVisible="False" Text="{DynamicResource Settings.Universal.Cache.InstalledDescription}"
+                       FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
+            <Button Name="ManageFilesButton" Classes="Accent" IsVisible="False" Click="ManageFiles_OnClick" HorizontalAlignment="Right" IsEnabled="False"
+                    MinWidth="112" MinHeight="36" HorizontalContentAlignment="Center"
+                    Content="{DynamicResource Settings.Universal.Cache.ManageFiles}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

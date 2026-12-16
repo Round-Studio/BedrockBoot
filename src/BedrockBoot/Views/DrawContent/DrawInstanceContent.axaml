@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:items="clr-namespace:BedrockBoot.Views.Control.Items"
              xmlns:navigation="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Navigation;assembly=OnePointUI.Avalonia"
              xmlns:leftSelectBar="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Navigation.LeftSelectBar;assembly=OnePointUI.Avalonia"
              xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
@@ -85,94 +86,7 @@
                     </StackPanel>
                 </Button>
                 
-                <Button Padding="8"
-                        Width="32" Height="32"
-                        Name="BrowseDirBtn"
-                        Classes="NoBorder">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="12">
-                        <onePointControls:FontIcon FontSize="16"
-                                                   Glyph="&#xE700;" />
-                        <TextBlock Text="{DynamicResource Draw.Instance.Folder.Browse}"></TextBlock>
-                    </StackPanel>
-
-                    <Button.Flyout>
-                        <MenuFlyout>
-                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.SkinDev}"
-                                      Name="MenuOpenSkinDevFolder"
-                                      Click="MenuOpenSkinDevFolder_OnClick">
-                                <MenuItem.Icon>
-                                    <onePointControls:FontIcon Glyph="&#xE943;"
-                                                               VerticalAlignment="Center">
-                                    </onePointControls:FontIcon>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.BehaviorDev}"
-                                      Name="MenuOpenBehaviorDevFolder"
-                                      Click="MenuOpenBehaviorDevFolder_OnClick">
-                                <MenuItem.Icon>
-                                    <onePointControls:FontIcon Glyph="&#xE943;"
-                                                               VerticalAlignment="Center">
-                                    </onePointControls:FontIcon>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.ResourceDev}"
-                                      Name="MenuOpenResourceDevFolder"
-                                      Click="MenuOpenResourceDevFolder_OnClick">
-                                <MenuItem.Icon>
-                                    <onePointControls:FontIcon Glyph="&#xE943;"
-                                                               VerticalAlignment="Center">
-                                    </onePointControls:FontIcon>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.Skin}"
-                                      Name="MenuOpenSkinFolder"
-                                      Click="MenuOpenSkinFolder_OnClick">
-                                <MenuItem.Icon>
-                                    <onePointControls:FontIcon Glyph="&#xE805;"
-                                                               VerticalAlignment="Center">
-                                    </onePointControls:FontIcon>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.Behavior}"
-                                      Name="MenuOpenBehaviorFolder"
-                                      Click="MenuOpenBehaviorFolder_OnClick">
-                                <MenuItem.Icon>
-                                    <onePointControls:FontIcon Glyph="&#xF156;"
-                                                               VerticalAlignment="Center">
-                                    </onePointControls:FontIcon>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.Resource}"
-                                      Name="MenuOpenResourceFolder"
-                                      Click="MenuOpenResourceFolder_OnClick">
-                                <MenuItem.Icon>
-                                    <onePointControls:FontIcon Glyph="&#xF133;"
-                                                               VerticalAlignment="Center">
-                                    </onePointControls:FontIcon>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.Run}"
-                                      Name="MenuOpenRunFolder"
-                                      Click="MenuOpenFolder_OnClick">
-                                <MenuItem.Icon>
-                                    <onePointControls:FontIcon Glyph="&#xE7FC;"
-                                                               VerticalAlignment="Center">
-                                    </onePointControls:FontIcon>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="{DynamicResource Draw.Instance.Folder.Config}"
-                                      Name="MenuOpenConfigFolder"
-                                      Click="MenuOpenConfigFolder_OnClick">
-                                <MenuItem.Icon>
-                                    <onePointControls:FontIcon Glyph="&#xE713;"
-                                                               VerticalAlignment="Center">
-                                    </onePointControls:FontIcon>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                        </MenuFlyout>
-                    </Button.Flyout>
-                </Button>
+                <items:InstanceFolderButton Name="BrowseDirBtn" />
             </StackPanel>
         </Grid>
 

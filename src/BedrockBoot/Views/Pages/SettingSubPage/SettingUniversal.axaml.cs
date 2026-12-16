@@ -66,6 +66,11 @@ public partial class SettingUniversal : ISettingPage
         IsEdit = true;
     }
 
+    private void CacheSettings_OnClick(object? sender, RoutedEventArgs e)
+    {
+        MainSettingPage.NavigateTo(new CacheSettings());
+    }
+
     private void SoftwareUpdate_OnClick(object? sender, RoutedEventArgs e)
     {
         MainSettingPage.NavigateTo(new UniversalSoftwareUpdate());

@@ -18,6 +18,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -52,6 +53,7 @@ public partial class DrawInstanceContent : UserControl
     public DrawInstanceContent()
     {
         InitializeComponent();
+        BrowseDirBtn.ResolveInstance = () => VersionInfo;
 
         IsEditMode = true;
 
@@ -82,6 +84,17 @@ public partial class DrawInstanceContent : UserControl
     public VersionConfig VersionInfo { get; set; }
     public bool IsEditMode { get; set; }
 
+
+
+    internal bool SelectSection(string section)
+    {
+        var tab = section;
+        var item = InstanceTabControl.Items.OfType<LeftSelectBarItem>().FirstOrDefault(x => Equals(x.Tag, tab));
+        if (item == null || !item.IsEnabled) return false;
+        InstanceTabControl.SelectedItem = item;
+        return true;
+    }
+
     public void Update()
     {
         IsEditMode = false;
@@ -104,6 +117,8 @@ public partial class DrawInstanceContent : UserControl
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         base.OnUnloaded(e);
+        if (VersionInfo?.VersionPath is { } path && Directory.Exists(path))
+            BedrockBoot.Views.Pages.SettingSubPage.SettingUniversalPages.CacheSettings.RefreshOne(path);
 
         ImageLoader.Shared.ClearMemoryCache();
 
@@ -177,46 +192,4 @@ public partial class DrawInstanceContent : UserControl
         TaskLaunchGameItem.Launch(VersionInfo);
     }
 
-    private void MenuOpenFolder_OnClick(object? sender, RoutedEventArgs e)
-    {
-        PlatformCore.OpenFolder!.Open(VersionInfo.VersionPath);
-    }
-
-    private void MenuOpenConfigFolder_OnClick(object? sender, RoutedEventArgs e)
-    {
-        PlatformCore.OpenFolder!.Open(Path.Combine(VersionInfo.VersionPath, "config"));
-    }
-
-    private void MenuOpenSkinFolder_OnClick(object? sender, RoutedEventArgs e)
-    {
-        PlatformCore.OpenFolder!.Open(IsolationCore.GetInstanceFolderPath(VersionInfo, InstanceFolderType.SkinPackFolder));
-    }
-
-    private void MenuOpenBehaviorFolder_OnClick(object? sender, RoutedEventArgs e)
-    {
-        PlatformCore.OpenFolder!.Open(IsolationCore.GetInstanceFolderPath(VersionInfo, InstanceFolderType.BehaviorPackFolder));
-    }
-
-    private void MenuOpenResourceFolder_OnClick(object? sender, RoutedEventArgs e)
-    {
-        PlatformCore.OpenFolder!.Open(IsolationCore.GetInstanceFolderPath(VersionInfo, InstanceFolderType.ResourcePackFolder));
-    }
-
-    private void MenuOpenSkinDevFolder_OnClick(object? sender, RoutedEventArgs e)
-    {
-        PlatformCore.OpenFolder!.Open(
-            IsolationCore.GetInstanceFolderPath(VersionInfo, InstanceFolderType.DevelopSkinPackFolder));
-    }
-
-    private void MenuOpenBehaviorDevFolder_OnClick(object? sender, RoutedEventArgs e)
-    {
-        PlatformCore.OpenFolder!.Open(
-            IsolationCore.GetInstanceFolderPath(VersionInfo, InstanceFolderType.DevelopBehaviorPackFolder));
-    }
-
-    private void MenuOpenResourceDevFolder_OnClick(object? sender, RoutedEventArgs e)
-    {
-        PlatformCore.OpenFolder!.Open(
-            IsolationCore.GetInstanceFolderPath(VersionInfo, InstanceFolderType.DevelopResourcePackFolder));
-    }
 }

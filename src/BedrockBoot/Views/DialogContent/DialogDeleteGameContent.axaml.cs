@@ -21,6 +21,12 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Localization;
+using BedrockBoot.Models.Pack.Game.ShareData;
+using BedrockBoot.Views.Control.Items;
+using BedrockBoot.Views.Pages.SettingSubPage.SettingUniversalPages;
+using OnePointUI.Avalonia.Base.Entry;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Views.Pages.MainSubPage;
@@ -35,9 +41,12 @@ public partial class DialogDeleteGameContent : UserControl
         InitializeComponent();
     }
 
-    public DialogDeleteGameContent(VersionConfig versionInfo) : this()
+    private readonly bool _closeDrawer = true;
+
+    public DialogDeleteGameContent(VersionConfig versionInfo, bool closeDrawer = true) : this()
     {
         VersionInfo = versionInfo;
+        _closeDrawer = closeDrawer;
 
         Delete();
     }
@@ -49,6 +58,8 @@ public partial class DialogDeleteGameContent : UserControl
         Task.Run(() =>
         {
             var path = VersionInfo?.VersionPath;
+            string? sharedRoot = null;
+            var deleted = false;
 
             try
             {
@@ -66,6 +77,14 @@ public partial class DialogDeleteGameContent : UserControl
 
                 Console.WriteLine($@"即将递归删除文件夹：{path}");
                 Directory.Delete(path, true);
+                deleted = true;
+                try
+                {
+                    if (VersionInfo?.Info?.BuildType == BedrockLauncher.Core.MinecraftBuildTypeVersion.GDK &&
+                        Directory.GetParent(Path.TrimEndingDirectorySeparator(path))?.Parent?.FullName is { } root &&
+                        ShareCore.IsEnableShareData(root)) sharedRoot = root;
+                }
+                catch (Exception ex) { Console.WriteLine(ex); }
                 Console.WriteLine(@"删除完成");
             }
             catch (Exception e)
@@ -74,13 +93,58 @@ public partial class DialogDeleteGameContent : UserControl
             }
             finally
             {
-                Dispatcher.UIThread.Post(() =>
+                Dispatcher.UIThread.Post(async () =>
                 {
-                    DialogHost.Close();
-                    GlobalModel.MainWindow?.CloseDraw();
+                    await DialogHost.Close();
+                    if (_closeDrawer) GlobalModel.MainWindow?.CloseDraw();
                     MainManager.RefreshVersionLists();
+                    if (path == null || Directory.Exists(path)) return;
+                    CacheSettings.InstanceDeleted(path);
+                    if (deleted && sharedRoot != null) AskToScan(path, sharedRoot);
                 });
             }
+        });
+    }
+
+    private const string Key = "Settings.Universal.Cache.";
+
+    private static void AskToScan(string path, string root)
+    {
+        DialogHost.Show(new DialogInfo
+        {
+            Title = Localizer.Get(Key + "ScanUnused"),
+            Content = Localizer.Get(Key + "ScanUnusedPrompt", root),
+            CloseButtonText = Localizer.Get("MainWindow.Common.Cancel"),
+            PrimaryButtonText = Localizer.Get(Key + "StartScan"),
+            PrimaryAction = () => _ = ScanUnusedAsync(path, root)
+        });
+    }
+
+    private static async Task ScanUnusedAsync(string path, string root)
+    {
+        string message;
+        try
+        {
+            var assets = await Task.Run(() => SharedAssetStorage.Scan(root));
+            CacheSettings.InstanceDeleted(path, assets);
+            message = GameDirectoryStorageCard.AssetWarning(assets);
+            if (message.Length == 0 && assets.Unused.Count > 0)
+            {
+                DirectoryStorageSettings.ConfirmCleanup(assets);
+                return;
+            }
+            if (message.Length == 0) message = Localizer.Get(Key + "NoUnusedAssets");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            message = Localizer.Get(Key + "InstalledFailed");
+        }
+        DialogHost.Show(new DialogInfo
+        {
+            Title = Localizer.Get(Key + "ScanUnused"),
+            Content = message,
+            CloseButtonText = Localizer.Get("Shared.Action.Confirm")
         });
     }
 }

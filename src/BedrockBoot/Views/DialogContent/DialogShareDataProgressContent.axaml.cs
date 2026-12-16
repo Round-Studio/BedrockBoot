@@ -22,6 +22,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.Game.ShareData;
 
 namespace BedrockBoot.Views.DialogContent;
@@ -37,8 +39,8 @@ public partial class DialogShareDataProgressContent : UserControl
     private string? _status;
 
     /// <param name="isEnable">true 为构建引索并迁移，false 为还原</param>
-    /// <param name="completed">处理完成（成功或失败都会触发，在工作线程回调）</param>
-    public DialogShareDataProgressContent(ShareCore core, bool isEnable, Action<List<string>> completed) : this()
+    /// <param name="completed">处理完成（成功或失败都会触发，在 UI 线程回调）</param>
+    public DialogShareDataProgressContent(string root, bool isEnable, Action<List<string>> completed) : this()
     {
         _refreshTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Background,
             (_, _) => Refresh());
@@ -47,13 +49,26 @@ public partial class DialogShareDataProgressContent : UserControl
         Task.Run(() =>
         {
             var failed = new List<string>();
-            if (isEnable) core.MigrateAllInstanceToShareData(ReportProgress, ReportStatus, failed);
-            else core.RestoreAllInstanceFromShareData(ReportProgress, ReportStatus, failed);
+            var started = false;
+            try
+            {
+                using var lease = SharedAssetStorage.BeginChange(root);
+                var core = new ShareCore(root);
+                started = true;
+                if (isEnable) core.MigrateAllInstanceToShareData(ReportProgress, ReportStatus, failed);
+                else core.RestoreAllInstanceFromShareData(ReportProgress, ReportStatus, failed);
+            }
+            catch (Exception ex)
+            {
+                failed.Add(ex.Message);
+            }
 
             Dispatcher.UIThread.Post(() =>
             {
                 _refreshTimer?.Stop();
                 completed(failed);
+                // Both migration and restoration change every instance and the shared store.
+                if (started) _ = StorageRefresh.DirectoryAsync(root);
             });
         });
     }

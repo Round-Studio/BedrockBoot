@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialog="clr-namespace:BedrockBoot.Views.DialogContent"
+             x:Class="BedrockBoot.Views.DialogContent.DialogCacheCleanupContent"
+             MaxWidth="460">
+    <StackPanel Spacing="12">
+        <TextBlock Text="{DynamicResource Settings.Universal.Cache.Description}" TextWrapping="Wrap" />
+        <ItemsControl Name="Selections">
+            <ItemsControl.Template>
+                <ControlTemplate>
+                    <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </ControlTemplate>
+            </ItemsControl.Template>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="dialog:CleanupChoice">
+                    <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}" Padding="0,6"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                              AutomationProperties.Name="{Binding Slice.AccessibleName}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="6,0,0,0">
+                            <Ellipse Height="8" Width="8" Fill="{Binding Slice.Color}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Slice.Title}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="{Binding Amount}" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Grid>
+                    </CheckBox>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Border CornerRadius="8" Padding="12" Background="{DynamicResource PrimaryBackgroundOverBrush}">
+            <TextBlock Name="Estimate" TextWrapping="Wrap" FontWeight="SemiBold" />
+        </Border>
+        <TextBlock Name="VersionsWarning" TextWrapping="Wrap" IsVisible="False"
+                   Text="{DynamicResource Settings.Universal.Cache.VersionsWarning}" />
+        <TextBlock Name="PackageWarning" TextWrapping="Wrap" IsVisible="False"
+                   Text="{DynamicResource Settings.Universal.Cache.PackageWarning}" />
+        <WrapPanel HorizontalAlignment="Right">
+            <Button Name="CancelButton" Margin="0,4,8,0" MinHeight="34" Padding="16,4"
+                    Content="{DynamicResource MainWindow.Common.Cancel}" Click="Cancel_OnClick" />
+            <Button Name="ConfirmButton" Margin="0,4,0,0" MinHeight="34" Padding="16,4" Classes="Accent"
+                    Content="{DynamicResource Settings.Universal.Cache.Confirm}" Click="Confirm_OnClick" IsEnabled="False" />
+        </WrapPanel>
+    </StackPanel>
+</UserControl>

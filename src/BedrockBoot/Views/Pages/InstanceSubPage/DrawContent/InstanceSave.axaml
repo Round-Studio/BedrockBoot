@@ -5,7 +5,5 @@
              xmlns:navigation="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Navigation;assembly=OnePointUI.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="BedrockBoot.Views.Pages.InstanceSubPage.DrawContent.InstanceSave">
-    <Grid>
-        <navigation:NavigationFrame Name="NavigationFrame" />
-    </Grid>
+    <navigation:NavigationFrame Name="NavigationFrame" />
 </UserControl>

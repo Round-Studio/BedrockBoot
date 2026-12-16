@@ -55,9 +55,9 @@ internal static class CacheManagement
         return new Preview(files, unavailable);
     }
 
-    internal static void ClearExpired(int days, DateTime utcNow, Kind categories, IReadOnlyList<string> roots)
+    internal static bool ClearExpired(int days, DateTime utcNow, Kind categories, IReadOnlyList<string> roots)
     {
-        if (days <= 0 || !AutoCleanupAges.Contains(days) || categories == Kind.None) return;
+        if (days <= 0 || !AutoCleanupAges.Contains(days) || categories == Kind.None) return false;
 
         var cutoff = utcNow.AddDays(-days);
         var files = categories.HasFlag(Kind.GamePackages) ? Scan(roots).Files : ScanOrdinaryCaches();
@@ -65,8 +65,7 @@ internal static class CacheManagement
             .ToDictionary(item => item.Key, item => (IReadOnlyList<CacheFiles.Entry>)
                 item.Value.Where(file => file.LastWriteUtc <= cutoff).ToArray());
         var selected = expired.Where(item => item.Value.Count > 0).Select(item => item.Key).ToHashSet();
-        if (selected.Count > 0)
-            Clear(new Preview(expired, 0), selected, roots);
+        return selected.Count > 0 && Clear(new Preview(expired, 0), selected, roots).RemovedFiles > 0;
     }
 
     private static Dictionary<Kind, IReadOnlyList<CacheFiles.Entry>> ScanOrdinaryCaches() => new()

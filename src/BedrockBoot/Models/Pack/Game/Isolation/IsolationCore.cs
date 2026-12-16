@@ -178,6 +178,46 @@ public class IsolationCore
         return users;
     }
 
+    internal static IEnumerable<string> ExternalStorageFolders(VersionConfig versionConfig)
+    {
+        var root = GetRealPath(versionConfig);
+        var relative = Path.GetRelativePath(versionConfig.VersionPath!, root);
+        if (!Path.IsPathRooted(relative) && relative != ".." &&
+            !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            yield break;
+
+        if (!CacheFiles.IsPlainDirectory(root)) yield break;
+        foreach (var content in StorageContentFolders(versionConfig, root))
+        {
+            yield return Path.Combine(content, "minecraftWorlds");
+            yield return Path.Combine(content, "Screenshots");
+            yield return Path.Combine(content, "resource_packs");
+            yield return Path.Combine(content, "development_resource_packs");
+            yield return Path.Combine(content, "behavior_packs");
+            yield return Path.Combine(content, "development_behavior_packs");
+        }
+    }
+
+    private static IEnumerable<string> StorageContentFolders(VersionConfig config, string root)
+    {
+        if (config.Info.BuildType == MinecraftBuildTypeVersion.UWP)
+        {
+            yield return Path.Combine(root, "LocalState", "games", "com.mojang");
+            yield break;
+        }
+
+        var users = Path.Combine(root, "Users");
+        var userRoots = config.Info.VersionType is MinecraftGameTypeVersion.Preview or MinecraftGameTypeVersion.Beta
+            ? new[] { users, Path.Combine(root, " Preview", "Users") }
+            : new[] { users };
+        foreach (var userRoot in userRoots)
+        {
+            if (!CacheFiles.IsPlainDirectory(userRoot)) continue;
+            foreach (var profile in Directory.EnumerateDirectories(userRoot))
+                yield return Path.Combine(profile, "games", "com.mojang");
+        }
+    }
+
     private static string GetInstanceFolderPath(VersionConfig versionConfig, string folder, string user = "Shared")
     {
         Console.WriteLine("获取目标实例的文件夹路径，folder: {0}, user: {1}", folder, user);

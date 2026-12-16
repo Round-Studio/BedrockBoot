@@ -73,6 +73,7 @@ public class EasyDownload : IDownload
         Console.WriteLine($@"下载游戏，地址：{url}");
         try
         {
+            using var cacheLease = await GamePackageCacheLease.AcquireForInstallAsync(token);
             // 1. 准备下载目录
             PrepareDownloadDirectory();
 

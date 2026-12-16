@@ -23,6 +23,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Core.Models.Helper;
 
 namespace BedrockBoot.Models.Translate;
 
@@ -32,7 +33,7 @@ namespace BedrockBoot.Models.Translate;
 /// </summary>
 public static class TranslationCache
 {
-    private static readonly string CacheFilePath =
+    internal static readonly string CacheFilePath =
         Path.Combine(PathsList.TempPath, "translation_cache.json");
 
     private static readonly object _lock = new();
@@ -42,9 +43,9 @@ public static class TranslationCache
     public static string?[] GetOrVisit(IReadOnlyList<string> texts, string targetLanguage)
     {
         var hits = new string?[texts.Count];
-        var cache = Load();
         lock (_lock)
         {
+            var cache = Load();
             for (var i = 0; i < texts.Count; i++)
                 cache.TryGetValue(BuildKey(texts[i], targetLanguage), out hits[i]);
         }
@@ -65,13 +66,21 @@ public static class TranslationCache
                 foreach (var (key, value) in entries)
                     cache[key] = value;
 
-                Directory.CreateDirectory(Path.GetDirectoryName(CacheFilePath)!);
-                File.WriteAllText(CacheFilePath, JsonSerializer.Serialize(cache));
+                CacheFiles.WriteAtomically(CacheFilePath, JsonSerializer.SerializeToUtf8Bytes(cache));
             }
         }
         catch (Exception ex)
         {
             Console.WriteLine($@"写入翻译缓存失败: {ex.Message}");
+        }
+    }
+
+    internal static void ClearPreviewed(Action clearDisk)
+    {
+        lock (_lock)
+        {
+            clearDisk();
+            _cache = null;
         }
     }
 
@@ -83,7 +92,7 @@ public static class TranslationCache
         _cache = new Dictionary<string, string>();
         try
         {
-            if (File.Exists(CacheFilePath))
+            if (CacheFiles.Describe(PathsList.TempPath, CacheFilePath) != null)
             {
                 var json = File.ReadAllText(CacheFilePath);
                 var loaded = JsonSerializer.Deserialize<Dictionary<string, string>>(json);

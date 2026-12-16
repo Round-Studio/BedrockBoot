@@ -162,25 +162,42 @@ public class GravityConeClient : IDisposable
 
                 try
                 {
-                    var jsonDoc = JsonDocument.Parse(line);
+                    using var jsonDoc = JsonDocument.Parse(line);
                     var root = jsonDoc.RootElement;
+                    if (root.ValueKind != JsonValueKind.Object)
+                        throw new JsonException("CLI 消息必须为 JSON 对象");
 
                     if (root.TryGetProperty("event", out var eventElement))
                     {
+                        if (eventElement.ValueKind != JsonValueKind.String)
+                            throw new JsonException("无效的 CLI 事件名称");
+
                         var evt = new CliEvent
                         {
                             Event = eventElement.GetString() ?? string.Empty,
                             Data = root.TryGetProperty("data", out var dataElement)
                                 ? dataElement.Clone()
-                                : JsonDocument.Parse("{}").RootElement
+                                : JsonElement.Parse("{}")
                         };
                         OnEvent?.Invoke(this, evt);
                     }
                     else if (root.TryGetProperty("id", out var idElement))
                     {
-                        var id = idElement.GetInt32();
-                        var response = JsonSerializer.Deserialize<CliResponse>(line);
-                        if (response == null) continue; // 反序列化失败时不向订阅者传 null
+                        if (idElement.ValueKind != JsonValueKind.Number || !idElement.TryGetInt32(out var id))
+                            throw new JsonException("无效的 CLI 响应 ID");
+
+                        CliResponse response;
+                        try
+                        {
+                            response = root.Deserialize<CliResponse>() ?? throw new JsonException("CLI 响应为空");
+                        }
+                        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+                        {
+                            // 只让对应请求失败，保留读取循环。RequestAsync 会向 OnError 报告异常。
+                            if (!_pendingRequests.TryRemove(id, out var pending) || !pending.TrySetException(ex))
+                                OnError?.Invoke(this, ex);
+                            continue;
+                        }
 
                         if (_pendingRequests.TryRemove(id, out var tcs)) tcs.TrySetResult(response);
                         OnResponse?.Invoke(this, response);

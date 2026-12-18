@@ -6,22 +6,14 @@
              mc:Ignorable="d" d:DesignWidth="800"
              VerticalAlignment="Center"
              x:Class="BedrockBoot.Views.Control.Items.GameDownloadSourceItem">
-    <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="0"
-                    VerticalAlignment="Center">
-            <TextBlock Text="SourceHost"
-                       Name="SourceHost"
-                       FontSize="15" />
-            <TextBlock Text="SourceUrl"
-                       Name="SourceUrl"
-                       TextTrimming="CharacterEllipsis"
-                       FontSize="11"
-                       Opacity="0.7" />
-        </StackPanel>
-
-        <onePointControls:LabelBox Grid.Column="1"
-                                   Name="PingBox" Classes="NetworkStatus"
-                                   VerticalAlignment="Center"
-                                   Text="-1 ms" />
+    <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="5">
+        <TextBlock Name="SourceHost" FontSize="15" TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Center" />
+        <onePointControls:LabelBox Grid.Column="1" Name="LatencyBox" Classes="NetworkStatus"
+                                   IsVisible="False" VerticalAlignment="Center" />
+        <onePointControls:LabelBox Grid.Column="2" Name="PingBox" Classes="NetworkStatus"
+                                   VerticalAlignment="Center" Text="-" />
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Name="SourceUrl"
+                   TextTrimming="CharacterEllipsis" FontSize="11" Opacity="0.7" />
     </Grid>
 </UserControl>

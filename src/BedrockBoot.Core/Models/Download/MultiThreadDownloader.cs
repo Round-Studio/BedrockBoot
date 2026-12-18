@@ -18,6 +18,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Net;
@@ -151,7 +152,8 @@ public class MultiThreadDownloader : IDisposable
     }
 
     /// <summary>按实际下载策略读取首段，确保测速与下载使用相同的代理、请求头和分片策略。</summary>
-    public async Task<int> ProbeGameSourceAsync(string url, CancellationToken token)
+    public async Task<(int BytesRead, TimeSpan ReadTime, TimeSpan Latency)> ProbeGameSourceAsync(
+        string url, CancellationToken token)
     {
         const int sampleSize = 1024 * 1024;
         var uri = new Uri(url);
@@ -161,8 +163,11 @@ public class MultiThreadDownloader : IDisposable
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         if (useRange) request.Headers.Range = new RangeHeaderValue(0, sampleSize - 1);
 
+        // 延迟只统计实际下载 GET 到收到响应头，排除前面的文件信息探测。
+        var requestStart = Stopwatch.GetTimestamp();
         using var response = await DownloadHttp.SendAsync(partClient ?? _httpClient, request, token)
             .ConfigureAwait(false);
+        var latency = Stopwatch.GetElapsedTime(requestStart);
         response.EnsureSuccessStatusCode();
         var headers = response.Content.Headers;
         var type = headers.ContentType?.MediaType;
@@ -185,6 +190,7 @@ public class MultiThreadDownloader : IDisposable
         using var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
         var buffer = new byte[8192];
         var received = 0;
+        var readStart = Stopwatch.GetTimestamp();
         while (received < limit)
         {
             var count = await stream.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, limit - received)), token)
@@ -192,9 +198,10 @@ public class MultiThreadDownloader : IDisposable
             if (count == 0) break;
             received += count;
         }
+        var readTime = Stopwatch.GetElapsedTime(readStart);
         if (received == 0 || expected.HasValue && received < limit)
             throw new InvalidDataException("下载源返回的数据不完整");
-        return received;
+        return (received, readTime, latency);
     }
 
     /// <summary>

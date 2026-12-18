@@ -36,6 +36,21 @@ public class GameDownloadSourceTests
     private static GameDownloadUrlInfo Source(string name) => new() { Host = name, Url = $"https://{name}/package" };
 
     [AvaloniaFact]
+    public void SourceSeparatesReadSpeedFromResponseLatency()
+    {
+        var source = new GameDownloadSourceItem(Source("test"));
+        var speed = source.FindControl<LabelBox>("PingBox")!;
+        var latency = source.FindControl<LabelBox>("LatencyBox")!;
+        Assert.False(latency.IsVisible);
+        source.UpdateSpeedUI(1024 * 1024, TimeSpan.FromMilliseconds(125), TimeSpan.FromMilliseconds(750));
+        Assert.Equal($"{8:F2} MB/s", speed.Text);
+        Assert.Equal("750 ms", latency.Text);
+        Assert.True(latency.IsVisible);
+        Assert.Contains("Success", speed.Classes);
+        Assert.Contains("Caution", latency.Classes);
+    }
+
+    [AvaloniaFact]
     public void NetworkLabelsFollowThemeBrushesWithOrWithoutAdaptiveColors()
     {
         var source = new GameDownloadSourceItem(Source("test"));

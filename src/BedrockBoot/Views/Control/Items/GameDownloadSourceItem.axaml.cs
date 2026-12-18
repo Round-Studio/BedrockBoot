@@ -17,7 +17,6 @@
  */
 
 using System;
-using System.Diagnostics;
 using System.Net.Http;
 using System.Threading.Tasks;
 using BedrockBoot.Core.Models.Download;
@@ -88,15 +87,15 @@ public partial class GameDownloadSourceItem : UserControl
 
     private async Task<bool> OnPingAsync()
     {
+        LatencyBox.IsVisible = false;
         PingBox.Text = i18n["Download.Source.Testing"];
         PingBox.SetNetworkStatus(NetworkStatus.Caution);
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             using var downloader = new MultiThreadDownloader();
-            var stopwatch = Stopwatch.StartNew();
-            var received = await downloader.ProbeGameSourceAsync(GameDownloadUrlInfo.Url, timeout.Token);
-            UpdateSpeedUI(received, stopwatch.ElapsedMilliseconds);
+            var sample = await downloader.ProbeGameSourceAsync(GameDownloadUrlInfo.Url, timeout.Token);
+            UpdateSpeedUI(sample.BytesRead, sample.ReadTime, sample.Latency);
             return true;
         }
         catch (Exception ex)
@@ -110,11 +109,14 @@ public partial class GameDownloadSourceItem : UserControl
         }
     }
 
-    private void UpdateSpeedUI(long bytesReceived, long elapsedMs)
+    internal void UpdateSpeedUI(int bytesRead, TimeSpan readTime, TimeSpan latency)
     {
-        // 计算 Bytes/s (避免除以 0)
-        var speedBps = bytesReceived * 1000.0 / Math.Max(elapsedMs, 1);
+        var elapsedMs = (long)latency.TotalMilliseconds;
+        LatencyBox.Text = $"{elapsedMs} ms";
+        LatencyBox.SetNetworkStatus(NetworkStatusStyle.ForLatency(elapsedMs, true));
+        LatencyBox.IsVisible = true;
 
+        var speedBps = bytesRead / Math.Max(readTime.TotalSeconds, TimeSpan.FromTicks(1).TotalSeconds);
         PingBox.Text = speedBps >= 1024 * 1024 ? $"{speedBps / (1024 * 1024):F2} MB/s"
             : speedBps >= 1024 ? $"{speedBps / 1024:F2} KB/s"
             : $"{speedBps:F0} B/s";

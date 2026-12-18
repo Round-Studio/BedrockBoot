@@ -20,10 +20,12 @@ using System;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Threading.Tasks;
-using BedrockBoot.Core.Models;
+using BedrockBoot.Core.Models.Download;
+using System.Threading;
+using System.Collections.Generic;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Info;
 
 namespace BedrockBoot.Views.Control.Items;
@@ -45,61 +47,70 @@ public partial class GameDownloadSourceItem : UserControl
     private static I18nManager i18n => I18nManager.Instance;
 
     public GameDownloadUrlInfo GameDownloadUrlInfo { get; set; } = null!;
-    public Action<int>? Pinged { get; set; }
 
-    /// <summary>
-    ///     执行下载速度测试
-    /// </summary>
-    /// <param name="index">当前源在列表中的索引</param>
-    public async Task OnPing(int index)
+    // 排序后显示位置与原始源列表不再对应，始终从选中行取地址。
+    internal static GameDownloadUrlInfo? GetSelectedSource(ListBox list) =>
+        list.SelectedItem is ListBoxItem { Content: GameDownloadSourceItem item } ? item.GameDownloadUrlInfo : null;
+
+    internal static async Task PopulateAsync(ListBox list, IReadOnlyList<GameDownloadUrlInfo> sources,
+        Action onReady, Thickness padding = default, Thickness margin = default,
+        Func<GameDownloadSourceItem, Task<bool>>? probe = null)
     {
-        await Dispatcher.UIThread.InvokeAsync(() =>
+        var rows = new List<ListBoxItem>();
+        foreach (var source in sources)
         {
-            PingBox.Text = i18n["Download.Source.Testing"]; // "测试中..."
-            PingBox.Background = Brushes.Orange;
-        });
+            var item = new GameDownloadSourceItem(source) { Margin = margin };
+            var row = new ListBoxItem { Content = item, IsEnabled = false };
+            if (padding != default) row.Padding = padding;
+            list.Items.Add(row);
+            rows.Add(row);
+        }
 
+        // 先添加所有行，避免同步失败的线路排在尚未添加的线路之前。
+        await Task.WhenAll(rows.ConvertAll(ProbeAsync));
+
+        async Task ProbeAsync(ListBoxItem row)
+        {
+            var item = (GameDownloadSourceItem)row.Content!;
+            var success = await (probe?.Invoke(item) ?? item.OnPingAsync());
+            if (!list.Items.Contains(row)) return;
+            if (!success)
+            {
+                list.Items.Remove(row);
+                list.Items.Add(row);
+            }
+            row.IsEnabled = true;
+            if (success && list.SelectedItem == null)
+                list.SelectedItem = row;
+            if (list.SelectedItem != null) onReady();
+        }
+    }
+
+    private async Task<bool> OnPingAsync()
+    {
+        PingBox.Text = i18n["Download.Source.Testing"];
+        PingBox.Background = Brushes.Orange;
         try
         {
-            // 对于测速任务，使用短生命周期的 HttpClient 是合理的，但需注意 DNS 缓存
-            using var client = new HttpClient(LauncherHttp.CreateHandler());
-            client.Timeout = TimeSpan.FromSeconds(15);
-
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var downloader = new MultiThreadDownloader();
             var stopwatch = Stopwatch.StartNew();
-            const int testSize = 1024 * 1024; // 测试读取 1MB 数据
-            var buffer = new byte[8192];
-
-            using var response = await client.GetAsync(
-                GameDownloadUrlInfo.Url,
-                HttpCompletionOption.ResponseHeadersRead);
-
-            response.EnsureSuccessStatusCode();
-
-            using var stream = await response.Content.ReadAsStreamAsync();
-            var totalRead = 0;
-            int read;
-
-            // 循环读取直到达到测试大小或流结束
-            while (totalRead < testSize && (read = await stream.ReadAsync(buffer, 0, buffer.Length)) > 0)
-                totalRead += read;
-
-            stopwatch.Stop();
-
-            // 计算速度并格式化
-            UpdateSpeedUI(totalRead, stopwatch.ElapsedMilliseconds, index);
+            var received = await downloader.ProbeGameSourceAsync(GameDownloadUrlInfo.Url, timeout.Token);
+            UpdateSpeedUI(received, stopwatch.ElapsedMilliseconds);
+            return true;
         }
         catch (Exception ex)
         {
             Console.WriteLine($@"Speed test error for {GameDownloadUrlInfo.Host}: {ex.Message}");
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                PingBox.Background = Brushes.DarkRed;
-                PingBox.Text = i18n["Download.Source.Failed"]; // "连接失败"
-            });
+            PingBox.Background = Brushes.DarkRed;
+            PingBox.Text = ex is HttpRequestException { StatusCode: { } status }
+                ? $"{i18n["Download.Source.Failed"]} (HTTP {(int)status})"
+                : i18n["Download.Source.Failed"];
+            return false;
         }
     }
 
-    private void UpdateSpeedUI(long bytesReceived, long elapsedMs, int index)
+    private void UpdateSpeedUI(long bytesReceived, long elapsedMs)
     {
         // 计算 Bytes/s (避免除以 0)
         var speedBps = bytesReceived * 1000.0 / Math.Max(elapsedMs, 1);
@@ -126,13 +137,7 @@ public partial class GameDownloadSourceItem : UserControl
             color = Brushes.OrangeRed;
         }
 
-        Dispatcher.UIThread.Post(() =>
-        {
-            PingBox.Text = formattedSpeed;
-            PingBox.Background = color;
-
-            // 测速完成回调，父组件可据此选择最优源
-            Pinged?.Invoke(index);
-        });
+        PingBox.Text = formattedSpeed;
+        PingBox.Background = color;
     }
 }

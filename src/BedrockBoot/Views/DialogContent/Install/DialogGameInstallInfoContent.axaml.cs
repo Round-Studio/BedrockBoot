@@ -67,17 +67,17 @@ public partial class DialogGameInstallInfoContent : UserControl
     public List<GameDownloadUrlInfo>? Sources { get; set; }
     public BuildInfo BuildInfo { get; set; } = null!;
 
-    private bool _sourcesReady;
+    private GameDownloadUrlInfo? SelectedSource => GameDownloadSourceItem.GetSelectedSource(SourceSelBox);
 
     public string InstanceName => InstallName.Text;
 
     public int SelectedFolderIndex => InstallFolder.SelectedIndex;
 
-    public int SelectedSourceIndex => SourceSelBox.SelectedIndex;
+    public int SelectedSourceIndex => SelectedSource is { } source ? Sources?.IndexOf(source) ?? -1 : -1;
 
     public bool UsePack => IsUsePackIns.IsChecked ?? false;
 
-    public bool SourcesReady => _sourcesReady;
+    public bool SourcesReady => SelectedSource != null;
 
     public void UpdateUI()
     {
@@ -108,41 +108,12 @@ public partial class DialogGameInstallInfoContent : UserControl
                     return;
                 }
 
-                var hasBestSourceSet = false;
-                var itemList = new List<GameDownloadSourceItem>();
-
-                await Dispatcher.UIThread.InvokeAsync(() =>
+                await Dispatcher.UIThread.InvokeAsync(async () =>
                 {
-                    for (var i = 0; i < Sources.Count; i++)
-                    {
-                        var urlInfo = Sources[i];
-                        var item = new GameDownloadSourceItem(urlInfo);
-                        var currentIndex = i;
-
-                        item.Pinged = index =>
-                        {
-                            if (!hasBestSourceSet)
-                            {
-                                hasBestSourceSet = true;
-                                Dispatcher.UIThread.Invoke(() =>
-                                {
-                                    _sourcesReady = true;
-                                    LoadRing.IsVisible = false;
-                                    SourceSelBox.SelectedIndex = index;
-                                });
-                            }
-                        };
-
-                        itemList.Add(item);
-                        SourceSelBox.Items.Add(new ListBoxItem()
-                        {
-                            Padding = new (8),
-                            Content = item
-                        });
-                    }
+                    await GameDownloadSourceItem.PopulateAsync(SourceSelBox, Sources,
+                        () => LoadRing.IsVisible = false, new Thickness(8));
+                    LoadRing.IsVisible = false;
                 });
-
-                for (var i = 0; i < itemList.Count; i++) itemList[i].OnPing(i);
             }
             catch (Exception ex)
             {
@@ -266,14 +237,13 @@ public partial class DialogGameInstallInfoContent : UserControl
                 return;
             }
 
-            if (SourceSelBox.SelectedIndex < 0 || SourceSelBox.SelectedIndex >= Sources.Count)
+            if (SelectedSource is not { } selectedSource)
             {
                 ShowErrorDialogAsync(I18nManager.Instance["UI.Dialog.Install.NoValidSource"]);
                 return;
             }
 
-            var selectedSource = Sources[SourceSelBox.SelectedIndex];
-            if (selectedSource == null || string.IsNullOrEmpty(selectedSource.Url))
+            if (string.IsNullOrEmpty(selectedSource.Url))
             {
                 ShowErrorDialogAsync(I18nManager.Instance["UI.Dialog.Install.InvalidSource"]);
                 return;
@@ -312,17 +282,9 @@ public partial class DialogGameInstallInfoContent : UserControl
             return;
         }
 
-        string selectedUrl = null;
-        if (Sources != null &&
-            SourceSelBox.SelectedIndex >= 0 &&
-            SourceSelBox.SelectedIndex < Sources.Count)
-        {
-            selectedUrl = Sources[SourceSelBox.SelectedIndex].Url;
-        }
-
         TaskDownloadGameItem.Install(
             BuildInfo,
-            selectedUrl,
+            SelectedSource?.Url,
             usePack,
             targetPath,
             InstallName.Text,

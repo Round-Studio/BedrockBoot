@@ -185,6 +185,24 @@ static async Task RunAsync(string scenario)
         using var downloader = new MultiThreadDownloader(defaultTimeoutSeconds: 6);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
 
+        foreach (var path in new[] { "probe", "probe/plain", "probe/range-ignored" })
+            Check(await downloader.ProbeGameSourceAsync(origin.Address + "/" + path, timeout.Token) == 1024 * 1024,
+                $"{path} did not read a bounded sample");
+        Check(proxy.Requests.Any(r => r.Target.EndsWith("/probe") && r.Range == "bytes=0-1048575"),
+            "Game probe skipped the real Range request");
+        foreach (var path in new[] { "agent-blocked", "range-blocked", "bad-range", "error-page" })
+        {
+            try
+            {
+                await downloader.ProbeGameSourceAsync(origin.Address + "/" + path, timeout.Token);
+                throw new Exception($"Game probe accepted {path}");
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Forbidden &&
+                                                  path is "agent-blocked" or "range-blocked") { }
+            catch (InvalidDataException) when (path is "bad-range" or "error-page") { }
+        }
+        Console.WriteLine("PASS game probes: sample, plain, ignored Range, UA/Range 403, invalid range, HTML");
+
         foreach (var (path, legacy, isRange, isFallback) in new[]
                  {
                      ("adaptive", false, true, false), ("legacy", true, true, false),
@@ -284,10 +302,13 @@ sealed class LocalEndpoint : IAsyncDisposable
         var line = await reader.ReadLineAsync(_stop.Token);
         var parts = line?.Split(' ');
         if (parts is not { Length: 3 }) return;
+        var downloaderAgent = false;
         string? range = null;
         while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync(_stop.Token)))
             if (line.StartsWith("Range:", StringComparison.OrdinalIgnoreCase))
                 range = line[6..].Trim();
+            else if (line.StartsWith("User-Agent:", StringComparison.OrdinalIgnoreCase))
+                downloaderAgent = line.Contains("ImprovedMultiThreadDownloader");
 
         var (method, target) = (parts[0], parts[1]);
         Requests.Enqueue(new Request(method, target, range));
@@ -300,6 +321,12 @@ sealed class LocalEndpoint : IAsyncDisposable
                 ServerCertificate = TlsCertificate
             }, _stop.Token);
             await ReplyAsync(tls);
+            return;
+        }
+        if ((target.EndsWith("/agent-blocked") && downloaderAgent) ||
+            (target.EndsWith("/range-blocked") && range != null))
+        {
+            await stream.WriteAsync("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray(), _stop.Token);
             return;
         }
         if (target.EndsWith("/hang"))
@@ -326,8 +353,10 @@ sealed class LocalEndpoint : IAsyncDisposable
             start = int.Parse(values[0]);
             if (values[1].Length != 0) end = Math.Min(end, int.Parse(values[1]));
         }
+        if (partial && target.EndsWith("/bad-range")) start++;
         var header = $"HTTP/1.1 {(partial ? "206 Partial Content" : "200 OK")}\r\n" +
                      $"Content-Length: {end + 1 - start}\r\n" +
+                     (target.EndsWith("/error-page") ? "Content-Type: text/html\r\n" : "") +
                      (advertisesRange ? "Accept-Ranges: bytes\r\n" : "") +
                      (partial ? $"Content-Range: bytes {start}-{end}/{Payload.Length}\r\n" : "") +
                      "Connection: close\r\n\r\n";

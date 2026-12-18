@@ -25,7 +25,7 @@ using System.Threading;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media;
+using BedrockBoot.Models.Style;
 using BedrockBoot.Standard.Entity.Info;
 
 namespace BedrockBoot.Views.Control.Items;
@@ -89,7 +89,7 @@ public partial class GameDownloadSourceItem : UserControl
     private async Task<bool> OnPingAsync()
     {
         PingBox.Text = i18n["Download.Source.Testing"];
-        PingBox.Background = Brushes.Orange;
+        PingBox.SetNetworkStatus(NetworkStatus.Caution);
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -102,7 +102,7 @@ public partial class GameDownloadSourceItem : UserControl
         catch (Exception ex)
         {
             Console.WriteLine($@"Speed test error for {GameDownloadUrlInfo.Host}: {ex.Message}");
-            PingBox.Background = Brushes.DarkRed;
+            PingBox.SetNetworkStatus(NetworkStatus.Critical);
             PingBox.Text = ex is HttpRequestException { StatusCode: { } status }
                 ? $"{i18n["Download.Source.Failed"]} (HTTP {(int)status})"
                 : i18n["Download.Source.Failed"];
@@ -115,29 +115,9 @@ public partial class GameDownloadSourceItem : UserControl
         // 计算 Bytes/s (避免除以 0)
         var speedBps = bytesReceived * 1000.0 / Math.Max(elapsedMs, 1);
 
-        string formattedSpeed;
-        IBrush color;
-
-        // 速度阶梯判断
-        if (speedBps >= 1024 * 1024) // >= 1MB/s
-        {
-            var mbps = speedBps / (1024 * 1024);
-            formattedSpeed = $"{mbps:F2} MB/s";
-            color = mbps > 5 ? Brushes.Green : mbps > 1 ? Brushes.Olive : Brushes.Orange;
-        }
-        else if (speedBps >= 1024) // >= 1KB/s
-        {
-            var kbps = speedBps / 1024;
-            formattedSpeed = $"{kbps:F2} KB/s";
-            color = kbps > 500 ? Brushes.Olive : Brushes.Orange;
-        }
-        else // < 1KB/s
-        {
-            formattedSpeed = $"{speedBps:F0} B/s";
-            color = Brushes.OrangeRed;
-        }
-
-        PingBox.Text = formattedSpeed;
-        PingBox.Background = color;
+        PingBox.Text = speedBps >= 1024 * 1024 ? $"{speedBps / (1024 * 1024):F2} MB/s"
+            : speedBps >= 1024 ? $"{speedBps / 1024:F2} KB/s"
+            : $"{speedBps:F0} B/s";
+        PingBox.SetNetworkStatus(NetworkStatusStyle.ForSpeed(speedBps));
     }
 }

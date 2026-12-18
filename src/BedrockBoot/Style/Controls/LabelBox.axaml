@@ -7,7 +7,7 @@
         <converters:LabelBoxBackgroundConverter x:Key="LabelBoxBackgroundConverter" />
     </Styles.Resources>
 
-    <Style Selector="onePoint|LabelBox[(accent|AccentStyle.IsAdaptive)=True]">
+    <Style Selector="onePoint|LabelBox[(accent|AccentStyle.IsAdaptive)=True]:not(.NetworkStatus)">
         <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
         <Setter Property="Template">
             <ControlTemplate>
@@ -32,5 +32,19 @@
     </Style>
     <Style Selector="onePoint|LabelBox.VersionMetadata[(accent|AccentStyle.IsAdaptive)=True]">
         <Setter Property="Background" Value="{DynamicResource AccentVersionLabelBrush}" />
+    </Style>
+    <!-- 测速状态由主题画刷决定，不经强调色对比度转换。 -->
+    <Style Selector="onePoint|LabelBox.NetworkStatus">
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorNeutralBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource BackgroundBrush}" />
+    </Style>
+    <Style Selector="onePoint|LabelBox.NetworkStatus.Success">
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+    </Style>
+    <Style Selector="onePoint|LabelBox.NetworkStatus.Caution">
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBrush}" />
+    </Style>
+    <Style Selector="onePoint|LabelBox.NetworkStatus.Critical">
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBrush}" />
     </Style>
 </Styles>

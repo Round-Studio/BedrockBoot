@@ -16,6 +16,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using Avalonia;
+using Avalonia.Styling;
+using BedrockBoot.Models.Style;
+using OnePointUI.Avalonia.Style.Core;
+using OnePointUI.Avalonia.Styling.Controls.OnePointControls;
+using Avalonia.VisualTree;
+using BedrockBoot.Views.Pages.SettingSubPage.SettingDownloadPages;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using BedrockBoot.Standard.Entity.Info;
@@ -27,6 +34,54 @@ namespace BedrockBoot.Theme.Tests;
 public class GameDownloadSourceTests
 {
     private static GameDownloadUrlInfo Source(string name) => new() { Host = name, Url = $"https://{name}/package" };
+
+    [AvaloniaFact]
+    public void NetworkLabelsFollowThemeBrushesWithOrWithoutAdaptiveColors()
+    {
+        var source = new GameDownloadSourceItem(Source("test"));
+        var settings = new NetworkTest();
+        var panel = new StackPanel { Children = { source, settings } };
+        var window = new Window { Content = panel, Width = 760, Height = 600 };
+        var theme = ThemeManager.Instance;
+        var previous = theme.CurrentTheme;
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var speed = source.FindControl<LabelBox>("PingBox")!;
+            var latency = settings.GetVisualDescendants().OfType<LabelBox>()
+                .First(label => label.Classes.Contains("NetworkStatus"));
+            foreach (var (bytes, ms, success, status) in new[]
+                     {
+                         (6000000, 100, true, "Success"), (50000, 500, true, "Caution"),
+                         (0, 1000, true, "Critical"), (100, 50, false, "Critical"),
+                         (800000, 200, true, "Neutral")
+                     })
+            {
+                speed.SetNetworkStatus(NetworkStatusStyle.ForSpeed(bytes));
+                latency.SetNetworkStatus(NetworkStatusStyle.ForLatency(ms, success));
+                foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+                foreach (var adaptive in new[] { false, true })
+                {
+                    theme.SetTheme(variant);
+                    AccentStyle.SetIsAdaptive(panel, adaptive);
+                    window.UpdateLayout();
+                    var expected = Application.Current!.Resources[$"SystemFillColor{status}Brush"];
+                    foreach (var label in new[] { speed, latency })
+                    {
+                        var border = label.GetVisualDescendants().OfType<Border>().First();
+                        Assert.Same(expected, border.Background);
+                        Assert.Same(Application.Current.Resources["BackgroundBrush"], label.Foreground);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            theme.SetTheme(previous);
+            window.Close();
+        }
+    }
 
     [AvaloniaFact]
     public async Task FailedSourcesAreLastAndNeverAutoSelected()

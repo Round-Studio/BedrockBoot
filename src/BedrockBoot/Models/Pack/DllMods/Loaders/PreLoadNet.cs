@@ -48,7 +48,7 @@ public class PreLoadNet : IModsLoader
     // 静态接口方法不参与继承隐藏，static virtual 的异步默认实现可被直接静态分派，无需重写
     public string LoaderName => I18nManager.Instance["Pack.Loader.PreLoader.Name"];
     public string LoaderDescription => I18nManager.Instance["Pack.Loader.PreLoader.Desc"];
-    public string InstallName { get; } = "原版游戏 (仅原版加载器)";
+    public string InstallName => I18nManager.Instance["Dialog.GameInstallInfo.VanillaGame"];
     public string InstallDescription { get; } = "仅支持加载热注入 dll 与预加载 dll";
     public string? InstallIconUri { get; } = "avares://BedrockBoot/Assets/Icon/Logo/Grass.png";
     public string? LoaderWebsite { get; } = "https://github.com/Round-Studio/BedrockBoot";

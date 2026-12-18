@@ -53,8 +53,9 @@ public partial class GameDownloadSourceItem : UserControl
 
     internal static async Task PopulateAsync(ListBox list, IReadOnlyList<GameDownloadUrlInfo> sources,
         Action onReady, Thickness padding = default, Thickness margin = default,
-        Func<GameDownloadSourceItem, Task<bool>>? probe = null)
+        Func<GameDownloadSourceItem, Task<bool>>? probe = null, Action<int>? onFailure = null)
     {
+        var failureCount = 0;
         var rows = new List<ListBoxItem>();
         foreach (var source in sources)
         {
@@ -77,6 +78,7 @@ public partial class GameDownloadSourceItem : UserControl
             {
                 list.Items.Remove(row);
                 list.Items.Add(row);
+                onFailure?.Invoke(++failureCount);
             }
             row.IsEnabled = true;
             if (success && list.SelectedItem == null)

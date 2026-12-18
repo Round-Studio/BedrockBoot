@@ -4,6 +4,19 @@ export interface ReleaseAsset {
   size?: number
 }
 
+function platformFor(name: string) {
+  if (/\.exe$/i.test(name)) return 'Windows'
+  if (/\.AppImage$/i.test(name)) return 'Linux'
+}
+
+export function downloadItems(assets: ReleaseAsset[], userAgent: string) {
+  const items = assets.map(asset => ({ asset, platform: platformFor(asset.name) }))
+  if (/\bWindows\b/i.test(userAgent)) {
+    items.sort((a, b) => Number(b.platform === 'Windows') - Number(a.platform === 'Windows'))
+  }
+  return items
+}
+
 export type SourceStatus = 'checking' | 'available' | 'unavailable' | 'unknown' | 'timeout'
 
 export type VersionProbe = { version: string, elapsedMs: number } | 'checking' | 'unknown' | 'timeout'

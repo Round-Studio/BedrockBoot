@@ -108,7 +108,7 @@ public class LeviLaminaVersionDb
         string? tempFile = null;
         try
         {
-            tempFile = Path.Combine(Path.GetTempPath(), $"levilamina-versiondb-{Guid.NewGuid():N}.json");
+            tempFile = Path.Combine(PathsList.TempPath, $"levilamina-versiondb-{Guid.NewGuid():N}.json");
             var downloader = new GithubFilesDownloader();
             if (!await downloader.DownloadAsync(
                     "https://github.com/LiteLDev/levilamina-client-version-db/raw/main/v2/version-db.json",

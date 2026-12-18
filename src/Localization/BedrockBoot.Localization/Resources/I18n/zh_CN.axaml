@@ -136,6 +136,10 @@
     <x:String x:Key="MainWindow.TaskView.NoneTitle">太棒啦！</x:String>
     <x:String x:Key="MainWindow.TaskView.NoneMessage">任务列表中没有任何一项任务</x:String>
     <x:String x:Key="MainWindow.Task.CountInfo">当前有 {0} 项任务</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Title">任务进行中</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Content">还有 {0} 项任务正在进行，退出将中断这些任务。确定要退出吗？</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Exit">退出</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.KillAllAndExit">终止所有任务并退出</x:String>
     <x:String x:Key="MainWindow.Media.NowPlaying">{0} 正在播放</x:String>
     <x:String x:Key="MainWindow.Media.LauncherMuted">启动器已静音</x:String>
     <x:String x:Key="MainWindow.Media.UnknownApp">未知程序</x:String>

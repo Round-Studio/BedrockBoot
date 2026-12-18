@@ -6,6 +6,7 @@
              mc:Ignorable="d" d:DesignWidth="800"
              x:Class="BedrockBoot.Views.Control.Items.ThemePackItem">
     <Grid ColumnDefinitions="Auto,*,Auto"
+          Margin="8"
           ColumnSpacing="8">
         <widgets:LocalImageRenderWidget Grid.Column="0"
                                         Width="32" Height="32"

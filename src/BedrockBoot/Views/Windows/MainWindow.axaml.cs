@@ -1089,8 +1089,31 @@ public partial class MainWindow : Window
         SearchOverlay.Open(prefill);
     }
 
+    private bool _isClosingConfirmed;
+
     private void Window_OnClosing(object? sender, WindowClosingEventArgs e)
     {
+        // 用户在任务确认框里选了任一退出方式后重入的 Close()，直接走收尾不再询问；
+        // 「终止所有任务并退出」的任务取消已在守卫里完成，这里只负责退出
+        if (!_isClosingConfirmed)
+        {
+            var allowed = WindowClosingGuard.TryConfirmClose(this, () =>
+            {
+                _isClosingConfirmed = true;
+                Close();
+            }, () =>
+            {
+                _isClosingConfirmed = true;
+                Close();
+            });
+
+            if (!allowed)
+            {
+                e.Cancel = true;
+                return;
+            }
+        }
+
         Core.Global.GlobalModel.Config.Data.WindowInfo = new WindowInfo
         {
             Width = Bounds.Width,
@@ -1176,9 +1199,9 @@ public partial class MainWindow : Window
 
     private void CloseBtn_OnClick(object? sender, RoutedEventArgs e)
     {
+        // 只触发关闭流程：守卫询问、收尾都在 Window_OnClosing 里统一处理，
+        // 这里不能直接 Environment.Exit——会绕过 Closing 拦截，任务确认框还没弹进程就没了
         Close();
-
-        Environment.Exit(0);
     }
 
     private void CloseBorderBtn_OnClick(object? sender, RoutedEventArgs e)

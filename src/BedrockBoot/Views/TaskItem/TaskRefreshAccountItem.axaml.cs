@@ -249,8 +249,15 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
 
     private void CancelButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        _cts?.Cancel();
+        TryCancel();
+    }
+
+    public bool TryCancel()
+    {
+        if (_cts == null || _cts.IsCancellationRequested) return false;
+        _cts.Cancel();
         _tcs?.TrySetResult(null);
-        _removeCallBack.Invoke();
+        _removeCallBack?.Invoke();
+        return true;
     }
 }

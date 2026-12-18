@@ -40,6 +40,8 @@
         <TrimmerRootAssembly Include="BedrockBoot.Standard" />
         <TrimmerRootAssembly Include="BedrockBoot.Core" />
         <TrimmerRootAssembly Include="BedrockBoot.Dependence" />
+        <!-- GravityCone 的 CLI 请求、匿名参数和响应模型由 System.Text.Json 通过反射访问。 -->
+        <TrimmerRootAssembly Include="BedrockBoot.GravityCone" />
         <TrimmerRootAssembly Include="Round.SDK" />
         <TrimmerRootAssembly Include="Octokit" />
     </ItemGroup>

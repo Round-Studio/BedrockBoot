@@ -306,6 +306,14 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
 
     private void CancelBtn_OnClick(object? sender, RoutedEventArgs e)
     {
+        TryCancel();
+    }
+
+    /// <summary>终止启动任务：置取消标记并杀掉游戏进程（退出启动器场景靠这里收掉游戏）</summary>
+    public bool TryCancel()
+    {
+        if (IsCancel) return false;
+
         IsCancel = true;
         _cancellationTokenSource?.Cancel();
 
@@ -323,5 +331,6 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
         MinecraftProcess = null;
 
         LaunchCompleted?.Invoke();
+        return true;
     }
 }

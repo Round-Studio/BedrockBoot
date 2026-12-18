@@ -59,7 +59,10 @@ public partial class UpdateChooseSource : UserControl
         for (var i = 0; i < _sources.Count; i++)
         {
             var urlInfo = _sources[i];
-            var item = new GameDownloadSourceItem(urlInfo);
+            var item = new GameDownloadSourceItem(urlInfo)
+            {
+                Margin = new(8)
+            };
             var currentIndex = i;
 
             item.Pinged = index =>

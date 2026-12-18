@@ -91,13 +91,18 @@ public class AccentThemeTests
             try
             {
                 var adaptive = page.FindControl<ToggleSwitch>("AdaptiveColors")!;
+                Assert.True(config.Data.StyleConfig.UseAdaptiveAccentColors);
+                Assert.True(adaptive.IsChecked);
+                Assert.True(theme.UsesAdaptiveColors);
+
+                adaptive.IsChecked = false;
                 Assert.False(config.Data.StyleConfig.UseAdaptiveAccentColors);
                 Assert.False(adaptive.IsChecked);
                 Assert.False(theme.UsesAdaptiveColors);
                 Assert.Equal(theme.BaseColor, BrushColor(Assert.IsAssignableFrom<IBrush>(Application.Current!.Resources["AccentBackgroundBrush"])));
                 var themeCard = Assert.IsType<SettingCard>(page.FindControl<Control>("ThemeCard"));
-                var themeSelector = Assert.IsType<ListBox>(themeCard.Content);
-                Assert.Contains("Segmented", themeSelector.Classes);
+                var themeSelector = Assert.IsType<ComboBox>(themeCard.Content);
+                Assert.Equal((int)theme.Mode, themeSelector.SelectedIndex);
                 Assert.Equal(3, themeSelector.Items.Count);
                 var customColorCard = Assert.IsType<SettingCard>(page.FindControl<Control>("CustomColorCard"));
                 Assert.Same(page.FindControl<Button>("CustomButton"), customColorCard.Content);
@@ -127,7 +132,8 @@ public class AccentThemeTests
                 Assert.Equal(blue, recent.SelectedColor);
 
                 var themeResources = Application.Current!.Resources;
-                theme.SetMode(ThemeModelEnum.Light);
+                themeSelector.SelectedIndex = (int)ThemeModelEnum.Light;
+                Assert.Equal(ThemeModelEnum.Light, theme.Mode);
                 adaptive.IsChecked = true;
                 Assert.True(new ConfigEntity<ConfigEntry>(path).Data.StyleConfig.UseAdaptiveAccentColors);
                 Assert.Equal(AccentPalette.Create(blue).Map(false).Fill,

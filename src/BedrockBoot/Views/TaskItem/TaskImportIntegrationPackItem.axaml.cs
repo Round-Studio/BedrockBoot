@@ -210,8 +210,14 @@ public partial class TaskImportIntegrationPackItem : UserControl, ITaskItem
 
     private void CancelButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        _cts?.Cancel();
-        // Optionally, remove the task or update UI
+        TryCancel();
+    }
+
+    public bool TryCancel()
+    {
+        if (_cts == null || _cts.IsCancellationRequested) return false;
+        _cts.Cancel();
         SuccessCallBack?.Invoke();
+        return true;
     }
 }

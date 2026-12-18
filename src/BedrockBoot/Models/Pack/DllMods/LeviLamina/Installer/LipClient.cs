@@ -226,7 +226,7 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
         // 单个清单候选：下载 → 先 TOML 后 JSON 双解析，任一环节失败抛异常（竞速中被忽略）
         private async Task<LeviConfig> FetchAndParseConfigAsync(string configUrl)
         {
-            string tempFile = Path.Combine(Path.GetTempPath(), $"tooth-{Guid.NewGuid():N}.json");
+            string tempFile = Path.Combine(PathsList.TempPath, $"tooth-{Guid.NewGuid():N}.json");
 
             try
             {

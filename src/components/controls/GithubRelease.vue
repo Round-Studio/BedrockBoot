@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { currentLocale, t } from '../../i18n'
-import type { ReleaseAsset } from '../../downloadSources'
+import { downloadItems, type ReleaseAsset } from '../../downloadSources'
 import type { Release, ReleaseClient } from '../../releaseData'
 import DownloadMirrors from './DownloadMirrors.vue'
 import ReleaseNotes from './ReleaseNotes.vue'
@@ -15,6 +15,7 @@ const release = ref<Release | null>(null)
 const loading = ref(true)
 const error = ref(false)
 const selected = ref<ReleaseAsset | null>(null)
+const downloads = computed(() => downloadItems(release.value?.assets ?? [], navigator.userAgent))
 
 const formatDate = (dateStr: string) => {
   const date = new Date(dateStr)
@@ -77,16 +78,25 @@ onMounted(loadRelease)
         <h3>{{ t('release.download') }}</h3>
         <div class="asset-list">
           <button
-            v-for="asset in release.assets"
+            v-for="{ asset, platform } in downloads"
             :key="asset.browser_download_url"
             class="asset-item"
             type="button"
             aria-haspopup="dialog"
             @click="selected = asset"
           >
-            <span class="asset-name">{{ asset.name }}</span>
+            <img v-if="platform === 'Windows'" class="asset-icon" src="../../assets/Windows.svg" alt="" />
+            <img v-else-if="platform === 'Linux'" class="asset-icon" src="../../assets/Linux.svg" alt="" />
+            <svg v-else class="asset-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" fill="none" stroke="currentColor"
+                stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="asset-label">
+              <span class="asset-name">{{ platform ?? asset.name }}</span>
+              <small v-if="platform" class="asset-filename">{{ asset.name }}</small>
+            </span>
             <span v-if="asset.size != null" class="asset-size">{{ formatSize(asset.size) }}</span>
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <svg class="asset-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
             </svg>
           </button>
@@ -243,16 +253,15 @@ onMounted(loadRelease)
 
 .asset-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "icon label size arrow";
   align-items: center;
-  gap: 12px;
+  column-gap: 14px;
   font-family: inherit;
   text-align: left;
-  min-height: 46px;
-  padding: 8px 16px;
+  padding: 12px 16px;
   border: 1px solid var(--hover-color);
-  border-radius: 4px;
-  font-size: 14px;
+  border-radius: 8px;
   color: var(--text-color);
   text-decoration: none;
   transition: all 0.16s ease-in-out;
@@ -263,17 +272,37 @@ onMounted(loadRelease)
   border-color: color-mix(in srgb, var(--hover-color) 80%, transparent);
 }
 
-.asset-name {
-  font-weight: 500;
+.asset-icon {
+  grid-area: icon;
+  width: 32px;
+  height: 32px;
+}
+
+.asset-label {
+  grid-area: label;
+  display: grid;
+  gap: 3px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
-.asset-item svg {
-  grid-column: 3;
+.asset-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.asset-filename {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.asset-chevron {
+  grid-area: arrow;
   opacity: 0.6;
 }
 
 .asset-size {
+  grid-area: size;
   font-size: 12px;
   opacity: 0.6;
   font-family: monospace;
@@ -298,18 +327,27 @@ onMounted(loadRelease)
   }
 
   .asset-item {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 8px;
-    padding: 10px 12px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "icon label arrow"
+      "icon size  arrow";
+    column-gap: 8px;
+    padding: 10px;
+  }
+
+  .asset-icon {
+    width: 28px;
+    height: 28px;
   }
 
   .asset-size {
-    grid-column: 1;
+    margin-top: 3px;
   }
+}
 
-  .asset-item svg {
-    grid-column: 2;
-    grid-row: 1 / 3;
+@media (max-width: 400px) {
+  .release-item {
+    padding: 12px;
   }
 }
 </style>

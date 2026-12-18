@@ -1,10 +1,32 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { checkSource, downloadSources } from '../src/downloadSources.ts'
+import { checkSource, downloadItems, downloadSources } from '../src/downloadSources.ts'
 
 const route = 'Round-Studio/BedrockBoot/releases/download/v2.1.11.102/BedrockBoot%20win.exe'
 const file = 'https://github.com/' + route
 const signal = new AbortController().signal
+
+const linux = { name: 'BedrockBoot-x86_64-linux.AppImage', browser_download_url: 'linux' }
+const windows = { name: 'BedrockBoot-x86_64-win.exe', browser_download_url: 'windows' }
+
+test('Windows browsers see Windows first without changing release data or download targets', () => {
+  const assets = [linux, windows]
+  const items = downloadItems(assets, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
+  assert.deepEqual(items.map(item => item.platform), ['Windows', 'Linux'])
+  assert.equal(items[0].asset, windows)
+  assert.equal(items[1].asset, linux)
+  assert.deepEqual(assets, [linux, windows])
+})
+
+test('other browsers keep the published order and unrelated files have no platform label', () => {
+  const checksum = { name: 'BedrockBoot-x86_64-win.exe.sha256', browser_download_url: 'checksum' }
+  const assets = [linux, windows, checksum]
+  for (const ua of ['Mozilla/5.0 (X11; Linux x86_64)', 'Mozilla/5.0 (iPhone; CPU iPhone OS)', '']) {
+    const items = downloadItems(assets, ua)
+    assert.deepEqual(items.map(item => item.asset), assets)
+    assert.deepEqual(items.map(item => item.platform), ['Linux', 'Windows', undefined])
+  }
+})
 
 test('uses the selected file, preserving escaped characters and route-only mirror syntax', () => {
   const sources = downloadSources(file)

@@ -112,6 +112,11 @@ public class LeviLamina : IModsLoader
         }
 
         if (!GetIsEnabled()) return;
+        
+        var bedrockRuntimeData = Path.Combine(GameInstance.VersionPath!, "bedrock_runtime_data");
+
+        if (Directory.Exists(bedrockRuntimeData))
+            Directory.Delete(bedrockRuntimeData);
 
         var preLoadFile = Path.Combine(GameInstance.VersionPath!, "config", "BedrockBoot2", "levilamina", "preloader",
             "bin", "PreLoader.dll");

@@ -150,8 +150,17 @@ public class ShareCore
 
         if (savedIndex != null)
         {
-            data = savedIndex;
-            MigrateFiles(data, dataFolder, progress);
+            if (savedIndex.Count<=0)
+            {
+                data = BuildFileIndex(dataFolder, p => progress?.Invoke(0.5 * p));
+                MigrateFiles(data, dataFolder, p => progress?.Invoke(0.5 + 0.5 * p));
+                SaveIndex(GetVersionIndexPath(instance), data);
+            }
+            else
+            {
+                data = savedIndex;
+                MigrateFiles(data, dataFolder, progress);
+            }
         }
         else
         {

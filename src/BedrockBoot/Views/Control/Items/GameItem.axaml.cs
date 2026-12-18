@@ -103,7 +103,7 @@ public partial class GameItem : UserControl
         // 图标只显示 32x32，按 64 宽解码
         Card.ImageIcon = await _imageLoader.LoadIconAsync(IconHelper.GetGameIconUrl(VersionInfo), 64);
         if (LeviLamina.IsInstallModLoader(VersionInfo.VersionPath!))
-            ModLoadersPanel.Children.Add(new LabelBox()
+            HeaderLabelsPanel.Children.Add(new LabelBox()
             {
                 VerticalAlignment = VerticalAlignment.Center,
                 Text = "LeviLamina"

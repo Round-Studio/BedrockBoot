@@ -22,6 +22,8 @@ namespace BedrockBoot.Standard.Entity.Game.Config;
 
 public class GameFolderConfig
 {
+    public const string AssetsDirectory = "bedrock_assets";
+
     [JsonPropertyName("isEnableShareData")]
     public bool IsEnableShareData { get; set; } = false;
 }

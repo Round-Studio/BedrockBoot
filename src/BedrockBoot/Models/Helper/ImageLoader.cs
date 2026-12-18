@@ -20,6 +20,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -31,6 +32,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Core.Models.Helper;
 using SkiaSharp;
 using Svg;
 using Svg.Model;
@@ -40,9 +42,12 @@ namespace BedrockBoot.Models.Helper;
 
 public class ImageLoader : IDisposable
 {
-    private static ImageLoader? _shared;
+    private static readonly Lazy<ImageLoader> SharedLoader = new(() => new ImageLoader());
+    public static ImageLoader Shared => SharedLoader.Value;
 
-    public static ImageLoader Shared => _shared ??= new ImageLoader();
+    private static readonly object DiskCacheGate = new();
+    private static int _diskCacheGeneration;
+    private int _memoryCacheGeneration;
 
     private readonly HttpClient _httpClient;
 
@@ -61,7 +66,6 @@ public class ImageLoader : IDisposable
     private const long MaxCachePixels = 20_000_000L;
     private long _currentPixels;
 
-    private readonly string _localCacheFolder;
     private bool _disposed;
 
     public ImageLoader()
@@ -70,13 +74,11 @@ public class ImageLoader : IDisposable
         {
             Timeout = TimeSpan.FromSeconds(30)
         };
-        _localCacheFolder = PathsList.TempPath;
-        if (!Directory.Exists(_localCacheFolder)) Directory.CreateDirectory(_localCacheFolder);
     }
 
     public void Dispose()
     {
-        if (ReferenceEquals(this, Shared)) return;
+        if (SharedLoader.IsValueCreated && ReferenceEquals(this, Shared)) return;
         if (_disposed) return;
         _disposed = true;
         _httpClient.Dispose();
@@ -165,14 +167,15 @@ public class ImageLoader : IDisposable
             if (useCache && TryGetFromCache(cacheKey, out cached)) return cached;
 
             var localPath = GetLocalFilePath(imageUrl);
-            if (useCache && File.Exists(localPath))
+            var generation = Volatile.Read(ref _diskCacheGeneration);
+            if (useCache && CacheFiles.Describe(PathsList.ImageCachePath, localPath) != null)
                 try
                 {
                     var data = await File.ReadAllBytesAsync(localPath).ConfigureAwait(false);
                     var cachedBitmap = await Task.Run(() => DecodeImage(data, decodeWidth)).ConfigureAwait(false);
                     if (cachedBitmap != null)
                     {
-                        AddToCache(cacheKey, cachedBitmap);
+                        AddToCache(cacheKey, cachedBitmap, generation);
                         return cachedBitmap;
                     }
                 }
@@ -198,11 +201,17 @@ public class ImageLoader : IDisposable
                     if (bitmap == null) continue;
                     if (useCache)
                     {
-                        AddToCache(cacheKey, bitmap);
-                        try { await File.WriteAllBytesAsync(localPath, data).ConfigureAwait(false); }
-                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        AddToCache(cacheKey, bitmap, generation);
+                        lock (DiskCacheGate)
                         {
-                            Console.WriteLine($@"写入图片缓存失败: {ex.Message}");
+                            if (generation == _diskCacheGeneration)
+                            {
+                                try { CacheFiles.WriteAtomically(localPath, data); }
+                                catch (Exception ex) when (CacheFiles.IsFileError(ex))
+                                {
+                                    Console.WriteLine($@"写入图片缓存失败: {ex.Message}");
+                                }
+                            }
                         }
                     }
                     return bitmap;
@@ -322,14 +331,14 @@ public class ImageLoader : IDisposable
     private string GetLocalFilePath(string url)
     {
         var hashBytes = SHA1.HashData(Encoding.UTF8.GetBytes(url));
-        var fileName = Convert.ToHexString(hashBytes).ToLower();
-        return Path.Combine(_localCacheFolder, fileName);
+        return Path.Combine(PathsList.ImageCachePath, Convert.ToHexStringLower(hashBytes));
     }
 
     private bool TryGetFromCache(string key, out Bitmap? bitmap)
     {
         lock (_lruLock)
         {
+            SyncCacheGeneration();
             if (_lruIndex.TryGetValue(key, out var node))
             {
                 _lruList.Remove(node);
@@ -343,13 +352,15 @@ public class ImageLoader : IDisposable
         return false;
     }
 
-    private void AddToCache(string key, Bitmap bitmap)
+    private void AddToCache(string key, Bitmap bitmap, int generation)
     {
         var pixels = (long)bitmap.PixelSize.Width * bitmap.PixelSize.Height;
         if (pixels <= 0) return;
 
         lock (_lruLock)
         {
+            SyncCacheGeneration();
+            if (generation != _memoryCacheGeneration) return;
             if (_lruIndex.TryGetValue(key, out var existing))
             {
                 _currentPixels -= existing.Value.PixelCount;
@@ -375,38 +386,38 @@ public class ImageLoader : IDisposable
         }
     }
 
-    /// <summary>
-    ///     清除内存缓存
-    /// </summary>
+    private void SyncCacheGeneration()
+    {
+        var generation = Volatile.Read(ref _diskCacheGeneration);
+        if (generation == _memoryCacheGeneration) return;
+        ClearMemoryCacheCore();
+        _memoryCacheGeneration = generation;
+    }
+
     public void ClearMemoryCache()
     {
-        lock (_lruLock)
-        {
-            _lruList.Clear();
-            _lruIndex.Clear();
-            _currentPixels = 0;
-        }
+        lock (_lruLock) ClearMemoryCacheCore();
     }
 
-    /// <summary>
-    ///     清除磁盘上的所有图片缓存
-    /// </summary>
-    public void ClearDiskCache()
+    private void ClearMemoryCacheCore()
     {
-        try
-        {
-            if (Directory.Exists(_localCacheFolder))
-            {
-                Directory.Delete(_localCacheFolder, true);
-                Directory.CreateDirectory(_localCacheFolder);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"清理磁盘缓存失败: {ex.Message}");
-        }
+        _lruList.Clear();
+        _lruIndex.Clear();
+        _currentPixels = 0;
     }
 
+    internal static IReadOnlyList<CacheFiles.Entry> PreviewDiskCache() =>
+        CacheFiles.Enumerate(PathsList.ImageCachePath,
+            name => name.Length == 40 && name.All(Uri.IsHexDigit));
+
+    internal static void ClearPreviewedFiles(IReadOnlyList<CacheFiles.Entry> files, Action<CacheFiles.Entry> remove)
+    {
+        lock (DiskCacheGate)
+        {
+            Interlocked.Increment(ref _diskCacheGeneration);
+            foreach (var file in files) remove(file);
+        }
+    }
 
     private sealed class CacheEntry
     {

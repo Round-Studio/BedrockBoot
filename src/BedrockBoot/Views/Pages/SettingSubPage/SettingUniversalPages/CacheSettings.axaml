@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             xmlns:items="clr-namespace:BedrockBoot.Views.Control.Items"
+             x:Class="BedrockBoot.Views.Pages.SettingSubPage.SettingUniversalPages.CacheSettings">
+    <ScrollViewer Name="OverviewScroll" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="20,20,24,20" Spacing="12">
+            <settings:SettingCard Name="ResourceSharingCard" IsClickable="True" Glyph="&#xE72D;"
+                                  Header="{DynamicResource Settings.Universal.Cache.ResourceSharing}"
+                                  Description="{DynamicResource Settings.Universal.Cache.ResourceSharingDescription}"
+                                  Click="ResourceSharing_OnClick" />
+            <settings:SettingExpander Name="AutoCleanupExpander" IsExpanded="True" Glyph="&#xE823;"
+                                      Header="{DynamicResource Settings.Universal.Cache.AutoCleanup}"
+                                      Description="{DynamicResource Settings.Universal.Cache.AutoCleanupDescription}">
+                <settings:SettingExpander.RightContent>
+                    <ComboBox Name="AutoCleanupBox" MinWidth="112" VerticalAlignment="Center"
+                              AutomationProperties.Name="{DynamicResource Settings.Universal.Cache.AutoCleanup}" />
+                </settings:SettingExpander.RightContent>
+                <StackPanel Margin="16,12,16,16" Spacing="6">
+                    <TextBlock Name="AutoCleanupStatus" IsVisible="False" TextWrapping="Wrap"
+                               Text="{DynamicResource Settings.Universal.Cache.AutoCleanupSaveFailed}" />
+                    <StackPanel Name="AutoCategoriesCard" Spacing="6">
+                        <TextBlock FontWeight="SemiBold" Text="{DynamicResource Settings.Universal.Cache.AutoCleanupCategories}" />
+                        <WrapPanel>
+                            <CheckBox Name="AutoImages" Margin="0,0,12,0"
+                                      Content="{DynamicResource Settings.Universal.Cache.Images}" />
+                            <CheckBox Name="AutoVersions" Margin="0,0,12,0"
+                                      Content="{DynamicResource Settings.Universal.Cache.Versions}" />
+                            <CheckBox Name="AutoTranslations" Margin="0,0,12,0"
+                                      Content="{DynamicResource Settings.Universal.Cache.Translations}" />
+                            <CheckBox Name="AutoPackages"
+                                      Content="{DynamicResource Settings.Universal.Cache.Packages}" />
+                        </WrapPanel>
+                        <TextBlock TextWrapping="Wrap"
+                                   Text="{DynamicResource Settings.Universal.Cache.AutoCleanupCategoriesDescription}" />
+                        <TextBlock Name="AutoCategoriesStatus" IsVisible="False" TextWrapping="Wrap"
+                                   Text="{DynamicResource Settings.Universal.Cache.AutoCleanupSaveFailed}" />
+                    </StackPanel>
+                </StackPanel>
+            </settings:SettingExpander>
+            <settings:SettingExpander IsExpanded="True" Glyph="&#xE950;"
+                                      Header="{DynamicResource Settings.Universal.Cache.ManualTitle}">
+                <settings:SettingExpander.RightContent>
+                    <Button Name="RefreshButton" Classes="NoBorder" IsVisible="False" Click="Refresh_OnClick"
+                            Width="32" Height="32" Padding="0" VerticalAlignment="Center"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                            ToolTip.Tip="{DynamicResource Settings.Universal.Cache.Scan}"
+                            AutomationProperties.Name="{DynamicResource Settings.Universal.Cache.Scan}">
+                        <settings:FontIcon Glyph="&#xE72C;" FontSize="16" />
+                    </Button>
+                </settings:SettingExpander.RightContent>
+                <StackPanel Margin="16,12,16,16" Spacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Text="{DynamicResource Settings.Universal.Cache.CacheOverview}" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="5" Opacity="0.75">
+                            <settings:FontIcon Glyph="&#xE823;" FontSize="12" />
+                            <TextBlock Grid.Column="1" Name="LastScanTime" FontSize="12" TextWrapping="Wrap" />
+                        </Grid>
+                    </StackPanel>
+                    <settings:SettingCard Name="StartScanCard" IsVisible="False" IsClickable="True" Glyph="&#xE721;"
+                                          Header="{DynamicResource Settings.Universal.Cache.StartScan}" Click="Refresh_OnClick" />
+                    <TextBlock Name="SaveWarning" IsVisible="False" TextWrapping="Wrap"
+                               Text="{DynamicResource Settings.Universal.Cache.ScanNotSaved}" />
+                    <TextBlock Name="LauncherSize" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="False" />
+                    <items:StorageBreakdownView Name="LauncherBreakdown" IsVisible="False" />
+                    <TextBlock Name="ScanNote" TextWrapping="Wrap" IsVisible="False" />
+                    <TextBlock Name="Status" TextWrapping="Wrap" IsVisible="False" />
+                    <Button Name="ClearButton" IsVisible="False" Click="Clear_OnClick" Classes="Accent" HorizontalAlignment="Right"
+                            MinWidth="112" MinHeight="36" HorizontalContentAlignment="Center" IsEnabled="False"
+                            Content="{DynamicResource Settings.Universal.Cache.Clear}" />
+                </StackPanel>
+            </settings:SettingExpander>
+            <settings:SettingExpander IsExpanded="True" Glyph="&#xEDA2;"
+                                      Header="{DynamicResource Settings.Universal.Cache.InstalledTitle}">
+                <StackPanel Name="DirectoryCards" />
+            </settings:SettingExpander>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

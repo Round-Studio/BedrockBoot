@@ -86,6 +86,7 @@ public partial class CapePackItem : UserControl
             PrimaryAction = () =>
             {
                 _unit.Delete();
+                _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(_unit.Instance?.VersionPath);
                 DeleteAction?.Invoke();
             }
         });

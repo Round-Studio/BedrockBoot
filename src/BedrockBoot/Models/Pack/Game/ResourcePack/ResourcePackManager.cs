@@ -130,6 +130,7 @@ public class ResourcePackManager
         var ids = new HashSet<string>(Packs.Where(p => p?.Header != null).Select(p => p.Header.Uuid)
             .Where(id => !string.IsNullOrEmpty(id)));
         var installed = true;
+        var originalCount = ids.Count;
         foreach (var file in files)
         {
             try
@@ -161,6 +162,7 @@ public class ResourcePackManager
         }
 
         GetAllPack();
+        if (ids.Count > originalCount) _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(VersionConfig.VersionPath);
         return installed;
     }
 

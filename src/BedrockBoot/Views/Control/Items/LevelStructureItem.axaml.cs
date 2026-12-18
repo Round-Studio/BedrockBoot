@@ -150,6 +150,7 @@ public partial class LevelStructureItem : UserControl
                         LevelStructureStore.DeleteFromDatabase(_archiveInfo, _info.DbKey);
                     else
                         File.Delete(_info.FilePath);
+                    _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(_archiveInfo.VersionInfo?.VersionPath);
                 }
                 catch (Exception ex)
                 {

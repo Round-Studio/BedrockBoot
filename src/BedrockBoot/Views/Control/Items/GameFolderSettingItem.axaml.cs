@@ -62,7 +62,7 @@ public partial class GameFolderSettingItem : UserControl
         Card.Description = GameFolderHelper.GetDisplayPath(GameFolderInfo);
         Card.Description = GameFolderInfo.GameFolderPath;
 
-        ShareDataFolderLabel.Text = GameFolderInfo.Config.Data.IsEnableShareData ? "已启用" : "已禁用";
+        ShareDataFolderLabel.Text = ShareCore.IsEnableShareData(GameFolderInfo.GameFolderPath) ? "已启用" : "已禁用";
     }
 
     /// <summary>
@@ -167,48 +167,40 @@ public partial class GameFolderSettingItem : UserControl
 
     private void ShareDataBtn_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (GameFolderInfo.Config.Data.IsEnableShareData)
+        var root = GameInfoHelper.ResolveGamePath(GameFolderInfo.GameFolderPath);
+        ConfirmSharing(root, !ShareCore.IsEnableShareData(root), () =>
         {
-            DialogHost.Show(new()
-            {
-                Title = "关闭资源共享",
-                Content = "您确定要关闭该目录的资源共享吗？\n" +
-                          "关闭后将自动恢复先前构建索引时移除的资源文件。",
-                CloseButtonText = "我要关闭",
-                PrimaryButtonText = "取消",
-                AccountButton = DialogButtons.CloseButton,
-                CloseAction = () => RunShareData(false)
-            });
-        }
-        else
-        {
-            DialogHost.Show(new()
-            {
-                Title = "开启资源共享",
-                Content = "您确定要打开该目录的资源共享吗？\n" +
-                          "打开后将对您的目录进行引索的构建。",
-                CloseButtonText = "我要开启",
-                PrimaryButtonText = "取消",
-                AccountButton = DialogButtons.CloseButton,
-                CloseAction = () => RunShareData(true)
-            });
-        }
+            UpdateUI();
+            CallBack?.Invoke();
+        });
     }
 
-    /// <summary>
-    ///     弹出不可取消的进度对话框，遍历目录下所有实例构建引索（isEnable）或还原资源文件
-    /// </summary>
-    private void RunShareData(bool isEnable)
+    private static void ConfirmSharing(string root, bool enable, Action completed)
+    {
+        var title = enable ? "开启资源共享" : "关闭资源共享";
+        DialogHost.Show(new DialogInfo
+        {
+            Title = title,
+            Content = root + "\n" + (enable
+                ? "将为此目录中的实例建立索引，把资源文件移入共享库，并移除实例中的相应原文件。是否继续？"
+                : "将从共享库还原此目录中各实例的资源文件。是否继续？"),
+            CloseButtonText = enable ? "我要开启" : "我要关闭",
+            PrimaryButtonText = "取消",
+            AccountButton = DialogButtons.CloseButton,
+            CloseAction = () => RunShareData(root, enable, title, completed)
+        });
+    }
+
+    private static void RunShareData(string root, bool isEnable, string title, Action completed)
     {
         // 不配置任何按钮，对话框没有关闭入口，只能由启动器处理完后关闭
         DialogHost.Show(new DialogInfo
         {
-            Title = isEnable ? "开启资源共享" : "关闭资源共享",
-            Content = new DialogShareDataProgressContent(new ShareCore(GameFolderInfo.GameFolderPath), isEnable,
+            Title = title,
+            Content = new DialogShareDataProgressContent(root, isEnable,
                 failed =>
                 {
-                    UpdateUI();
-                    CallBack?.Invoke();
+                    completed();
 
                     if (failed.Count > 0)
                     {

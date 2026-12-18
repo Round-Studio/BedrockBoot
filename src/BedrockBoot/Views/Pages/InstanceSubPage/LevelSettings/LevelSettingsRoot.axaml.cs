@@ -27,57 +27,41 @@ namespace BedrockBoot.Views.Pages.InstanceSubPage.LevelSettings;
 
 public partial class LevelSettingsRoot : ISetting
 {
-    private readonly ArchiveInfo _info;
-    private bool _isInternalUpdating = false;
-
     public LevelSettingsRoot()
     {
         InitializeComponent();
     }
 
-    public LevelSettingsRoot(ArchiveInfo info) : this()
+    public LevelSettingsRoot(ArchiveInfo info, bool openBackup = false) : this()
     {
-        _info = info;
-        UpdateUI();
+        ArchiveCheck.EnsureLevelData(info);
+        LevelNameLabel.Text = info.LevelWorldData.LevelName;
+
+        // 两个入口和手动切换使用同一条导航路径，避免加载时默认选中项覆盖入口选择。
+        NavBar.SelectionChanged += (_, _) => NavigateToSelectedTab(info);
+        NavBar.SelectedItem = openBackup ? BackupTab : WorldSettingsTab;
     }
 
     public Action? BackAction { get; set; }
-
-    private void UpdateUI()
-    {
-        ArchiveCheck.EnsureLevelData(_info);
-        NavigationFrame.NavigateTo(new LevelSettingsEditor(_info));
-        LevelNameLabel.Text = _info.LevelWorldData.LevelName;
-    }
 
     private void BackBtn_OnClick(object? sender, RoutedEventArgs e)
     {
         BackAction?.Invoke();
     }
 
-    private void SelectingItemsControl_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private void NavigateToSelectedTab(ArchiveInfo info)
     {
-        var tag = ((ListBoxItem)NavBar?.SelectedItem!).Tag?.ToString();
-        object? page = null;
-        if (tag != null)
-            switch (tag)
-            {
-                case "Backup":
-                    page = new LevelSettingsBackup(_info);
-                    break;
-                case "Setting":
-                    page = new LevelSettingsEditor(_info);
-                    break;
-                case "Controls":
-                    page = new LevelSettingsControls(_info);
-                    break;
-                case "Addon":
-                    page = new LevelSettingsPack(_info);
-                    break;
-                case "Structure":
-                    page = new LevelSettingsStructure(_info);
-                    break;
-            }
+        if (NavBar.SelectedItem is not ListBoxItem item) return;
+
+        UserControl? page = item.Tag switch
+        {
+            "Backup" => new LevelSettingsBackup(info),
+            "Setting" => new LevelSettingsEditor(info),
+            "Controls" => new LevelSettingsControls(info),
+            "Addon" => new LevelSettingsPack(info),
+            "Structure" => new LevelSettingsStructure(info),
+            _ => null
+        };
 
         if (page != null) NavigationFrame.NavigateTo(page);
     }

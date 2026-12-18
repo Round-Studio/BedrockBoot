@@ -129,6 +129,7 @@ public class LeviLamina : IModsLoader
     public async Task<bool> ApplicableInstance()
     {
         var versionDb = await LeviLaminaVersionDb.FetchAsync();
+        if (versionDb == null) return false;
         var allVersions = versionDb.Versions.Keys.Select(x => x.Replace(".", "").Replace("0", ""));
         var thisVersion = GameInstance.Info.Version.Replace(".", "").Replace("0", "");
 

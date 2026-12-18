@@ -55,6 +55,9 @@ public partial class ArchiveItem : UserControl
 
     private static I18nManager i18n => I18nManager.Instance;
     public ArchiveInfo? ArchiveInfo { get; set; }
+    public Action? BackupAction { get; set; }
+    private void BackupBtn_OnClick(object? sender, RoutedEventArgs e) => BackupAction?.Invoke();
+
     public Action? EditAction { get; set; }
     public Action? RefreshCallBack { get; set; }
 
@@ -67,6 +70,7 @@ public partial class ArchiveItem : UserControl
 
         ArchiveCheck.EnsureLevelData(ArchiveInfo);
 
+        UpdateSize(ArchiveInfo);
         WorldName.Text = ArchiveInfo.LevelWorldData.LevelName;
 
         // 时间转换与格式化
@@ -78,6 +82,24 @@ public partial class ArchiveItem : UserControl
 
         // 异步或流式加载图标，防止文件占用
         LoadWorldIcon(ArchiveInfo.IconPath);
+    }
+
+    private async void UpdateSize(ArchiveInfo info)
+    {
+        try
+        {
+        var result = await global::System.Threading.Tasks.Task.Run(() =>
+        {
+            var world = BedrockBoot.Core.Models.Helper.InstalledGameStorage.FolderBytes(info.Path);
+            var uuidFile = Path.Combine(info.Path, ".bb", "uuid");
+            var id = File.Exists(uuidFile) ? File.ReadAllText(uuidFile).Trim() : null;
+            var backups = Guid.TryParse(id, out _) ? BedrockBoot.Core.Models.Helper.InstalledGameStorage.FolderBytes(
+                Path.Combine(BedrockBoot.Models.Global.PathsList.ArchiveBackup, "backups", id)) : 0;
+            return string.Format(i18n["Archive.SizeWithBackups"], SizeHelper.FormatBytes(world), SizeHelper.FormatBytes(world + backups));
+        });
+        if (ReferenceEquals(ArchiveInfo, info)) WorldSize.Text = result;
+        }
+        catch (Exception ex) when (BedrockBoot.Core.Models.Helper.CacheFiles.IsFileError(ex)) { WorldSize.Text = "—"; }
     }
 
     private void LoadWorldIcon(string? path)
@@ -183,6 +205,7 @@ public partial class ArchiveItem : UserControl
             PrimaryAction = () =>
             {
                 ArchiveInfo.Delete();
+                _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(ArchiveInfo.VersionInfo?.VersionPath);
 
                 RefreshCallBack?.Invoke();
             }

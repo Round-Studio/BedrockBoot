@@ -31,7 +31,6 @@
         <StackPanel Grid.Row="0" Margin="20,0" Spacing="8" Orientation="Horizontal"
                     HorizontalAlignment="Right">
             <ListBox Classes="Segmented"
-                     SelectionChanged="SelectingItemsControl_OnSelectionChanged"
                      Name="NavBar">
                 <ListBoxItem Classes="Segmented"
                              Tag="Controls">
@@ -44,7 +43,7 @@
                     </StackPanel>
                 </ListBoxItem>
                 <ListBoxItem Classes="Segmented"
-                             Tag="Backup">
+                             Name="BackupTab" Tag="Backup">
                     <StackPanel Orientation="Horizontal"
                                 Spacing="6">
                         <onePointControls:FontIcon Glyph="&#xF28B;"
@@ -74,8 +73,7 @@
                     </StackPanel>
                 </ListBoxItem>
                 <ListBoxItem Classes="Segmented"
-                             Tag="Setting"
-                             IsSelected="True">
+                             Name="WorldSettingsTab" Tag="Setting">
                     <StackPanel Orientation="Horizontal"
                                 Spacing="6">
                         <onePointControls:FontIcon Glyph="&#xE713;"

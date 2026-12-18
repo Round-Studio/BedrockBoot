@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             xmlns:items="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Items;assembly=OnePointUI.Avalonia"
+             x:Class="BedrockBoot.Views.TaskItem.TaskCleanSharedAssetsItem">
+    <items:BorderCard>
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <settings:FontIcon Glyph="&#xE74D;" FontSize="24" VerticalAlignment="Top" />
+            <StackPanel Grid.Column="1" Spacing="6">
+                <TextBlock Name="CardTitle" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Name="RootPath" FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
+                <ProgressBar Name="ProgressBar" IsIndeterminate="True" />
+                <TextBlock Name="ProgressText" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Grid.Column="2" Name="CancelButton" Classes="NoBorder"
+                    Width="32" Height="32" Click="Cancel_OnClick"
+                    ToolTip.Tip="{DynamicResource MainWindow.Common.Cancel}"
+                    AutomationProperties.Name="{DynamicResource MainWindow.Common.Cancel}">
+                <settings:FontIcon Glyph="&#xE711;"
+                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                   FontSize="16" />
+            </Button>
+        </Grid>
+    </items:BorderCard>
+</UserControl>

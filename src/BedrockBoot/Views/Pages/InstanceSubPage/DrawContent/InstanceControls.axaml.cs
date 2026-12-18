@@ -76,21 +76,23 @@ public partial class InstanceControls : ISetting
     /// <summary>
     ///     删除实例逻辑
     /// </summary>
-    private void DeleteBtn_OnClick(object? sender, RoutedEventArgs e)
+    private void DeleteBtn_OnClick(object? sender, RoutedEventArgs e) => ConfirmDelete(VersionInfo);
+
+    internal static void ConfirmDelete(VersionConfig instance, bool closeDrawer = true)
     {
         DialogHost.Show(new DialogInfo
         {
             Title = i18n["Instance.Control.Delete.Confirm.Title"],
             Content = string.Format(i18n["Instance.Control.Delete.Confirm.Content"],
-                VersionInfo.Info.VersionName, VersionInfo.Info.Version),
+                instance.Info.VersionName, instance.Info.Version),
             CloseButtonText = i18n["MainWindow.Common.Cancel"],
             PrimaryButtonText = i18n["MainWindow.Common.Delete"],
             PrimaryAction = () =>
             {
                 DialogHost.Show(new DialogInfo
                 {
-                    Title = string.Format(i18n["Instance.Control.Delete.Process.Title"], VersionInfo.Info.VersionName),
-                    Content = new DialogDeleteGameContent(VersionInfo)
+                    Title = string.Format(i18n["Instance.Control.Delete.Process.Title"], instance.Info.VersionName),
+                    Content = new DialogDeleteGameContent(instance, closeDrawer)
                 });
             },
             AccountButton = DialogButtons.PrimaryButton

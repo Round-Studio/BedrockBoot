@@ -63,6 +63,7 @@ public partial class CapeFileItem : UserControl
             PrimaryAction = () =>
             {
                 _unit.RemoveCape(_capeDefinition);
+                _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(_unit.Instance?.VersionPath);
                 DeleteAction?.Invoke();
             }
         });

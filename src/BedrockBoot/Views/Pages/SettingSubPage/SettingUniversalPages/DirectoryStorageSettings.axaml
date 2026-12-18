@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             xmlns:cards="using:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Items"
+             xmlns:items="clr-namespace:BedrockBoot.Views.Control.Items"
+             xmlns:pages="clr-namespace:BedrockBoot.Views.Pages.SettingSubPage.SettingUniversalPages"
+             x:Class="BedrockBoot.Views.Pages.SettingSubPage.SettingUniversalPages.DirectoryStorageSettings">
+    <UserControl.Styles>
+        <Style Selector="ItemsControl.storage">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,Auto,*">
+        <StackPanel Margin="20,5,20,0" Spacing="10">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <TextBlock Name="FolderName" FontSize="18" FontWeight="SemiBold" MaxWidth="260"
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #FolderName.Text}" />
+                <TextBlock Grid.Column="1" Name="FolderPath" FontSize="12" Opacity="0.8" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #FolderPath.Text}" />
+            </Grid>
+            <TextBlock Name="SharedAssetsStatus" IsVisible="False" TextWrapping="Wrap" />
+        </StackPanel>
+        <WrapPanel Grid.Row="1" Margin="20,10,20,0" Name="StorageSortBar" IsVisible="False">
+            <settings:FontIcon Glyph="&#xE8CB;" VerticalAlignment="Center" Margin="0,0,8,4" />
+            <ComboBox Name="StorageSort" MinWidth="120" Margin="0,0,8,4" SelectedIndex="0"
+                      AutomationProperties.Name="{DynamicResource Settings.Universal.Cache.SortBy}">
+                <ComboBoxItem Content="{DynamicResource Settings.Universal.Cache.SortSize}" />
+                <ComboBoxItem Content="{DynamicResource Settings.Universal.Cache.SortInstalled}" />
+                <ComboBoxItem Content="{DynamicResource Settings.Universal.Cache.SortDuration}" />
+                <ComboBoxItem Content="{DynamicResource Settings.Universal.Cache.SortLast}" />
+            </ComboBox>
+            <ComboBox Name="StorageDirection" MinWidth="90" Margin="0,0,0,4" SelectedIndex="0"
+                      AutomationProperties.Name="{DynamicResource Settings.Universal.Cache.SortOrder}">
+                <ComboBoxItem Content="{DynamicResource Settings.Universal.Cache.Descending}" />
+                <ComboBoxItem Content="{DynamicResource Settings.Universal.Cache.Ascending}" />
+            </ComboBox>
+        </WrapPanel>
+        <ScrollViewer Grid.Row="2" Name="InstanceScroll" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="20,10,20,20" Spacing="10">
+                <settings:SettingCard Name="CleanUnusedCard" IsVisible="False" IsClickable="True" Glyph="&#xE74D;"
+                                      Header="{DynamicResource Settings.Universal.Cache.CleanUnused}"
+                                      Click="CleanUnused_OnClick" />
+                <TextBlock Name="InstalledStatus" IsVisible="False" TextWrapping="Wrap" />
+                <ItemsControl Classes="storage" Name="InstalledRows" IsVisible="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="pages:InstalledGameStorageRow">
+                            <cards:BorderCard Padding="14" CornerRadius="6" ToolTip.Tip="{Binding Path}">
+                                <StackPanel Spacing="10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <StackPanel Spacing="2">
+                                            <DockPanel HorizontalAlignment="Left">
+                                                <Button DockPanel.Dock="Right" Width="30" Height="30" Padding="5" Classes="NoBorder"
+                                                        Click="DeleteInstance_OnClick" ToolTip.Tip="{DynamicResource MainWindow.Common.Delete}"
+                                                        AutomationProperties.Name="{DynamicResource MainWindow.Common.Delete}">
+                                                    <settings:FontIcon Glyph="&#xE74D;" FontSize="15" />
+                                                </Button>
+                                                <Image DockPanel.Dock="Left" Width="28" Height="28" Margin="0,0,6,0" DataContextChanged="Icon_OnDataContextChanged" />
+                                                <items:InstanceFolderButton DockPanel.Dock="Right" Margin="4,0,0,0"
+                                                    Width="30" Height="30" Padding="5"
+                                                    DataContextChanged="FolderButton_OnDataContextChanged">
+                                                    <settings:FontIcon Glyph="&#xE8B7;" FontSize="15" />
+                                                </items:InstanceFolderButton>
+                                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontSize="16"
+                                                           FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding VersionLabel}" FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" VerticalAlignment="Top" Tag="Controls"
+                                                Click="StorageSection_OnClick" Classes="NoBorder"
+                                                Width="32" Height="32" Padding="6"
+                                                AutomationProperties.Name="{DynamicResource Draw.Instance.Tab.Controls}"
+                                                ToolTip.Tip="{DynamicResource Draw.Instance.Tab.Controls}">
+                                            <settings:FontIcon Glyph="&#xE712;" FontSize="16" />
+                                        </Button>
+                                    </Grid>
+                                    <WrapPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,2,14,2">
+                                            <settings:FontIcon Glyph="&#xE787;" FontSize="13" />
+                                            <TextBlock FontSize="12" Text="{DynamicResource Settings.Universal.Cache.SortInstalled}" />
+                                            <TextBlock FontSize="12" Text="{Binding Installed}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,2,14,2">
+                                            <settings:FontIcon Glyph="&#xE823;" FontSize="13" />
+                                            <TextBlock FontSize="12" Text="{DynamicResource Settings.Universal.Cache.SortLast}" />
+                                            <TextBlock FontSize="12" Text="{Binding LastPlayed}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,2,14,2">
+                                            <settings:FontIcon Glyph="&#xE916;" FontSize="13" />
+                                            <TextBlock FontSize="12" Text="{DynamicResource Settings.Universal.Cache.SortDuration}" />
+                                            <TextBlock FontSize="12" Text="{Binding Duration}" />
+                                        </StackPanel>
+                                    </WrapPanel>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock Text="{Binding TotalLabel}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding SizeLabel}" FontSize="18" FontWeight="SemiBold" />
+                                    </Grid>
+                                    <items:StorageBreakdownView DataContext="{Binding Breakdown}" />
+                                </StackPanel>
+                            </cards:BorderCard>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

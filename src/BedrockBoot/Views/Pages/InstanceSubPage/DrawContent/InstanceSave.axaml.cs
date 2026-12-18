@@ -31,6 +31,8 @@ public partial class InstanceSave : UserControl
         InitializeComponent();
     }
 
+
+
     public InstanceSave(VersionConfig versionInfo) : this()
     {
         VersionInfo = versionInfo;
@@ -47,14 +49,13 @@ public partial class InstanceSave : UserControl
 
     public void OnNavigatedTo(bool isSavesView, object page = null)
     {
+        void OpenWorld(BedrockBoot.Standard.Entity.Game.Pack.Archive.ArchiveInfo info, bool backups) =>
+            OnNavigatedTo(false, new LevelSettingsRoot(info, backups) { BackAction = () => OnNavigatedTo(true) });
         if (isSavesView)
             NavigationFrame.NavigateTo(new SavesView(VersionInfo)
             {
-                EditAction = info => OnNavigatedTo(false, new LevelSettingsRoot(info)
-                {
-                    BackAction = () =>
-                        OnNavigatedTo(true)
-                })
+                EditAction = info => OpenWorld(info, false),
+                BackupAction = info => OpenWorld(info, true)
             });
         else
             NavigationFrame.NavigateTo((UserControl)page);

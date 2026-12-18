@@ -229,6 +229,24 @@ internal sealed class Program
         primemthrd.Start();
 #endif
         var appArgs = BedrockbootUrlProtocol.FilterStartupArgs(args).ToArray();
+        var cacheConfig = GlobalModel.Config.Data;
+        var cacheAutoCleanupDays = cacheConfig.CacheAutoCleanupDays;
+        var categories = cacheConfig.CacheAutoCleanupCategories;
+        var gameRoots = cacheConfig.GameFolders.Select(folder => folder.GameFolderPath).ToArray();
+        _ = Task.Run(async () =>
+        {
+            var cleaned = false;
+            try
+            {
+                cleaned = Models.Helper.CacheManagement.ClearExpired(cacheAutoCleanupDays, DateTime.UtcNow, categories, gameRoots);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Could not automatically clean launcher caches: {ex}");
+            }
+            await Models.Helper.StorageRefresh.InitializeAsync(gameRoots, cleaned);
+        });
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(appArgs);
     }
 

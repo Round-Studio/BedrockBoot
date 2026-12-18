@@ -246,6 +246,41 @@ public static class GameInfoHelper
         return data;
     }
 
+    public static VersionConfig? ReadInstalledStorageConfig(string gamePath)
+    {
+        var bodyFile = GetBodyFile(gamePath);
+        if (string.IsNullOrEmpty(bodyFile) ||
+            CacheFiles.Describe(gamePath, Path.Combine(gamePath, bodyFile)) == null)
+            return null;
+
+        var configDirectory = Path.Combine(gamePath, ConfigSubPath);
+        var configPath = Path.Combine(configDirectory, ConfigFileName);
+        if (CacheFiles.Describe(configDirectory, configPath) != null)
+        {
+            try
+            {
+                var data = ConfigEntity<VersionConfig>.JsonDeserialize(File.ReadAllText(configPath));
+                if (data != null && !IsVersionInfoIncomplete(data.Info))
+                {
+                    data.VersionPath = gamePath;
+                    data.Config ??= new VersionConfig.VersionConfigEntry();
+                    if (OperatingSystem.IsLinux()) data.Config.IsVersionIsolated = false;
+                    return data;
+                }
+            }
+            catch (Exception ex) when (ex is JsonException || CacheFiles.IsFileError(ex))
+            {
+                Console.WriteLine($"Could not read installed version metadata: {configPath} ({ex.Message})");
+            }
+        }
+
+        var info = TryCreateVersionInfo(gamePath, skipLinkedMetadata: true);
+        if (info == null) return null;
+        var fallback = new VersionConfig { Info = info, VersionPath = gamePath };
+        if (OperatingSystem.IsLinux()) fallback.Config.IsVersionIsolated = false;
+        return fallback;
+    }
+
     /// <summary>
     /// info 是否不可用。Version / VersionName 是实例列表、启动参数、标签的基础字段，
     /// 任一为空都算不完整，不能拿去拼字符串。
@@ -263,12 +298,13 @@ public static class GameInfoHelper
     /// 任何读取/解析异常都返回 null —— 解压过程中清单可能只写了一半，不能把异常往上抛，
     /// 更不能留下残缺配置。
     /// </summary>
-    private static VersionConfig.VersionInfo? TryCreateVersionInfo(string gamePath)
+    private static VersionConfig.VersionInfo? TryCreateVersionInfo(string gamePath, bool skipLinkedMetadata = false)
     {
-        var isGdk = File.Exists(Path.Combine(gamePath, "MicrosoftGame.Config"));
+        var gdkPath = Path.Combine(gamePath, "MicrosoftGame.Config");
+        var isGdk = skipLinkedMetadata ? CacheFiles.Describe(gamePath, gdkPath) != null : File.Exists(gdkPath);
         var manifestPath = Path.Combine(gamePath, "appxmanifest.xml");
 
-        if (File.Exists(manifestPath))
+        if (skipLinkedMetadata ? CacheFiles.Describe(gamePath, manifestPath) != null : File.Exists(manifestPath))
         {
             try
             {
@@ -352,7 +388,11 @@ public static class GameInfoHelper
         var configJsonPath = Path.Combine(configDir, ConfigFileName);
 
         if (!Directory.Exists(configDir))
+        {
+            // 实例删除后仍可能收到延迟的保存请求，避免重建只含配置的版本目录。
+            if (!Directory.Exists(config.VersionPath)) return;
             Directory.CreateDirectory(configDir);
+        }
 
         // isSave: false 让构造阶段的 Load 只准备内存对象；
         // 否则构造时就会先写一份没有 info 的默认配置（DefaultIgnoreCondition=WhenWritingNull

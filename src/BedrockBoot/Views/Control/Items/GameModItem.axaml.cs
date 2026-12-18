@@ -147,6 +147,7 @@ public partial class GameModItem : ISetting
                 try
                 {
                     _modsLoader.ModsManager.Remove(ModInfo);
+                    _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(VersionConfig.VersionPath);
 
                     UpdateCallBack?.Invoke();
                 }
@@ -202,6 +203,7 @@ public partial class GameModItem : ISetting
                     {
                         if (File.Exists(ModInfo.ModPath)) File.Delete(ModInfo.ModPath);
                         File.Copy(dialog.ModFile, targetPath, true);
+                        _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(VersionConfig.VersionPath);
                     }
 
                     var index = _modsLoader.ModsManager.GetAllMods().FindIndex(x => x.ModPath == ModInfo.ModPath);

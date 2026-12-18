@@ -45,6 +45,7 @@ public class PathsList
     public static readonly string ProtonPath = Path.Combine(RootConfigPath, "BedrockBoot.Linux", "ProtonGDK");
     public static readonly string UpdatePath = Path.Combine(RootConfigPath, "BedrockBoot.Update");
     public static readonly string TempPath = Path.Combine(RootConfigPath, "BedrockBoot.Temp");
+    public static readonly string ImageCachePath = Path.Combine(RootConfigPath, "BedrockBoot.Cache", "images");
     public static readonly string ThemePath = Path.Combine(RootConfigPath, "BedrockBoot.Theme", "packs");
     public static readonly string PluginPath = Path.Combine(RootConfigPath, "BedrockBoot.Plugin");
     public static readonly string GamePublicRootPath = Path.Combine(RootConfigPath, "BedrockBoot.GamePublic");

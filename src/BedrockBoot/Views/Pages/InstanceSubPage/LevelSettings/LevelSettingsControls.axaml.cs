@@ -145,6 +145,7 @@ public partial class LevelSettingsControls : UserControl
             {
                 Manager.UninstallPack(RTXPack.RTXPackManifest);
                 RTXPack.RemovePack(_info);
+                _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(_info.VersionInfo?.VersionPath);
             }
         }
     }

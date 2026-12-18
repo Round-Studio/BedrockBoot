@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:items="clr-namespace:BedrockBoot.Views.Control.Items"
+             x:Class="BedrockBoot.Views.Control.Items.StorageBreakdownView"
+             x:DataType="items:StorageBreakdown">
+    <UserControl.Styles>
+        <Style Selector="ItemsControl.storage">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Spacing="10">
+        <Border Height="8" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource PrimaryBorderBrush}">
+            <Grid Name="Segments" DataContextChanged="StorageSegments_OnDataContextChanged" />
+        </Border>
+        <ItemsControl Classes="storage" ItemsSource="{Binding Slices}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="4" SizeChanged="Categories_OnSizeChanged" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="items:StorageSlice">
+                    <Grid Margin="0,0,4,4">
+                        <Button IsVisible="{Binding IsLink}" IsEnabled="{Binding CanOpen}" Classes="NoBorder" Padding="0"
+                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                AutomationProperties.Name="{Binding AccessibleName}" Click="Category_OnClick" />
+                        <Grid Margin="6,4" ColumnDefinitions="Auto,*" ColumnSpacing="6" IsHitTestVisible="False">
+                            <Ellipse Width="8" Height="8" Fill="{Binding Color}" VerticalAlignment="Top" Margin="0,5,0,0" />
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="{Binding Title}" FontSize="12" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Size}" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

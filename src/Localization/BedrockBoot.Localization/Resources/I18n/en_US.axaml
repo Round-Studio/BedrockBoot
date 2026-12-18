@@ -138,6 +138,8 @@
     <x:String x:Key="MainWindow.Task.CountInfo">{0} Tasks</x:String>
     <x:String x:Key="MainWindow.Exit.TaskRunning.Title">Tasks in Progress</x:String>
     <x:String x:Key="MainWindow.Exit.TaskRunning.Content">{0} tasks are still in progress. Exiting will interrupt them. Are you sure you want to exit?</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Exit">Exit</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.KillAllAndExit">Kill all tasks and exit</x:String>
     <x:String x:Key="MainWindow.Media.NowPlaying">{0} is playing</x:String>
     <x:String x:Key="MainWindow.Media.LauncherMuted">Launcher muted</x:String>
     <x:String x:Key="MainWindow.Media.UnknownApp">Unknown app</x:String>

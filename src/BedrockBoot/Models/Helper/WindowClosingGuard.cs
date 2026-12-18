@@ -33,18 +33,20 @@ namespace BedrockBoot.Models.Helper;
 
 /// <summary>
 ///     主窗口关闭守卫：有未完成任务时拦截关闭并询问用户。
-///     Windows 用 Win32 MessageBox 同步询问（平台消息框，跨窗口置顶），
+///     Windows 用 TaskDialog 模态询问（父子窗口，跟随系统主题），
 ///     其他平台回落到应用内 DialogHost 异步询问，文案与判定逻辑一致。
+///     三个出路：留在启动器 / 直接退出（任务随进程终止）/ 终止所有任务并退出。
 /// </summary>
 public static class WindowClosingGuard
 {
     /// <summary>
     ///     询问是否允许关闭。没有未完成任务时不弹任何窗，直接放行。
     /// </summary>
-    /// <param name="owner">触发关闭的窗口（用于 Windows 置顶定位）</param>
-    /// <param name="onConfirmed">用户确认退出后的回调（UI 线程触发）</param>
-    /// <returns>true = 放行关闭（无任务，或用户已确认）；false = 拦截关闭</returns>
-    public static bool TryConfirmClose(Window owner, Action? onConfirmed)
+    /// <param name="owner">触发关闭的窗口（用于 Windows 模态父子）</param>
+    /// <param name="onConfirmed">用户选「退出」后的回调（UI 线程触发）</param>
+    /// <param name="onForceQuit">用户选「终止所有任务并退出」后的回调（UI 线程触发；任务已全部 TryCancel）</param>
+    /// <returns>true = 放行关闭（无任务，或用户已选任一退出方式）；false = 拦截关闭</returns>
+    public static bool TryConfirmClose(Window owner, Action? onConfirmed, Action? onForceQuit = null)
     {
         var runningCount = GetRunningTaskCount();
         if (runningCount == 0) return true;
@@ -52,13 +54,16 @@ public static class WindowClosingGuard
 #if WINDOWS
         var title = I18nManager.Instance["MainWindow.Exit.TaskRunning.Title"];
         var content = string.Format(I18nManager.Instance["MainWindow.Exit.TaskRunning.Content"], runningCount);
-        var confirm = ShowWindowsMessageBox(owner, title, content);
-        if (!confirm) return false;
+        var result = ShowWindowsDialog(owner, title, content);
+        if (result == WindowsDialogChoice.Stay) return false;
 
-        onConfirmed?.Invoke();
+        if (result == WindowsDialogChoice.KillAllAndExit) CancelAllRunningTasks();
+
+        var callback = result == WindowsDialogChoice.KillAllAndExit ? onForceQuit : onConfirmed;
+        callback?.Invoke();
         return true;
 #else
-        ShowAvaloniaConfirmDialog(runningCount, onConfirmed);
+        ShowAvaloniaConfirmDialog(runningCount, onConfirmed, onForceQuit);
         return false;
 #endif
     }
@@ -70,33 +75,70 @@ public static class WindowClosingGuard
         return tasks.Count(t => t.TaskItem is { IsCompleted: false });
     }
 
+    /// <summary>
+    ///     对所有未完成任务发出取消请求（置令牌、杀游戏进程等）。
+    ///     只请求不等待：调用方随后退出进程，收尾动作由各任务在自己线程上尽力完成
+    /// </summary>
+    public static void CancelAllRunningTasks()
+    {
+        // TryCancel 会同步触发移除回调直接改 Tasks（如 LaunchCompleted → RemoveTask），
+        // 必须先快照再遍历，否则枚举中途列表被改抛 InvalidOperationException
+        var tasks = GlobalModel.TaskManager.Tasks.ToList();
+        foreach (var entry in tasks)
+        {
+            if (entry.TaskItem is not { IsCompleted: false } task) continue;
+            try
+            {
+                task.TryCancel();
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($@"[ClosingGuard] Failed to cancel task ""{task.Title}"": {e.Message}");
+            }
+        }
+    }
+
 #if WINDOWS
+    private enum WindowsDialogChoice
+    {
+        Stay,
+        Exit,
+        KillAllAndExit
+    }
+
     /// <summary>
     ///     WinForms TaskDialog（Vista 起的现代任务对话框，Win10/11 自动跟随系统主题）：
     ///     以启动器窗口为 owner 模态弹出（父子关系，弹窗期间启动器不可操作）。
-    ///     Yes=确认退出，No/Esc=留在启动器。默认按钮放「否」，回车误触不会直接退出。
+    ///     否=留在启动器，是=退出，自定义按钮=终止所有任务并退出。
+    ///     默认按钮放「否」，回车误触不会退出。
     /// </summary>
-    private static bool ShowWindowsMessageBox(Window owner, string title, string content)
+    private static WindowsDialogChoice ShowWindowsDialog(Window owner, string title, string content)
     {
+        var killAll = new TaskDialogButton(I18nManager.Instance["MainWindow.Exit.TaskRunning.KillAllAndExit"], true, true);
+
         var page = new TaskDialogPage
         {
             Caption = title,
             Text = content,
             Icon = TaskDialogIcon.Warning,
             AllowCancel = true,
-            Buttons = { TaskDialogButton.Yes, TaskDialogButton.No },
+            Buttons = { TaskDialogButton.Yes, TaskDialogButton.No, killAll },
             DefaultButton = TaskDialogButton.No
         };
 
         var hwndOwner = owner.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
-        return TaskDialog.ShowDialog(hwndOwner, page) == TaskDialogButton.Yes;
+        var clicked = TaskDialog.ShowDialog(hwndOwner, page);
+
+        if (clicked == killAll) return WindowsDialogChoice.KillAllAndExit;
+        if (clicked == TaskDialogButton.Yes) return WindowsDialogChoice.Exit;
+        return WindowsDialogChoice.Stay;
     }
 #else
     /// <summary>
     ///     非 Windows 平台用应用内对话框异步确认：确认后先取消本次关闭，
-    ///     等用户在对话框里点确认再走退出回调
+    ///     等用户在对话框里选好出路再走对应回调
     /// </summary>
-    private static void ShowAvaloniaConfirmDialog(int runningCount, Action? onConfirmed)
+    private static void ShowAvaloniaConfirmDialog(int runningCount, Action? onConfirmed, Action? onForceQuit)
     {
         Dispatcher.UIThread.Post(() =>
         {
@@ -105,9 +147,15 @@ public static class WindowClosingGuard
                 Title = I18nManager.Instance["MainWindow.Exit.TaskRunning.Title"],
                 Content = string.Format(I18nManager.Instance["MainWindow.Exit.TaskRunning.Content"], runningCount),
                 CloseButtonText = I18nManager.Instance["MainWindow.Common.Cancel"],
-                PrimaryButtonText = I18nManager.Instance["MainWindow.Common.Confirm"],
+                PrimaryButtonText = I18nManager.Instance["MainWindow.Exit.TaskRunning.Exit"],
+                SecondaryButtonText = I18nManager.Instance["MainWindow.Exit.TaskRunning.KillAllAndExit"],
                 AccountButton = DialogButtons.PrimaryButton,
-                PrimaryAction = () => Dispatcher.UIThread.Post(() => onConfirmed?.Invoke())
+                PrimaryAction = () => Dispatcher.UIThread.Post(() => onConfirmed?.Invoke()),
+                SecondaryAction = () =>
+                {
+                    CancelAllRunningTasks();
+                    Dispatcher.UIThread.Post(() => onForceQuit?.Invoke());
+                }
             });
         });
     }

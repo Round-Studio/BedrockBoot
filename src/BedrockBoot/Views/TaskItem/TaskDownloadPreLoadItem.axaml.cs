@@ -345,7 +345,14 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
 
     private void CancelButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        _cts?.Cancel();
-        _removeCallBack.Invoke();
+        TryCancel();
+    }
+
+    public bool TryCancel()
+    {
+        if (_cts == null || _cts.IsCancellationRequested) return false;
+        _cts.Cancel();
+        _removeCallBack?.Invoke();
+        return true;
     }
 }

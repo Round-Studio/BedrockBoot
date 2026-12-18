@@ -83,6 +83,8 @@
     <x:String x:Key="MainWindow.Task.CountInfo">而家有 {0} 項任務</x:String>
     <x:String x:Key="MainWindow.Exit.TaskRunning.Title">任務進行中</x:String>
     <x:String x:Key="MainWindow.Exit.TaskRunning.Content">仲有 {0} 項任務進行緊，離開會中斷呢啲任務。確定要離開嗎？</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Exit">離開</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.KillAllAndExit">終止所有任務並離開</x:String>
     <x:String x:Key="MainWindow.Media.NowPlaying">{0} 而家播緊</x:String>
     <x:String x:Key="MainWindow.Media.LauncherMuted">啟動器已靜音</x:String>
     <x:String x:Key="MainWindow.Media.UnknownApp">未知程式</x:String>

@@ -471,10 +471,19 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
         if (sender is Button button) button.IsEnabled = false;
 
+        TryCancel();
+    }
+
+    /// <summary>请求取消安装，UI 反馈由进度文本自行刷新（退出场景没有 UI 可刷）</summary>
+    public bool TryCancel()
+    {
+        if (_cancellationTokenSource == null || _cancellationTokenSource.IsCancellationRequested) return false;
+
         var cancelling = I18nManager.Instance["Task.Game.Status.Cancelling"];
         MainText.Text = cancelling;
         ReportProgress(_taskProgress, cancelling, _taskIsIndeterminate);
 
         _cancellationTokenSource.Cancel();
+        return true;
     }
 }

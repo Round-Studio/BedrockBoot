@@ -1093,10 +1093,15 @@ public partial class MainWindow : Window
 
     private void Window_OnClosing(object? sender, WindowClosingEventArgs e)
     {
-        // 用户在任务确认框里选了退出后重入的 Close()，直接走收尾不再询问
+        // 用户在任务确认框里选了任一退出方式后重入的 Close()，直接走收尾不再询问；
+        // 「终止所有任务并退出」的任务取消已在守卫里完成，这里只负责退出
         if (!_isClosingConfirmed)
         {
             var allowed = WindowClosingGuard.TryConfirmClose(this, () =>
+            {
+                _isClosingConfirmed = true;
+                Close();
+            }, () =>
             {
                 _isClosingConfirmed = true;
                 Close();

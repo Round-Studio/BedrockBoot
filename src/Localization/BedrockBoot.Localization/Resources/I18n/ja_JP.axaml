@@ -81,6 +81,8 @@
     <x:String x:Key="MainWindow.TaskView.NoneTitle">素晴らしい！</x:String>
     <x:String x:Key="MainWindow.TaskView.NoneMessage">タスクリストには何もありません</x:String>
     <x:String x:Key="MainWindow.Task.CountInfo">現在 {0} 件のタスクがあります</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Title">タスク実行中</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Content">まだ {0} 件のタスクが実行中です。終了するとこれらのタスクは中断されます。本当に終了しますか？</x:String>
     <x:String x:Key="MainWindow.Media.NowPlaying">{0} が再生中</x:String>
     <x:String x:Key="MainWindow.Media.LauncherMuted">ランチャーはミュート中</x:String>
     <x:String x:Key="MainWindow.Media.UnknownApp">不明なアプリ</x:String>

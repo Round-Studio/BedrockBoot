@@ -25,6 +25,7 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.Core.Models.Download;
+using BedrockBoot.Models.Global;
 
 namespace BedrockBoot.Models.Pack.DllMods.LeviLamina;
 
@@ -61,7 +62,7 @@ public class LeviLaminaVersionDb
     {
         try
         {
-            string tempFile = Path.Combine(Path.GetTempPath(), $"levilamina-versiondb-{Guid.NewGuid():N}.json");
+            string tempFile = Path.Combine(PathsList.TempPath, $"levilamina-versiondb-{Guid.NewGuid():N}.json");
             var downloader = new GithubFilesDownloader();
             await downloader.DownloadAsync(
                 "https://github.com/LiteLDev/levilamina-client-version-db/raw/main/v2/version-db.json",

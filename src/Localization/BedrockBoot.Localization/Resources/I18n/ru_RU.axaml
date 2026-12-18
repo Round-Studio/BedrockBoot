@@ -82,6 +82,8 @@
     <x:String x:Key="MainWindow.TaskView.NoneTitle">Потрясающий!</x:String>
     <x:String x:Key="MainWindow.TaskView.NoneMessage">В списке задач нет задач</x:String>
     <x:String x:Key="MainWindow.Task.CountInfo">{0} Задачи</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Title">Задачи выполняются</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Content">Ещё выполняется {0} задач. Выход прервёт их. Действительно выйти?</x:String>
     <x:String x:Key="MainWindow.Media.NowPlaying">Играет: {0}</x:String>
     <x:String x:Key="MainWindow.Media.LauncherMuted">Лаунчер без звука</x:String>
     <x:String x:Key="MainWindow.Media.UnknownApp">Неизвестное приложение</x:String>

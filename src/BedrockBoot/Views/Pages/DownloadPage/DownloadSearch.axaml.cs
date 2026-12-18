@@ -40,9 +40,9 @@ public partial class DownloadSearch : UserControl
     /// <summary>下载页内部页面切换通知（供 DownloadRoot 更新返回按钮）</summary>
     public static Action? InnerPageChanged;
 
-    // 保存搜索状态
-    private static string _lastSearchKey = string.Empty;
-    private static SearchResourceType _lastSearchType = SearchResourceType.Unknow;
+    // 输入框草稿独立于已提交的搜索。没有待恢复的搜索时显示下载首页。
+    private static string _draft = string.Empty;
+    private static SearchInfo? _restoreSearch;
     private readonly DispatcherTimer _versionSearchTimer = new()
     {
         Interval = TimeSpan.FromMilliseconds(300)
@@ -55,37 +55,33 @@ public partial class DownloadSearch : UserControl
         DownloadSearchView = this;
         SearchFrame = NavigationFrame;
 
-        // 恢复上次的搜索关键词
-        if (!string.IsNullOrEmpty(_lastSearchKey)) KeyBox.Text = _lastSearchKey;
+        KeyBox.Text = _draft;
 
         // 延迟导航，确保UI已加载完成
         Dispatcher.UIThread.Post(() =>
         {
-            NavigateInnerFrame(new SearchDefault());
-
-            // 恢复上次搜索的关键词（详情页返回走实例复用，不经此路径）
-            var restore = string.IsNullOrEmpty(_lastSearchKey)
-                ? null
-                : new SearchInfo { Key = _lastSearchKey, Type = _lastSearchType };
-
-            if (restore == null) return;
+            if (!ReferenceEquals(DownloadSearchView, this) || IsShowingDetailed) return;
+            if (_restoreSearch is not { } restore)
+            {
+                NavigateInnerFrame(new SearchDefault());
+                return;
+            }
             if (!EnsureSearchDetailed()) return;
 
             // 直接以关键词头部状态呈现，不播动画（页面刚创建）
             ActivateKeywordState(restore.Key, animate: false);
-            SearchDetailed!.OnSearch(restore);
+            SearchDetailed!.OnSearch(restore, saveHistory: false);
         });
 
         _versionSearchTimer.Tick += (_, _) =>
         {
             _versionSearchTimer.Stop();
+            if (!ReferenceEquals(DownloadSearchView, this)) return;
 
             var key = KeyBox.Text?.Trim() ?? string.Empty;
             if (!Regex.IsMatch(key, @"^\d+(?:\.\d+)*\.?$") || !EnsureSearchDetailed())
                 return;
 
-            _lastSearchKey = key;
-            _lastSearchType = SearchResourceType.Minecraft;
             SearchDetailed!.OnSearch(new SearchInfo
             {
                 Key = key,
@@ -93,7 +89,8 @@ public partial class DownloadSearch : UserControl
             }, saveHistory: false);
         };
 
-        KeyBox.TextChanged += (_, _) =>
+        // TextChanging 同步触发，构造时回填的版本号不会在稍后触发自动搜索。
+        KeyBox.TextChanging += (_, _) =>
         {
             _versionSearchTimer.Stop();
             var key = KeyBox.Text?.Trim() ?? string.Empty;
@@ -116,8 +113,10 @@ public partial class DownloadSearch : UserControl
     /// </summary>
     public static void Reset(DownloadSearch owner)
     {
+        owner._versionSearchTimer.Stop();
         if (!ReferenceEquals(DownloadSearchView, owner)) return;
 
+        _draft = owner.KeyBox.Text ?? string.Empty;
         SearchDetailed = null;
         DownloadSearchView = null;
         SearchFrame = null;
@@ -130,6 +129,8 @@ public partial class DownloadSearch : UserControl
     /// <summary>下载页内部切回下载首页，同时恢复搜索框（关键词头部复位）</summary>
     public static void ShowSearchDefault()
     {
+        DownloadSearchView?._versionSearchTimer.Stop();
+        _restoreSearch = null;
         DownloadSearchView?.ResetKeywordStateCore();
         NavigateInnerFrame(new SearchDefault());
     }
@@ -145,8 +146,7 @@ public partial class DownloadSearch : UserControl
 
         // 修复：查看历史记录时搜索框不显示关键词
         DownloadSearchView.KeyBox.Text = info.Key ?? string.Empty;
-        _lastSearchKey = info.Key ?? string.Empty;
-        _lastSearchType = info.Type;
+        DownloadSearchView._versionSearchTimer.Stop();
         DownloadSearchView.ActivateKeywordState(info.Key);
 
         NavigateInnerFrame(new SearchDetailed(info));
@@ -219,14 +219,15 @@ public partial class DownloadSearch : UserControl
             ? DownloadSearchView.Classify(key)
             : SearchResourceType.ResourcePack;
 
-        _lastSearchKey = key;
-        _lastSearchType = type;
+        var info = new SearchInfo { Key = key, Type = type };
+        if (DownloadSearchView == null)
+        {
+            _draft = key;
+            _restoreSearch = info;
+            return;
+        }
 
-        if (DownloadSearchView != null) DownloadSearchView.KeyBox.Text = key;
-
-        DownloadSearchView?.ActivateKeywordState(key);
-
-        NavigateInnerFrame(new SearchDetailed(new SearchInfo { Key = key, Type = type }));
+        SearchFromHistory(info);
     }
 
     private async void SearchBtn_OnClick(object? sender, RoutedEventArgs e)
@@ -244,10 +245,6 @@ public partial class DownloadSearch : UserControl
         if (!EnsureSearchDetailed()) return;
         var searchType = Classify(searchKey);
 
-        // 保存搜索状态
-        _lastSearchKey = searchKey;
-        _lastSearchType = searchType;
-
         // 搜索框下滑隐藏，关键词头部上滑入位
         ActivateKeywordState(searchKey);
 
@@ -256,6 +253,12 @@ public partial class DownloadSearch : UserControl
             Key = searchKey,
             Type = searchType
         });
+    }
+
+    internal static void RememberSearch(SearchDetailed source, SearchInfo info)
+    {
+        if (!ReferenceEquals(SearchDetailed, source)) return;
+        _restoreSearch = new SearchInfo { Key = info.Key, Type = info.Type };
     }
 
     private bool EnsureSearchDetailed()

@@ -12,8 +12,14 @@
                 <ProgressBar Name="ProgressBar" IsIndeterminate="True" />
                 <TextBlock Name="ProgressText" TextWrapping="Wrap" />
             </StackPanel>
-            <Button Grid.Column="2" Name="CancelButton" VerticalAlignment="Center"
-                    Click="Cancel_OnClick" Content="{DynamicResource MainWindow.Common.Cancel}" />
+            <Button Grid.Column="2" Name="CancelButton" Classes="NoBorder"
+                    Width="32" Height="32" Click="Cancel_OnClick"
+                    ToolTip.Tip="{DynamicResource MainWindow.Common.Cancel}"
+                    AutomationProperties.Name="{DynamicResource MainWindow.Common.Cancel}">
+                <settings:FontIcon Glyph="&#xE711;"
+                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                   FontSize="16" />
+            </Button>
         </Grid>
     </items:BorderCard>
 </UserControl>

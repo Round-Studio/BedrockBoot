@@ -21,6 +21,10 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Processing;
+using SharpImage = SixLabors.ImageSharp.Image;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -39,6 +43,8 @@ using Svg.Model;
 using Svg.Skia;
 
 namespace BedrockBoot.Models.Helper;
+
+public enum ImageSampling { Lanczos3, NearestNeighbor }
 
 public class ImageLoader : IDisposable
 {
@@ -59,8 +65,9 @@ public class ImageLoader : IDisposable
     // 每个 URL 一个信号量，保证同一张图不会并发下载，但不同图可并行
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _urlLocks = new(StringComparer.Ordinal);
 
-    // 全局并发上限：批量加载时限制同时下载/解码的数量，避免 UI 线程与渲染线程被洪峰打爆
-    private static readonly SemaphoreSlim GlobalGate = new(4, 4);
+    // 慢网络请求不占用本地缩略图的解码名额。
+    private static readonly SemaphoreSlim DownloadGate = new(4, 4);
+    private static readonly SemaphoreSlim DecodeGate = new(4, 4);
 
     // 缓存总像素上限（2000 万像素 ≈ 80MB RGBA），超出后按 LRU 淘汰引用
     private const long MaxCachePixels = 20_000_000L;
@@ -89,38 +96,53 @@ public class ImageLoader : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    public async Task<Bitmap?> LoadIconAsync(string iconUri, int? decodeWidth = null)
+    private const string Placeholder = "avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png";
+
+    public async Task<Bitmap?> LoadIconAsync(string iconUri, int? decodeWidth = null,
+        ImageSampling sampling = ImageSampling.Lanczos3)
     {
-        Console.WriteLine($@"获取图片：{iconUri}");
-        if (string.IsNullOrEmpty(iconUri))
-            return await LoadIconAsync("avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png");
-
-        if (iconUri.StartsWith("avares://")) return new Bitmap(AssetLoader.Open(new Uri(iconUri)));
-
+        if (_disposed) return null;
+        if (string.IsNullOrEmpty(iconUri)) iconUri = Placeholder;
         if (iconUri.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
             iconUri.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-            return await LoadImageBrushAsync(iconUri, true, decodeWidth);
+            return await LoadImageBrushAsync(iconUri, true, decodeWidth, sampling).ConfigureAwait(false);
 
-        string decodedPath = Uri.UnescapeDataString(iconUri);
+        var asset = iconUri.StartsWith("avares://", StringComparison.OrdinalIgnoreCase);
+        var path = asset ? iconUri : Uri.UnescapeDataString(iconUri);
+        if (!asset && !File.Exists(path))
+            return await LoadIconAsync(Placeholder, decodeWidth, sampling).ConfigureAwait(false);
 
-        if (File.Exists(decodedPath))
+        // Unsized callers may own and dispose the returned bitmap.
+        if (asset && decodeWidth is not > 0)
+        {
+            using var stream = AssetLoader.Open(new Uri(path));
+            return new Bitmap(stream);
+        }
+
+        await DecodeGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
             return await Task.Run(() =>
             {
-                try
-                {
-                    using var stream = File.OpenRead(decodedPath);
-                    return decodeWidth is > 0
-                        ? Bitmap.DecodeToWidth(stream, decodeWidth.Value)
-                        : new Bitmap(stream);
-                }
-                catch
-                {
-                    return null;
-                }
-            });
-
-        return await LoadIconAsync("avares://BedrockBoot/Assets/Icon/Files/NoneIcon.png");
+                var generation = Volatile.Read(ref _diskCacheGeneration);
+                var key = CacheKey(asset ? path : $"{path}|{File.GetLastWriteTimeUtc(path).Ticks}", decodeWidth, sampling);
+                if (decodeWidth is > 0 && TryGetFromCache(key, out var cached)) return cached;
+                using var stream = asset ? AssetLoader.Open(new Uri(path)) : File.OpenRead(path);
+                var bitmap = DecodeImage(stream, decodeWidth, sampling);
+                if (decodeWidth is > 0 && bitmap != null) AddToCache(key, bitmap, generation);
+                return bitmap;
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load icon: {ex.Message}");
+            return null;
+        }
+        finally { DecodeGate.Release(); }
     }
+
+    private static string CacheKey(string source, int? width, ImageSampling sampling) =>
+        $"{width ?? 0}|{sampling}|{source}";
 
     public async Task<byte[]> BitmapTaskToByteArrayAsync(Task<Bitmap?> bitmapTask)
     {
@@ -145,9 +167,11 @@ public class ImageLoader : IDisposable
     /// <param name="imageUrl">图片地址</param>
     /// <param name="useCache">是否使用缓存</param>
     /// <param name="decodeWidth">按指定宽度解码（用于列表小图标，避免按原图全尺寸解码占用大量内存）</param>
-    public async Task<Bitmap?> LoadImageBrushAsync(string imageUrl, bool useCache = true, int? decodeWidth = null)
+    /// <param name="sampling">Thumbnail resampling filter.</param>
+    public async Task<Bitmap?> LoadImageBrushAsync(string imageUrl, bool useCache = true, int? decodeWidth = null,
+        ImageSampling sampling = ImageSampling.Lanczos3)
     {
-        if (imageUrl.StartsWith("avares://")) return await LoadIconAsync(imageUrl);
+        if (imageUrl.StartsWith("avares://")) return await LoadIconAsync(imageUrl, decodeWidth, sampling);
 
         // 部分在线资源返回的地址会带上多余的逗号/空白，先清理掉
         imageUrl = imageUrl.Trim().TrimEnd(',');
@@ -155,13 +179,12 @@ public class ImageLoader : IDisposable
         if (string.IsNullOrWhiteSpace(imageUrl)) return null;
         if (_disposed) return null;
 
-        var cacheKey = decodeWidth is > 0 ? $"{imageUrl}#w{decodeWidth.Value}" : imageUrl;
+        var cacheKey = CacheKey(imageUrl, decodeWidth, sampling);
 
         if (useCache && TryGetFromCache(cacheKey, out var cached)) return cached;
 
-        var urlLock = _urlLocks.GetOrAdd(cacheKey, _ => new SemaphoreSlim(1, 1));
+        var urlLock = _urlLocks.GetOrAdd(imageUrl, _ => new SemaphoreSlim(1, 1));
         await urlLock.WaitAsync().ConfigureAwait(false);
-        await GlobalGate.WaitAsync().ConfigureAwait(false);
         try
         {
             if (useCache && TryGetFromCache(cacheKey, out cached)) return cached;
@@ -171,8 +194,11 @@ public class ImageLoader : IDisposable
             if (useCache && CacheFiles.Describe(PathsList.ImageCachePath, localPath) != null)
                 try
                 {
-                    var data = await File.ReadAllBytesAsync(localPath).ConfigureAwait(false);
-                    var cachedBitmap = await Task.Run(() => DecodeImage(data, decodeWidth)).ConfigureAwait(false);
+                    var cachedBitmap = await DecodeAsync(() =>
+                    {
+                        using var stream = File.OpenRead(localPath);
+                        return DecodeImage(stream, decodeWidth, sampling);
+                    }).ConfigureAwait(false);
                     if (cachedBitmap != null)
                     {
                         AddToCache(cacheKey, cachedBitmap, generation);
@@ -187,17 +213,28 @@ public class ImageLoader : IDisposable
             var isGithubRaw = Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri) &&
                               uri.Scheme == "https" && uri.Host == "raw.githubusercontent.com";
             IReadOnlyList<string> candidates = isGithubRaw ? GithubMirrorUrls.Expand(imageUrl) : [imageUrl];
-            using var budget = new CancellationTokenSource(_httpClient.Timeout);
+            using var budget = new CancellationTokenSource();
+            var firstRequest = true;
             foreach (var candidate in candidates)
             {
                 if (budget.IsCancellationRequested || _disposed) break;
-                using var request = CancellationTokenSource.CreateLinkedTokenSource(budget.Token);
-                if (isGithubRaw) request.CancelAfter(TimeSpan.FromSeconds(5));
-
                 try
                 {
-                    var data = await _httpClient.GetByteArrayAsync(candidate, request.Token).ConfigureAwait(false);
-                    var bitmap = await Task.Run(() => DecodeImage(data, decodeWidth)).ConfigureAwait(false);
+                    byte[] data;
+                    await DownloadGate.WaitAsync(budget.Token).ConfigureAwait(false);
+                    try
+                    {
+                        if (firstRequest)
+                        {
+                            budget.CancelAfter(_httpClient.Timeout);
+                            firstRequest = false;
+                        }
+                        using var request = CancellationTokenSource.CreateLinkedTokenSource(budget.Token);
+                        if (isGithubRaw) request.CancelAfter(TimeSpan.FromSeconds(5));
+                        data = await _httpClient.GetByteArrayAsync(candidate, request.Token).ConfigureAwait(false);
+                    }
+                    finally { DownloadGate.Release(); }
+                    var bitmap = await DecodeAsync(() => DecodeImage(data, decodeWidth, sampling)).ConfigureAwait(false);
                     if (bitmap == null) continue;
                     if (useCache)
                     {
@@ -236,38 +273,93 @@ public class ImageLoader : IDisposable
         }
         finally
         {
-            GlobalGate.Release();
-            // 加载过程中控件可能已卸载并 Dispose，此时信号量可能已被释放，忽略即可
-            try
-            {
-                urlLock.Release();
-            }
-            catch (ObjectDisposedException)
-            {
-            }
+            urlLock.Release();
         }
     }
 
-    private static Bitmap? DecodeImage(byte[] data, int? decodeWidth)
+    private static async Task<Bitmap?> DecodeAsync(Func<Bitmap?> decode)
     {
-        using var stream = new MemoryStream(data);
+        await DecodeGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (decodeWidth is not > 0) return new Bitmap(stream);
-            var width = decodeWidth.Value;
+            return await Task.Run(decode).ConfigureAwait(false);
+        }
+        finally { DecodeGate.Release(); }
+    }
+
+    private static Bitmap? DecodeImage(byte[] data, int? width, ImageSampling sampling)
+    {
+        using var stream = new MemoryStream(data);
+        return DecodeImage(stream, width, sampling);
+    }
+
+    private static Bitmap? DecodeImage(Stream stream, int? decodeWidth, ImageSampling sampling)
+    {
+        if (decodeWidth is > 0)
+        {
             try
             {
-                var info = SixLabors.ImageSharp.Image.Identify(stream);
-                if (info is { Width: > 0 }) width = Math.Min(width, info.Width);
+                using var thumbnail = CreateThumbnail(stream, decodeWidth.Value, sampling);
+                if (thumbnail != null)
+                {
+                    var pixels = new byte[checked(thumbnail.Width * thumbnail.Height * 4)];
+                    thumbnail.CopyPixelDataTo(pixels);
+                    var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+                    try
+                    {
+                        return new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Unpremul, handle.AddrOfPinnedObject(),
+                            new Avalonia.PixelSize(thumbnail.Width, thumbnail.Height),
+                            new Avalonia.Vector(96, 96), thumbnail.Width * 4);
+                    }
+                    finally { handle.Free(); }
+                }
             }
-            catch { /* 交给平台解码器探测格式 */ }
+            catch (Exception ex) when (ex is SixLabors.ImageSharp.ImageFormatException or NotSupportedException)
+            {
+                // Fall back to the platform decoder for other formats.
+            }
             stream.Position = 0;
-            return Bitmap.DecodeToWidth(stream, width);
+        }
+        try
+        {
+            return decodeWidth is > 0
+                ? Bitmap.DecodeToWidth(stream, decodeWidth.Value, sampling == ImageSampling.NearestNeighbor
+                    ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality)
+                : new Bitmap(stream);
         }
         catch
         {
             stream.Position = 0;
             return DecodeSvg(stream, decodeWidth);
+        }
+    }
+
+    internal static SixLabors.ImageSharp.Image<Bgra32>? CreateThumbnail(Stream stream, int width, ImageSampling sampling)
+    {
+        var options = new SixLabors.ImageSharp.Formats.DecoderOptions { MaxFrames = 1, SkipMetadata = true };
+        var info = SharpImage.Identify(options, stream);
+        stream.Position = 0;
+        // Avoid decoding oversized remote sources at full resolution.
+        if ((long)info.Width * info.Height > MaxCachePixels) return null;
+        var image = SharpImage.Load<Bgra32>(options, stream);
+        try
+        {
+            if (width < image.Width)
+            {
+                image.Mutate(context => context.Resize(new ResizeOptions
+                {
+                    Size = new SixLabors.ImageSharp.Size(width, 0),
+                    Sampler = sampling == ImageSampling.NearestNeighbor
+                        ? KnownResamplers.NearestNeighbor : KnownResamplers.Lanczos3,
+                    Compand = sampling == ImageSampling.Lanczos3
+                }));
+            }
+            return image;
+        }
+        catch
+        {
+            image.Dispose();
+            throw;
         }
     }
 

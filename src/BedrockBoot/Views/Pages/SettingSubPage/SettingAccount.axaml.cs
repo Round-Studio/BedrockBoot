@@ -40,9 +40,13 @@ namespace BedrockBoot.Views.Pages.SettingSubPage;
 
 public partial class SettingAccount : ISettingPage
 {
+    private readonly ScaledIcon _githubAvatar;
+    private string? _githubAvatarUrl;
+
     public SettingAccount()
     {
         InitializeComponent();
+        _githubAvatar = new ScaledIcon(GithubExpander, image => GithubExpander.ImageIcon = image, 32);
         BreadcrumbItem = new List<BreadcrumbItemInfo>
         {
             new()
@@ -62,10 +66,6 @@ public partial class SettingAccount : ISettingPage
         AttachedToVisualTree += (_, _) => UpdateGitHubState();
     }
 
-    /// <summary>
-    ///     按当前登录态刷新 GitHub 区块的文案与可见性。
-    ///     纯同步、可重复调用，不包含头像加载。
-    /// </summary>
     private void UpdateGitHubState()
     {
         var githubAccount = GitHubTokenManager.ReadAccount();
@@ -82,7 +82,13 @@ public partial class SettingAccount : ISettingPage
 
         GithubScopeText.IsVisible = githubLoggedIn;
         GithubScopeActionBtn.IsVisible = githubLoggedIn;
-        GithubExpander.IsFontIcon = !githubLoggedIn;
+        var avatarUrl = githubLoggedIn ? githubAccount?.UserImage : null;
+        GithubExpander.IsFontIcon = string.IsNullOrEmpty(avatarUrl);
+        if (_githubAvatarUrl != avatarUrl)
+        {
+            _githubAvatarUrl = avatarUrl;
+            _ = _githubAvatar.SetAsync(avatarUrl);
+        }
 
         if (githubLoggedIn)
         {
@@ -117,7 +123,7 @@ public partial class SettingAccount : ISettingPage
         }
     }
 
-    private async Task UpdateUi()
+    private void UpdateUi()
     {
         IsEdit = false;
         AccountPanel.Children.Clear();
@@ -130,12 +136,6 @@ public partial class SettingAccount : ISettingPage
         // 登录态以令牌管理器为准：短效令牌过期但还能自动续期时仍算已登录，
         // 续期失败（refresh_token 也被撤销/过期）则回到未登录状态并提示重新登录
         UpdateGitHubState();
-
-        // 头像要异步加载，只能放在同步状态刷新之后
-        if (GitHubTokenManager.IsLoggedIn)
-            GithubExpander.ImageIcon = await (new ImageLoader()).LoadIconAsync(
-                GitHubTokenManager.ReadAccount()?.UserImage);
-
         IsEdit = true;
     }
 
@@ -306,7 +306,7 @@ public partial class SettingAccount : ISettingPage
 
                 // 退出登录不改更新通道：Commit 通道的更新检查是匿名的，照样能查；
                 // 只有下载产物时才需要授权，届时会明确提示重新登录
-                _ = UpdateUi();
+                UpdateUi();
             }
         });
     }

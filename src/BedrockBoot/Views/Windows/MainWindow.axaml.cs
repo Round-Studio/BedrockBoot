@@ -92,7 +92,7 @@ public partial class MainWindow : Window
     #region 字段
 
     private static List<string> _installedFontNames;
-    private ImageLoader _imageLoader = new();
+    private readonly ScaledIcon _accountIcon;
 
     private bool _ctrlPressed = false;
     public int DrawMarginLR = 10;
@@ -166,7 +166,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _accountIcon = new ScaledIcon(AccountHeaderImage, image =>
+            AccountHeaderImage.Background = image == null ? null : new ImageBrush(image));
         DialogHost.SetHost(DialogHost);
+        ScalingChanged += (_, _) => PrepareAccountAvatars();
         UpdateZoom();
         GlobalModel.MainWindow = this;
 
@@ -763,6 +766,13 @@ public partial class MainWindow : Window
     {
         var zoom = UIZoomExtensions.ToScale(Core.Global.GlobalModel.Config.Data.UIZoom);
         MainLayoutTransformControl.LayoutTransform = new ScaleTransform(zoom, zoom);
+        PrepareAccountAvatars();
+    }
+
+    private void PrepareAccountAvatars()
+    {
+        if (AccountBtn.IsVisible)
+            AccountPanelControl.PrepareAvatars(RenderScaling * ScaledIcon.LayoutScale(MainLayoutTransformControl));
     }
 
     public async Task UpdateAccount(bool b = false)
@@ -770,16 +780,15 @@ public partial class MainWindow : Window
         AccountBtn.IsVisible = Core.Global.GlobalModel.Config.Data.IsUseMultipleUsers;
         if (Core.Global.GlobalModel.Config.Data.IsUseMultipleUsers)
         {
-            var users = MsAccountManager.Accounts?.Accounts;
+            var users = MsAccountManager.Accounts?.Accounts ?? [];
             var selIndex = users.FindLastIndex(user => user.BUID == MsAccountManager.Accounts?.SelectUserBUID);
-            AccountHeaderImage.Background = new ImageBrush
-            {
-                Source = await _imageLoader.LoadIconAsync(users[selIndex].UserIconUrl)
-            };
-            AccountName.Text = users[selIndex].UserName;
+            if (!b) AccountPanelControl.UpdateAccount();
+            var selected = selIndex >= 0 ? users[selIndex] : null;
+            AccountName.Text = selected?.UserName;
+            var header = _accountIcon.SetAsync(selected?.UserIconUrl);
+            PrepareAccountAvatars();
+            await header;
         }
-
-        if (!b) await AccountPanelControl.UpdateAccount();
     }
 
     #endregion

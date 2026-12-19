@@ -326,7 +326,7 @@ public partial class WidgetLaunchGame : IWidgetTemplated, IWidgetConfigurable
         GameNameText.Text = version.Info.VersionName;
         GameVersionText.Text = version.Info.Version;
         // 图标显示 48x48，按 96 宽解码
-        GameIcon.Source = await Loader.LoadIconAsync(IconHelper.GetGameIconUrl(version), 96);
+        GameIcon.Source = await IconHelper.LoadGameIconAsync(Loader, GameIcon, IconHelper.GetGameIconUrl(version), 96);
         LaunchButton.IsEnabled = true;
     }
 

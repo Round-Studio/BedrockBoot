@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Interactivity;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.Pages.MainSubPage;
@@ -34,6 +35,12 @@ public partial class AboutPage : ISettingPage
     public AboutPage()
     {
         InitializeComponent();
+
+        LoadDeveloperImage(Dime12022Card, "Dime12022");
+        LoadDeveloperImage(YoumiHaCard, "YoumiHa");
+        LoadDeveloperImage(DrMingCard, "DrMing");
+        LoadDeveloperImage(Chlna6666Card, "Chlna6666");
+        LoadDeveloperImage(TianpaoCard, "Tianpao");
 
         // 设置面包屑导航
         BreadcrumbItem = new List<BreadcrumbItemInfo>
@@ -63,6 +70,13 @@ public partial class AboutPage : ISettingPage
     private void ContributorsBtn_OnClick(object? sender, RoutedEventArgs e)
     {
         MainSettingPage.NavigateTo(new AboutContributor());
+    }
+
+    private static void LoadDeveloperImage(SettingCard card, string name)
+    {
+        // The People template fills a 125 x 60 DIP background with a square image.
+        var icon = new ScaledIcon(card, image => card.ImageIcon = image, 125);
+        _ = icon.SetAsync($"avares://BedrockBoot/Assets/Image/Contributors/{name}.jpg");
     }
 
     private void VersionCard_OnClick(object? sender, RoutedEventArgs e)

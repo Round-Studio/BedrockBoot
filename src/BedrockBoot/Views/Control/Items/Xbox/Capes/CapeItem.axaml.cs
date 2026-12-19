@@ -19,6 +19,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.Xbox.Cape;
 
 namespace BedrockBoot.Views.Control.Items.Xbox.Capes;
@@ -36,7 +37,7 @@ public partial class CapeItem : UserControl
     {
         _cape = cape;
 
-        CapeImage.Update(cape.Thumbnail);
+        _ = CapeImage.Update(cape.Thumbnail, ImageSampling.NearestNeighbor);
         CapeName.Text = cape.Title;
     }
 }

@@ -639,7 +639,7 @@ public partial class MainPage : UserControl
                 InstanceDesc.Text = next;
             }
 
-            var icon = await ImageLoader.Shared.LoadIconAsync(IconHelper.GetGameIconUrl(version), 26);
+            var icon = await IconHelper.LoadGameIconAsync(ImageLoader.Shared, InstanceIconImage, IconHelper.GetGameIconUrl(version), 26);
             if (ReferenceEquals(ResolveSelectedVersion(), version)) InstanceIconImage.Source = icon;
         }
         catch (Exception ex)

@@ -225,7 +225,7 @@ public partial class DirectoryStorageSettings : ISettingPage
         if (sender is not Image image) return;
         image.Source = null;
         if (image.DataContext is not InstalledGameStorageRow row) return;
-        var bitmap = await ImageLoader.Shared.LoadIconAsync(row.Icon, 64);
+        var bitmap = await IconHelper.LoadGameIconAsync(ImageLoader.Shared, image, row.Icon, 64);
         if (ReferenceEquals(image.DataContext, row)) image.Source = bitmap;
     }
 

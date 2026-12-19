@@ -111,7 +111,7 @@ public partial class InstanceInfo : UserControl
         IconBox.Update(image);
         
         // 图标显示 74x74，按 160 宽解码（兼容 2x）
-        GameIconCard.ImageIcon = await _imageLoader.LoadIconAsync(IconHelper.GetGameIconUrl(VersionInfo));
+        GameIconCard.ImageIcon = await IconHelper.LoadGameIconAsync(_imageLoader, GameIconCard, IconHelper.GetGameIconUrl(VersionInfo));
     }
 
     private void TextTypeConfig_OnChanged(object? sender, TextChangedEventArgs e)

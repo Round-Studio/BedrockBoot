@@ -67,6 +67,7 @@ internal sealed class Program
         RegisterAssemblyResolve();
 
         Args = args.ToList();
+
         Models.Global.GlobalModel.IsProgressRunning = true;
 
         GlobalModel.Config = new ConfigEntity<ConfigEntry>(PathsList.ConfigPath);
@@ -295,6 +296,16 @@ internal sealed class Program
                     Models.Global.GlobalModel.AppRunType = AppRunType.LaunchGame;
 
                     return false;
+
+#if WINDOWS
+                case "-xuser-host":
+                    Console.WriteLine(@"XUser 会话调试启动");
+                    args.ForEach(Console.WriteLine);
+
+                    Models.Global.GlobalModel.AppRunType = AppRunType.XUserHost;
+
+                    return false;
+#endif
 
                 case "-open":
                     Console.WriteLine(@"导入资源");

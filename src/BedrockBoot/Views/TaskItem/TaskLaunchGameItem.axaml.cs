@@ -236,6 +236,25 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                     });
                 });
             }
+            catch (BedrockBoot.Windows.Models.Xbox.XboxSessionLaunchException ex)
+            {
+                // 多账户会话准备/传输失败：启动已中止，游戏没有被启动
+                Console.WriteLine($@"Xbox 会话启动失败：{ex.Message}");
+                Dispatcher.UIThread.Post(() =>
+                {
+                    LaunchCompleted?.Invoke();
+
+                    // 会话申请是用户自己取消的，不算错误，不弹窗
+                    if (ex.IsCancelled) return;
+
+                    DialogHost.Show(new DialogInfo
+                    {
+                        Title = I18nManager.Instance["Shared.Status.Error.Title"],
+                        Content = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message),
+                        CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"]
+                    });
+                });
+            }
 #endif
             catch (TaskCanceledException)
             {

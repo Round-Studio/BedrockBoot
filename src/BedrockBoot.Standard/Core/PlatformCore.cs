@@ -29,6 +29,12 @@ public class PlatformCore
 {
     public static Func<MsUserConfig?>? GetMsAccountConfig;
     public static Func<MsUserConfig, Task<MsUserConfig>>? OnRefreshAccount { get; set; }
+
+    /// <summary>
+    ///     申请交给游戏内 XUser 桥的会话载荷。主程序把它接成任务项：令牌申请在任务列表里可见、可取消。
+    ///     参数依次是 MSA 访问令牌、取消令牌、进度回调（百分比与已国际化的步骤名，可为 null）。
+    /// </summary>
+    public static Func<string, CancellationToken, Action<double, string>?, Task<XboxSessionResult>>? CreateXboxSession { get; set; }
     public static ICoreInit? CoreInit { get; private set; } = null;
     public static INoticeService? Notice { get; private set; }
     public static IOpenFolderService? OpenFolder { get; private set; }

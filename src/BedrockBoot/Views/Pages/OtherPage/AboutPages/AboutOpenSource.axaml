@@ -84,7 +84,6 @@
                 XUserLauncher.Core
             </TextBlock>
             <TextBlock Margin="5,0,5,0" Text="(https://github.com/BE-Community-Dev/xgameruntime)" />
-            <TextBlock Margin="5,0,5,0" Text="(https://www.nuget.org/packages/XUserLauncher.Core)" />
 
 
             <TextBlock FontSize="22"

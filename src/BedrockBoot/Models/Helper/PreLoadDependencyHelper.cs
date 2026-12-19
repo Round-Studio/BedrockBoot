@@ -99,6 +99,12 @@ public static class PreLoadDependencyHelper
     {
         try
         {
+            if (PreLoadDllStore.IsCloudUpdateDisabled)
+            {
+                LogCloudUpdateDisabled("启动时检查");
+                return;
+            }
+
             var remote = await GetRemoteVersionAsync();
             if (remote == null)
             {
@@ -139,6 +145,9 @@ public static class PreLoadDependencyHelper
     {
         try
         {
+            // 调试覆盖生效：只认环境变量指定的文件，不走云端下载
+            if (PreLoadDllStore.IsCloudUpdateDisabled) return true;
+
             if (PreLoadDllStore.HasUpdatedDll()) return true;
 
             Console.WriteLine(@"PreLoad.NET 组件缺失，启动前强制下载");
@@ -191,6 +200,12 @@ public static class PreLoadDependencyHelper
     {
         try
         {
+            if (PreLoadDllStore.IsCloudUpdateDisabled)
+            {
+                LogCloudUpdateDisabled("更新启动器前检查");
+                return true;
+            }
+
             var localVersion = GetLocalVersion();
 
             var remote = await GetRemoteVersionAsync();
@@ -378,6 +393,12 @@ public static class PreLoadDependencyHelper
     /// </summary>
     public static void StartDownloadInBackground(PreLoadRemoteVersion remote)
     {
+        if (PreLoadDllStore.IsCloudUpdateDisabled)
+        {
+            LogCloudUpdateDisabled("后台下载");
+            return;
+        }
+
         _ = Task.Run(async () =>
         {
             try
@@ -394,6 +415,11 @@ public static class PreLoadDependencyHelper
             }
         });
     }
+
+    /// <summary>调试覆盖生效时，各云端更新入口统一打这一句说明为什么跳过。</summary>
+    private static void LogCloudUpdateDisabled(string scenario) =>
+        Console.WriteLine(
+            $@"PreLoad.NET {scenario}已跳过：设置了 {PreLoadDllStore.DebugDllEnvironmentVariable}，只用它指定的文件");
 
     /// <summary>
     ///     按直链下载并落地组件。<paramref name="knownTag" /> 已知时直接用它写版本记录，

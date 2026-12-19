@@ -38,7 +38,13 @@ namespace BedrockBoot.Views.Windows.SystemMethod;
 
 public partial class LaunchGameWindow : Window
 {
+    private const string JumpArgument = "-jump";
+
+    // -xuser-host：调试入口，走 -jump 同一条启动流程，只是强制用 XUser 会话启动（见 LaunchGameWindow.XUserHost.cs）
+    private const string XUserHostArgument = "-xuser-host";
+
     private readonly VersionConfig? _versionInfo;
+    private bool _xuserHost;
     private bool _isClosing;
     private DateTime _lastUpdateTime;
     private readonly TimeSpan _updateThrottle = TimeSpan.FromMilliseconds(100);
@@ -50,13 +56,19 @@ public partial class LaunchGameWindow : Window
     public LaunchGameWindow()
     {
         InitializeComponent();
-        
+
+#if WINDOWS
+        _xuserHost = Program.Args != null && Program.Args.Contains(XUserHostArgument);
+#endif
+
         try
         {
-            if (Program.Args == null || !Program.Args.Contains("-jump"))
+            // 实例目录跟在启动模式开关后面
+            string mode = _xuserHost ? XUserHostArgument : JumpArgument;
+            if (Program.Args == null || !Program.Args.Contains(mode))
                 throw new Exception(I18nManager.Instance["LaunchWindow.Error.InvalidArgs"]);
 
-            var index = Program.Args.FindIndex(a => a == "-jump");
+            var index = Program.Args.FindIndex(a => a == mode);
             if (index + 1 >= Program.Args.Count)
                 throw new Exception(I18nManager.Instance["LaunchWindow.Error.MissingPath"]);
 
@@ -86,6 +98,7 @@ public partial class LaunchGameWindow : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+
         // 启动游戏
         _ = LaunchAsync();
     }
@@ -266,6 +279,11 @@ public partial class LaunchGameWindow : Window
 
             var _launcher = PlatformCore.CreateLauncher(_versionInfo);
 
+#if WINDOWS
+            // -xuser-host：与快捷启动唯一的分叉点，后面的 LaunchGame 完全相同
+            if (_xuserHost) PrepareXUserHost(_launcher);
+#endif
+
             // 设置进度更新回调
             _launcher.UpdateProgress = (status, percentage) =>
             {
@@ -359,7 +377,18 @@ public partial class LaunchGameWindow : Window
             {
                 ProgressBox.Text = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message);
             });
-            
+
+            if (_xuserHost)
+            {
+                // 调试入口：控制台多半看不到，窗口留着让人看清原因
+                UpdateUi(() =>
+                {
+                    ProgressBox.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
+                    LaunchProgressBar.IsVisible = false;
+                });
+                return;
+            }
+
             // 延迟关闭
             await Task.Delay(3000);
             UpdateUi(() =>
@@ -374,9 +403,10 @@ public partial class LaunchGameWindow : Window
     {
         // 游戏运行中也直接关闭窗口（不结束游戏）。
         // 旧实现先 e.Cancel = true 再 post 一次 Close()，而 OnClosing 没有检查 _isClosing，
-        // 第二次 Close 会再次触发取消 → 无限重入，UI 线程被调度任务占满直接卡死。
-        _isClosing = true;
-        base.OnClosing(e);
+            // 第二次 Close 会再次触发取消 → 无限重入，UI 线程被调度任务占满直接卡死。
+            _isClosing = true;
+
+            base.OnClosing(e);
     }
 
     // 添加资源清理

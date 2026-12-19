@@ -174,6 +174,10 @@ public class App : Application
                 case AppRunType.LaunchGame:
                     window = new LaunchGameWindow();
                     break;
+                case AppRunType.XUserHost:
+                    // 与快捷启动共用一个状态窗口；窗口自己按 -xuser-host 参数强制走 XUser 会话
+                    window = new LaunchGameWindow();
+                    break;
             }
 
             if (window == null) throw new NullReferenceException();

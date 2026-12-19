@@ -24,6 +24,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using BedrockBoot.Standard.Enum;
 using BedrockBoot.Core.Global;
+using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Enum.Config;
 using BedrockBoot.Standard.Interface;
@@ -50,9 +51,12 @@ public partial class UniversalSoftwareUpdate : ISettingPage
         // 版本描述：直接显示版本号，或拼接“当前版本：”
         VersionCard.Description = Models.Global.GlobalModel.BodyVersion;
 
-        // PreLoad.NET 组件本地版本
-        PreLoadComponentCard.Description = PreLoadDependencyHelper.GetLocalVersion()
-            ?? I18nManager.Instance["Settings.Universal.Update.GameComponent.PreLoad.NotInstalled"];
+        // PreLoad.NET 组件本地版本。Debug 构建设了调试覆盖时，实际生效的是环境变量指定的那份文件，
+        // 直接显示它的路径，免得这里显示的版本号和游戏真正加载的对不上
+        PreLoadComponentCard.Description = PreLoadDllStore.DebugOverridePath is { } debugDll
+            ? string.Format(I18nManager.Instance["Settings.Universal.Update.GameComponent.PreLoad.DebugOverride"], debugDll)
+            : PreLoadDependencyHelper.GetLocalVersion()
+              ?? I18nManager.Instance["Settings.Universal.Update.GameComponent.PreLoad.NotInstalled"];
 
         BreadcrumbItem = new List<BreadcrumbItemInfo>
         {
@@ -142,6 +146,15 @@ public partial class UniversalSoftwareUpdate : ISettingPage
 
         try
         {
+            // 调试覆盖生效：不查云端，只提示当前用的是哪份文件
+            if (PreLoadDllStore.IsCloudUpdateDisabled)
+            {
+                ShowPreLoadNotice(string.Format(
+                    I18nManager.Instance["Settings.Universal.Update.GameComponent.PreLoad.DebugOverride"],
+                    PreLoadDllStore.DebugOverridePath));
+                return;
+            }
+
             // 与启动检查、启动器更新前检查共用同一套逻辑：版本号走 GitHub API → version 文件，
             // 下载走 CNB → GitHub
             var remote = await Task.Run(() => PreLoadDependencyHelper.GetRemoteVersionAsync());

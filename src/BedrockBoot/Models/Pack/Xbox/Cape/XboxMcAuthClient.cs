@@ -24,8 +24,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using BedrockBoot.Core.Models;
+using BedrockBoot.Core.Models.Xbox;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
-using XUserLauncher.Core;
 
 namespace BedrockBoot.Models.Pack.Xbox.Cape;
 

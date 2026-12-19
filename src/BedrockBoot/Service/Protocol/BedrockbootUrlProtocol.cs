@@ -413,7 +413,7 @@ public static class BedrockbootUrlProtocol
         var specialModes = new[]
         {
             "-update", "-updatev2", "--update-launcher", "--update-replace",
-            "-runas", "-jump", "-open"
+            "-runas", "-jump", "-open", "-xuser-host"
         };
 
         return args.Any(arg => specialModes.Contains(arg, StringComparer.OrdinalIgnoreCase));

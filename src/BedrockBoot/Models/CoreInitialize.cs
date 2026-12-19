@@ -299,6 +299,9 @@ public class CoreInitialize
                 return refreshed;
             };
 
+            // 多账户启动的会话令牌申请一律走任务项：任务列表里可见、可取消，不在后台静默进行
+            PlatformCore.CreateXboxSession = TaskXboxSessionItem.StartAndWait;
+
             
 #if WINDOWS
             var coreInitUnit = new WindowsCoreInit();

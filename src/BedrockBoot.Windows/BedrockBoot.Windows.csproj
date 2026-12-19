@@ -4,6 +4,8 @@
         <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <!-- XUser 会话管道与挂起进程（Models/Xbox）用指针调 Win32 -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>
 
     <ItemGroup>
@@ -13,6 +15,8 @@
     <ItemGroup>
         <PackageReference Include="BedrockLauncher.Core" Version="2.0.4.9" />
         <PackageReference Include="Dubya.WindowsMediaController" Version="2.5.6" />
+        <!-- Xbox 设备票据的 WS-Trust 请求要用 XML-DSig（独占规范化 + RSA/HMAC 签名） -->
+        <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.13" />
     </ItemGroup>
 
     <ItemGroup>

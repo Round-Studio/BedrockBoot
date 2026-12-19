@@ -24,5 +24,7 @@ public enum AppRunType
     OpenResourcePack,
     OpenWorldPack,
     OpenTemplatePack,
-    LaunchGame
+    LaunchGame,
+    /// <summary>XUser 会话宿主（-xuser-host）：只为已在运行/将由 IDE 启动的游戏补送 Xbox 会话，不启动游戏。</summary>
+    XUserHost
 }

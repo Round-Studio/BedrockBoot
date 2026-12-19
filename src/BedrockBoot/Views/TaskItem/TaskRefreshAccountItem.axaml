@@ -26,17 +26,18 @@
                 <TextBlock FontSize="16"
                            Name="CardTitle" />
 
+                <!-- 与游戏启动任务项一致：进度条和进度文本各占一行 -->
                 <StackPanel Margin="0,8,0,0"
                             HorizontalAlignment="Stretch">
-                    <DockPanel>
-                        <TextBlock Text=""
-                                   MinWidth="80"
-                                   TextWrapping="Wrap"
-                                   Name="ProgressText" />
+                    <ProgressBar Name="ProgressBar"
+                                 HorizontalAlignment="Stretch"
+                                 IsIndeterminate="True" />
 
-                        <ProgressBar Name="ProgressBar"
-                                     IsIndeterminate="True" />
-                    </DockPanel>
+                    <TextBlock Foreground="Gray"
+                               FontSize="9"
+                               TextWrapping="Wrap"
+                               Margin="0,2,0,0"
+                               Name="ProgressText" />
                 </StackPanel>
             </StackPanel>
 

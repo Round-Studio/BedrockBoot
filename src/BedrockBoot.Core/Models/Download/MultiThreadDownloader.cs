@@ -276,7 +276,7 @@ public class MultiThreadDownloader : IDisposable
             else
             {
                 Console.WriteLine(@"无法获取文件大小或服务器不支持必要的功能，使用流式单线程下载 (无法显示进度百分比)...");
-                await DownloadAsStreamAsync(uri, filePath, progress, cancellationToken);
+                await DownloadSinglePartAsync(uri, filePath, -1, progress, cancellationToken);
             }
 
             Console.WriteLine($@"文件已成功下载并保存到: {filePath}");
@@ -296,129 +296,116 @@ public class MultiThreadDownloader : IDisposable
     private async Task DownloadSinglePartAsync(Uri uri, string filePath, long fileSize,
         IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
     {
-        using var response =
-            await _httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        response.EnsureSuccessStatusCode();
-
-        // 同样先写 .part，长度校验通过后再原子替换，避免留下半个文件
+        const int maxRetries = 3;
         var partPath = filePath + ".part";
-        TryDelete(partPath);
-
-        using var responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var reader = new DownloadReader(responseStream, cancellationToken);
-        using var fileStream =
-            new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None, _bufferSize, true);
-
         var buffer = new byte[_bufferSize];
-        int bytesRead;
-        long totalBytesRead = 0;
         var lastReportTime = DateTimeOffset.UtcNow;
-
-        void ReportProgressIfNeeded()
-        {
-            var shouldReport = DateTimeOffset.UtcNow - lastReportTime >= ProgressReportInterval;
-            if (shouldReport)
-            {
-                lastReportTime = DateTimeOffset.UtcNow;
-                progress?.Report(new DownloadProgress
-                {
-                    TotalBytes = fileSize,
-                    DownloadedBytes = totalBytesRead
-                });
-            }
-        }
+        var expected = fileSize;
+        long received = 0;
+        EntityTagHeaderValue? validator = null;
 
         try
         {
-            while ((bytesRead = await reader.ReadAsync(buffer)) > 0)
+            using (var output = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None,
+                       _bufferSize, true))
             {
-                await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
-                totalBytesRead += bytesRead;
-                ReportProgressIfNeeded();
+                for (var attempt = 0; ; attempt++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    try
+                    {
+                        await TransferAsync(output);
+                        break;
+                    }
+                    catch (Exception ex) when (attempt < maxRetries && DownloadHttp.IsTransient(ex))
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        Console.WriteLine($"单线程下载中断（已接收 {received} 字节），第 {attempt + 1}/{maxRetries} 次重试：{ex.Message}");
+                        await Task.Delay(250 << attempt, cancellationToken);
+                    }
+                }
             }
-
-            fileStream.Flush();
-
-            if (fileSize > 0 && totalBytesRead != fileSize)
-                throw new RangeNotHonoredException(
-                    $"下载长度不符（收到 {totalBytesRead}，应为 {fileSize}），已丢弃不完整文件");
-
-            fileStream.Close();
+            cancellationToken.ThrowIfCancellationRequested();
             File.Move(partPath, filePath, true);
         }
         catch
         {
-            fileStream.Close();
             TryDelete(partPath);
             throw;
         }
 
-        progress?.Report(new DownloadProgress
+        ReportProgress();
+
+        void ReportProgress() => progress?.Report(new DownloadProgress
         {
-            TotalBytes = fileSize,
-            DownloadedBytes = totalBytesRead
+            TotalBytes = expected,
+            DownloadedBytes = received
         });
-    }
 
-    private async Task DownloadAsStreamAsync(Uri uri, string filePath, IProgress<DownloadProgress>? progress,
-        CancellationToken cancellationToken)
-    {
-        using var response =
-            await _httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        response.EnsureSuccessStatusCode();
-
-        var partPath = filePath + ".part";
-        TryDelete(partPath);
-
-        using var responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var reader = new DownloadReader(responseStream, cancellationToken);
-        using var fileStream =
-            new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None, _bufferSize, true);
-
-        var buffer = new byte[_bufferSize];
-        int bytesRead;
-        long totalBytesRead = 0;
-        var lastReportTime = DateTimeOffset.UtcNow;
-
-        void ReportProgressIfNeeded()
+        async Task TransferAsync(FileStream output)
         {
-            var shouldReport = DateTimeOffset.UtcNow - lastReportTime >= ProgressReportInterval;
-            if (shouldReport)
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+            // HEAD 未声明 Accept-Ranges 的节点也可能支持续传。只凭长度无法确定是同一份文件。
+            var resume = received > 0 && received < expected && validator != null;
+            if (resume)
             {
-                lastReportTime = DateTimeOffset.UtcNow;
-                progress?.Report(new DownloadProgress
+                request.Headers.Range = new RangeHeaderValue(received, null);
+                request.Headers.IfRange = new RangeConditionHeaderValue(validator!);
+            }
+
+            using var response = await DownloadHttp.SendAsync(_httpClient, request, cancellationToken);
+            var headers = response.Content.Headers;
+            if (resume && response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
+            {
+                validator = null;
+                throw new HttpRequestException("服务器拒绝续传范围，将重新下载");
+            }
+            response.EnsureSuccessStatusCode();
+
+            if (response.StatusCode == HttpStatusCode.PartialContent)
+            {
+                var range = headers.ContentRange;
+                if (!resume || range?.Unit != "bytes" || range.From != received || range.To != expected - 1 ||
+                    range.Length != expected || headers.ContentLength is long length && length != expected - received ||
+                    !validator!.Equals(response.Headers.ETag))
                 {
-                    TotalBytes = -1,
-                    DownloadedBytes = totalBytesRead
-                });
+                    validator = null;
+                    throw new HttpRequestException("续传响应的文件标识或范围不匹配，将重新下载");
+                }
             }
-        }
-
-        try
-        {
-            while ((bytesRead = await reader.ReadAsync(buffer)) > 0)
+            else
             {
-                await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
-                totalBytesRead += bytesRead;
-                ReportProgressIfNeeded();
+                // If-Range 不匹配或服务器忽略 Range 时，200 是完整文件，不能拼到旧内容后面。
+                if (response.StatusCode != HttpStatusCode.OK)
+                    throw new HttpRequestException($"下载响应状态异常：{response.StatusCode}", null, response.StatusCode);
+                if (received > 0)
+                {
+                    output.SetLength(0);
+                    output.Position = 0;
+                    received = 0;
+                }
+                expected = fileSize > 0 ? fileSize : headers.ContentLength ?? -1;
+                validator = response.Headers.ETag is { IsWeak: false } tag && headers.ContentLength == expected
+                    ? tag : null;
             }
 
-            fileStream.Flush();
-            fileStream.Close();
-            File.Move(partPath, filePath, true);
-        }
-        catch
-        {
-            fileStream.Close();
-            TryDelete(partPath);
-            throw;
-        }
+            using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var reader = new DownloadReader(stream, cancellationToken);
+            int count;
+            while ((count = await reader.ReadAsync(buffer)) > 0)
+            {
+                await output.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
+                received += count;
+                if (DateTimeOffset.UtcNow - lastReportTime < ProgressReportInterval) continue;
+                lastReportTime = DateTimeOffset.UtcNow;
+                ReportProgress();
+            }
 
-        progress?.Report(new DownloadProgress
-        {
-            TotalBytes = -1,
-            DownloadedBytes = totalBytesRead
-        });
+            if (expected > 0 && received < expected)
+                throw new HttpRequestException($"下载连接提前结束（收到 {received} 字节，应为 {expected} 字节）");
+            if (expected > 0 && received > expected)
+                throw new RangeNotHonoredException($"下载长度不符（收到 {received} 字节，应为 {expected} 字节）");
+        }
     }
 
     /// <summary>

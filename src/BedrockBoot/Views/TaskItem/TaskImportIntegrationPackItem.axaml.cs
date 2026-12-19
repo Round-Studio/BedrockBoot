@@ -38,7 +38,7 @@ public partial class TaskImportIntegrationPackItem : UserControl, ITaskItem
     private string _taskStatusText = "";
     private string _taskTitle = "";
     private bool _taskIsCompleted;
-    private bool _taskIsIndeterminate = true;
+    private bool _taskIsIndeterminate;
 
     public double Progress => _taskProgress;
     public string StatusText => _taskStatusText;
@@ -50,10 +50,23 @@ public partial class TaskImportIntegrationPackItem : UserControl, ITaskItem
 
     protected void ReportProgress(double progress, string statusText, bool isIndeterminate = false)
     {
+        progress = Math.Clamp(progress, 0, 100);
         _taskProgress = progress;
         _taskStatusText = statusText;
         _taskIsIndeterminate = isIndeterminate;
         if (progress >= 100) _taskIsCompleted = true;
+
+        void UpdateBar()
+        {
+            MainProgressBar.IsIndeterminate = isIndeterminate;
+            if (!isIndeterminate) MainProgressBar.Value = progress;
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+            UpdateBar();
+        else
+            Dispatcher.UIThread.Post(UpdateBar);
+
         ProgressUpdated?.Invoke(this);
     }
 
@@ -68,7 +81,6 @@ public partial class TaskImportIntegrationPackItem : UserControl, ITaskItem
         string installName) : this()
     {
         _taskTitle = string.Format(I18nManager.Instance["Task.IntegrationPack.Status.Format"], 0, I18nManager.Instance["Task.IntegrationPack.Notice.Added"]);
-        MainProgressBar.IsIndeterminate = true;
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
         Task.Run(async () =>
@@ -157,6 +169,11 @@ public partial class TaskImportIntegrationPackItem : UserControl, ITaskItem
                             NoticeType = NoticeType.Error
                         });
                     });
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        MainProgressBar.IsIndeterminate = false;
+                        MainProgressBar.Value = 0;
+                    });
                     SuccessCallBack?.Invoke();
                 }
             });
@@ -183,6 +200,11 @@ public partial class TaskImportIntegrationPackItem : UserControl, ITaskItem
                         Message = ex.Message,
                         NoticeType = NoticeType.Error
                     });
+                });
+                Dispatcher.UIThread.Post(() =>
+                {
+                    MainProgressBar.IsIndeterminate = false;
+                    MainProgressBar.Value = 0;
                 });
                 SuccessCallBack?.Invoke();
             }

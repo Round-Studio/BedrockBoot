@@ -42,6 +42,7 @@ using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.View;
 using BedrockBoot.Models.Helper;
+using HostDialog = OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog.DialogContent;
 
 namespace BedrockBoot.Views.DialogContent.Install;
 
@@ -50,6 +51,7 @@ public partial class DialogGameInstallInfoContent : UserControl
     public DialogGameInstallInfoContent()
     {
         InitializeComponent();
+        SourceSelBox.SelectionChanged += (_, _) => UpdateInstallButton();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -60,6 +62,15 @@ public partial class DialogGameInstallInfoContent : UserControl
         // OnePointUI 的弹窗默认在外层接管滚轮。此处由左右两列独立滚动。
         this.FindAncestorOfType<ScrollViewer>()?.SetCurrentValue(
             ScrollViewer.VerticalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
+        UpdateInstallButton();
+    }
+
+    private void UpdateInstallButton()
+    {
+        // InstanceInstaller 将“安装”放在 OnePointUI 的 CloseBtn 槽位。
+        var install = this.FindAncestorOfType<HostDialog>()?.FindControl<Button>("CloseBtn");
+        if (install != null)
+            install.IsEnabled = UsePack || !string.IsNullOrWhiteSpace(SelectedSource?.Url);
     }
 
     private readonly string? _preferredLeviLaminaVersion;
@@ -304,7 +315,8 @@ public partial class DialogGameInstallInfoContent : UserControl
 
     private void IsUsePackIns_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
     {
-        SourceGrid.IsVisible = IsUsePackIns.IsChecked != true;
+        SourceGrid.IsVisible = !UsePack;
+        UpdateInstallButton();
     }
 
     private void InstallFolder_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)

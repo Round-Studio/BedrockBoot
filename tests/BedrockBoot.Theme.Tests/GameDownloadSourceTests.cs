@@ -72,6 +72,54 @@ public class GameDownloadSourceTests
     }
 
     [AvaloniaFact]
+    public async Task InstallRequiresASelectedSourceOrLocalPackage()
+    {
+        var page = new DialogGameInstallInfoContent();
+        var dialog = new DialogContent(new DialogInfo
+        {
+            Content = page, CloseButtonText = "Install", PrimaryButtonText = "Cancel"
+        });
+        var window = new Window { Content = dialog, Width = 800, Height = 600 };
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var install = dialog.FindControl<Button>("CloseBtn")!;
+            var cancel = dialog.FindControl<Button>("PrimaryBtn")!;
+            var cache = page.FindControl<CheckBox>("IsUsePackIns")!;
+            var list = page.FindControl<ListBox>("SourceSelBox")!;
+            Assert.False(install.IsEnabled);
+            await page.LoadSourcesAsync(() => Task.FromResult<List<GameDownloadUrlInfo>>([]));
+            Assert.False(install.IsEnabled);
+            Assert.True(cancel.IsEnabled);
+
+            cache.IsVisible = true;
+            cache.IsChecked = true;
+            Assert.True(install.IsEnabled);
+            cache.IsChecked = false;
+            Assert.False(install.IsEnabled);
+
+            await page.PopulateSourcesAsync([Source("failed")], _ => Task.FromResult(false));
+            Assert.False(install.IsEnabled);
+            list.SelectedIndex = 0;
+            Assert.True(install.IsEnabled);
+
+            var pending = new TaskCompletionSource<List<GameDownloadUrlInfo>>();
+            var loading = page.LoadSourcesAsync(() => pending.Task);
+            Assert.False(install.IsEnabled);
+            pending.SetResult([]);
+            await loading;
+            Assert.False(install.IsEnabled);
+            await page.PopulateSourcesAsync([Source("good")], _ => Task.FromResult(true));
+            Assert.True(install.IsEnabled);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task MissingSourcesStayInlineEvenAfterClosing()
     {
         var page = new DialogGameInstallInfoContent();

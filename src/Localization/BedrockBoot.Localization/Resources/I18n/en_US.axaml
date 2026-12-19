@@ -1431,6 +1431,23 @@
     <x:String x:Key="Import.Launcher.Description.Format">Importing data from {0} launcher...</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">No Usable Configuration</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">No config files from third-party Bedrock launchers found on the system</x:String>
+    <x:String x:Key="Import.Store.Title.Release">Microsoft Store Minecraft Bedrock</x:String>
+    <x:String x:Key="Import.Store.Title.Preview">Microsoft Store Minecraft Bedrock Preview</x:String>
+    <x:String x:Key="Import.Store.Description.Format">Detected {0} world(s) · {1}</x:String>
+    <x:String x:Key="Import.Store.SelectTarget.Title">Select Target Instance</x:String>
+    <x:String x:Key="Import.Store.Options.Title">Choose Data to Migrate</x:String>
+    <x:String x:Key="Import.Store.Notice.Title">Microsoft Store Data Migration</x:String>
+    <x:String x:Key="Import.Store.Error.GameRunning">Minecraft is currently running. Please close the game before migrating.</x:String>
+    <x:String x:Key="Import.Store.Error.NoTarget">Please select a target instance first.</x:String>
+    <x:String x:Key="Import.Store.Error.SameDirectory">Source and target instance data directories are the same.</x:String>
+    <x:String x:Key="Import.Store.Error.NoOption">Please select at least one item to migrate.</x:String>
+    <x:String x:Key="Import.Store.Success.Format">Migrated {0} file(s) to instance "{1}".</x:String>
+    <x:String x:Key="Import.Store.Failed.Format">Migration failed: {0}</x:String>
+    <x:String x:Key="Dialog.ImportStore.Summary.Format">Source: {0} ({1} world(s) detected)</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Users">User worlds, settings &amp; skins (Users)</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Shared">Shared resource, behavior &amp; skin packs (Users/Shared)</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.PremiumCache">Marketplace cache &amp; entitlements (premium_cache / *.ent)</x:String>
+    <x:String x:Key="Dialog.ImportStore.Hint.NonDestructive">Files will be merge-copied non-destructively. Existing worlds and mods/ in the target instance are preserved.</x:String>
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">Open Main Window</x:String>
     <x:String x:Key="Tray.Menu.Exit">Exit</x:String>

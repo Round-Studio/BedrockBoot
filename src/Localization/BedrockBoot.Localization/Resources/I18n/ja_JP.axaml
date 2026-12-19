@@ -1192,6 +1192,23 @@
     <x:String x:Key="Import.Launcher.Description.Format">{0} ランチャーからデータをインポート中...</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">利用可能な設定がありません</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">現在のシステムには、利用可能なサードパーティ製Bedrockランチャーの設定ファイルがありません</x:String>
+    <x:String x:Key="Import.Store.Title.Release">Microsoft Store Minecraft Bedrock</x:String>
+    <x:String x:Key="Import.Store.Title.Preview">Microsoft Store Minecraft Bedrock Preview</x:String>
+    <x:String x:Key="Import.Store.Description.Format">{0} 個のワールドを検出 · {1}</x:String>
+    <x:String x:Key="Import.Store.SelectTarget.Title">移行先インスタンスを選択</x:String>
+    <x:String x:Key="Import.Store.Options.Title">移行するデータを選択</x:String>
+    <x:String x:Key="Import.Store.Notice.Title">Microsoft Store データ移行</x:String>
+    <x:String x:Key="Import.Store.Error.GameRunning">Minecraft が起動中です。ゲームを終了してから移行してください。</x:String>
+    <x:String x:Key="Import.Store.Error.NoTarget">先に移行先のインスタンスを選択してください。</x:String>
+    <x:String x:Key="Import.Store.Error.SameDirectory">移行元と移行先のデータディレクトリが同じです。</x:String>
+    <x:String x:Key="Import.Store.Error.NoOption">移行する項目を少なくとも1つ選択してください。</x:String>
+    <x:String x:Key="Import.Store.Success.Format">{0} 個のファイルをインスタンス「{1}」に移行しました。</x:String>
+    <x:String x:Key="Import.Store.Failed.Format">移行に失敗しました：{0}</x:String>
+    <x:String x:Key="Dialog.ImportStore.Summary.Format">移行元：{0}（{1} 個のワールドを検出）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Users">ユーザーワールド・設定・スキン（Users）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Shared">共有リソース／ビヘイビアー／スキンパック（Users/Shared）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.PremiumCache">マーケットプレイスキャッシュ・ライセンス（premium_cache / *.ent）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Hint.NonDestructive">非破壊的に統合コピーされます。移行先インスタンスの既存ワールドや mods ディレクトリは保持されます。</x:String>
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">メインウィンドウを開く</x:String>
     <x:String x:Key="Tray.Menu.Exit">終了</x:String>

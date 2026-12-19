@@ -1234,6 +1234,23 @@
     <x:String x:Key="Import.Launcher.Description.Format">從 {0} 啟動器中匯入數據...</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">沒有可用配置</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">當前系統中沒有可用的第三方基巖版啟動器配置文件</x:String>
+    <x:String x:Key="Import.Store.Title.Release">Microsoft Store Minecraft 基岩版</x:String>
+    <x:String x:Key="Import.Store.Title.Preview">Microsoft Store Minecraft 基岩版預覽版</x:String>
+    <x:String x:Key="Import.Store.Description.Format">偵測到 {0} 個存檔 · {1}</x:String>
+    <x:String x:Key="Import.Store.SelectTarget.Title">選擇目標實例</x:String>
+    <x:String x:Key="Import.Store.Options.Title">選擇要遷移的內容</x:String>
+    <x:String x:Key="Import.Store.Notice.Title">Microsoft Store 資料遷移</x:String>
+    <x:String x:Key="Import.Store.Error.GameRunning">偵測到 Minecraft 正在執行，請先關閉遊戲後再進行遷移。</x:String>
+    <x:String x:Key="Import.Store.Error.NoTarget">請先選擇一個目標實例。</x:String>
+    <x:String x:Key="Import.Store.Error.SameDirectory">來源目錄與目標實例資料目錄相同，無需遷移。</x:String>
+    <x:String x:Key="Import.Store.Error.NoOption">請至少選擇一項要遷移的資料。</x:String>
+    <x:String x:Key="Import.Store.Success.Format">已遷移 {0} 個檔案至實例「{1}」。</x:String>
+    <x:String x:Key="Import.Store.Failed.Format">遷移失敗：{0}</x:String>
+    <x:String x:Key="Dialog.ImportStore.Summary.Format">來源：{0}（偵測到 {1} 個存檔）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Users">使用者存檔、設定與外觀（Users）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Shared">共用資源包、行為包與外觀包（Users/Shared）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.PremiumCache">市集快取與授權檔案（premium_cache / *.ent）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Hint.NonDestructive">將以非破壞性方式合併複製，不會刪除目標實例中已有的存檔與 mods 目錄。</x:String>
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">開啟主視窗</x:String>
     <x:String x:Key="Tray.Menu.Exit">結束</x:String>

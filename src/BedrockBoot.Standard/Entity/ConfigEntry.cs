@@ -172,6 +172,7 @@ namespace BedrockBoot.Standard.Entity
         public bool IsAutoBackupOnExit { get; set; } = true;
 
         [JsonPropertyName("uiZoom")] public UIZoom UIZoom { get; set; } = UIZoom.Percent100;
+        [JsonPropertyName("pubGameConfig")] public GameConfig PublicGameConfig { get; set; } = new();
     }
 
     public class LaunchCommandConfig
@@ -233,10 +234,25 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("homeXmlFiles")] public List<string> HomeXmlFiles { get; set; } = new();
         [JsonPropertyName("homeXmlSelIndex")] public int HomeXmlSelIndex { get; set; } = -1;
     }
+
+    public class GameConfig
+    {
+        [JsonPropertyName("userGameDataFolder")] public List<string> UserGameDataFolder { get; set; } = new();
+        [JsonPropertyName("userDataType")] public GamePublicDataFolderType PublicDataFolderType { get; set; } = GamePublicDataFolderType.Instance;
+        [JsonPropertyName("userDataSelectFolder")] public string PublicSelectFolder { get; set; } = string.Empty;
+    }
 }
 
 public enum MicaType
 {
     MicaBase = 0,
     MicaAlt = 1,
+}
+
+public enum GamePublicDataFolderType
+{
+    Instance,
+    GameRootFolder,
+    LauncherPublicFolder,
+    Custom
 }

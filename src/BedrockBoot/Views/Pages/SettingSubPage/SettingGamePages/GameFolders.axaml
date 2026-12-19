@@ -19,11 +19,41 @@
             <TextBlock Margin="5, 0"
                        FontWeight="Bold"
                        FontSize="14"
-                       Text="{DynamicResource Settings.Folders.Group.List}" />
+                       Text="游戏目录" />
 
             <StackPanel Spacing="8"
                         Margin="5, 0"
                         Name="ListBox" />
+
+            <TextBlock Margin="5, 0"
+                       FontWeight="Bold"
+                       FontSize="14"
+                       Text="数据目录" />
+            
+            <onePointControls:SettingExpander Margin="5, 0"
+                                              Glyph="&#xE8EC;"
+                                              Header="全局数据目录 (GDK)"
+                                              Description="游戏存放存档，资源包，行为包等文件所使用的数据目录">
+                <onePointControls:SettingExpander.RightContent>
+                    <ComboBox SelectedIndex="0"
+                              Name="DataFolder"
+                              SelectionChanged="DataFolder_OnSelectionChanged">
+                        <ComboBoxItem Content="独立于实例"></ComboBoxItem>
+                        <ComboBoxItem Content="游戏根目录"></ComboBoxItem>
+                        <ComboBoxItem Content="全局游戏目录"></ComboBoxItem>
+                    </ComboBox>
+                </onePointControls:SettingExpander.RightContent>
+                <StackPanel>
+                    <onePointControls:SettingCard Header="添加自定义目录"
+                                                  Glyph="">
+                        <Button Classes="Accent"
+                                Content="添加目录"
+                                Padding="12,6"
+                                Name="AddDataFolder"
+                                Click="AddDataFolder_OnClick"></Button>
+                    </onePointControls:SettingCard>
+                </StackPanel>
+            </onePointControls:SettingExpander>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

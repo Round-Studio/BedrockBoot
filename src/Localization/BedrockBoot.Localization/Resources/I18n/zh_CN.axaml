@@ -11,13 +11,19 @@
     <x:String x:Key="Shared.Action.Cancel">取消</x:String>
     <x:String x:Key="Shared.Action.Close">关闭</x:String>
     <x:String x:Key="Shared.Action.Confirm">确定</x:String>
+    <x:String x:Key="Shared.Action.Copy">复制</x:String>
+    <x:String x:Key="Shared.Action.Cut">剪切</x:String>
     <x:String x:Key="Shared.Action.Delete">删除</x:String>
     <x:String x:Key="Shared.Action.Download">下载</x:String>
     <x:String x:Key="Shared.Action.Launch">启动</x:String>
     <x:String x:Key="Shared.Action.OpenFolder">打开文件夹</x:String>
+    <x:String x:Key="Shared.Action.Paste">粘贴</x:String>
+    <x:String x:Key="Shared.Action.Redo">重做</x:String>
     <x:String x:Key="Shared.Action.Save">保存</x:String>
     <x:String x:Key="Shared.Action.Search">搜索</x:String>
+    <x:String x:Key="Shared.Action.SelectAll">全选</x:String>
     <x:String x:Key="Shared.Action.Settings">设置</x:String>
+    <x:String x:Key="Shared.Action.Undo">撤销</x:String>
 
     <x:String x:Key="Shared.Label.Information">信息</x:String>
     <x:String x:Key="Shared.Label.Notice">注意</x:String>

@@ -11,13 +11,19 @@
     <x:String x:Key="Shared.Action.Cancel">取消</x:String>
     <x:String x:Key="Shared.Action.Close">關閉</x:String>
     <x:String x:Key="Shared.Action.Confirm">確定</x:String>
+    <x:String x:Key="Shared.Action.Copy">複製</x:String>
+    <x:String x:Key="Shared.Action.Cut">剪下</x:String>
     <x:String x:Key="Shared.Action.Delete">刪除</x:String>
     <x:String x:Key="Shared.Action.Download">下載</x:String>
     <x:String x:Key="Shared.Action.Launch">啟動</x:String>
     <x:String x:Key="Shared.Action.OpenFolder">打開資料夾</x:String>
+    <x:String x:Key="Shared.Action.Paste">貼上</x:String>
+    <x:String x:Key="Shared.Action.Redo">重做</x:String>
     <x:String x:Key="Shared.Action.Save">儲存</x:String>
     <x:String x:Key="Shared.Action.Search">搜尋</x:String>
+    <x:String x:Key="Shared.Action.SelectAll">全選</x:String>
     <x:String x:Key="Shared.Action.Settings">設定</x:String>
+    <x:String x:Key="Shared.Action.Undo">復原</x:String>
 
     <x:String x:Key="Shared.Label.Information">資訊</x:String>
     <x:String x:Key="Shared.Label.Notice">注意</x:String>

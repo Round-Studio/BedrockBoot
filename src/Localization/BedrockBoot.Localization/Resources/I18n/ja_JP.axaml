@@ -11,13 +11,19 @@
     <x:String x:Key="Shared.Action.Cancel">キャンセル</x:String>
     <x:String x:Key="Shared.Action.Close">閉じる</x:String>
     <x:String x:Key="Shared.Action.Confirm">確認</x:String>
+    <x:String x:Key="Shared.Action.Copy">コピー</x:String>
+    <x:String x:Key="Shared.Action.Cut">切り取り</x:String>
     <x:String x:Key="Shared.Action.Delete">削除</x:String>
     <x:String x:Key="Shared.Action.Download">ダウンロード</x:String>
     <x:String x:Key="Shared.Action.Launch">起動</x:String>
     <x:String x:Key="Shared.Action.OpenFolder">フォルダを開く</x:String>
+    <x:String x:Key="Shared.Action.Paste">貼り付け</x:String>
+    <x:String x:Key="Shared.Action.Redo">やり直し</x:String>
     <x:String x:Key="Shared.Action.Save">保存</x:String>
     <x:String x:Key="Shared.Action.Search">検索</x:String>
+    <x:String x:Key="Shared.Action.SelectAll">すべて選択</x:String>
     <x:String x:Key="Shared.Action.Settings">設定</x:String>
+    <x:String x:Key="Shared.Action.Undo">元に戻す</x:String>
 
     <x:String x:Key="Shared.Label.Information">情報</x:String>
     <x:String x:Key="Shared.Label.Notice">注意</x:String>

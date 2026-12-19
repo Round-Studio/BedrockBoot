@@ -11,13 +11,19 @@
     <x:String x:Key="Shared.Action.Cancel">Cancel</x:String>
     <x:String x:Key="Shared.Action.Close">Close</x:String>
     <x:String x:Key="Shared.Action.Confirm">OK</x:String>
+    <x:String x:Key="Shared.Action.Copy">Copy</x:String>
+    <x:String x:Key="Shared.Action.Cut">Cut</x:String>
     <x:String x:Key="Shared.Action.Delete">Delete</x:String>
     <x:String x:Key="Shared.Action.Download">Download</x:String>
     <x:String x:Key="Shared.Action.Launch">Launch</x:String>
     <x:String x:Key="Shared.Action.OpenFolder">Open Folder</x:String>
+    <x:String x:Key="Shared.Action.Paste">Paste</x:String>
+    <x:String x:Key="Shared.Action.Redo">Redo</x:String>
     <x:String x:Key="Shared.Action.Save">Save</x:String>
     <x:String x:Key="Shared.Action.Search">Search</x:String>
+    <x:String x:Key="Shared.Action.SelectAll">Select All</x:String>
     <x:String x:Key="Shared.Action.Settings">Settings</x:String>
+    <x:String x:Key="Shared.Action.Undo">Undo</x:String>
 
     <x:String x:Key="Shared.Label.Information">Information</x:String>
     <x:String x:Key="Shared.Label.Notice">Notice</x:String>

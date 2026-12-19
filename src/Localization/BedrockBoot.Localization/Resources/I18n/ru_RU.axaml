@@ -11,13 +11,19 @@
     <x:String x:Key="Shared.Action.Cancel">Отмена</x:String>
     <x:String x:Key="Shared.Action.Close">Закрыть</x:String>
     <x:String x:Key="Shared.Action.Confirm">ОК</x:String>
+    <x:String x:Key="Shared.Action.Copy">Копировать</x:String>
+    <x:String x:Key="Shared.Action.Cut">Вырезать</x:String>
     <x:String x:Key="Shared.Action.Delete">Удалить</x:String>
     <x:String x:Key="Shared.Action.Download">Скачать</x:String>
     <x:String x:Key="Shared.Action.Launch">Запустить</x:String>
     <x:String x:Key="Shared.Action.OpenFolder">Открыть папку</x:String>
+    <x:String x:Key="Shared.Action.Paste">Вставить</x:String>
+    <x:String x:Key="Shared.Action.Redo">Повторить</x:String>
     <x:String x:Key="Shared.Action.Save">Сохранить</x:String>
     <x:String x:Key="Shared.Action.Search">Поиск</x:String>
+    <x:String x:Key="Shared.Action.SelectAll">Выделить всё</x:String>
     <x:String x:Key="Shared.Action.Settings">Настройки</x:String>
+    <x:String x:Key="Shared.Action.Undo">Отменить</x:String>
 
     <x:String x:Key="Shared.Label.Information">Информация</x:String>
     <x:String x:Key="Shared.Label.Notice">Примечание</x:String>
@@ -69,6 +75,9 @@
     <x:String x:Key="Account.Empty.Title">Нет связанных аккаунтов</x:String>
     <x:String x:Key="Account.Empty.Message">В настоящее время ни одна учетная запись Xbox не связана.
 Нажмите «Привязать учетную запись» в левом верхнем углу, чтобы привязать учетную запись Xbox.</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Title">Скрывать имя и аватар в переключателе учётных записей</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Desc">Показывать имена и аватары только при открытии списка учётных записей</x:String>
+    <x:String x:Key="Account.Panel.ChooseProfile">Выбрать профиль</x:String>
     <x:String x:Key="Account.Option.AskBeforeLaunch">Попросить выбрать учетную запись перед запуском игры</x:String>
 
     <x:String x:Key="MainPage.Status.NoInstance">Нет доступных экземпляров</x:String>

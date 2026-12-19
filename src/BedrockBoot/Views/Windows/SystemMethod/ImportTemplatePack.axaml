@@ -9,7 +9,7 @@
         WindowStartupLocation="CenterScreen"
         Width="600" Height="450"
         MinWidth="600" MinHeight="450"
-        Icon="/Assets/Icon/BedrockBoot.Icon.256x.ico"
+        Icon="/Assets/Icon/BedrockBoot.Icon.ico"
         Padding="12"
         Title="{DynamicResource Import.TemplatePack.Title}">
     <Grid RowDefinitions="Auto,*,Auto,Auto"

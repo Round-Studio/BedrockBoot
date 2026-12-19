@@ -46,11 +46,11 @@ public partial class AccountCard : UserControl
         UpdateUi();
     }
 
-    private async void UpdateUi()
+    private void UpdateUi()
     {
         Expander.Header = _user.UserName;
         Expander.Description = _user.IsDefault ? I18nManager.Instance["UI.Item.Account.Default"] : I18nManager.Instance["Settings.Account.Xbox.Title"];
-        Expander.ImageIcon = await new ImageLoader().LoadIconAsync(_user.UserIconUrl, 128);
+        _ = new ScaledIcon(Expander, image => Expander.ImageIcon = image, 32).SetAsync(_user.UserIconUrl);
     }
 
     private void ManageBtn_OnClick(object? sender, RoutedEventArgs e)

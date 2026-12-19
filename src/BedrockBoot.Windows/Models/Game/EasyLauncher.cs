@@ -69,7 +69,6 @@ public class EasyLauncher : ILauncher
     }
     private async Task Launch()
     {
-        LaunchingCount++;
         if (CoreGlobal.BedrockCore == null)
         {
             CoreGlobal.BedrockCore = new BedrockCore
@@ -84,6 +83,7 @@ public class EasyLauncher : ILauncher
             await CoreGlobal.BedrockCore.InitAsync();
         }
 
+        Stage = LaunchStage.Prepare;
         VersionInfo.Config.FolderPolicyStr =
             IsolationPolicyHelper.ParsePolicyConfig(VersionInfo.Config.IsolationFolderPolicy);
 
@@ -99,6 +99,7 @@ public class EasyLauncher : ILauncher
 
         Console.WriteLine(@"开始检测 GameService 安装状态");
 
+        Stage = LaunchStage.Dependencies;
         var gameServiceInstallStatue = IsGamingServicesInstalled();
         Console.WriteLine($@"GameService 安装状态：{gameServiceInstallStatue}");
 
@@ -132,6 +133,7 @@ public class EasyLauncher : ILauncher
             }
         }
 
+        Stage = LaunchStage.PreLoad;
         _core = new ModsCore(VersionInfo);
 
         var args = "";
@@ -144,6 +146,7 @@ public class EasyLauncher : ILauncher
         if (!VersionInfo.VersionStatus.GameInputInstalled &&
             VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.GDK)
         {
+            Stage = LaunchStage.GameInput;
             Console.WriteLine(@"正在运行 GameInput 安装，请等待安装完成...");
 
             var startInfo = new ProcessStartInfo
@@ -155,18 +158,16 @@ public class EasyLauncher : ILauncher
                 Verb = "runas"
             };
 
-            using (var process = Process.Start(startInfo))
+            using var installer = Process.Start(startInfo)
+                ?? throw new LaunchFailure("GAMEINPUT_START", "Launch.Failure.GameInput");
+            await installer.WaitForExitAsync();
+            if (installer.ExitCode == 1602)
             {
-                process?.WaitForExit();
-                if (process?.ExitCode == 0)
-                {
-                    Console.WriteLine(@"GameInput 安装完毕");
-                }
-                else
-                {
-                    Console.WriteLine($@"GameInput 安装失败，错误码: {process?.ExitCode}");
-                }
+                LaunchCompleted?.Invoke();
+                return;
             }
+            if (installer.ExitCode is not (0 or 1641 or 3010))
+                throw new LaunchFailure(installer.ExitCode.ToString(), "Launch.Failure.GameInput");
 
             VersionInfo.VersionStatus.GameInputInstalled = true;
             GameInfoHelper.SaveVersionConfig(VersionInfo);
@@ -188,6 +189,7 @@ public class EasyLauncher : ILauncher
         var launchCommandConfig = BedrockBoot.Core.Global.GlobalModel.Config.Data.LaunchCommandConfig;
         if (launchCommandConfig.IsEnable && !string.IsNullOrWhiteSpace(launchCommandConfig.PreLaunchCommand))
         {
+            Stage = LaunchStage.Command;
             UpdateProgressText?.Invoke(Localizer.Get("Core.Launch.Status.PreLaunchCommand"));
 
             var exitCode = await LaunchCommandHelper.RunHookAsync(
@@ -195,18 +197,16 @@ public class EasyLauncher : ILauncher
                 VersionInfo,
                 launchCommandConfig.IsWaitForPreLaunch,
                 launchCommandConfig.PreLaunchTimeout,
-                "启动前命令");
+                "启动前命令", launchCommandConfig.IsAbortOnPreLaunchFailure);
 
             // 命令返回非零退出码且用户要求中止时，取消本次启动
             if (launchCommandConfig.IsAbortOnPreLaunchFailure && exitCode is not null and not 0)
             {
-                Console.WriteLine($@"启动前命令返回非零退出码 {exitCode}，已中止启动");
-                LaunchingCount--;
-                LaunchCompleted?.Invoke();
-                return;
+                throw new LaunchFailure(exitCode.Value.ToString(), "Launch.Failure.Command");
             }
         }
 
+        Stage = LaunchStage.Process;
         try
         {
             // 重置计时器
@@ -224,10 +224,6 @@ public class EasyLauncher : ILauncher
                     _frameHwnd = await _frameMonitor.StartFrameMonitorAsync();
                 });
             }
-
-            var launchCore = new XUserLauncher.Core.XUserLauncher(Path.Combine(VersionInfo.VersionPath, "config",
-                "BedrockBoot2", "config.json"));
-            XboxPreauth auth = null;
 
             if (VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.UWP ||
                 !GlobalModel.Config.Data.IsUseMultipleUsers)
@@ -262,32 +258,31 @@ public class EasyLauncher : ILauncher
             }
             else
             {
-                try
+                Stage = LaunchStage.Account;
+                var account = PlatformCore.GetMsAccountConfig!.Invoke();
+                var accountInfo = account == null ? null : await PlatformCore.OnRefreshAccount!.Invoke(account);
+                if (accountInfo == null)
                 {
-                    var account = PlatformCore.GetMsAccountConfig.Invoke();
+                    LaunchCompleted?.Invoke();
+                    return;
+                }
 
-                    if (account == null)
-                    {
-                        LaunchCompleted?.Invoke();
-                        return;
-                    }
-
-                    var accountInfo = await PlatformCore.OnRefreshAccount?.Invoke(account!)!;
-                    launchCore.LoadDll();
-                    auth = await launchCore.AuthenticateAsync(JsonSerializer.Serialize(accountInfo.AuthResult));
-
-                    var process = launchCore.LaunchAndInjectAsync(
+                Stage = LaunchStage.PreLoad;
+                var launchCore = new XUserLauncher.Core.XUserLauncher(Path.Combine(VersionInfo.VersionPath, "config",
+                    "BedrockBoot2", "config.json"));
+                launchCore.LoadDll();
+                Stage = LaunchStage.Xbox;
+                UpdateProgressText?.Invoke(Localizer.Get("Core.Launch.Status.LoggingIn"));
+                using (var auth = await launchCore.AuthenticateAsync(JsonSerializer.Serialize(accountInfo.AuthResult)))
+                {
+                    Stage = LaunchStage.Process;
+                    var process = await launchCore.LaunchAndInjectAsync(
                         Path.Combine(VersionInfo.VersionPath, VersionInfo.BodyFile),
                         null,
                         VersionInfo.VersionPath,
                         auth,
-                        TimeSpan.FromSeconds(60)).Result;
+                        TimeSpan.FromSeconds(60));
                     MinecraftProcess = Process.GetProcessById((int)process.ProcessId);
-                    // 注入已由 LaunchAndInjectAsync 完成，不能再调用 LoadInject，否则会重复开启会话管道并超时
-                    auth.Dispose();
-                }
-                catch
-                {
                 }
 
                 UpdateProgressText?.Invoke(Localizer.Get("Core.Launch.Status.Launched"));
@@ -305,6 +300,7 @@ public class EasyLauncher : ILauncher
                         VersionInfo.Info.VersionName);
                 }
 
+                Stage = LaunchStage.Monitor;
                 LaunchingCount--;
                 if (LaunchingCount == 0) LaunchedBehavior?.Invoke();
 
@@ -355,30 +351,16 @@ public class EasyLauncher : ILauncher
             }
             else
             {
-                LaunchCompleted?.Invoke();
+                throw new LaunchFailure("NO_PROCESS", "Launch.Failure.NoProcess");
             }
         }
         catch (Exception ex) when (VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.UWP &&
-                                   MinecraftProcess == null &&
-                                   ex is not OperationCanceledException)
+                                   MinecraftProcess == null && ex is not (OperationCanceledException or LaunchFailure))
         {
-            LaunchingCount--;
-            var failure = new UwpLaunchException(ex);
-            Console.WriteLine($"UWP 启动失败: {failure.Message}");
-            Console.WriteLine(ex);
-            throw failure;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"启动游戏时发生错误 (0x{ex.HResult:X8}): {ex}");
-
-            // 确保计时器停止
-            if (_gameplayStopwatch.IsRunning)
-                _gameplayStopwatch.Stop();
-
-            LaunchCompleted?.Invoke();
+            throw new UwpLaunchException(ex);
         }
     }
+
     private async Task WaitForProcessExitAsync(Process process)
     {
         try
@@ -466,6 +448,14 @@ public class EasyLauncher : ILauncher
 
     public override async Task LaunchGame()
     {
-        await Launch();
+        LaunchingCount++;
+        try
+        {
+            await Launch();
+        }
+        finally
+        {
+            if (Stage != LaunchStage.Monitor) LaunchingCount--;
+        }
     }
 }

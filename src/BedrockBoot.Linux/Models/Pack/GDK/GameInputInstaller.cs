@@ -64,7 +64,7 @@ public static class GameInputInstaller
             SetRegistry(prefix);
             Console.WriteLine("Microsoft GameInput installed");
         }
-        catch (Exception e) { Console.WriteLine($"GameInput install failed: {e.Message}"); }
+        catch (Exception e) { Console.WriteLine($"GameInput install failed: {e}"); }
     }
 
     static void SetRegistry(string prefix)

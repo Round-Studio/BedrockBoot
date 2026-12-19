@@ -40,6 +40,7 @@ using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Standard.Interface.Platform;
+using BedrockBoot.Standard.Interface.Platform.Game;
 using BedrockBoot.Views.Control.Widgets.DesktopWidgets;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DrawContent;
@@ -253,32 +254,19 @@ public class CoreInitialize
         {
             PlatformCore.GetMsAccountConfig = () =>
             {
+                var accounts = MsAccountManager.Accounts;
+                if (accounts?.Accounts is not { Count: > 0 })
+                    throw new LaunchFailure("NO_ACCOUNT", "CoreInit.NoAccount.Content");
+
                 if (Core.Global.GlobalModel.Config.Data.IsChooseAccountBeforeLaunch)
                 {
-                    var user = GlobalModel.MainWindow.ChooseAccount().Result;
-                    return user;
-                }
-                else
-                {
-                    if (MsAccountManager.Accounts!.Accounts.Count >= 1)
-                    {
-                        var account = MsAccountManager.Accounts.Accounts.Find(x =>
-                            x.BUID == MsAccountManager.Accounts.SelectUserBUID);
-
-                        return account;
-                    }
-                    else
-                    {
-                        DialogHost.Show(new()
-                        {
-                            Title = I18nManager.Instance["MainWindow.Account.NoAccount.Title"],
-                            Content = I18nManager.Instance["CoreInit.NoAccount.Content"],
-                            CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"]
-                        });
-                    }
+                    if (GlobalModel.MainWindow == null)
+                        throw new LaunchFailure("ACCOUNT_SELECTION_REQUIRED", "Launch.Failure.SelectAccount");
+                    return GlobalModel.MainWindow.ChooseAccount().GetAwaiter().GetResult();
                 }
 
-                return null;
+                return accounts.Accounts.Find(x => x.BUID == accounts.SelectUserBUID)
+                    ?? throw new LaunchFailure("ACCOUNT_NOT_FOUND", "Launch.Failure.Account");
             };
             PlatformCore.OnRefreshAccount = async account =>
             {
@@ -291,9 +279,9 @@ public class CoreInitialize
 
                 if (account == null) return null;
 
-                // 启动前的刷新走任务项：任务列表可见、失败弹对话框，与启动器启动时共用同一入口
+                // 启动前的刷新走任务项：任务列表可见、失败交给启动界面统一提示
                 Console.WriteLine(@"正在刷新账户凭证...");
-                var refreshed = await TaskRefreshAccountItem.StartRefreshAndWait(account);
+                var refreshed = await TaskRefreshAccountItem.StartRefreshAndWait(account, forLaunch: true);
                 Console.WriteLine(@"刷新完毕。");
 
                 return refreshed;

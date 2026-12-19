@@ -42,7 +42,7 @@ internal static class UwpUninstallDialog
     public static void ShowInstallConflict(string gameName) =>
         ShowConflict(string.Format(I18n["Task.Game.Notice.Failed"], gameName), I18n["Task.Game.UwpConflict.Content"]);
 
-    private static void ShowConflict(string title, string reason)
+    internal static void ShowConflict(string title, string reason)
     {
         DialogHost.Show(new DialogInfo
         {

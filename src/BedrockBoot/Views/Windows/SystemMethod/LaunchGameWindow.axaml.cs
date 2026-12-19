@@ -33,6 +33,7 @@ using BedrockBoot.Standard.Interface.Platform.Game;
 using BedrockBoot.Models;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Views.DialogContent;
+using BedrockBoot.Views.Helper;
 
 namespace BedrockBoot.Views.Windows.SystemMethod;
 
@@ -40,6 +41,7 @@ public partial class LaunchGameWindow : Window
 {
     private readonly VersionConfig? _versionInfo;
     private bool _isClosing;
+    private Exception? _configurationError;
     private DateTime _lastUpdateTime;
     private readonly TimeSpan _updateThrottle = TimeSpan.FromMilliseconds(100);
     private Process? _gameProcess;
@@ -73,13 +75,7 @@ public partial class LaunchGameWindow : Window
         }
         catch (Exception ex)
         {
-            ProgressBox.Text = string.Format(I18nManager.Instance["LaunchWindow.Error.Format"], ex.Message);
-            // 延迟关闭
-            Task.Run(async () =>
-            {
-                await Task.Delay(2000);
-                Dispatcher.UIThread.Post(Close);
-            });
+            _configurationError = ex;
         }
     }
 
@@ -222,20 +218,20 @@ public partial class LaunchGameWindow : Window
 
     private async Task LaunchAsync()
     {
-        if (_versionInfo == null)
-        {
-            UpdateUi(() => ProgressBox.Text = I18nManager.Instance["LaunchWindow.Error.InvalidVersion"]);
-            return;
-        }
-
+        ILauncher? launcher = null;
+        var stage = LaunchStage.Prepare;
         try
         {
+            if (_versionInfo == null)
+                throw new LaunchFailure("INVALID_VERSION", "LaunchWindow.Error.InvalidVersion", _configurationError);
+
             // -jump 快捷启动路径没有主窗口，平台框架（PlatformCore）未装配时先装配
             if (PlatformCore.CoreInit == null)
                 await CoreInitialize.InitPlatformAsync();
 
 #if WINDOWS
             // PreLoad.NET 组件缺失时阻塞等待下载完成，不可用则取消启动（严格守卫）
+            stage = LaunchStage.PreLoad;
             if (!await PreLoadDependencyHelper.EnsureComponentReadyAsync())
             {
                 _isClosing = true;
@@ -245,6 +241,7 @@ public partial class LaunchGameWindow : Window
             UpdateUi(() => ProgressBox.Text = I18nManager.Instance["LaunchWindow.Status.PreLoad.Ready"]);
 
             // 启动游戏前检测一次 UWP 依赖，用户取消则不启动
+            stage = LaunchStage.Dependencies;
             var missingDeps = await UwpDependenceLaunchGuard.GetMissingDepsIfEnabledAsync();
             if (missingDeps != null)
             {
@@ -264,10 +261,11 @@ public partial class LaunchGameWindow : Window
             }
 #endif
 
-            var _launcher = PlatformCore.CreateLauncher(_versionInfo);
+            stage = LaunchStage.Prepare;
+            launcher = PlatformCore.CreateLauncher(_versionInfo);
 
             // 设置进度更新回调
-            _launcher.UpdateProgress = (status, percentage) =>
+            launcher.UpdateProgress = (status, percentage) =>
             {
                 // 节流：限制更新频率
                 var now = DateTime.Now;
@@ -284,7 +282,7 @@ public partial class LaunchGameWindow : Window
             };
 
             // 设置进度文本更新回调
-            _launcher.UpdateProgressText = text =>
+            launcher.UpdateProgressText = text =>
             {
                 UpdateUi(() =>
                 {
@@ -293,7 +291,7 @@ public partial class LaunchGameWindow : Window
             };
 
             // 设置进度条模式回调
-            _launcher.SetProgressIndeterminate = isIndeterminate =>
+            launcher.SetProgressIndeterminate = isIndeterminate =>
             {
                 UpdateUi(() =>
                 {
@@ -306,7 +304,7 @@ public partial class LaunchGameWindow : Window
             };
 
             // 设置启动完成回调
-            _launcher.LaunchCompleted = () =>
+            launcher.LaunchCompleted = () =>
             {
                 UpdateUi(() =>
                 {
@@ -317,7 +315,7 @@ public partial class LaunchGameWindow : Window
             };
 
             // 设置游戏启动回调
-            _launcher.Launched = process =>
+            launcher.Launched = process =>
             {
                 _gameProcess = process;
                 _gameLaunched = true;
@@ -335,37 +333,25 @@ public partial class LaunchGameWindow : Window
             };
 
             // 启动游戏
-            await _launcher.LaunchGame();
+            await launcher.LaunchGame();
         }
-#if WINDOWS
-        catch (BedrockBoot.Windows.Models.Game.UwpLaunchException ex)
-        {
-            LaunchProgressBar.IsVisible = false;
-            ProgressBox.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
-            ProgressBox.Text = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message);
-            if (ex.IsPackageAlreadyInstalled && !_isClosing)
-            {
-                SizeToContent = SizeToContent.Manual;
-                Width = 660;
-                Height = 420;
-                OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog.DialogHost.SetHost(LaunchDialogHost);
-                BedrockBoot.Views.Helper.UwpUninstallDialog.ShowConflict();
-            }
-        }
-#endif
         catch (Exception ex)
         {
             UpdateUi(() =>
             {
-                ProgressBox.Text = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message);
-            });
-            
-            // 延迟关闭
-            await Task.Delay(3000);
-            UpdateUi(() =>
-            {
-                _isClosing = true;
-                Close();
+                if (_isClosing) return;
+                if (LaunchFailureDialog.IsUserCancellation(ex))
+                {
+                    Close();
+                    return;
+                }
+                LaunchProgressBar.IsVisible = false;
+                ProgressBox.Text = I18nManager.Instance["Shared.Status.Error.Title"];
+                SizeToContent = SizeToContent.Manual;
+                Width = 660;
+                Height = 420;
+                OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog.DialogHost.SetHost(LaunchDialogHost);
+                LaunchFailureDialog.Show(launcher?.Stage ?? stage, ex);
             });
         }
     }

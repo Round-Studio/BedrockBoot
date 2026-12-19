@@ -69,13 +69,15 @@ public static class LaunchCommandHelper
     /// <param name="waitForExit">是否等待命令执行结束</param>
     /// <param name="timeoutSeconds">等待超时时间（秒），小于等于 0 表示无限等待</param>
     /// <param name="label">日志标签，例如 "启动前命令"</param>
+    /// <param name="throwOnFailure">启动命令失败或超时时是否向调用方抛出异常</param>
     /// <returns>命令的退出码；未等待或执行失败时返回 null</returns>
     public static async Task<int?> RunHookAsync(
         string command,
         VersionConfig? versionInfo,
         bool waitForExit,
         int timeoutSeconds,
-        string label)
+        string label,
+        bool throwOnFailure = false)
     {
         var expanded = ExpandPlaceholders(command, versionInfo);
         if (string.IsNullOrWhiteSpace(expanded)) return null;
@@ -128,6 +130,7 @@ public static class LaunchCommandHelper
                     {
                         Console.WriteLine($@"[{label}] 执行超时（{timeoutSeconds} 秒），正在终止该命令");
                         TryKill(process);
+                        if (throwOnFailure) throw new TimeoutException($"{label}: {timeoutSeconds}s");
                         return null;
                     }
                 }
@@ -142,7 +145,8 @@ public static class LaunchCommandHelper
         }
         catch (Exception ex)
         {
-            Console.WriteLine($@"[{label}] 执行失败: {ex.Message}");
+            Console.WriteLine($@"[{label}] 执行失败: {ex}");
+            if (throwOnFailure) throw;
             return null;
         }
     }

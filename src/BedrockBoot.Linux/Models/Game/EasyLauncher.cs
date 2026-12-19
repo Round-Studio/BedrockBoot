@@ -93,6 +93,7 @@ public class EasyLauncher : ILauncher
 
     public override async Task LaunchGame()
     {
+        Stage = LaunchStage.Dependencies;
         MakeAllFilesExecutableByChmod(PathsList.NeoProtonPath);
 
         // 校验 Linux Proton 环境
@@ -116,13 +117,14 @@ public class EasyLauncher : ILauncher
             // NeoLaunch 专属前置准备
             if (IsUseNeoLaunch)
             {
-                if (!PrepareNeoLaunchEnvironment())
+                if (!await PrepareNeoLaunchEnvironment())
                 {
                     LaunchCompleted?.Invoke();
                     return;
                 }
             }
 
+            Stage = LaunchStage.Prepare;
             // 初始化 BedrockCore 全局实例
             CoreGlobal.BedrockCore ??= new BedrockCore();
 
@@ -132,11 +134,14 @@ public class EasyLauncher : ILauncher
             GameInfoHelper.SaveVersionConfig(VersionInfo);
             Console.WriteLine(@"已同步策略状态");
 
+            Stage = LaunchStage.PreLoad;
             _core = new ModsCore(VersionInfo);
             _core.PreLoad();
 
             // 检查并安装 GameInput 依赖
+            Stage = LaunchStage.GameInput;
             EnsureGameInputInstalled();
+            Stage = LaunchStage.PreLoad;
 
             // 触发 SDK 注册的 LaunchingEvent 回调
             TriggerPluginLaunchingEvents();
@@ -152,9 +157,9 @@ public class EasyLauncher : ILauncher
                     File.Copy(gamePatch, Path.Combine(VersionInfo.VersionPath, "preload", "mcpatcher_core.dll"));
                     Console.WriteLine("Patch 文件处理完毕");
                 }
-                catch
+                catch (Exception ex)
                 {
-                    Console.WriteLine("Patch 文件处理失败");
+                    Console.WriteLine($"Patch 文件处理失败: {ex}");
                 }
 
                 try
@@ -163,19 +168,17 @@ public class EasyLauncher : ILauncher
                     CopyDirectory(gameFix, VersionInfo.VersionPath, true);
                     Console.WriteLine("OpenSSL 文件处理完毕");
                 }
-                catch
+                catch (Exception ex)
                 {
-                    Console.WriteLine("OpenSSL 文件处理失败");
+                    Console.WriteLine($"OpenSSL 文件处理失败: {ex}");
                 }
             }
 
             // 执行用户自定义启动前 Hook 命令
-            if (!await TryExecutePreLaunchCommandAsync())
-            {
-                LaunchCompleted?.Invoke();
-                return;
-            }
+            Stage = LaunchStage.Command;
+            await ExecutePreLaunchCommandAsync();
 
+            Stage = LaunchStage.Process;
             // 启动游戏主进程
             try
             {
@@ -191,6 +194,7 @@ public class EasyLauncher : ILauncher
 
                     LaunchingCount--;
                     launchingCountDecremented = true;
+                    Stage = LaunchStage.Monitor;
 
                     if (LaunchingCount == 0)
                         LaunchedBehavior?.Invoke();
@@ -223,14 +227,13 @@ public class EasyLauncher : ILauncher
                 }
                 else
                 {
-                    LaunchCompleted?.Invoke();
+                    throw new LaunchFailure("NO_PROCESS", "Launch.Failure.NoProcess");
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                Console.WriteLine($@"启动游戏时发生错误: {ex}");
                 StopAndResetTimer();
-                LaunchCompleted?.Invoke();
+                throw;
             }
         }
         finally
@@ -324,7 +327,7 @@ public class EasyLauncher : ILauncher
         catch (Exception ex)
         {
             Console.WriteLine($"FATAL: Launching Game failed: {ex}");
-            return null;
+            throw;
         }
     }
 
@@ -333,8 +336,7 @@ public class EasyLauncher : ILauncher
         var umu = Path.Combine(PathsList.NeoProtonPath, "umu", "umu-run");
         if (!File.Exists(umu))
         {
-            Console.WriteLine($"umu-run not found at {umu}, printing launch command instead");
-            return null;
+            throw new FileNotFoundException(null, umu);
         }
 
         if (!File.GetUnixFileMode(umu).HasFlag(UnixFileMode.UserExecute))
@@ -409,20 +411,26 @@ public class EasyLauncher : ILauncher
 
     #region Helper & Auxiliary Methods
 
-    private bool PrepareNeoLaunchEnvironment()
+    private async Task<bool> PrepareNeoLaunchEnvironment()
     {
+        Stage = LaunchStage.Account;
         var accountOld = PlatformCore.GetMsAccountConfig?.Invoke();
         if (accountOld == null)
         {
             return false;
         }
 
-        var account = PlatformCore.OnRefreshAccount?.Invoke(accountOld).Result;
+        var account = await PlatformCore.OnRefreshAccount!.Invoke(accountOld);
+        if (account == null) return false;
+
+        Stage = LaunchStage.Xbox;
 
         UpdateProgressText?.Invoke(Localizer.Get("Core.Launch.Status.LoggingIn"));
         var xbl = new XblAuth();
         if (!xbl.RunPreauth(account.AuthResult.AccessToken))
-            Console.WriteLine("Xbox Live pre-auth failed");
+            throw new LaunchFailure("XBOX_PREAUTH", "Core.Launch.Error.XboxAuth");
+
+        Stage = LaunchStage.Dependencies;
 
         UpdateProgressText?.Invoke(Localizer.Get("Core.Launch.Status.PreparingProton"));
 
@@ -458,8 +466,10 @@ public class EasyLauncher : ILauncher
         }
 
         ProtonPatcher.Patch(ProtonNeoCore.ProtonRootPath);
+        Stage = LaunchStage.GameInput;
         GameInputInstaller.Install(PathsList.WinePrefixPath, VersionInfo.VersionPath);
 
+        Stage = LaunchStage.PreLoad;
         GdkFixups.PatchLhcXcurlGate(VersionInfo.VersionPath);
         GdkFixups.BumpStackReserve(Path.Combine(VersionInfo.VersionPath, VersionInfo.BodyFile));
 
@@ -485,13 +495,14 @@ public class EasyLauncher : ILauncher
 
         if (!IsUseNeoLaunch)
         {
-            var proc = LaunchWithProton(msiPath);
-            proc?.WaitForExit();
-            if (proc?.ExitCode != 0) return;
+            using var proc = LaunchWithProton(msiPath)
+                ?? throw new LaunchFailure("GAMEINPUT_START", "Launch.Failure.GameInput");
+            proc.WaitForExit();
+            if (proc.ExitCode != 0) throw new LaunchFailure(proc.ExitCode.ToString(), "Launch.Failure.GameInput");
         }
         else
         {
-            if (!InstallGameInputWithWine(PathsList.WinePrefixPath, msiPath)) return;
+            InstallGameInputWithWine(PathsList.WinePrefixPath, msiPath);
         }
 
         Console.WriteLine("GameInput 安装完毕");
@@ -503,15 +514,14 @@ public class EasyLauncher : ILauncher
         ProtonCore.SaveVersionConfig(protonConfig);
     }
 
-    private bool InstallGameInputWithWine(string prefix, string msiPath)
+    private void InstallGameInputWithWine(string prefix, string msiPath)
     {
-        if (!File.Exists(msiPath)) return false;
+        if (!File.Exists(msiPath)) throw new FileNotFoundException(null, msiPath);
 
         var wineBin = Path.Combine(ProtonNeoCore.ProtonRootPath, "files", "bin", "wine");
         if (!File.Exists(wineBin))
         {
-            Console.WriteLine($"wine binary not found: {wineBin}");
-            return false;
+            throw new FileNotFoundException(null, wineBin);
         }
 
         var psi = new ProcessStartInfo
@@ -530,20 +540,12 @@ public class EasyLauncher : ILauncher
         psi.EnvironmentVariables["LD_LIBRARY_PATH"] =
             $"{Path.Combine(ProtonNeoCore.ProtonRootPath, "files", "lib64")}:{Path.Combine(ProtonNeoCore.ProtonRootPath, "files", "lib")}:{Environment.GetEnvironmentVariable("LD_LIBRARY_PATH") ?? ""}";
 
-        try
-        {
-            using var proc = Process.Start(psi);
-            if (proc == null) return false;
-
-            proc.WaitForExit(300000); // 5分钟超时限制
-            Console.WriteLine($"GameInput installation completed with exit code: {proc.ExitCode}");
-            return proc.ExitCode == 0;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"GameInput 安装时出错: {ex.Message}");
-            return false;
-        }
+        using var proc = Process.Start(psi)
+            ?? throw new LaunchFailure("GAMEINPUT_START", "Launch.Failure.GameInput");
+        proc.BeginOutputReadLine();
+        proc.BeginErrorReadLine();
+        if (!proc.WaitForExit(300000)) throw new TimeoutException();
+        if (proc.ExitCode != 0) throw new LaunchFailure(proc.ExitCode.ToString(), "Launch.Failure.GameInput");
     }
 
     private static void InstallCryptbase()
@@ -609,11 +611,11 @@ public class EasyLauncher : ILauncher
         }
     }
 
-    private async Task<bool> TryExecutePreLaunchCommandAsync()
+    private async Task ExecutePreLaunchCommandAsync()
     {
         var launchCommandConfig = BedrockBoot.Core.Global.GlobalModel.Config.Data.LaunchCommandConfig;
         if (!launchCommandConfig.IsEnable || string.IsNullOrWhiteSpace(launchCommandConfig.PreLaunchCommand))
-            return true;
+            return;
 
         UpdateProgressText?.Invoke(Localizer.Get("Core.Launch.Status.PreLaunchCommand"));
 
@@ -622,15 +624,12 @@ public class EasyLauncher : ILauncher
             VersionInfo,
             launchCommandConfig.IsWaitForPreLaunch,
             launchCommandConfig.PreLaunchTimeout,
-            "启动前命令");
+            "启动前命令", launchCommandConfig.IsAbortOnPreLaunchFailure);
 
         if (launchCommandConfig.IsAbortOnPreLaunchFailure && exitCode is not null and not 0)
         {
-            Console.WriteLine($@"启动前命令返回非零退出码 {exitCode}，已中止启动");
-            return false;
+            throw new LaunchFailure(exitCode.Value.ToString(), "Launch.Failure.Command");
         }
-
-        return true;
     }
 
     private void TriggerPluginLaunchingEvents()

@@ -338,12 +338,13 @@ public partial class LaunchGameWindow : Window
             await _launcher.LaunchGame();
         }
 #if WINDOWS
-        catch (BedrockBoot.Windows.Models.Game.UwpLaunchException ex)
+        catch (Exception ex) when (ex is BedrockBoot.Windows.Models.Game.UwpLaunchException or
+                                   BedrockBoot.Windows.Models.Game.MultiAccountLaunchException)
         {
             LaunchProgressBar.IsVisible = false;
             ProgressBox.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
             ProgressBox.Text = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message);
-            if (ex.IsPackageAlreadyInstalled && !_isClosing)
+            if (ex is BedrockBoot.Windows.Models.Game.UwpLaunchException { IsPackageAlreadyInstalled: true } && !_isClosing)
             {
                 SizeToContent = SizeToContent.Manual;
                 Width = 660;

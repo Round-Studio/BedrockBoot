@@ -55,6 +55,8 @@
     <x:String x:Key="Core.Download.Status.VerifyingPackage">Verifying package...</x:String>
     <x:String x:Key="Core.Launch.Status.Format">Status: {0}</x:String>
     <x:String x:Key="Core.Launch.Status.Launched">Status: game launched, timing started</x:String>
+    <x:String x:Key="Core.Launch.Error.XboxAuth">Xbox authentication failed. Check your connection or sign in to Xbox again, then retry.</x:String>
+    <x:String x:Key="Core.Launch.Error.MultiAccount">Multi-account launch failed (error code {0}).</x:String>
     <x:String x:Key="Core.Launch.Status.LoggingIn">Signing in</x:String>
     <x:String x:Key="Core.Launch.Status.PreLaunchCommand">Status: executing pre-launch command</x:String>
     <x:String x:Key="Core.Launch.Status.PreparingProton">Preparing Proton environment</x:String>
@@ -740,6 +742,7 @@
     <x:String x:Key="Dialog.ExportWorld.Template.AllowRandomSeed">Allow Random Seed</x:String>
     <x:String x:Key="Dialog.LoginMicrosoft.Title">Sign in to Microsoft Account</x:String>
     <x:String x:Key="Dialog.LoginMicrosoft.Status.Loading">Loading</x:String>
+    <x:String x:Key="Dialog.LoginMicrosoft.CopyAndOpenHint">Click the button above to copy the code and open your browser, then paste it into your browser to complete sign-in</x:String>
     <x:String x:Key="Dialog.LoginMicrosoft.CopyHint">Click the button above to copy the code, then paste it into your browser to complete sign-in</x:String>
     <x:String x:Key="Dialog.LoginMicrosoft.BrowserNotOpened">Did the browser fail to open automatically?</x:String>
     <x:String x:Key="Dialog.LoginMicrosoft.Action.OpenBrowser">Click to open the page manually</x:String>

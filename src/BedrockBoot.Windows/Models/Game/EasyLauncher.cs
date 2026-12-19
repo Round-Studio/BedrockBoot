@@ -18,6 +18,7 @@
 
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Windows.Management.Deployment;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Core.Models.Helper;
@@ -36,6 +37,9 @@ using Round.SDK.Plugin.BedrockBoot.Register;
 using XUserLauncher.Core;
 
 namespace BedrockBoot.Windows.Models.Game;
+
+public sealed class MultiAccountLaunchException(string message, Exception innerException)
+    : Exception(message, innerException);
 
 public class EasyLauncher : ILauncher
 {
@@ -67,6 +71,24 @@ public class EasyLauncher : ILauncher
         VersionInfo.PlayerData = playerData;
         GameInfoHelper.SaveVersionConfig(VersionInfo);
     }
+    private static string DescribeXboxError(Exception error)
+    {
+        // 只提取状态码，避免把账户信息或服务端响应原文带入弹窗。
+        for (Exception? current = error; current != null; current = current.InnerException)
+        {
+            var http = Regex.Match(current.Message, @"\bHTTP\s+([1-5][0-9]{2})\b", RegexOptions.IgnoreCase);
+            var xbox = Regex.Match(current.Message, @"\bXErr(?:Code)?\s*[:=]\s*(0x[0-9a-f]{1,8}|[0-9]{1,10})\b", RegexOptions.IgnoreCase);
+            if (http.Success || xbox.Success)
+                return string.Join(" · ", new[] { http.Value, xbox.Value }.Where(value => value.Length > 0));
+
+            if (current is HttpRequestException { StatusCode: { } status })
+                return $"HTTP {(int)status} {status}";
+        }
+
+        var cause = error.GetBaseException();
+        return $"{cause.GetType().Name} (0x{cause.HResult:X8})";
+    }
+
     private async Task Launch()
     {
         LaunchingCount++;
@@ -225,10 +247,6 @@ public class EasyLauncher : ILauncher
                 });
             }
 
-            var launchCore = new XUserLauncher.Core.XUserLauncher(Path.Combine(VersionInfo.VersionPath, "config",
-                "BedrockBoot2", "config.json"));
-            XboxPreauth auth = null;
-
             if (VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.UWP ||
                 !GlobalModel.Config.Data.IsUseMultipleUsers)
             {
@@ -262,32 +280,40 @@ public class EasyLauncher : ILauncher
             }
             else
             {
+                var account = PlatformCore.GetMsAccountConfig!.Invoke();
+                var accountInfo = account == null ? null : await PlatformCore.OnRefreshAccount!.Invoke(account);
+                if (accountInfo == null)
+                {
+                    // 取消选择或刷新失败时，账户界面已负责提示。
+                    LaunchingCount--;
+                    LaunchCompleted?.Invoke();
+                    return;
+                }
+
+                var launchCore = new XUserLauncher.Core.XUserLauncher(Path.Combine(VersionInfo.VersionPath, "config",
+                    "BedrockBoot2", "config.json"));
+                launchCore.LoadDll();
+                UpdateProgressText?.Invoke(Localizer.Get("Core.Launch.Status.LoggingIn"));
+                XboxPreauth auth;
                 try
                 {
-                    var account = PlatformCore.GetMsAccountConfig.Invoke();
-
-                    if (account == null)
-                    {
-                        LaunchCompleted?.Invoke();
-                        return;
-                    }
-
-                    var accountInfo = await PlatformCore.OnRefreshAccount?.Invoke(account!)!;
-                    launchCore.LoadDll();
                     auth = await launchCore.AuthenticateAsync(JsonSerializer.Serialize(accountInfo.AuthResult));
+                }
+                catch (Exception ex)
+                {
+                    throw new MultiAccountLaunchException(Localizer.Get("Core.Launch.Error.XboxAuth") +
+                        Environment.NewLine + DescribeXboxError(ex), ex);
+                }
 
-                    var process = launchCore.LaunchAndInjectAsync(
+                using (auth)
+                {
+                    var process = await launchCore.LaunchAndInjectAsync(
                         Path.Combine(VersionInfo.VersionPath, VersionInfo.BodyFile),
                         null,
                         VersionInfo.VersionPath,
                         auth,
-                        TimeSpan.FromSeconds(60)).Result;
+                        TimeSpan.FromSeconds(60));
                     MinecraftProcess = Process.GetProcessById((int)process.ProcessId);
-                    // 注入已由 LaunchAndInjectAsync 完成，不能再调用 LoadInject，否则会重复开启会话管道并超时
-                    auth.Dispose();
-                }
-                catch
-                {
                 }
 
                 UpdateProgressText?.Invoke(Localizer.Get("Core.Launch.Status.Launched"));
@@ -357,6 +383,14 @@ public class EasyLauncher : ILauncher
             {
                 LaunchCompleted?.Invoke();
             }
+        }
+        catch (Exception ex) when (MinecraftProcess == null &&
+                                   VersionInfo.Info.BuildType != MinecraftBuildTypeVersion.UWP &&
+                                   GlobalModel.Config.Data.IsUseMultipleUsers)
+        {
+            LaunchingCount--;
+            if (ex is MultiAccountLaunchException or OperationCanceledException) throw;
+            throw new MultiAccountLaunchException(Localizer.Get("Core.Launch.Error.MultiAccount", $"0x{ex.HResult:X8}"), ex);
         }
         catch (Exception ex) when (VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.UWP &&
                                    MinecraftProcess == null &&

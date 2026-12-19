@@ -217,12 +217,13 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                 await lc.LaunchGame();
             }
 #if WINDOWS
-            catch (BedrockBoot.Windows.Models.Game.UwpLaunchException ex)
+            catch (Exception ex) when (ex is BedrockBoot.Windows.Models.Game.UwpLaunchException or
+                                   BedrockBoot.Windows.Models.Game.MultiAccountLaunchException)
             {
                 Dispatcher.UIThread.Post(() =>
                 {
                     LaunchCompleted?.Invoke();
-                    if (ex.IsPackageAlreadyInstalled)
+                    if (ex is BedrockBoot.Windows.Models.Game.UwpLaunchException { IsPackageAlreadyInstalled: true })
                     {
                         BedrockBoot.Views.Helper.UwpUninstallDialog.ShowConflict();
                         return;

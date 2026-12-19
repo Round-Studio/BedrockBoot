@@ -784,8 +784,12 @@ public partial class MainWindow : Window
             var selIndex = users.FindLastIndex(user => user.BUID == MsAccountManager.Accounts?.SelectUserBUID);
             if (!b) AccountPanelControl.UpdateAccount();
             var selected = selIndex >= 0 ? users[selIndex] : null;
-            AccountName.Text = selected?.UserName;
-            var header = _accountIcon.SetAsync(selected?.UserIconUrl);
+            var showAccount = !Core.Global.GlobalModel.Config.Data.HideAccountDetailsInSwitcher;
+            AccountHeaderImage.IsVisible = showAccount;
+            AccountName.IsVisible = showAccount;
+            ChooseProfileLabel.IsVisible = !showAccount;
+            AccountName.Text = showAccount ? selected?.UserName : null;
+            var header = _accountIcon.SetAsync(showAccount ? selected?.UserIconUrl : null);
             PrepareAccountAvatars();
             await header;
         }

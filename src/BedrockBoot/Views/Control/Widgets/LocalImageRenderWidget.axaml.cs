@@ -21,7 +21,6 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using BedrockBoot.Models.Helper;
 
 namespace BedrockBoot.Views.Control.Widgets;
@@ -65,8 +64,7 @@ public partial class LocalImageRenderWidget : UserControl
 
     public Task Update(string? uri, ImageSampling sampling = ImageSampling.Lanczos3)
     {
-        RenderOptions.SetBitmapInterpolationMode(ImageBox, sampling == ImageSampling.NearestNeighbor
-            ? BitmapInterpolationMode.None : BitmapInterpolationMode.LowQuality);
+        IconHelper.SetSampling(ImageBox, sampling);
         return _icon.SetAsync(uri, sampling);
     }
 }

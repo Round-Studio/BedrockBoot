@@ -68,6 +68,9 @@
     <x:String x:Key="Account.Action.LinkXbox">Xbox アカウントをリンク</x:String>
     <x:String x:Key="Account.Empty.Title">アカウントがリンクされていません</x:String>
     <x:String x:Key="Account.Empty.Message">現在 Xbox アカウントがリンクされていません。&#10;左上のアカウントをリンクをクリックして Xbox アカウントをリンクしてください</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Title">アカウント切り替えボタンで名前と画像を非表示にする</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Desc">アカウント一覧を開いたときだけ名前と画像を表示します</x:String>
+    <x:String x:Key="Account.Panel.ChooseProfile">プロフィールを選択</x:String>
     <x:String x:Key="Account.Option.AskBeforeLaunch">ゲーム起動前にアカウント選択を確認する</x:String>
 
     <x:String x:Key="MainPage.Status.NoInstance">利用可能なインスタンスがありません</x:String>

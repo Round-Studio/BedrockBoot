@@ -123,6 +123,8 @@
     <x:String x:Key="Account.Action.LinkXbox">关联 XBOX 账户</x:String>
     <x:String x:Key="Account.Empty.Title">未关联任何账户</x:String>
     <x:String x:Key="Account.Empty.Message">当前未关联任何 XBOX 账户。&#10;请点击左上角关联账户以关联 XBOX 账户</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Title">在账户切换器隐藏名字和头像</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Desc">开启后，只有展开账户列表时才会显示名字和头像</x:String>
     <x:String x:Key="Account.Option.AskBeforeLaunch">在启动游戏前询问我以选择账户</x:String>
 
     <x:String x:Key="MainPage.Status.NoInstance">无可用实例</x:String>

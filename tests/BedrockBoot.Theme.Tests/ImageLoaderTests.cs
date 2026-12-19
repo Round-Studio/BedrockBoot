@@ -19,7 +19,9 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
+using Round.SDK.Entity;
 using BedrockBoot.Views.Control.Items.Xbox;
 using BedrockBoot.Models.Helper;
 using SixLabors.ImageSharp;
@@ -35,6 +37,33 @@ public sealed class ImageLoaderUiCollection { }
 [Collection("Image loader UI")]
 public class ImageLoaderTests
 {
+    [AvaloniaFact]
+    public void HidingAccountDetailsDefaultsOffAndPersistsWhenEnabled()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, """{"isUseMultipleUsers":true}""");
+            var config = new ConfigEntity<ConfigEntry>(path);
+            Assert.False(config.Data.HideAccountDetailsInSwitcher);
+            config.Data.HideAccountDetailsInSwitcher = true;
+            config.Save();
+            var saved = new ConfigEntity<ConfigEntry>(path);
+            Assert.True(saved.Data.HideAccountDetailsInSwitcher);
+            Assert.True(saved.Data.IsUseMultipleUsers);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [AvaloniaFact]
+    public void SkinHeadsKeepNearestNeighborAtDrawTime()
+    {
+        var head = new Border();
+        IconHelper.SetSampling(head, ImageSampling.NearestNeighbor);
+        Assert.Equal(Avalonia.Media.Imaging.BitmapInterpolationMode.None,
+            RenderOptions.GetBitmapInterpolationMode(head));
+    }
+
     [Theory]
     [InlineData(24, 1, 1, 24)]
     [InlineData(24, 1.25, 1, 30)]

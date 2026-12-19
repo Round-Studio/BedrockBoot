@@ -312,7 +312,7 @@
                                     Name="AccountBtn">
                                 <StackPanel Orientation="Horizontal"
                                             Spacing="8">
-                                    <Panel>
+                                    <Panel Width="24" Height="24">
                                         <onePointControls:FontIcon Glyph="&#xE716;"
                                                                    FontSize="12"
                                                                    HorizontalAlignment="Center"
@@ -325,6 +325,10 @@
                                     <TextBlock Text="{DynamicResource MainWindow.Account.Profile}"
                                                VerticalAlignment="Center"
                                                Name="AccountName" />
+                                    <TextBlock Text="{DynamicResource Account.Panel.ChooseProfile}"
+                                               VerticalAlignment="Center"
+                                               IsVisible="False"
+                                               Name="ChooseProfileLabel" />
                                 </StackPanel>
                             </Button>
                             <Button Classes="NoBorder"

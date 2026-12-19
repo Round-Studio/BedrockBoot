@@ -363,6 +363,10 @@ public class ImageLoader : IDisposable
         }
     }
 
+    internal static Bitmap FromPremultipliedBgra(SKBitmap pixels) =>
+        new(PixelFormat.Bgra8888, AlphaFormat.Premul, pixels.GetPixels(),
+            new Avalonia.PixelSize(pixels.Width, pixels.Height), new Avalonia.Vector(96, 96), pixels.RowBytes);
+
     private static Bitmap? DecodeSvg(Stream stream, int? decodeWidth)
     {
         try
@@ -392,8 +396,7 @@ public class ImageLoader : IDisposable
             canvas.Scale(scale);
             canvas.Translate(-bounds.Left, -bounds.Top);
             canvas.DrawPicture(picture);
-            return new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Premul, pixels.GetPixels(),
-                new Avalonia.PixelSize(pixels.Width, pixels.Height), new Avalonia.Vector(96, 96), pixels.RowBytes);
+            return FromPremultipliedBgra(pixels);
         }
         catch (Exception)
         {

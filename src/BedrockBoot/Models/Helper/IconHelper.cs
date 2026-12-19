@@ -28,6 +28,10 @@ namespace BedrockBoot.Models.Helper;
 
 public class IconHelper
 {
+    internal static void SetSampling(Control target, ImageSampling sampling) =>
+        RenderOptions.SetBitmapInterpolationMode(target, sampling == ImageSampling.NearestNeighbor
+            ? BitmapInterpolationMode.None : BitmapInterpolationMode.LowQuality);
+
     public static Task<Bitmap?> LoadGameIconAsync(ImageLoader loader, Control target, string uri, int? width = null)
     {
         var pixelArt = uri is "avares://BedrockBoot/Assets/Icon/Logo/Grass.png"
@@ -35,11 +39,10 @@ public class IconHelper
             or "avares://BedrockBoot/Assets/Icon/Logo/Worktable.png"
             or "avares://BedrockBoot/Assets/Icon/Logo/Stone.png"
             or "avares://BedrockBoot/Assets/Icon/Logo/EndlandStone.png";
-        RenderOptions.SetBitmapInterpolationMode(target, pixelArt
-            ? BitmapInterpolationMode.None : BitmapInterpolationMode.LowQuality);
+        var sampling = pixelArt ? ImageSampling.NearestNeighbor : ImageSampling.Lanczos3;
+        SetSampling(target, sampling);
         // Keep the original pixel grid until the final draw.
-        return loader.LoadIconAsync(uri, pixelArt ? null : width,
-            pixelArt ? ImageSampling.NearestNeighbor : ImageSampling.Lanczos3);
+        return loader.LoadIconAsync(uri, pixelArt ? null : width, sampling);
     }
 
     public static string GetGameIconUrl(VersionConfig conf)

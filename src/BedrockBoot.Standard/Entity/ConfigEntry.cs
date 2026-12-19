@@ -119,6 +119,9 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isChooseAccountBeforeLaunch")]
         public bool IsChooseAccountBeforeLaunch { get; set; } = false;
 
+        [JsonPropertyName("hideAccountDetailsInSwitcher")]
+        public bool HideAccountDetailsInSwitcher { get; set; } = false;
+
         [JsonPropertyName("isUseMultipleUsers")]
         public bool IsUseMultipleUsers { get; set; } = false;
 

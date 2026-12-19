@@ -68,6 +68,9 @@
     <x:String x:Key="Account.Action.LinkXbox">關聯 XBOX 帳戶</x:String>
     <x:String x:Key="Account.Empty.Title">未關聯任何帳戶</x:String>
     <x:String x:Key="Account.Empty.Message">當前未關聯任何 XBOX 帳戶。&#10;請點擊左上角關聯帳戶以關聯 XBOX 帳戶</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Title">在帳戶切換器中隱藏名稱和頭像</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Desc">開啟後，只有展開帳戶清單時才會顯示名稱和頭像</x:String>
+    <x:String x:Key="Account.Panel.ChooseProfile">選擇設定檔</x:String>
     <x:String x:Key="Account.Option.AskBeforeLaunch">在啟動游戲前詢問我以選擇帳戶</x:String>
 
     <x:String x:Key="MainPage.Status.NoInstance">無可用實例</x:String>

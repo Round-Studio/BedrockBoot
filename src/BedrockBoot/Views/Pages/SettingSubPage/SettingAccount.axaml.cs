@@ -130,6 +130,7 @@ public partial class SettingAccount : ISettingPage
         var users = MsAccountManager.Accounts.Accounts;
         NullCard.IsVisible = users.Count == 0;
         users.ForEach(user => AccountPanel.Children.Add(new AccountCard(user)));
+        HideAccountDetailsInSwitcher.IsChecked = GlobalModel.Config.Data.HideAccountDetailsInSwitcher;
         IsUseMultipleUsers.IsChecked = GlobalModel.Config.Data.IsUseMultipleUsers;
         IsAskMeBeforeLaunch.IsChecked = GlobalModel.Config.Data.IsChooseAccountBeforeLaunch;
         
@@ -137,6 +138,14 @@ public partial class SettingAccount : ISettingPage
         // 续期失败（refresh_token 也被撤销/过期）则回到未登录状态并提示重新登录
         UpdateGitHubState();
         IsEdit = true;
+    }
+
+    private async void HideAccountDetailsInSwitcher_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (!IsEdit) return;
+        GlobalModel.Config.Data.HideAccountDetailsInSwitcher = HideAccountDetailsInSwitcher.IsChecked == true;
+        GlobalModel.Config.Save();
+        await Models.Global.GlobalModel.MainWindow.UpdateAccount(b: true);
     }
 
     private void IsUseMultipleUsers_OnIsCheckedChanged(object? sender, RoutedEventArgs e)

@@ -68,6 +68,9 @@
     <x:String x:Key="Account.Action.LinkXbox">連結 XBOX 帳戶</x:String>
     <x:String x:Key="Account.Empty.Title">未連結任何帳戶</x:String>
     <x:String x:Key="Account.Empty.Message">目前未連結任何 XBOX 帳戶。&#10;請撳左上角連結帳戶嚟連結 XBOX 帳戶</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Title">喺帳戶切換器隱藏名同頭像</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Desc">開啟後，打開帳戶清單先會見到名同頭像</x:String>
+    <x:String x:Key="Account.Panel.ChooseProfile">選擇個人檔案</x:String>
     <x:String x:Key="Account.Option.AskBeforeLaunch">喺啟動遊戲之前問我揀邊個帳戶</x:String>
 
     <x:String x:Key="MainPage.Status.NoInstance">冇可用實例</x:String>

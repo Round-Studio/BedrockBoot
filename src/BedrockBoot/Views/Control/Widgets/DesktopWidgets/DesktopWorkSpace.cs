@@ -69,6 +69,7 @@ namespace BedrockBoot.Views.Control.Widgets.DesktopWidgets
         public event EventHandler<WidgetDeletedEventArgs>? WidgetDeleted;
         public event EventHandler<WidgetAddedEventArgs>? WidgetAdded;
         public event EventHandler? AddWidgetCallOn;
+        public event EventHandler? OpenHomeSettingsCallOn;
         public static DesktopWorkspace Instance { get; private set; }
 
         public static List<WidgetRegisterInfo> RegistedWidgets { get; private set; } = new();
@@ -101,6 +102,17 @@ namespace BedrockBoot.Views.Control.Widgets.DesktopWidgets
                 AddWidgetCallOn?.Invoke(sender, args);
             });
             _emptyContextMenu.Items.Add(addItem);
+
+            var homeSettingsItem = new MenuItem
+            {
+                Header = I18nManager.Instance["Home.ContextMenu.PersonalizationHome"],
+                Background = new SolidColorBrush(Colors.Transparent)
+            };
+            homeSettingsItem.Click += (sender, args) =>
+            {
+                OpenHomeSettingsCallOn?.Invoke(sender, args);
+            };
+            _emptyContextMenu.Items.Add(homeSettingsItem);
         }
 
         private void OnDeleteWidgetClick(object? sender, EventArgs e)

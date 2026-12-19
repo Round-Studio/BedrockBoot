@@ -42,6 +42,7 @@
     <x:String x:Key="MainWindow.Common.Add">新增</x:String>
 
     <x:String x:Key="Home.Title">你好，歡迎回來</x:String>
+    <x:String x:Key="Home.ContextMenu.PersonalizationHome">主頁設定</x:String>
 
     <x:String x:Key="MainPage.Nav.Home">主頁</x:String>
     <x:String x:Key="MainPage.Nav.Manager">實例</x:String>

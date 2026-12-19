@@ -42,6 +42,7 @@
     <x:String x:Key="MainWindow.Common.Add">追加</x:String>
 
     <x:String x:Key="Home.Title">こんにちは、お帰りなさい</x:String>
+    <x:String x:Key="Home.ContextMenu.PersonalizationHome">ホーム設定</x:String>
 
     <x:String x:Key="MainPage.Nav.Home">ホーム</x:String>
     <x:String x:Key="MainPage.Nav.Manager">インスタンス</x:String>

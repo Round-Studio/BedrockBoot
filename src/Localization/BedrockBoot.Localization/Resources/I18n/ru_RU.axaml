@@ -42,6 +42,7 @@
     <x:String x:Key="MainWindow.Common.Add">Добавить</x:String>
 
     <x:String x:Key="Home.Title">Привет, добро пожаловать</x:String>
+    <x:String x:Key="Home.ContextMenu.PersonalizationHome">Настройки главной страницы</x:String>
 
     <x:String x:Key="MainPage.Nav.Home">Главная</x:String>
     <x:String x:Key="MainPage.Nav.Manager">Экземпляры</x:String>

@@ -1241,6 +1241,9 @@
     <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">未インストール</x:String>
     <x:String x:Key="Dialog.LoaderView.Mods.Count">Mod数</x:String>
     <x:String x:Key="Dialog.LoaderView.Intro.Title">概要</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaGame">バニラゲーム</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaLoaderOnly">標準ローダーのみ</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">利用可能なバージョンが見つかりません</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">インストール</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">インスタンス：</x:String>

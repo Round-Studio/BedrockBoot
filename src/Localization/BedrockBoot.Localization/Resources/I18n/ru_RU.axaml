@@ -1262,6 +1262,9 @@
     <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">Не установлен</x:String>
     <x:String x:Key="Dialog.LoaderView.Mods.Count">Моды</x:String>
     <x:String x:Key="Dialog.LoaderView.Intro.Title">Описание</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaGame">Оригинальная игра</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaLoaderOnly">Только штатный загрузчик</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">Доступные версии не найдены</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">Установить</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">Пример:</x:String>

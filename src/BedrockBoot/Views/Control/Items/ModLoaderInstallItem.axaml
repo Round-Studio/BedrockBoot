@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:onePointControls="using:OnePointUI.Avalonia.Styling.Controls.OnePointControls"
              xmlns:widgets="clr-namespace:BedrockBoot.Views.Control.Widgets"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="BedrockBoot.Views.Control.Items.ModLoaderInstallItem">
@@ -11,7 +12,17 @@
                                         Name="ImageRenderWidget"
                                         Width="32" Height="32"/>
         <StackPanel Grid.Column="1">
-            <TextBlock Name="LoaderName"></TextBlock>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Name="LoaderName" VerticalAlignment="Center" />
+                <onePointControls:LabelBox Name="VersionLabel"
+                                           IsVisible="False" VerticalAlignment="Center"
+                                           FontSize="11" Background="{DynamicResource AccentBackgroundBrush}"
+                                           Foreground="{DynamicResource AccentWhiteTextBrush}" />
+                <onePointControls:LabelBox Name="UnavailableLabel"
+                                           IsVisible="False" VerticalAlignment="Center"
+                                           FontSize="11" Background="{DynamicResource SystemFillColorCriticalBrush}"
+                                           Foreground="{DynamicResource BackgroundBrush}" />
+            </StackPanel>
             <TextBlock Name="LoaderDesc"
                        Opacity="0.8"></TextBlock>
         </StackPanel>

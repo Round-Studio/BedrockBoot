@@ -1286,6 +1286,9 @@
     <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">未安裝</x:String>
     <x:String x:Key="Dialog.LoaderView.Mods.Count">模組數量</x:String>
     <x:String x:Key="Dialog.LoaderView.Intro.Title">功能簡述</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaGame">原版遊戲</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaLoaderOnly">僅原版載入器</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">找不到可用版本</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">安裝</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">實例：</x:String>

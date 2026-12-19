@@ -46,6 +46,8 @@ using OnePointUI.Avalonia.Styling.Controls.OnePointControls.View;
 using Round.SDK.Entity;
 using Xunit;
 
+// OnePointUI 的 ThemeManager 只持有首次初始化的 Application，所有主题测试须共用它。
+[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerAssembly)]
 [assembly: AvaloniaTestApplication(typeof(BedrockBoot.Theme.Tests.ThemeTestApplication))]
 
 namespace BedrockBoot.Theme.Tests;

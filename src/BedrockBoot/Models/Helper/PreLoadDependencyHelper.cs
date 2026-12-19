@@ -22,6 +22,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.Core.Models;
+using BedrockBoot.Standard.Interface.Platform.Game;
 using Avalonia.Threading;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Account.Github;
@@ -129,7 +130,7 @@ public static class PreLoadDependencyHelper
 
     /// <summary>
     ///     启动游戏前的强制就绪守卫：组件缺失时阻塞等待下载完成。
-    ///     严格模式——所有通道都拿不到文件时返回 false 拦截启动。
+    ///     用户取消时返回 false，所有通道均失败时抛出启动异常。
     ///     <para>
     ///     先解析最新版本（GitHub API → GitHub version 文件），再按下载顺序落地（CNB → GitHub）；
     ///     连版本号都拿不到时直接打 latest 直链（CNB → GitHub），尽量不让用户因为网络卡在启动这一步。
@@ -153,23 +154,12 @@ public static class PreLoadDependencyHelper
             if (await DownloadLatestDirectAsync(includeCnb: remote == null,
                     trigger: PreLoadDownloadTrigger.Startup)) return true;
 
-            // remote 为 null 说明连版本号都没拿到，问题在"取不到版本信息"而不是下载本身
-            ShowNotice(I18nManager.Instance[remote == null
-                    ? "Task.PreLoad.Guard.FetchFailed"
-                    : "Task.PreLoad.Guard.DownloadFailed"],
-                "Task.PreLoad.Notice.StartupFailedTitle");
-            return false;
+            throw new LaunchFailure("PRELOAD_UNAVAILABLE", remote == null
+                ? "Task.PreLoad.Guard.FetchFailed" : "Task.PreLoad.Guard.DownloadFailed");
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException ex) when (ex.CancellationToken.IsCancellationRequested &&
+                                                    ex.InnerException is not TimeoutException)
         {
-            return false;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"PreLoad.NET 组件就绪检查失败: {ex}");
-            // 有异常就把原文带上，不替用户猜原因
-            ShowNotice(I18nManager.Instance["Task.PreLoad.Guard.DownloadFailed"] + $"\n{ex.Message}",
-                "Task.PreLoad.Notice.StartupFailedTitle");
             return false;
         }
     }

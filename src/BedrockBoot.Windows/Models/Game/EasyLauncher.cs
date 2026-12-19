@@ -18,7 +18,6 @@
 
 using System.Diagnostics;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Windows.Management.Deployment;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Core.Models.Helper;
@@ -37,9 +36,6 @@ using Round.SDK.Plugin.BedrockBoot.Register;
 using XUserLauncher.Core;
 
 namespace BedrockBoot.Windows.Models.Game;
-
-public sealed class MultiAccountLaunchException(string message, Exception innerException)
-    : Exception(message, innerException);
 
 public class EasyLauncher : ILauncher
 {
@@ -71,27 +67,8 @@ public class EasyLauncher : ILauncher
         VersionInfo.PlayerData = playerData;
         GameInfoHelper.SaveVersionConfig(VersionInfo);
     }
-    private static string DescribeXboxError(Exception error)
-    {
-        // 只提取状态码，避免把账户信息或服务端响应原文带入弹窗。
-        for (Exception? current = error; current != null; current = current.InnerException)
-        {
-            var http = Regex.Match(current.Message, @"\bHTTP\s+([1-5][0-9]{2})\b", RegexOptions.IgnoreCase);
-            var xbox = Regex.Match(current.Message, @"\bXErr(?:Code)?\s*[:=]\s*(0x[0-9a-f]{1,8}|[0-9]{1,10})\b", RegexOptions.IgnoreCase);
-            if (http.Success || xbox.Success)
-                return string.Join(" · ", new[] { http.Value, xbox.Value }.Where(value => value.Length > 0));
-
-            if (current is HttpRequestException { StatusCode: { } status })
-                return $"HTTP {(int)status} {status}";
-        }
-
-        var cause = error.GetBaseException();
-        return $"{cause.GetType().Name} (0x{cause.HResult:X8})";
-    }
-
     private async Task Launch()
     {
-        LaunchingCount++;
         if (CoreGlobal.BedrockCore == null)
         {
             CoreGlobal.BedrockCore = new BedrockCore
@@ -106,6 +83,7 @@ public class EasyLauncher : ILauncher
             await CoreGlobal.BedrockCore.InitAsync();
         }
 
+        Stage = LaunchStage.Prepare;
         VersionInfo.Config.FolderPolicyStr =
             IsolationPolicyHelper.ParsePolicyConfig(VersionInfo.Config.IsolationFolderPolicy);
 
@@ -121,6 +99,7 @@ public class EasyLauncher : ILauncher
 
         Console.WriteLine(@"开始检测 GameService 安装状态");
 
+        Stage = LaunchStage.Dependencies;
         var gameServiceInstallStatue = IsGamingServicesInstalled();
         Console.WriteLine($@"GameService 安装状态：{gameServiceInstallStatue}");
 
@@ -154,6 +133,7 @@ public class EasyLauncher : ILauncher
             }
         }
 
+        Stage = LaunchStage.PreLoad;
         _core = new ModsCore(VersionInfo);
 
         var args = "";
@@ -166,6 +146,7 @@ public class EasyLauncher : ILauncher
         if (!VersionInfo.VersionStatus.GameInputInstalled &&
             VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.GDK)
         {
+            Stage = LaunchStage.GameInput;
             Console.WriteLine(@"正在运行 GameInput 安装，请等待安装完成...");
 
             var startInfo = new ProcessStartInfo
@@ -177,18 +158,16 @@ public class EasyLauncher : ILauncher
                 Verb = "runas"
             };
 
-            using (var process = Process.Start(startInfo))
+            using var installer = Process.Start(startInfo)
+                ?? throw new LaunchFailure("GAMEINPUT_START", "Launch.Failure.GameInput");
+            await installer.WaitForExitAsync();
+            if (installer.ExitCode == 1602)
             {
-                process?.WaitForExit();
-                if (process?.ExitCode == 0)
-                {
-                    Console.WriteLine(@"GameInput 安装完毕");
-                }
-                else
-                {
-                    Console.WriteLine($@"GameInput 安装失败，错误码: {process?.ExitCode}");
-                }
+                LaunchCompleted?.Invoke();
+                return;
             }
+            if (installer.ExitCode is not (0 or 1641 or 3010))
+                throw new LaunchFailure(installer.ExitCode.ToString(), "Launch.Failure.GameInput");
 
             VersionInfo.VersionStatus.GameInputInstalled = true;
             GameInfoHelper.SaveVersionConfig(VersionInfo);
@@ -210,6 +189,7 @@ public class EasyLauncher : ILauncher
         var launchCommandConfig = BedrockBoot.Core.Global.GlobalModel.Config.Data.LaunchCommandConfig;
         if (launchCommandConfig.IsEnable && !string.IsNullOrWhiteSpace(launchCommandConfig.PreLaunchCommand))
         {
+            Stage = LaunchStage.Command;
             UpdateProgressText?.Invoke(Localizer.Get("Core.Launch.Status.PreLaunchCommand"));
 
             var exitCode = await LaunchCommandHelper.RunHookAsync(
@@ -217,18 +197,16 @@ public class EasyLauncher : ILauncher
                 VersionInfo,
                 launchCommandConfig.IsWaitForPreLaunch,
                 launchCommandConfig.PreLaunchTimeout,
-                "启动前命令");
+                "启动前命令", launchCommandConfig.IsAbortOnPreLaunchFailure);
 
             // 命令返回非零退出码且用户要求中止时，取消本次启动
             if (launchCommandConfig.IsAbortOnPreLaunchFailure && exitCode is not null and not 0)
             {
-                Console.WriteLine($@"启动前命令返回非零退出码 {exitCode}，已中止启动");
-                LaunchingCount--;
-                LaunchCompleted?.Invoke();
-                return;
+                throw new LaunchFailure(exitCode.Value.ToString(), "Launch.Failure.Command");
             }
         }
 
+        Stage = LaunchStage.Process;
         try
         {
             // 重置计时器
@@ -280,33 +258,24 @@ public class EasyLauncher : ILauncher
             }
             else
             {
+                Stage = LaunchStage.Account;
                 var account = PlatformCore.GetMsAccountConfig!.Invoke();
                 var accountInfo = account == null ? null : await PlatformCore.OnRefreshAccount!.Invoke(account);
                 if (accountInfo == null)
                 {
-                    // 取消选择或刷新失败时，账户界面已负责提示。
-                    LaunchingCount--;
                     LaunchCompleted?.Invoke();
                     return;
                 }
 
+                Stage = LaunchStage.PreLoad;
                 var launchCore = new XUserLauncher.Core.XUserLauncher(Path.Combine(VersionInfo.VersionPath, "config",
                     "BedrockBoot2", "config.json"));
                 launchCore.LoadDll();
+                Stage = LaunchStage.Xbox;
                 UpdateProgressText?.Invoke(Localizer.Get("Core.Launch.Status.LoggingIn"));
-                XboxPreauth auth;
-                try
+                using (var auth = await launchCore.AuthenticateAsync(JsonSerializer.Serialize(accountInfo.AuthResult)))
                 {
-                    auth = await launchCore.AuthenticateAsync(JsonSerializer.Serialize(accountInfo.AuthResult));
-                }
-                catch (Exception ex)
-                {
-                    throw new MultiAccountLaunchException(Localizer.Get("Core.Launch.Error.XboxAuth") +
-                        Environment.NewLine + DescribeXboxError(ex), ex);
-                }
-
-                using (auth)
-                {
+                    Stage = LaunchStage.Process;
                     var process = await launchCore.LaunchAndInjectAsync(
                         Path.Combine(VersionInfo.VersionPath, VersionInfo.BodyFile),
                         null,
@@ -331,6 +300,7 @@ public class EasyLauncher : ILauncher
                         VersionInfo.Info.VersionName);
                 }
 
+                Stage = LaunchStage.Monitor;
                 LaunchingCount--;
                 if (LaunchingCount == 0) LaunchedBehavior?.Invoke();
 
@@ -381,38 +351,16 @@ public class EasyLauncher : ILauncher
             }
             else
             {
-                LaunchCompleted?.Invoke();
+                throw new LaunchFailure("NO_PROCESS", "Launch.Failure.NoProcess");
             }
         }
-        catch (Exception ex) when (MinecraftProcess == null &&
-                                   VersionInfo.Info.BuildType != MinecraftBuildTypeVersion.UWP &&
-                                   GlobalModel.Config.Data.IsUseMultipleUsers)
-        {
-            LaunchingCount--;
-            if (ex is MultiAccountLaunchException or OperationCanceledException) throw;
-            throw new MultiAccountLaunchException(Localizer.Get("Core.Launch.Error.MultiAccount", $"0x{ex.HResult:X8}"), ex);
-        }
         catch (Exception ex) when (VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.UWP &&
-                                   MinecraftProcess == null &&
-                                   ex is not OperationCanceledException)
+                                   MinecraftProcess == null && ex is not (OperationCanceledException or LaunchFailure))
         {
-            LaunchingCount--;
-            var failure = new UwpLaunchException(ex);
-            Console.WriteLine($"UWP 启动失败: {failure.Message}");
-            Console.WriteLine(ex);
-            throw failure;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"启动游戏时发生错误 (0x{ex.HResult:X8}): {ex}");
-
-            // 确保计时器停止
-            if (_gameplayStopwatch.IsRunning)
-                _gameplayStopwatch.Stop();
-
-            LaunchCompleted?.Invoke();
+            throw new UwpLaunchException(ex);
         }
     }
+
     private async Task WaitForProcessExitAsync(Process process)
     {
         try
@@ -500,6 +448,14 @@ public class EasyLauncher : ILauncher
 
     public override async Task LaunchGame()
     {
-        await Launch();
+        LaunchingCount++;
+        try
+        {
+            await Launch();
+        }
+        finally
+        {
+            if (Stage != LaunchStage.Monitor) LaunchingCount--;
+        }
     }
 }

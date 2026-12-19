@@ -35,11 +35,13 @@ public class InstanceInstaller
 
     public void Install() => Install(null);
 
-    internal void Install(string? leviLaminaVersion)
+    internal void Install(string? leviLaminaVersion, string? gameName = null, string? installFolder = null)
     {
         if (!DownloadPrerequisites.RequireGameDirectory()) return;
 
         var dialog = new DialogGameInstallInfoContent(_info, leviLaminaVersion);
+        if (gameName != null && installFolder != null)
+            dialog.RestoreDownloadSettings(gameName, installFolder);
         DialogHost.Show(new DialogInfo()
         {
             Content = dialog,

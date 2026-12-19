@@ -1484,6 +1484,8 @@
     <x:String x:Key="Dialog.LoaderView.Intro.Title">Overview</x:String>
     <x:String x:Key="Dialog.GameInstallInfo.VanillaGame">Vanilla game</x:String>
     <x:String x:Key="Dialog.GameInstallInfo.VanillaLoaderOnly">Vanilla loader only</x:String>
+    <x:String x:Key="Task.Game.Error.ChangeSource">Change download source</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoSources">No download sources available</x:String>
     <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">No available version found</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">Install</x:String>
 

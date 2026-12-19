@@ -1264,6 +1264,8 @@
     <x:String x:Key="Dialog.LoaderView.Intro.Title">Описание</x:String>
     <x:String x:Key="Dialog.GameInstallInfo.VanillaGame">Оригинальная игра</x:String>
     <x:String x:Key="Dialog.GameInstallInfo.VanillaLoaderOnly">Только штатный загрузчик</x:String>
+    <x:String x:Key="Task.Game.Error.ChangeSource">Сменить источник загрузки</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoSources">Нет доступных источников загрузки</x:String>
     <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">Доступные версии не найдены</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">Установить</x:String>
 

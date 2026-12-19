@@ -97,16 +97,26 @@ public partial class PersonalizationBackground : ISettingPage
         BackgroundImageBox.IsVisible = false;
         LiveOptCard.IsVisible = false;
 
-        BackgroundImageBox.IsVisible = GlobalModel.Config.Data.StyleConfig.StyleType == StyleType.Image;
+        var styleType = GlobalModel.Config.Data.StyleConfig.StyleType;
+        var hasExtraOptions = styleType is StyleType.Image or StyleType.Mica or StyleType.LiveModel;
+        var wasNoOptions = BackgroundModeExpander.Classes.Contains("NoOptions");
+
+        BackgroundImageBox.IsVisible = styleType == StyleType.Image;
         DefImageSetting.IsVisible = !GlobalModel.Config.Data.StyleConfig.BackgroundAnimation;
 
-        BackgroundMica.IsVisible = GlobalModel.Config.Data.StyleConfig.StyleType == StyleType.Mica;
+        BackgroundMica.IsVisible = styleType == StyleType.Mica;
 
-        LiveOptCard.IsVisible = GlobalModel.Config.Data.StyleConfig.StyleType == StyleType.LiveModel;
-        LiveBlurCard.IsVisible = GlobalModel.Config.Data.StyleConfig.StyleType == StyleType.LiveModel;
+        LiveOptCard.IsVisible = styleType == StyleType.LiveModel;
+        LiveBlurCard.IsVisible = styleType == StyleType.LiveModel;
         LiveOptBar.Value = GlobalModel.Config.Data.StyleConfig.LiveOpacity;
         LiveBlurSwitch.IsChecked = GlobalModel.Config.Data.StyleConfig.LiveBlur;
         AnimationToggle.IsChecked = GlobalModel.Config.Data.StyleConfig.BackgroundAnimation;
+
+        BackgroundModeExpander.Classes.Set("NoOptions", !hasExtraOptions);
+        if (!hasExtraOptions)
+            BackgroundModeExpander.IsExpanded = false;
+        else if (wasNoOptions)
+            BackgroundModeExpander.IsExpanded = true;
 
         IsEdit = true;
     }

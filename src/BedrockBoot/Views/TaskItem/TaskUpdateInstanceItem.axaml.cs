@@ -49,7 +49,7 @@ public partial class TaskUpdateInstanceItem : UserControl, ITaskItem
     private string _taskStatusText = "";
     private string _taskTitle = "";
     private bool _taskIsCompleted;
-    private bool _taskIsIndeterminate = true;
+    private bool _taskIsIndeterminate;
     private bool _updateFailed;
     private double _shareProgress;
     private int _shareProgressPosted;
@@ -72,10 +72,23 @@ public partial class TaskUpdateInstanceItem : UserControl, ITaskItem
 
     protected void ReportProgress(double progress, string statusText, bool isIndeterminate = false)
     {
+        progress = Math.Clamp(progress, 0, 100);
         _taskProgress = progress;
         _taskStatusText = statusText;
         _taskIsIndeterminate = isIndeterminate;
         if (progress >= 100) _taskIsCompleted = true;
+
+        void UpdateBar()
+        {
+            MainProgressBar.IsIndeterminate = isIndeterminate;
+            if (!isIndeterminate) MainProgressBar.Value = progress;
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+            UpdateBar();
+        else
+            Dispatcher.UIThread.Post(UpdateBar);
+
         ProgressUpdated?.Invoke(this);
     }
 
@@ -96,6 +109,7 @@ public partial class TaskUpdateInstanceItem : UserControl, ITaskItem
     public void Start(Action completed)
     {
         CardTitle.Text = _taskTitle;
+        HasShareData = DetectShareData();
 
         var progress = new Progress<InstanceUpdateProgress>(p =>
         {
@@ -246,28 +260,26 @@ public partial class TaskUpdateInstanceItem : UserControl, ITaskItem
             case InstanceUpdateStep.DeleteOld:
                 InsDelBar.IsIndeterminate = false;
                 InsDelBar.Value = p.Progress;
-                ReportProgress(p.Progress * 0.25, p.Message);
+                ReportProgress(StageProgress(p.Progress * 0.25), p.Message);
                 break;
             case InstanceUpdateStep.Download:
                 InsDownBar.IsIndeterminate = false;
                 InsDownBar.Value = p.Progress;
-                ReportProgress(25 + p.Progress * 0.25, p.Message);
+                ReportProgress(StageProgress(25 + p.Progress * 0.25), p.Message);
                 break;
             case InstanceUpdateStep.UnZip:
                 InsUnZipBar.IsIndeterminate = false;
                 InsUnZipBar.Value = p.Progress;
-                ReportProgress(50 + p.Progress * 0.25, p.Message);
+                ReportProgress(StageProgress(50 + p.Progress * 0.25), p.Message);
                 break;
             case InstanceUpdateStep.UWPRegistering:
                 InsRegBar.IsIndeterminate = false;
                 InsRegBar.Value = p.Progress;
-                ReportProgress(75 + p.Progress * 0.25, p.Message);
+                ReportProgress(StageProgress(75 + p.Progress * 0.25), p.Message);
                 break;
             case InstanceUpdateStep.UpdateFinish:
                 // 不在这里收尾：启用了资源共享时后面还有「合并共享资源」一步，
                 // 卡片移除和 100% 都推迟到 Start 里合并完成后处理
-                MainProgressBar.IsIndeterminate = false;
-                MainProgressBar.Value = 100;
                 ReportProgress(StageProgress(100), p.Message);
                 break;
         }

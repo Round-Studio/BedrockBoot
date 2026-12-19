@@ -57,7 +57,11 @@ public static class VersionNormalizer
 
     public static string GetVersionHash(this VersionConfig instance)
     {
-        var key = instance.Info.Version.VersionNormalize();
+        // 无清单的 GDK 实例可能以自定义目录名作为版本号，此时直接对原名计算哈希。
+        var version = instance.Info.Version;
+        var key = version.Split('.').All(part => part.Length > 0 && part.All(char.IsAsciiDigit))
+            ? version.VersionNormalize()
+            : version;
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(key));
         return Convert.ToHexString(bytes);
     }

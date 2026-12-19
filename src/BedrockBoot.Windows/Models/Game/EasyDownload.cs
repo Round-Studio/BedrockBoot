@@ -51,6 +51,7 @@ public class EasyDownload : IDownload
     public BuildInfo BuildInfo { get; set; }
     public string InstallFolder { get; set; }
     public string GameName { get; set; }
+    public string? UpdateDirectory { get; set; }
     public bool IsUsePack { get; set; }
 
     // 进度报告回调
@@ -217,7 +218,9 @@ public class EasyDownload : IDownload
 
     private async Task InstallPackageAsync(string packagePath, CancellationToken token)
     {
-        var installDir = Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName);
+        var installDir = _isUpdate && UpdateDirectory != null
+            ? UpdateDirectory
+            : Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName);
 
         await GamePackageInstaller.InstallAsync(new LocalGamePackageOptions
         {

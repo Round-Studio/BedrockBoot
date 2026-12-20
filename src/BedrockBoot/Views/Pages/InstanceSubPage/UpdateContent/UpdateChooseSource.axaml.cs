@@ -46,50 +46,15 @@ public partial class UpdateChooseSource : UserControl
     }
 
     public BuildInfo BuildInfo { get; }
-    public string? SelectedUrl { get; private set; }
+    public string? SelectedUrl => GameDownloadSourceItem.GetSelectedSource(SourceSelBox)?.Url;
 
     private async void UpdateUi()
     {
         SourceSelBox.Items.Clear();
         LoadRing.IsVisible = true;
 
-        var hasBestSourceSet = false;
-        var itemList = new List<GameDownloadSourceItem>();
-
-        for (var i = 0; i < _sources.Count; i++)
-        {
-            var urlInfo = _sources[i];
-            var item = new GameDownloadSourceItem(urlInfo)
-            {
-                Margin = new(8)
-            };
-            var currentIndex = i;
-
-            item.Pinged = index =>
-            {
-                if (!hasBestSourceSet)
-                {
-                    hasBestSourceSet = true;
-                    Dispatcher.UIThread.Invoke(() =>
-                    {
-                        LoadRing.IsVisible = false;
-                        SourceSelBox.SelectedIndex = index;
-                        SelectedUrl = _sources[index].Url;
-                    });
-                }
-            };
-
-            itemList.Add(item);
-            SourceSelBox.Items.Add(new ListBoxItem { Content = item });
-        }
-
-        SourceSelBox.SelectionChanged += (_, _) =>
-        {
-            if (SourceSelBox.SelectedIndex >= 0 && SourceSelBox.SelectedIndex < _sources.Count)
-                SelectedUrl = _sources[SourceSelBox.SelectedIndex].Url;
-        };
-
-        for (var i = 0; i < itemList.Count; i++)
-            itemList[i].OnPing(i);
+        await GameDownloadSourceItem.PopulateAsync(SourceSelBox, _sources,
+            () => LoadRing.IsVisible = false, margin: new Thickness(8));
+        LoadRing.IsVisible = false;
     }
 }

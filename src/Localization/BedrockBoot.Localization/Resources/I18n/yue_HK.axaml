@@ -11,13 +11,19 @@
     <x:String x:Key="Shared.Action.Cancel">取消</x:String>
     <x:String x:Key="Shared.Action.Close">關閉</x:String>
     <x:String x:Key="Shared.Action.Confirm">確定</x:String>
+    <x:String x:Key="Shared.Action.Copy">複製</x:String>
+    <x:String x:Key="Shared.Action.Cut">剪下</x:String>
     <x:String x:Key="Shared.Action.Delete">刪除</x:String>
     <x:String x:Key="Shared.Action.Download">下載</x:String>
     <x:String x:Key="Shared.Action.Launch">啟動</x:String>
     <x:String x:Key="Shared.Action.OpenFolder">開啟資料夾</x:String>
+    <x:String x:Key="Shared.Action.Paste">貼上</x:String>
+    <x:String x:Key="Shared.Action.Redo">重做</x:String>
     <x:String x:Key="Shared.Action.Save">儲存</x:String>
     <x:String x:Key="Shared.Action.Search">搜尋</x:String>
+    <x:String x:Key="Shared.Action.SelectAll">全選</x:String>
     <x:String x:Key="Shared.Action.Settings">設定</x:String>
+    <x:String x:Key="Shared.Action.Undo">還原</x:String>
 
     <x:String x:Key="Shared.Label.Information">資訊</x:String>
     <x:String x:Key="Shared.Label.Notice">注意</x:String>
@@ -68,6 +74,9 @@
     <x:String x:Key="Account.Action.LinkXbox">連結 XBOX 帳戶</x:String>
     <x:String x:Key="Account.Empty.Title">未連結任何帳戶</x:String>
     <x:String x:Key="Account.Empty.Message">目前未連結任何 XBOX 帳戶。&#10;請撳左上角連結帳戶嚟連結 XBOX 帳戶</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Title">喺帳戶切換器隱藏名同頭像</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Desc">開啟後，打開帳戶清單先會見到名同頭像</x:String>
+    <x:String x:Key="Account.Panel.ChooseProfile">選擇個人檔案</x:String>
     <x:String x:Key="Account.Option.AskBeforeLaunch">喺啟動遊戲之前問我揀邊個帳戶</x:String>
 
     <x:String x:Key="MainPage.Status.NoInstance">冇可用實例</x:String>
@@ -1269,6 +1278,9 @@
     <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">未安裝</x:String>
     <x:String x:Key="Dialog.LoaderView.Mods.Count">模組數量</x:String>
     <x:String x:Key="Dialog.LoaderView.Intro.Title">功能簡述</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaGame">原版遊戲</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaLoaderOnly">只用原版載入器</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">搵唔到可用版本</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">安裝</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">實例：</x:String>

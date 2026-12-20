@@ -18,6 +18,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Net;
@@ -148,6 +149,59 @@ public class MultiThreadDownloader : IDisposable
         }
 
         return (-1, false);
+    }
+
+    /// <summary>按实际下载策略读取首段，确保测速与下载使用相同的代理、请求头和分片策略。</summary>
+    public async Task<(int BytesRead, TimeSpan ReadTime, TimeSpan Latency)> ProbeGameSourceAsync(
+        string url, CancellationToken token)
+    {
+        const int sampleSize = 1024 * 1024;
+        var uri = new Uri(url);
+        var (size, supportsRange) = await GetFileInfoAsync(uri, token).ConfigureAwait(false);
+        var useRange = supportsRange && size > AdaptiveDownloadOptions.SmallFileBypassBytes;
+        using var partClient = useRange ? CreatePartHttpClient() : null;
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        if (useRange) request.Headers.Range = new RangeHeaderValue(0, sampleSize - 1);
+
+        // 延迟只统计实际下载 GET 到收到响应头，排除前面的文件信息探测。
+        var requestStart = Stopwatch.GetTimestamp();
+        using var response = await DownloadHttp.SendAsync(partClient ?? _httpClient, request, token)
+            .ConfigureAwait(false);
+        var latency = Stopwatch.GetElapsedTime(requestStart);
+        response.EnsureSuccessStatusCode();
+        var headers = response.Content.Headers;
+        var type = headers.ContentType?.MediaType;
+        if (type?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true || type == "application/json")
+            throw new InvalidDataException("下载源返回了文本而非安装包");
+
+        if (response.StatusCode == HttpStatusCode.PartialContent)
+        {
+            var range = headers.ContentRange;
+            if (!useRange || range?.Unit != "bytes" || range.From != 0 || range.To != sampleSize - 1 ||
+                range.Length != size || headers.ContentLength is long length && length != sampleSize)
+                throw new InvalidDataException("下载源返回了无效的分片范围");
+        }
+        else if (response.StatusCode != HttpStatusCode.OK ||
+                 size > 0 && headers.ContentLength is long total && total != size)
+            throw new InvalidDataException("下载源返回的文件大小异常");
+
+        var expected = size > 0 ? size : headers.ContentLength;
+        var limit = (int)Math.Min(expected ?? sampleSize, sampleSize);
+        using var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+        var buffer = new byte[8192];
+        var received = 0;
+        var readStart = Stopwatch.GetTimestamp();
+        while (received < limit)
+        {
+            var count = await stream.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, limit - received)), token)
+                .ConfigureAwait(false);
+            if (count == 0) break;
+            received += count;
+        }
+        var readTime = Stopwatch.GetElapsedTime(readStart);
+        if (received == 0 || expected.HasValue && received < limit)
+            throw new InvalidDataException("下载源返回的数据不完整");
+        return (received, readTime, latency);
     }
 
     /// <summary>

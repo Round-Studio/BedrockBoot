@@ -49,7 +49,6 @@ public partial class SettingGame : ISettingPage
         // 从配置中还原隔离模式索引
         IsolationTypeBox.SelectedIndex = (int)GlobalModel.Config.Data.IsolationModel;
         IsolationPriority.SelectedIndex = (int)GlobalModel.Config.Data.IsolationPriority;
-        CatalogStrategy.SelectedIndex = ((int)GlobalModel.Config.Data.CatalogStrategy) - 1;
         IsCheckUwpDependence.IsChecked = GlobalModel.Config.Data.IsCheckUwpDependenceAtLaunch;
         IsUseNeoLaunchBox.IsVisible = false;
         ProtonBtn.IsVisible = false;
@@ -98,15 +97,6 @@ public partial class SettingGame : ISettingPage
         if (IsEdit)
         {
             GlobalModel.Config.Data.IsolationPriority = (IsolationModelEnum)IsolationPriority.SelectedIndex;
-            GlobalModel.Config.Save();
-        }
-    }
-
-    private void CatalogStrategy_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (IsEdit)
-        {
-            GlobalModel.Config.Data.CatalogStrategy = (CatalogStrategyEnum)(CatalogStrategy.SelectedIndex + 1);
             GlobalModel.Config.Save();
         }
     }

@@ -11,13 +11,19 @@
     <x:String x:Key="Shared.Action.Cancel">キャンセル</x:String>
     <x:String x:Key="Shared.Action.Close">閉じる</x:String>
     <x:String x:Key="Shared.Action.Confirm">確認</x:String>
+    <x:String x:Key="Shared.Action.Copy">コピー</x:String>
+    <x:String x:Key="Shared.Action.Cut">切り取り</x:String>
     <x:String x:Key="Shared.Action.Delete">削除</x:String>
     <x:String x:Key="Shared.Action.Download">ダウンロード</x:String>
     <x:String x:Key="Shared.Action.Launch">起動</x:String>
     <x:String x:Key="Shared.Action.OpenFolder">フォルダを開く</x:String>
+    <x:String x:Key="Shared.Action.Paste">貼り付け</x:String>
+    <x:String x:Key="Shared.Action.Redo">やり直し</x:String>
     <x:String x:Key="Shared.Action.Save">保存</x:String>
     <x:String x:Key="Shared.Action.Search">検索</x:String>
+    <x:String x:Key="Shared.Action.SelectAll">すべて選択</x:String>
     <x:String x:Key="Shared.Action.Settings">設定</x:String>
+    <x:String x:Key="Shared.Action.Undo">元に戻す</x:String>
 
     <x:String x:Key="Shared.Label.Information">情報</x:String>
     <x:String x:Key="Shared.Label.Notice">注意</x:String>
@@ -68,6 +74,9 @@
     <x:String x:Key="Account.Action.LinkXbox">Xbox アカウントをリンク</x:String>
     <x:String x:Key="Account.Empty.Title">アカウントがリンクされていません</x:String>
     <x:String x:Key="Account.Empty.Message">現在 Xbox アカウントがリンクされていません。&#10;左上のアカウントをリンクをクリックして Xbox アカウントをリンクしてください</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Title">アカウント切り替えボタンで名前と画像を非表示にする</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Desc">アカウント一覧を開いたときだけ名前と画像を表示します</x:String>
+    <x:String x:Key="Account.Panel.ChooseProfile">プロフィールを選択</x:String>
     <x:String x:Key="Account.Option.AskBeforeLaunch">ゲーム起動前にアカウント選択を確認する</x:String>
 
     <x:String x:Key="MainPage.Status.NoInstance">利用可能なインスタンスがありません</x:String>
@@ -1232,6 +1241,9 @@
     <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">未インストール</x:String>
     <x:String x:Key="Dialog.LoaderView.Mods.Count">Mod数</x:String>
     <x:String x:Key="Dialog.LoaderView.Intro.Title">概要</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaGame">バニラゲーム</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaLoaderOnly">標準ローダーのみ</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">利用可能なバージョンが見つかりません</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">インストール</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">インスタンス：</x:String>

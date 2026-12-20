@@ -128,9 +128,9 @@ public class EasyLauncher : ILauncher
             // 初始化 BedrockCore 全局实例
             CoreGlobal.BedrockCore ??= new BedrockCore();
 
-            // 更新策略配置
-            VersionInfo.Config.FolderPolicyStr =
-                IsolationPolicyHelper.ParsePolicyConfig(VersionInfo.Config.IsolationFolderPolicy);
+            VersionInfo.Config.IsolatedConfig.IsolatedFolderString =
+                IsolationCoreHelper.GetRealFolderFunc.Invoke(VersionInfo);
+            
             GameInfoHelper.SaveVersionConfig(VersionInfo);
             Console.WriteLine(@"已同步策略状态");
 

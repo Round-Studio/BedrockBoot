@@ -57,6 +57,6 @@ public partial class MainChooseGameItem : UserControl
         GameName.Text = versionConfig.Info.VersionName;
         GameBuildType.Text = versionConfig.Info.BuildType.ToString();
         // 图标显示 38x38，按 96 宽解码
-        GameIcon.Source = await _imageLoader.LoadIconAsync(IconHelper.GetGameIconUrl(versionConfig), 96);
+        GameIcon.Source = await IconHelper.LoadGameIconAsync(_imageLoader, GameIcon, IconHelper.GetGameIconUrl(versionConfig), 96);
     }
 }

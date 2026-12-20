@@ -41,19 +41,6 @@
             </onePointControls:SettingCard>
 
             <onePointControls:SettingCard Margin="5, 0"
-                                          Header="{DynamicResource Settings.Game.CatalogStrategy.Title}"
-                                          Description="{DynamicResource Settings.Game.CatalogStrategy.Desc}"
-                                          Glyph="&#xEC25;">
-                <ComboBox Width="200"
-                          Name="CatalogStrategy"
-                          SelectionChanged="CatalogStrategy_OnSelectionChanged"
-                          SelectedIndex="1">
-                    <ComboBoxItem Content="{DynamicResource Settings.Game.CatalogStrategy.Dedicated}" />
-                    <ComboBoxItem Content="{DynamicResource Settings.Game.CatalogStrategy.Shared}" />
-                </ComboBox>
-            </onePointControls:SettingCard>
-
-            <onePointControls:SettingCard Margin="5, 0"
                                           Name="IsCheckUwpDependenceCard"
                                           Header="{DynamicResource Settings.Game.UwpCheck.Title}"
                                           Description="{DynamicResource Settings.Game.UwpCheck.Desc}"

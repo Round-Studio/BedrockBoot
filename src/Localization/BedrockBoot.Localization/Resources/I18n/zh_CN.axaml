@@ -11,13 +11,19 @@
     <x:String x:Key="Shared.Action.Cancel">取消</x:String>
     <x:String x:Key="Shared.Action.Close">关闭</x:String>
     <x:String x:Key="Shared.Action.Confirm">确定</x:String>
+    <x:String x:Key="Shared.Action.Copy">复制</x:String>
+    <x:String x:Key="Shared.Action.Cut">剪切</x:String>
     <x:String x:Key="Shared.Action.Delete">删除</x:String>
     <x:String x:Key="Shared.Action.Download">下载</x:String>
     <x:String x:Key="Shared.Action.Launch">启动</x:String>
     <x:String x:Key="Shared.Action.OpenFolder">打开文件夹</x:String>
+    <x:String x:Key="Shared.Action.Paste">粘贴</x:String>
+    <x:String x:Key="Shared.Action.Redo">重做</x:String>
     <x:String x:Key="Shared.Action.Save">保存</x:String>
     <x:String x:Key="Shared.Action.Search">搜索</x:String>
+    <x:String x:Key="Shared.Action.SelectAll">全选</x:String>
     <x:String x:Key="Shared.Action.Settings">设置</x:String>
+    <x:String x:Key="Shared.Action.Undo">撤销</x:String>
 
     <x:String x:Key="Shared.Label.Information">信息</x:String>
     <x:String x:Key="Shared.Label.Notice">注意</x:String>
@@ -145,6 +151,8 @@
     <x:String x:Key="Account.Action.LinkXbox">关联 XBOX 账户</x:String>
     <x:String x:Key="Account.Empty.Title">未关联任何账户</x:String>
     <x:String x:Key="Account.Empty.Message">当前未关联任何 XBOX 账户。&#10;请点击左上角关联账户以关联 XBOX 账户</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Title">在账户切换器隐藏名字和头像</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Desc">开启后，只有展开账户列表时才会显示名字和头像</x:String>
     <x:String x:Key="Account.Option.AskBeforeLaunch">在启动游戏前询问我以选择账户</x:String>
 
     <x:String x:Key="MainPage.Status.NoInstance">无可用实例</x:String>
@@ -1516,6 +1524,9 @@
     <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">未安装</x:String>
     <x:String x:Key="Dialog.LoaderView.Mods.Count">模组数量</x:String>
     <x:String x:Key="Dialog.LoaderView.Intro.Title">功能简述</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaGame">原版游戏</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaLoaderOnly">仅原版加载器</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">未找到可用版本</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">安装</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">实例：</x:String>

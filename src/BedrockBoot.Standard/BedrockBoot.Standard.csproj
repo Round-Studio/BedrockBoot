@@ -40,8 +40,4 @@
       <ProjectReference Include="../Localization/BedrockBoot.Localization/BedrockBoot.Localization.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Folder Include="Enum\Language\" />
-    </ItemGroup>
-
 </Project>

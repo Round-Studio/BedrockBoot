@@ -99,9 +99,6 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isolationPriority")]
         public IsolationModelEnum IsolationPriority { get; set; } = IsolationModelEnum.Plus;
 
-        [JsonPropertyName("catalogStrategy")]
-        public CatalogStrategyEnum CatalogStrategy { get; set; } = CatalogStrategyEnum.Independence;
-
         /// <summary>
         ///     界面语言键；<c>auto</c> 表示跟随系统（解析见 I18nManager.ResolveLanguage），默认跟随系统。
         /// </summary>
@@ -118,6 +115,9 @@ namespace BedrockBoot.Standard.Entity
 
         [JsonPropertyName("isChooseAccountBeforeLaunch")]
         public bool IsChooseAccountBeforeLaunch { get; set; } = false;
+
+        [JsonPropertyName("hideAccountDetailsInSwitcher")]
+        public bool HideAccountDetailsInSwitcher { get; set; } = false;
 
         [JsonPropertyName("isUseMultipleUsers")]
         public bool IsUseMultipleUsers { get; set; } = false;
@@ -172,6 +172,7 @@ namespace BedrockBoot.Standard.Entity
         public bool IsAutoBackupOnExit { get; set; } = true;
 
         [JsonPropertyName("uiZoom")] public UIZoom UIZoom { get; set; } = UIZoom.Percent100;
+        [JsonPropertyName("pubGameConfig")] public GameConfig PublicGameConfig { get; set; } = new();
     }
 
     public class LaunchCommandConfig
@@ -233,10 +234,33 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("homeXmlFiles")] public List<string> HomeXmlFiles { get; set; } = new();
         [JsonPropertyName("homeXmlSelIndex")] public int HomeXmlSelIndex { get; set; } = -1;
     }
+
+    public class GameConfig
+    {
+        [JsonPropertyName("userGameDataFolder")] public List<string> UserGameDataFolder { get; set; } = new();
+        [JsonPropertyName("userDataType")] public GamePublicDataFolderType PublicDataFolderType { get; set; } = GamePublicDataFolderType.Instance;
+        [JsonPropertyName("userDataSelectFolder")] public string PublicSelectFolder { get; set; } = string.Empty;
+    }
 }
 
 public enum MicaType
 {
     MicaBase = 0,
     MicaAlt = 1,
+}
+
+public enum GamePublicDataFolderType
+{
+    Instance,
+    ProcessFolder,
+    GameRootFolder,
+    LauncherPublicFolder,
+    OriginalGameCatalog,
+    Custom
+}
+
+public enum ConfigType
+{
+    Public,
+    Instance
 }

@@ -25,7 +25,6 @@ using BedrockBoot.Core.Models.Pack.Game.Mods;
 using BedrockBoot.Localization;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity.Game;
-using BedrockBoot.Standard.Helper;
 using BedrockBoot.Standard.Interface.Platform.Game;
 using BedrockBoot.Windows.Models.Helper;
 using BedrockBoot.Windows.Models.Helper.Gdk;
@@ -84,8 +83,8 @@ public class EasyLauncher : ILauncher
         }
 
         Stage = LaunchStage.Prepare;
-        VersionInfo.Config.FolderPolicyStr =
-            IsolationPolicyHelper.ParsePolicyConfig(VersionInfo.Config.IsolationFolderPolicy);
+        VersionInfo.Config.IsolatedConfig.IsolatedFolderString =
+            IsolationCoreHelper.GetRealFolderFunc.Invoke(VersionInfo);
 
         if (VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.UWP) // 为了兼容 UWP 不能被 hook 的傻逼设定，详见 #74
         {

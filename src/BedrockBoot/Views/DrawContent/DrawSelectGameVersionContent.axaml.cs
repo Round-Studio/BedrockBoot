@@ -241,7 +241,7 @@ public partial class DrawSelectGameVersionContent : UserControl
     {
         try
         {
-            var icon = await ImageLoader.Shared.LoadIconAsync(IconHelper.GetGameIconUrl(version), 64);
+            var icon = await IconHelper.LoadGameIconAsync(ImageLoader.Shared, card, IconHelper.GetGameIconUrl(version), 64);
             if (icon != null) card.ImageIcon = icon;
         }
         catch (Exception ex)

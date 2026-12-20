@@ -92,7 +92,7 @@ public class SourceList
         new GameDownloadUrlInfo
         {
             Host = "assets2.xboxlive.com",
-            Url = "http://assets2.xboxlive.com/{router}"
+            Url = "http://assets2.xboxlive.com{router}"
         },
         new GameDownloadUrlInfo
         {
@@ -102,27 +102,27 @@ public class SourceList
         new GameDownloadUrlInfo
         {
             Host = "xvcf2.xboxlive.com",
-            Url = "http://xvcf2.xboxlive.com/{router}"
+            Url = "http://xvcf2.xboxlive.com{router}"
         },
         new GameDownloadUrlInfo
         {
             Host = "d1.xboxlive.cn",
-            Url = "http://d1.xboxlive.cn/{router}"
+            Url = "http://d1.xboxlive.cn{router}"
         },
         new GameDownloadUrlInfo
         {
             Host = "d2.xboxlive.cn",
-            Url = "http://d2.xboxlive.cn/{router}"
+            Url = "http://d2.xboxlive.cn{router}"
         },
         new GameDownloadUrlInfo
         {
             Host = "d1.xboxlive.com",
-            Url = "http://d1.xboxlive.com/{router}"
+            Url = "http://d1.xboxlive.com{router}"
         },
         new GameDownloadUrlInfo
         {
             Host = "d2.xboxlive.com",
-            Url = "http://d2.xboxlive.com/{router}"
+            Url = "http://d2.xboxlive.com{router}"
         }
     };
 

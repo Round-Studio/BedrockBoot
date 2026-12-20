@@ -35,9 +35,11 @@ using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Helper.GravityCone;
 using BedrockBoot.Models.Pack.DllMods;
+using BedrockBoot.Models.Pack.Game.Isolation;
 using BedrockBoot.Models.Pack.Game.Options;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity;
+using BedrockBoot.Standard.Helper;
 using BedrockBoot.Standard.Interface.ModLoader;
 using BedrockBoot.Standard.Interface.Platform;
 using BedrockBoot.Standard.Interface.Platform.Game;
@@ -70,6 +72,7 @@ public class CoreInitialize
 
     public static async Task Init()
     {
+        IsolationCoreHelper.GetRealFolderFunc = instance => IsolationCore.GetRealPath(instance);
         // 协议门放在最前：未同意前不做任何注册与初始化，
         // 同意（弹窗或初次使用向导的协议页）之后由重新进入的 Init 补跑，
         // 这样桌面小组件注册也不会被跑两遍

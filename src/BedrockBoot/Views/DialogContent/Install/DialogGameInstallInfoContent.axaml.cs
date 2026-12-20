@@ -23,6 +23,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.VisualTree;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity;
@@ -50,6 +52,16 @@ public partial class DialogGameInstallInfoContent : UserControl
         InitializeComponent();
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        // 小窗口下高度由弹窗外边距限制，左右间距保持不变。
+        this.FindAncestorOfType<DialogBorder>()?.SetCurrentValue(MarginProperty, new Thickness(50, 30));
+        // OnePointUI 的弹窗默认在外层接管滚轮。此处由左右两列独立滚动。
+        this.FindAncestorOfType<ScrollViewer>()?.SetCurrentValue(
+            ScrollViewer.VerticalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
+    }
+
     private readonly string? _preferredLeviLaminaVersion;
 
     public DialogGameInstallInfoContent(BuildInfo info) : this(info, null)
@@ -67,17 +79,17 @@ public partial class DialogGameInstallInfoContent : UserControl
     public List<GameDownloadUrlInfo>? Sources { get; set; }
     public BuildInfo BuildInfo { get; set; } = null!;
 
-    private bool _sourcesReady;
+    private GameDownloadUrlInfo? SelectedSource => GameDownloadSourceItem.GetSelectedSource(SourceSelBox);
 
     public string InstanceName => InstallName.Text;
 
     public int SelectedFolderIndex => InstallFolder.SelectedIndex;
 
-    public int SelectedSourceIndex => SourceSelBox.SelectedIndex;
+    public int SelectedSourceIndex => SelectedSource is { } source ? Sources?.IndexOf(source) ?? -1 : -1;
 
     public bool UsePack => IsUsePackIns.IsChecked ?? false;
 
-    public bool SourcesReady => _sourcesReady;
+    public bool SourcesReady => SelectedSource != null;
 
     public void UpdateUI()
     {
@@ -92,6 +104,7 @@ public partial class DialogGameInstallInfoContent : UserControl
 
         InstallName.Text = BuildInfo.Key;
         SourceSelBox.Items.Clear();
+        FailedSources.IsVisible = false;
         LoadRing.IsVisible = true;
 
         CheckPack();
@@ -108,41 +121,7 @@ public partial class DialogGameInstallInfoContent : UserControl
                     return;
                 }
 
-                var hasBestSourceSet = false;
-                var itemList = new List<GameDownloadSourceItem>();
-
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    for (var i = 0; i < Sources.Count; i++)
-                    {
-                        var urlInfo = Sources[i];
-                        var item = new GameDownloadSourceItem(urlInfo);
-                        var currentIndex = i;
-
-                        item.Pinged = index =>
-                        {
-                            if (!hasBestSourceSet)
-                            {
-                                hasBestSourceSet = true;
-                                Dispatcher.UIThread.Invoke(() =>
-                                {
-                                    _sourcesReady = true;
-                                    LoadRing.IsVisible = false;
-                                    SourceSelBox.SelectedIndex = index;
-                                });
-                            }
-                        };
-
-                        itemList.Add(item);
-                        SourceSelBox.Items.Add(new ListBoxItem()
-                        {
-                            Padding = new (8),
-                            Content = item
-                        });
-                    }
-                });
-
-                for (var i = 0; i < itemList.Count; i++) itemList[i].OnPing(i);
+                await Dispatcher.UIThread.InvokeAsync(() => PopulateSourcesAsync(Sources));
             }
             catch (Exception ex)
             {
@@ -150,26 +129,52 @@ public partial class DialogGameInstallInfoContent : UserControl
             }
         });
 
-        if (_preferredLeviLaminaVersion != null)
-            _leviLaminaVersions = [_preferredLeviLaminaVersion];
-
         _ = PopulateLoadersAsync();
+    }
+
+    internal async Task PopulateSourcesAsync(List<GameDownloadUrlInfo> sources,
+        Func<GameDownloadSourceItem, Task<bool>>? probe = null)
+    {
+        await GameDownloadSourceItem.PopulateAsync(SourceSelBox, sources, () => LoadRing.IsVisible = false,
+            new Thickness(8), probe: probe, onFailure: count =>
+            {
+                FailedSourceCount.Text = count.ToString();
+                FailedSources.IsVisible = true;
+            });
+        LoadRing.IsVisible = false;
     }
 
     private async Task PopulateLoadersAsync()
     {
         foreach (var entry in LoadersManager.AllLoaders)
         {
-            var isPreferredLoader = entry.Key == "levilamina" && _preferredLeviLaminaVersion != null;
-            var enabled = isPreferredLoader || entry.Key == "preload.net" ||
-                          await entry.AbleToInstallAsync(BuildInfo.ID);
-            ModLoadersBox.Items.Add(new ItemViewItem
+            var isLevi = entry.Key == "levilamina";
+            var isPreferredLoader = isLevi && _preferredLeviLaminaVersion != null;
+            var item = new ModLoaderInstallItem(entry.Create());
+            bool enabled;
+            if (isLevi)
             {
-                Content = new ModLoaderInstallItem(entry.Create()),
+                List<string> versions = isPreferredLoader
+                    ? [_preferredLeviLaminaVersion!]
+                    : (await LeviLaminaVersionDb.FetchAsync())?.GetLeviLaminaVersions(BuildInfo.ID) ?? [];
+                ConfigureLeviLamina(item, versions);
+                enabled = versions.Count > 0;
+            }
+            else
+            {
+                enabled = entry.Key == "preload.net" || await entry.AbleToInstallAsync(BuildInfo.ID);
+            }
+
+            var row = new ItemViewItem
+            {
+                Content = item,
                 Padding = new Thickness(12),
                 Tag = entry.Key,
                 IsEnabled = enabled
-            });
+            };
+            // 默认禁用样式会把整个卡片（含红色提示）降至 30% 不透明度。
+            if (isLevi && !enabled) row.Opacity = 1;
+            ModLoadersBox.Items.Add(row);
             if (isPreferredLoader)
                 ModLoadersBox.SelectedIndex = ModLoadersBox.Items.Count - 1;
             else if (ModLoadersBox.SelectedIndex < 0 && _preferredLeviLaminaVersion == null)
@@ -177,7 +182,12 @@ public partial class DialogGameInstallInfoContent : UserControl
         }
     }
 
-    private List<string> _leviLaminaVersions = new();
+    internal void ConfigureLeviLamina(ModLoaderInstallItem item, List<string> versions)
+    {
+        LeviLaminaVersionChooseBox.ItemsSource = versions;
+        LeviLaminaVersionChooseBox.SelectedIndex = versions.Count > 0 ? 0 : -1;
+        item.ShowVersion(LeviLaminaVersionChooseBox, i18n["Dialog.GameInstallInfo.NoAvailableVersion"]);
+    }
 
     /// <summary>用户选中的加载器注册键；null 表示走默认（不装加载器）。</summary>
     public string? SelectedLoaderKey =>
@@ -189,47 +199,7 @@ public partial class DialogGameInstallInfoContent : UserControl
 
     private void ModLoadersBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        var isLevi = SelectedLoaderKey == "levilamina";
-        ModLoaderVersionChoosePanel.IsVisible = isLevi;
-
-        if (!isLevi) return;
-
-        // 版本库还没取回来时先挂加载态，取回后在 UI 线程补填
-        if (_leviLaminaVersions.Count == 0)
-        {
-            LeviLaminaVersionChooseBox.IsEnabled = false;
-            Task.Run(async () =>
-            {
-                try
-                {
-                    var database = await LeviLaminaVersionDb.FetchAsync();
-                    _leviLaminaVersions = database?.GetLeviLaminaVersions(BuildInfo.ID) ?? [];
-                }
-                catch
-                {
-                    _leviLaminaVersions = new List<string>();
-                }
-
-                await Dispatcher.UIThread.InvokeAsync(FillLeviLaminaVersions);
-            });
-        }
-        else
-        {
-            FillLeviLaminaVersions();
-        }
-    }
-
-    private void FillLeviLaminaVersions()
-    {
-        LeviLaminaVersionChooseBox.Items.Clear();
-        foreach (var version in _leviLaminaVersions)
-            LeviLaminaVersionChooseBox.Items.Add(version);
-
-        if (_preferredLeviLaminaVersion != null && _leviLaminaVersions.Contains(_preferredLeviLaminaVersion))
-            LeviLaminaVersionChooseBox.SelectedItem = _preferredLeviLaminaVersion;
-        else
-            LeviLaminaVersionChooseBox.SelectedIndex = _leviLaminaVersions.Count > 0 ? 0 : -1;
-        LeviLaminaVersionChooseBox.IsEnabled = _leviLaminaVersions.Count > 0;
+        ModLoaderVersionChoosePanel.IsVisible = SelectedLoaderKey == "levilamina";
     }
 
     private async Task ShowErrorDialog(string message)
@@ -266,14 +236,13 @@ public partial class DialogGameInstallInfoContent : UserControl
                 return;
             }
 
-            if (SourceSelBox.SelectedIndex < 0 || SourceSelBox.SelectedIndex >= Sources.Count)
+            if (SelectedSource is not { } selectedSource)
             {
                 ShowErrorDialogAsync(I18nManager.Instance["UI.Dialog.Install.NoValidSource"]);
                 return;
             }
 
-            var selectedSource = Sources[SourceSelBox.SelectedIndex];
-            if (selectedSource == null || string.IsNullOrEmpty(selectedSource.Url))
+            if (string.IsNullOrEmpty(selectedSource.Url))
             {
                 ShowErrorDialogAsync(I18nManager.Instance["UI.Dialog.Install.InvalidSource"]);
                 return;
@@ -312,17 +281,9 @@ public partial class DialogGameInstallInfoContent : UserControl
             return;
         }
 
-        string selectedUrl = null;
-        if (Sources != null &&
-            SourceSelBox.SelectedIndex >= 0 &&
-            SourceSelBox.SelectedIndex < Sources.Count)
-        {
-            selectedUrl = Sources[SourceSelBox.SelectedIndex].Url;
-        }
-
         TaskDownloadGameItem.Install(
             BuildInfo,
-            selectedUrl,
+            SelectedSource?.Url,
             usePack,
             targetPath,
             InstallName.Text,

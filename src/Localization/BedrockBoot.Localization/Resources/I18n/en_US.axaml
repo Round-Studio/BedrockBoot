@@ -11,13 +11,19 @@
     <x:String x:Key="Shared.Action.Cancel">Cancel</x:String>
     <x:String x:Key="Shared.Action.Close">Close</x:String>
     <x:String x:Key="Shared.Action.Confirm">OK</x:String>
+    <x:String x:Key="Shared.Action.Copy">Copy</x:String>
+    <x:String x:Key="Shared.Action.Cut">Cut</x:String>
     <x:String x:Key="Shared.Action.Delete">Delete</x:String>
     <x:String x:Key="Shared.Action.Download">Download</x:String>
     <x:String x:Key="Shared.Action.Launch">Launch</x:String>
     <x:String x:Key="Shared.Action.OpenFolder">Open Folder</x:String>
+    <x:String x:Key="Shared.Action.Paste">Paste</x:String>
+    <x:String x:Key="Shared.Action.Redo">Redo</x:String>
     <x:String x:Key="Shared.Action.Save">Save</x:String>
     <x:String x:Key="Shared.Action.Search">Search</x:String>
+    <x:String x:Key="Shared.Action.SelectAll">Select All</x:String>
     <x:String x:Key="Shared.Action.Settings">Settings</x:String>
+    <x:String x:Key="Shared.Action.Undo">Undo</x:String>
 
     <x:String x:Key="Shared.Label.Information">Information</x:String>
     <x:String x:Key="Shared.Label.Notice">Notice</x:String>
@@ -145,6 +151,8 @@
     <x:String x:Key="Account.Action.LinkXbox">Link Xbox Account</x:String>
     <x:String x:Key="Account.Empty.Title">No Accounts Linked</x:String>
     <x:String x:Key="Account.Empty.Message">No Xbox account currently linked.&#10;Please click Link Account at the top left to link an Xbox account</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Title">Hide name and picture in the account switcher</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Desc">Show names and pictures only when the account list is open</x:String>
     <x:String x:Key="Account.Option.AskBeforeLaunch">Ask to select account before launching game</x:String>
 
     <x:String x:Key="MainPage.Status.NoInstance">No instances available</x:String>
@@ -1497,6 +1505,9 @@
     <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">Not Installed</x:String>
     <x:String x:Key="Dialog.LoaderView.Mods.Count">Mod Count</x:String>
     <x:String x:Key="Dialog.LoaderView.Intro.Title">Overview</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaGame">Vanilla game</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaLoaderOnly">Vanilla loader only</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">No available version found</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">Install</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">Instance:</x:String>

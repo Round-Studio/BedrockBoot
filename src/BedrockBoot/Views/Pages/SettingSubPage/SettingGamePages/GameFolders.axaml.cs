@@ -94,8 +94,10 @@ public partial class GameFolders : ISettingPage
         DataFolder.Items.Clear();
 
         DataFolder.Items.Add("独立于实例");
+        DataFolder.Items.Add("进程根目录");
         DataFolder.Items.Add("游戏根目录");
         DataFolder.Items.Add("全局游戏目录");
+        DataFolder.Items.Add("官方游戏目录");
 
         GlobalModel.Config.Data.GameFolders.ForEach(folder =>
         {
@@ -106,11 +108,11 @@ public partial class GameFolders : ISettingPage
             DataFolder.Items.Add(folder);
         });
         
-        if ((int)GlobalModel.Config.Data.PublicGameConfig.PublicDataFolderType >= 3)
+        if ((int)GlobalModel.Config.Data.PublicGameConfig.PublicDataFolderType >= 5)
         {
             DataFolder.SelectedIndex =
                 GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder.FindIndex(x =>
-                    x == GlobalModel.Config.Data.PublicGameConfig.PublicSelectFolder) + 3;
+                    x == GlobalModel.Config.Data.PublicGameConfig.PublicSelectFolder) + 5;
         }
         else
         {
@@ -146,11 +148,11 @@ public partial class GameFolders : ISettingPage
     {
         if (IsEdit)
         {
-            if (DataFolder.SelectedIndex >= 3)
+            if (DataFolder.SelectedIndex >= 5)
             {
                 GlobalModel.Config.Data.PublicGameConfig.PublicDataFolderType = GamePublicDataFolderType.Custom;
                 GlobalModel.Config.Data.PublicGameConfig.PublicSelectFolder =
-                    GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder[DataFolder.SelectedIndex - 3];
+                    GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder[DataFolder.SelectedIndex - 5];
             }
             else
             {

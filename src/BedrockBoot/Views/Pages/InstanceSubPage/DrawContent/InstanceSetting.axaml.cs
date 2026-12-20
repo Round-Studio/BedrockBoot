@@ -16,15 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Standard.Entity.Game;
-using BedrockBoot.Standard.Enum.Config;
 using BedrockBoot.Standard.Helper;
 using BedrockLauncher.Core;
 
@@ -75,12 +72,36 @@ public partial class InstanceSetting : UserControl
         InstanceDetailedLogs.IsChecked = VersionInfo.Config.IsDetailedLog;
         GameConfigSwitch.IsChecked = VersionInfo.Config.IsSyncPublicOptions;
         IsRunAdmin.IsChecked = VersionInfo.Config.SysWindowsConfig.IsUseAdminRun;
-        CatalogStrategy.SelectedIndex = (int)VersionInfo.Config.IsolationFolderPolicy;
         HttpPatchEnable.IsChecked = VersionInfo.Config.IsEnableHttpPatch;
         PatchServerDiscoveryBlock.IsChecked = VersionInfo.Config.HttpPatchConfig.IsEnableServerDiscoveryBlock;
         PatchVisualBlur.IsChecked = VersionInfo.Config.VisualConfig.IsEnableMotionBlur;
         MotionValue.Value = VersionInfo.Config.VisualConfig.MotionBlurStrength;
         IsOpenGameLayering.IsChecked = VersionInfo.Config.IsEnableUiOverlay;
+        DataFolderComeType.SelectedIndex = (int)VersionInfo.Config.IsolatedConfig.IsolatedType;
+        
+        InstanceInsFolder.Items.Clear();
+
+        InstanceInsFolder.Items.Add("独立于实例");
+        InstanceInsFolder.Items.Add("进程根目录");
+        InstanceInsFolder.Items.Add("游戏根目录");
+        InstanceInsFolder.Items.Add("全局游戏目录");
+        InstanceInsFolder.Items.Add("官方游戏目录");
+
+        GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder.ForEach(folder =>
+        {
+            InstanceInsFolder.Items.Add(folder);
+        });
+        
+        if ((int)VersionInfo.Config.IsolatedConfig.InstanceFolderConfig.PublicDataFolderType >= 5)
+        {
+            InstanceInsFolder.SelectedIndex =
+                GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder.FindIndex(x =>
+                    x == VersionInfo.Config.IsolatedConfig.InstanceFolderConfig.PublicSelectFolder) + 5;
+        }
+        else
+        {
+            InstanceInsFolder.SelectedIndex = (int)VersionInfo.Config.IsolatedConfig.InstanceFolderConfig.PublicDataFolderType;
+        }
 
         IsEdit = true;
     }
@@ -106,19 +127,6 @@ public partial class InstanceSetting : UserControl
         }
     }
 
-    private void CatalogStrategy_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (IsEdit)
-        {
-            VersionInfo.Config.IsolationFolderPolicy = (CatalogStrategyEnum)CatalogStrategy.SelectedIndex;
-            VersionInfo.Config.FolderPolicyStr =
-                IsolationPolicyHelper.ParsePolicyConfig(VersionInfo.Config.IsolationFolderPolicy);
-
-            GameInfoHelper.SaveVersionConfig(VersionInfo);
-        }
-    }
-
-
     private void TextTypeConfig_OnChanged(object? sender, TextChangedEventArgs e)
     {
         if (IsEdit)
@@ -133,6 +141,39 @@ public partial class InstanceSetting : UserControl
         if (IsEdit)
         {
             VersionInfo.Config.VisualConfig.MotionBlurStrength = (int)MotionValue.Value;
+            GameInfoHelper.SaveVersionConfig(VersionInfo);
+        }
+    }
+
+    private void InstanceInsFolder_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (IsEdit)
+        {
+            if (InstanceInsFolder.SelectedIndex >= 5)
+            {
+                VersionInfo.Config.IsolatedConfig.InstanceFolderConfig.PublicDataFolderType = GamePublicDataFolderType.Custom;
+                VersionInfo.Config.IsolatedConfig.InstanceFolderConfig.PublicSelectFolder =
+                    GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder[InstanceInsFolder.SelectedIndex - 5];
+            }
+            else
+            {
+                VersionInfo.Config.IsolatedConfig.InstanceFolderConfig.PublicDataFolderType = (GamePublicDataFolderType)InstanceInsFolder.SelectedIndex;
+            }
+            
+            VersionInfo.Config.IsolatedConfig.IsolatedFolderString =
+                IsolationCoreHelper.GetRealFolderFunc.Invoke(VersionInfo);
+            
+            GameInfoHelper.SaveVersionConfig(VersionInfo);
+        }
+    }
+
+    private void DataFolderComeType_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (IsEdit)
+        {
+            VersionInfo.Config.IsolatedConfig.IsolatedType = (ConfigType)DataFolderComeType.SelectedIndex;
+            VersionInfo.Config.IsolatedConfig.IsolatedFolderString =
+                IsolationCoreHelper.GetRealFolderFunc.Invoke(VersionInfo);
             GameInfoHelper.SaveVersionConfig(VersionInfo);
         }
     }

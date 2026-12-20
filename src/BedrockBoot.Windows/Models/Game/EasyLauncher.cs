@@ -84,8 +84,8 @@ public class EasyLauncher : ILauncher
             await CoreGlobal.BedrockCore.InitAsync();
         }
 
-        VersionInfo.Config.FolderPolicyStr =
-            IsolationPolicyHelper.ParsePolicyConfig(VersionInfo.Config.IsolationFolderPolicy);
+        VersionInfo.Config.IsolatedConfig.IsolatedFolderString =
+            IsolationCoreHelper.GetRealFolderFunc.Invoke(VersionInfo);
 
         if (VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.UWP) // 为了兼容 UWP 不能被 hook 的傻逼设定，详见 #74
         {

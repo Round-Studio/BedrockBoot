@@ -99,9 +99,6 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isolationPriority")]
         public IsolationModelEnum IsolationPriority { get; set; } = IsolationModelEnum.Plus;
 
-        [JsonPropertyName("catalogStrategy")]
-        public CatalogStrategyEnum CatalogStrategy { get; set; } = CatalogStrategyEnum.Independence;
-
         /// <summary>
         ///     界面语言键；<c>auto</c> 表示跟随系统（解析见 I18nManager.ResolveLanguage），默认跟随系统。
         /// </summary>
@@ -255,7 +252,15 @@ public enum MicaType
 public enum GamePublicDataFolderType
 {
     Instance,
+    ProcessFolder,
     GameRootFolder,
     LauncherPublicFolder,
+    OriginalGameCatalog,
     Custom
+}
+
+public enum ConfigType
+{
+    Public,
+    Instance
 }

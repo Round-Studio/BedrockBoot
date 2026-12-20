@@ -52,24 +52,29 @@ public class IsolationCore
 
     public static string GetRealPath(VersionConfig versionConfig)
     {
-        var sharedFolder = Path.Combine(versionConfig.VersionPath,
-            versionConfig.Info.VersionType == MinecraftGameTypeVersion.Release
-                ? "Minecraft Bedrock"
-                : "Minecraft Bedrock Preview");
+        var realConfig = versionConfig.Config.IsolatedConfig.IsolatedType == ConfigType.Public
+            ? GlobalModel.Config.Data.PublicGameConfig
+            : versionConfig.Config.IsolatedConfig.InstanceFolderConfig;
         
         if (versionConfig.Config.IsVersionIsolated)
         {
-            if (versionConfig.Config.IsolationFolderPolicy == CatalogStrategyEnum.Independence ||
-                (versionConfig.Config.IsolationFolderPolicy == CatalogStrategyEnum.FollowTheBigPicture &&
-                 GlobalModel.Config.Data.CatalogStrategy == CatalogStrategyEnum.Independence))
+            if ((int)realConfig.PublicDataFolderType >= 5)
             {
-                return Path.Combine(versionConfig.VersionPath, "config", "BedrockBoot2", "isolation");
+                return realConfig.PublicSelectFolder;
             }
-            else if (versionConfig.Config.IsolationFolderPolicy == CatalogStrategyEnum.Shares ||
-                     (versionConfig.Config.IsolationFolderPolicy == CatalogStrategyEnum.FollowTheBigPicture &&
-                      GlobalModel.Config.Data.CatalogStrategy == CatalogStrategyEnum.Shares))
+            else
             {
-                return sharedFolder;
+                return realConfig.PublicDataFolderType switch
+                {
+                    GamePublicDataFolderType.Instance => Path.Combine(versionConfig.VersionPath,"config","BedrockBoot2","isolation"),
+                    GamePublicDataFolderType.ProcessFolder => Path.Combine(versionConfig.VersionPath,
+                        versionConfig.Info.VersionType == MinecraftGameTypeVersion.Release
+                            ? "Minecraft Bedrock"
+                            : "Minecraft Bedrock Preview"),
+                    GamePublicDataFolderType.GameRootFolder => Path.Combine(versionConfig.VersionsRootPath,"bedrock_public"),
+                    GamePublicDataFolderType.LauncherPublicFolder => PathsList.GamePublicRootPath,
+                    GamePublicDataFolderType.OriginalGameCatalog => GetInstanceConfigRootPath(versionConfig)
+                };
             }
         }
 

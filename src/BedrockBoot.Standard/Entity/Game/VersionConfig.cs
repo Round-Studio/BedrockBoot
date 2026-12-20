@@ -21,7 +21,6 @@ using System.Text.Json.Serialization;
 using BedrockBoot.Standard.Enum;
 using BedrockBoot.Standard.Enum.Config;
 using BedrockBoot.Standard.Enum.Type;
-using BedrockBoot.Standard.Helper;
 using BedrockLauncher.Core;
 
 namespace BedrockBoot.Standard.Entity.Game;
@@ -72,14 +71,13 @@ public class VersionConfig
         [JsonPropertyName("isDetailedLog")] public bool IsDetailedLog { get; set; } = false;
         [JsonPropertyName("isSyncPubOptions")] public bool IsSyncPublicOptions { get; set; } = true;
         [JsonPropertyName("otherCommand")] public string OtherCommand { get; set; } = "";
-        [JsonPropertyName("folderPolicy")] public CatalogStrategyEnum IsolationFolderPolicy { get; set; } = CatalogStrategyEnum.FollowTheBigPicture;
-        [JsonPropertyName("folderPolicyString")] public string FolderPolicyStr { get; set; } = IsolationPolicyHelper.ParsePolicyConfig(CatalogStrategyEnum.Independence);
         [JsonPropertyName("sysWindowsConfig")] public SysWindowsConfig SysWindowsConfig { get; set; } = new();
         [JsonPropertyName("modsLoaderSelectIndex")] public int ModsLoaderSelectIndex { get; set; } = 0;
         [JsonPropertyName("isEnableHttpPatch")] public bool IsEnableHttpPatch { get; set; } = true;
         [JsonPropertyName("isEnableUiOverlay")] public bool IsEnableUiOverlay { get; set; } = true;
         [JsonPropertyName("httpPatchConfig")] public HttpPatchEntry HttpPatchConfig { get; set; } = new();
         [JsonPropertyName("visualConfig")] public VisualEntry VisualConfig { get; set; } = new();
+        [JsonPropertyName("isolatedConfig")] public IsolatedConfig IsolatedConfig { get; set; } = new();
     }
 
     public class VisualEntry
@@ -106,5 +104,12 @@ public class VersionConfig
         [JsonPropertyName("lastPlayTime")] public DateTime? LastPlayTime { get; set; }
         [JsonPropertyName("totalSessions")] public int TotalSessions { get; set; }
         [JsonPropertyName("firstPlayTime")] public DateTime? FirstPlayTime { get; set; }
+    }
+    
+    public class IsolatedConfig
+    {
+        [JsonPropertyName("isolatedType")] public ConfigType IsolatedType { get; set; } = ConfigType.Public;
+        [JsonPropertyName("isolatedInstanceConfig")] public GameConfig InstanceFolderConfig { get; set; } = new();
+        [JsonPropertyName("isolatedFolderStr")] public string IsolatedFolderString { get; set; }
     }
 }

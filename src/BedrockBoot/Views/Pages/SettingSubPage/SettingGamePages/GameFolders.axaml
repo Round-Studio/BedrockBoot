@@ -39,8 +39,10 @@
                               Name="DataFolder"
                               SelectionChanged="DataFolder_OnSelectionChanged">
                         <ComboBoxItem Content="独立于实例"></ComboBoxItem>
+                        <ComboBoxItem Content="进程根目录"></ComboBoxItem>
                         <ComboBoxItem Content="游戏根目录"></ComboBoxItem>
                         <ComboBoxItem Content="全局游戏目录"></ComboBoxItem>
+                        <ComboBoxItem Content="官方游戏目录"></ComboBoxItem>
                     </ComboBox>
                 </onePointControls:SettingExpander.RightContent>
                 <StackPanel>
@@ -54,6 +56,19 @@
                     </onePointControls:SettingCard>
                 </StackPanel>
             </onePointControls:SettingExpander>
+                
+            <StackPanel Margin="5,0">
+                <TextBlock Text="独立于实例：将游戏数据文件存放在 BedrockBoot 专属的游戏数据目录中，每个实例不相互影响。"
+                           Opacity="0.6" />
+                <TextBlock Text="进程根目录：将游戏数据文件存放在与 Minecraft.Windows.exe 同级的数据目录，通常与其他基岩版启动器互通。"
+                           Opacity="0.6" />
+                <TextBlock Text="游戏根目录：将游戏数据文件存放在总实例目录下，即与 bedrock_versions 目录同级下的数据目录。"
+                           Opacity="0.6" />
+                <TextBlock Text="全局游戏目录：将游戏数据文件存放在 BedrockBoot 共用目录下。"
+                           Opacity="0.6" />
+                <TextBlock Text="官方游戏目录：将游戏数据文件存放在原版 Minecraft Bedrock 目录下。"
+                           Opacity="0.6" />
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

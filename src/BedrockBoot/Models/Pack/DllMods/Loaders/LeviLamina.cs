@@ -112,6 +112,11 @@ public class LeviLamina : IModsLoader
         }
 
         if (!GetIsEnabled()) return;
+        
+        var bedrockRuntimeData = Path.Combine(GameInstance.VersionPath!, "bedrock_runtime_data");
+
+        if (Directory.Exists(bedrockRuntimeData))
+            Directory.Delete(bedrockRuntimeData);
 
         var preLoadFile = Path.Combine(GameInstance.VersionPath!, "config", "BedrockBoot2", "levilamina", "preloader",
             "bin", "PreLoader.dll");
@@ -124,6 +129,7 @@ public class LeviLamina : IModsLoader
     public async Task<bool> ApplicableInstance()
     {
         var versionDb = await LeviLaminaVersionDb.FetchAsync();
+        if (versionDb == null) return false;
         var allVersions = versionDb.Versions.Keys.Select(x => x.Replace(".", "").Replace("0", ""));
         var thisVersion = GameInstance.Info.Version.Replace(".", "").Replace("0", "");
 

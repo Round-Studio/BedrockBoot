@@ -29,7 +29,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using BedrockBoot.Models.Pack.Game.ResourcePack.SkinPack;
 using LiteSkinViewer2D;
-using LiteSkinViewer2D.Extensions;
+using BedrockBoot.Models.Helper;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.View;
 using SkiaSharp;
 using PointerType = LiteSkinViewer3D.Shared.Enums.PointerType;
@@ -75,25 +75,25 @@ public partial class DialogSkinPackViewerContent : UserControl
                         using var bitmap = SKBitmap.Decode(filePath);
                         // 无效 PNG 时 Decode 返回 null，跳过该图片
                         if (bitmap == null) return null;
-                        var captured = HeadCapturer.Default.Capture(bitmap);
-                        return captured.ToBitmap();
+                        // Keep the native pixel grid instead of scaling up 8x and decoding again at 256px.
+                        using var captured = HeadCapturer.Default.Capture(bitmap, scale: 1);
+                        using var pixels = captured.Copy(SKColorType.Bgra8888);
+                        return ImageLoader.FromPremultipliedBgra(pixels);
                     });
 
                     if (image == null) return (filePath, item: (ItemViewItem?)null);
 
-                    return (filePath, item: (ItemViewItem?)new ItemViewItem()
+                    var head = new Border
                     {
-                        Content = new Border()
-                        {
-                            Background = new ImageBrush()
-                            {
-                                Stretch = Stretch.UniformToFill,
-                                Source = image
-                            },
-                            CornerRadius = new CornerRadius(6),
-                            Width = 48,
-                            Height = 48
-                        },
+                        Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill },
+                        CornerRadius = new CornerRadius(6),
+                        Width = 48,
+                        Height = 48
+                    };
+                    IconHelper.SetSampling(head, ImageSampling.NearestNeighbor);
+                    return (filePath, item: (ItemViewItem?)new ItemViewItem
+                    {
+                        Content = head,
                         Width = 48,
                         Height = 48
                     });

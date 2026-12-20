@@ -204,6 +204,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
 
         public void OnSearch(SearchInfo info, bool saveHistory = true)
         {
+            DownloadSearch.RememberSearch(this, info);
             SaveSearchType(info.Type);
             if (saveHistory)
                 SaveSearchHistory(info);

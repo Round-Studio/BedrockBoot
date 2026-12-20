@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="BedrockBoot.Views.DialogContent.DialogImportStoreMcbeContent">
+    <StackPanel Spacing="10"
+                Margin="5,0">
+        <TextBlock Name="SourceSummaryText"
+                   HorizontalAlignment="Left"
+                   TextWrapping="Wrap"
+                   MaxWidth="360" />
+
+        <CheckBox Name="IncludeUsersCheckBox"
+                  Content="{DynamicResource Dialog.ImportStore.Option.Users}"
+                  MinWidth="240"
+                  IsChecked="True"
+                  Margin="0" />
+        <CheckBox Name="IncludeSharedCheckBox"
+                  Content="{DynamicResource Dialog.ImportStore.Option.Shared}"
+                  MinWidth="240"
+                  IsChecked="True"
+                  Margin="0" />
+        <CheckBox Name="IncludePremiumCacheCheckBox"
+                  Content="{DynamicResource Dialog.ImportStore.Option.PremiumCache}"
+                  MinWidth="240"
+                  IsChecked="True"
+                  Margin="0" />
+
+        <TextBlock Text="{DynamicResource Dialog.ImportStore.Hint.NonDestructive}"
+                   Opacity="0.7"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   MaxWidth="360" />
+    </StackPanel>
+</UserControl>

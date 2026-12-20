@@ -29,4 +29,11 @@ public interface ITaskItem
     bool IsIndeterminate { get; }
 
     event Action<ITaskItem>? ProgressUpdated;
+
+    /// <summary>
+    ///     请求取消该任务（尽力而为：置取消令牌、终止子进程等），
+    ///     支持取消的任务项重写此方法，不支持的走默认实现返回 false。
+    /// </summary>
+    /// <returns>true = 已发出取消请求</returns>
+    virtual bool TryCancel() => false;
 }

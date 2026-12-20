@@ -75,12 +75,12 @@ public class ShareCore
         config.Save();
         return true;
     }
-    
+
 
     public bool BuildAllInstanceIndexData()
     {
         var versions = GameInfoHelper.GetVersionConfigs(_gameRootFolder);
-    
+
         Parallel.ForEach(versions, version =>
         {
             if(version.Info.BuildType == MinecraftBuildTypeVersion.UWP) return;
@@ -97,7 +97,7 @@ public class ShareCore
         BuildAllInstanceIndexData();
         var assetsFolder = Path.Combine(_gameRootFolder, "bedrock_assets");
         var objectFolder = Path.Combine(assetsFolder, "objects");
-        
+
         GameInfoHelper.GetVersionConfigs(_gameRootFolder).ForEach(version =>
         {
             if(version.Info.BuildType == MinecraftBuildTypeVersion.UWP) return;
@@ -105,14 +105,14 @@ public class ShareCore
             var dataFolder = Path.Combine(version.VersionPath, $"data");
             var config = new ConfigEntity<List<InstanceDataFileInfo>?>(Path.Combine(version.VersionPath!, "config",
                 "BedrockBoot2", "assets_index.json"), false);
-            
+
             config.Data.ForEach(file =>
             {
                 var hashPath = Path.Combine(objectFolder, file.Hash[0..2], file.Hash);
                 if (!File.Exists(hashPath))
                 {
                     var sourcePath = Path.Combine(dataFolder, file.FileName);
-        
+
                     if (File.Exists(sourcePath))
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(hashPath)!);
@@ -125,7 +125,7 @@ public class ShareCore
                 }
             });
         });
-        
+
         var configFile = Path.Combine(_gameRootFolder, "config", "BedrockBoot2", "config.json");
         var conf = new ConfigEntity<GameFolderConfig>(configFile);
         conf.Data.IsEnableShareData = true;
@@ -148,10 +148,19 @@ public class ShareCore
         var savedIndex = LoadIndex(GetVersionIndexPath(instance))?.Data;
         List<InstanceDataFileInfo> data;
 
-        if (savedIndex != null)
+        if (savedIndex is { Count: > 0 })
         {
-            data = savedIndex;
-            MigrateFiles(data, dataFolder, progress);
+            if (savedIndex.Count<=0)
+            {
+                data = BuildFileIndex(dataFolder, p => progress?.Invoke(0.5 * p));
+                MigrateFiles(data, dataFolder, p => progress?.Invoke(0.5 + 0.5 * p));
+                SaveIndex(GetVersionIndexPath(instance), data);
+            }
+            else
+            {
+                data = savedIndex;
+                MigrateFiles(data, dataFolder, progress);
+            }
         }
         else
         {
@@ -176,11 +185,11 @@ public class ShareCore
         if (instance.Info.BuildType == MinecraftBuildTypeVersion.UWP) return false;
 
         var data = LoadInstanceIndex(instance)?.Data;
-        if (data == null) data = LoadIndex(GetVersionIndexPath(instance))?.Data;
-        if (data == null) return false;
+        if (data is not { Count: > 0 }) data = LoadIndex(GetVersionIndexPath(instance))?.Data;
+        if (data is not { Count: > 0 }) return false;
 
         var savedIndex = LoadIndex(GetVersionIndexPath(instance))?.Data;
-        if (savedIndex != null && !IsSameIndex(data, savedIndex))
+        if (savedIndex is { Count: > 0 } && !IsSameIndex(data, savedIndex))
         {
             Console.WriteLine($@"Instance index differs from saved index, using saved index: {instance.VersionPath}");
             data = savedIndex;

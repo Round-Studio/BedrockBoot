@@ -107,6 +107,7 @@ public partial class LArkeShaderPacksManager : UserControl
                     PrimaryAction = () =>
                     {
                         File.Delete(pkg.PackPath);
+                        _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(_instance.VersionPath);
                         _allPacks = ShaderPackManager.GetShaderPacks();
                         ApplyFilter();
                     }

@@ -16,6 +16,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockLauncher.Core;
@@ -24,6 +28,23 @@ namespace BedrockBoot.Models.Helper;
 
 public class IconHelper
 {
+    internal static void SetSampling(Control target, ImageSampling sampling) =>
+        RenderOptions.SetBitmapInterpolationMode(target, sampling == ImageSampling.NearestNeighbor
+            ? BitmapInterpolationMode.None : BitmapInterpolationMode.LowQuality);
+
+    public static Task<Bitmap?> LoadGameIconAsync(ImageLoader loader, Control target, string uri, int? width = null)
+    {
+        var pixelArt = uri is "avares://BedrockBoot/Assets/Icon/Logo/Grass.png"
+            or "avares://BedrockBoot/Assets/Icon/Logo/GrassScript.png"
+            or "avares://BedrockBoot/Assets/Icon/Logo/Worktable.png"
+            or "avares://BedrockBoot/Assets/Icon/Logo/Stone.png"
+            or "avares://BedrockBoot/Assets/Icon/Logo/EndlandStone.png";
+        var sampling = pixelArt ? ImageSampling.NearestNeighbor : ImageSampling.Lanczos3;
+        SetSampling(target, sampling);
+        // Keep the original pixel grid until the final draw.
+        return loader.LoadIconAsync(uri, pixelArt ? null : width, sampling);
+    }
+
     public static string GetGameIconUrl(VersionConfig conf)
     {
         return conf.Info.GameIconType switch

@@ -150,10 +150,8 @@ public partial class DrawUpdateInstanceContent : UserControl
             var selectedUrl = currentPage?.SelectedUrl;
             if (string.IsNullOrEmpty(selectedUrl))
             {
-                if (_sources != null && _sources.Count > 0)
-                    selectedUrl = _sources[0].Url;
-                else
-                    return;
+                await ShowErrorAsync(i18n["UI.Dialog.Install.NoValidSource"]);
+                return;
             }
 
             GlobalModel.MainWindow.CloseDraw();

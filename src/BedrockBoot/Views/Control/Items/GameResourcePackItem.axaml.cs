@@ -141,7 +141,11 @@ public partial class GameResourcePackItem : UserControl
                     await Dispatcher.UIThread.InvokeAsync(() =>
                     {
                         DialogHost.Close();
-                        if (success) RefreshCallBack?.Invoke();
+                        if (success)
+                        {
+                            BedrockBoot.Views.DrawContent.DrawInstanceContent.RefreshStorage(this);
+                            RefreshCallBack?.Invoke();
+                        }
                     });
                 });
             }

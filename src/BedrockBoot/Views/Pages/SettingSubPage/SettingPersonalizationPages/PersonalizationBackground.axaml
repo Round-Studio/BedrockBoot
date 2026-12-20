@@ -5,6 +5,20 @@
              xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages.PersonalizationBackground">
+    <UserControl.Styles>
+        <Style Selector="onePointControls|SettingExpander.NoOptions /template/ onePointControls|FontIcon#PART_Chevron">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="onePointControls|SettingExpander.NoOptions /template/ Border#PATH_HeaderBackground">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="onePointControls|SettingExpander.NoOptions /template/ Border#PART_ContentClip">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="onePointControls|SettingExpander.NoOptions /template/ ContentControl#ActionContentControl">
+            <Setter Property="Margin" Value="0,0,4,0" />
+        </Style>
+    </UserControl.Styles>
     <ScrollViewer>
         <StackPanel Margin="20"
                     Spacing="8">
@@ -12,7 +26,8 @@
                        FontSize="14"
                        Text="{DynamicResource Settings.Personalization.Background.Title}" />
 
-            <onePointControls:SettingExpander Header="{DynamicResource Settings.Background.Mode.Title}"
+            <onePointControls:SettingExpander Name="BackgroundModeExpander"
+                                              Header="{DynamicResource Settings.Background.Mode.Title}"
                                               Description="{DynamicResource Settings.Background.Mode.Desc}"
                                               Glyph="&#xEC26;"
                                               IsExpanded="True">

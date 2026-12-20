@@ -30,6 +30,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Models.Style;
 using BedrockBoot.Standard.Enum.Config;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.Pages.MainSubPage;
@@ -143,7 +144,7 @@ public partial class NetworkTest : ISettingPage
                     Text = "-",
                     VerticalAlignment = VerticalAlignment.Center,
                     FontSize = 14,
-                    Background = new SolidColorBrush(Color.FromArgb(0x66, 0x80, 0x80, 0x80))
+                    Classes = { "NetworkStatus" }
                 };
                 entry.PingBox = pingBox;
 
@@ -190,7 +191,7 @@ public partial class NetworkTest : ISettingPage
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             entry.PingBox.Text = I18nManager.Instance["Settings.Download.NetworkTest.Status.Testing"];
-            entry.PingBox.Background = Brushes.Orange;
+            entry.PingBox.SetNetworkStatus(NetworkStatus.Caution);
         });
 
         try
@@ -210,7 +211,7 @@ public partial class NetworkTest : ISettingPage
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 entry.PingBox.Text = $"{elapsed} ms";
-                entry.PingBox.Background = GetLatencyBrush(elapsed, response.IsSuccessStatusCode);
+                entry.PingBox.SetNetworkStatus(NetworkStatusStyle.ForLatency(elapsed, response.IsSuccessStatusCode));
             });
         }
         catch (TaskCanceledException)
@@ -218,7 +219,7 @@ public partial class NetworkTest : ISettingPage
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 entry.PingBox.Text = I18nManager.Instance["Settings.Download.NetworkTest.Status.Timeout"];
-                entry.PingBox.Background = Brushes.DarkRed;
+                entry.PingBox.SetNetworkStatus(NetworkStatus.Critical);
             });
         }
         catch (Exception)
@@ -226,19 +227,9 @@ public partial class NetworkTest : ISettingPage
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 entry.PingBox.Text = I18nManager.Instance["Settings.Download.NetworkTest.Status.Failed"];
-                entry.PingBox.Background = Brushes.DarkRed;
+                entry.PingBox.SetNetworkStatus(NetworkStatus.Critical);
             });
         }
-    }
-
-    private static IBrush GetLatencyBrush(long ms, bool isSuccess)
-    {
-        if (!isSuccess) return Brushes.OrangeRed;
-        if (ms < 200) return Brushes.Green;
-        if (ms < 500) return Brushes.Olive;
-        if (ms < 1000) return Brushes.Orange;
-        if (ms < 3000) return Brushes.OrangeRed;
-        return Brushes.DarkRed;
     }
 
     private sealed class NetworkTestEntry

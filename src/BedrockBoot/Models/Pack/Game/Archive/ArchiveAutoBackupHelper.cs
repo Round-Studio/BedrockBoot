@@ -97,6 +97,9 @@ public static class ArchiveAutoBackupHelper
                 }
             }
 
+            if (backedUpCount > 0)
+                _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(versionConfig.VersionPath);
+
             if (backedUpCount > 0 && config.IsAutoBackupNotice)
             {
                 var title = I18nManager.Instance["Task.Archive.AutoBackup.Notice.Title"] ?? "自动存档备份";

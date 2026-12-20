@@ -62,6 +62,7 @@ public partial class TaskDownloadDllModItem : UserControl, ITaskItem
         try
         {
             await Task.Run(installer.Install);
+            _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(_instance.VersionPath);
             ProgressBar.Value = 100;
             ProgressText.Text = I18nManager.Instance["Resource.Notice.Installed"];
             IsCompleted = true;

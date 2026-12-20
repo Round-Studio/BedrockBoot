@@ -16,11 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using BedrockBoot.Models.Account.Microsoft;
 using BedrockBoot.Views.Control.Items.Xbox;
 using BedrockBoot.Views.Pages;
@@ -36,15 +33,21 @@ public partial class AccountPanel : UserControl
     public AccountPanel()
     {
         InitializeComponent();
-        UpdateAccount();
     }
 
-    public async Task UpdateAccount()
+    internal void PrepareAvatars(double scale)
+    {
+        foreach (var item in AccountList.Items)
+            if (item is ItemViewItem { Content: AccountSmallItem row })
+                _ = row.PrepareAvatarAsync(scale);
+    }
+
+    internal void UpdateAccount()
     {
         IsEdit = false;
         if (Core.Global.GlobalModel.Config.Data.IsUseMultipleUsers)
         {
-            var users = MsAccountManager.Accounts?.Accounts;
+            var users = MsAccountManager.Accounts?.Accounts ?? [];
             NullCard.IsVisible = users.Count == 0;
             var selIndex = users.FindLastIndex(user => user.BUID == MsAccountManager.Accounts?.SelectUserBUID);
 

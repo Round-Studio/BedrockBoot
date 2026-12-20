@@ -43,6 +43,17 @@ public static class GamePackageCacheIndex
         Path.Combine(PathsList.RootConfigPath, "BedrockBoot.Config", "GamePackageCache.json");
 
     private static readonly object Gate = new();
+    private static readonly string IndexLockFile = Path.Combine(PathsList.ConfigFolderPath, "GamePackageCache.index.lock");
+
+    private static IDisposable? TryAcquireIndexLock()
+    {
+        for (var attempt = 0; attempt < 20; ++attempt)
+        {
+            if (GamePackageCacheLease.TryAcquire(IndexLockFile, exclusive: true) is { } lease) return lease;
+            Thread.Sleep(25);
+        }
+        return null;
+    }
 
     public class CacheEntry
     {
@@ -53,53 +64,84 @@ public static class GamePackageCacheIndex
         [JsonPropertyName("cachedTime")] public DateTime CachedTime { get; set; }
     }
 
-    private static List<CacheEntry> Load()
+    private static List<CacheEntry>? Load()
     {
         try
         {
-            if (!File.Exists(IndexFilePath)) return new List<CacheEntry>();
-            return JsonSerializer.Deserialize<List<CacheEntry>>(File.ReadAllText(IndexFilePath))
-                   ?? new List<CacheEntry>();
+            return JsonSerializer.Deserialize<List<CacheEntry?>>(File.ReadAllText(IndexFilePath))?
+                .OfType<CacheEntry>().ToList();
+        }
+        catch (FileNotFoundException)
+        {
+            return [];
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return [];
         }
         catch (Exception ex)
         {
             Console.WriteLine($@"读取游戏包缓存索引失败: {ex.Message}");
-            return new List<CacheEntry>();
+            return null;
         }
     }
 
-    private static void Save(List<CacheEntry> entries)
+    private static bool Save(List<CacheEntry> entries)
     {
         try
         {
-            var dir = Path.GetDirectoryName(IndexFilePath);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            File.WriteAllText(IndexFilePath,
-                JsonSerializer.Serialize(entries, new JsonSerializerOptions { WriteIndented = true }));
+            CacheFiles.WriteAtomically(IndexFilePath,
+                JsonSerializer.SerializeToUtf8Bytes(entries, new JsonSerializerOptions { WriteIndented = true }));
+            return true;
         }
         catch (Exception ex)
         {
             Console.WriteLine($@"写入游戏包缓存索引失败: {ex.Message}");
+            return false;
         }
     }
 
-    /// <summary>
-    /// 查找指定版本的缓存条目。
-    /// 仅返回文件仍然存在的条目；文件已被删除的失效条目会被顺手清理。
-    /// </summary>
+    /// <summary>Returns an existing matching entry without removing entries on offline drives.</summary>
     public static CacheEntry? Find(string version, string buildType)
     {
         lock (Gate)
         {
-            var entries = Load();
-            var removed = entries.RemoveAll(x => !File.Exists(x.FilePath));
-
-            var entry = entries.Find(x =>
+            return Load()?.Find(x =>
                 string.Equals(x.Version, version, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(x.BuildType, buildType, StringComparison.OrdinalIgnoreCase));
+                string.Equals(x.BuildType, buildType, StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(x.FilePath));
+        }
+    }
 
-            if (removed > 0) Save(entries);
-            return entry;
+    /// <summary>Remove only the cache paths that this cleanup has deleted or confirmed missing.</summary>
+    public static bool ForgetMissingFiles(IEnumerable<string> paths, IReadOnlySet<string> permittedDirectories)
+    {
+        // Call only under the exclusive package lease. Enumerating unrelated entries is fine,
+        // but neither deleting nor probing paths outside the configured package roots is allowed.
+        lock (Gate)
+        {
+            using var lease = TryAcquireIndexLock();
+            if (lease == null) return false;
+            var processed = paths.ToHashSet(CacheFiles.PathComparer);
+            var entries = Load();
+            if (entries == null) return false;
+            var removed = entries.RemoveAll(x =>
+            {
+                if (string.IsNullOrWhiteSpace(x.FilePath) || !Path.IsPathFullyQualified(x.FilePath)) return false;
+                try
+                {
+                    var path = Path.GetFullPath(x.FilePath);
+                    return (processed.Contains(path) ||
+                            permittedDirectories.Contains(Path.GetDirectoryName(path)!)) &&
+                           string.Equals(Path.GetExtension(path), ".insPack", StringComparison.OrdinalIgnoreCase) &&
+                           CacheFiles.IsKnownMissing(path);
+                }
+                catch (Exception ex) when (CacheFiles.IsFileError(ex))
+                {
+                    return false;
+                }
+            });
+            return removed == 0 || Save(entries);
         }
     }
 
@@ -112,14 +154,16 @@ public static class GamePackageCacheIndex
 
         lock (Gate)
         {
-            var entries = Load();
+            using var lease = TryAcquireIndexLock();
+            if (lease == null) return;
+            var entries = Load() ?? [];
 
             // 同版本同路径的旧条目直接替换；同版本不同路径的条目保留（多个目录各有一份缓存是合法的），
             // 但 Find 只需要任意一份，故这里将最新登记的排到最前
             entries.RemoveAll(x =>
                 string.Equals(x.Version, version, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(x.BuildType, buildType, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(x.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
+                CacheFiles.PathComparer.Equals(x.FilePath, filePath));
 
             entries.Insert(0, new CacheEntry
             {

@@ -11,13 +11,19 @@
     <x:String x:Key="Shared.Action.Cancel">Отмена</x:String>
     <x:String x:Key="Shared.Action.Close">Закрыть</x:String>
     <x:String x:Key="Shared.Action.Confirm">ОК</x:String>
+    <x:String x:Key="Shared.Action.Copy">Копировать</x:String>
+    <x:String x:Key="Shared.Action.Cut">Вырезать</x:String>
     <x:String x:Key="Shared.Action.Delete">Удалить</x:String>
     <x:String x:Key="Shared.Action.Download">Скачать</x:String>
     <x:String x:Key="Shared.Action.Launch">Запустить</x:String>
     <x:String x:Key="Shared.Action.OpenFolder">Открыть папку</x:String>
+    <x:String x:Key="Shared.Action.Paste">Вставить</x:String>
+    <x:String x:Key="Shared.Action.Redo">Повторить</x:String>
     <x:String x:Key="Shared.Action.Save">Сохранить</x:String>
     <x:String x:Key="Shared.Action.Search">Поиск</x:String>
+    <x:String x:Key="Shared.Action.SelectAll">Выделить всё</x:String>
     <x:String x:Key="Shared.Action.Settings">Настройки</x:String>
+    <x:String x:Key="Shared.Action.Undo">Отменить</x:String>
 
     <x:String x:Key="Shared.Label.Information">Информация</x:String>
     <x:String x:Key="Shared.Label.Notice">Примечание</x:String>
@@ -42,6 +48,7 @@
     <x:String x:Key="MainWindow.Common.Add">Добавить</x:String>
 
     <x:String x:Key="Home.Title">Привет, добро пожаловать</x:String>
+    <x:String x:Key="Home.ContextMenu.PersonalizationHome">Настройки главной страницы</x:String>
 
     <x:String x:Key="MainPage.Nav.Home">Главная</x:String>
     <x:String x:Key="MainPage.Nav.Manager">Экземпляры</x:String>
@@ -69,6 +76,9 @@
     <x:String x:Key="Account.Empty.Title">Нет связанных аккаунтов</x:String>
     <x:String x:Key="Account.Empty.Message">В настоящее время ни одна учетная запись Xbox не связана.
 Нажмите «Привязать учетную запись» в левом верхнем углу, чтобы привязать учетную запись Xbox.</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Title">Скрывать имя и аватар в переключателе учётных записей</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Desc">Показывать имена и аватары только при открытии списка учётных записей</x:String>
+    <x:String x:Key="Account.Panel.ChooseProfile">Выбрать профиль</x:String>
     <x:String x:Key="Account.Option.AskBeforeLaunch">Попросить выбрать учетную запись перед запуском игры</x:String>
 
     <x:String x:Key="MainPage.Status.NoInstance">Нет доступных экземпляров</x:String>
@@ -82,6 +92,10 @@
     <x:String x:Key="MainWindow.TaskView.NoneTitle">Потрясающий!</x:String>
     <x:String x:Key="MainWindow.TaskView.NoneMessage">В списке задач нет задач</x:String>
     <x:String x:Key="MainWindow.Task.CountInfo">{0} Задачи</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Title">Задачи выполняются</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Content">Ещё выполняется {0} задач. Выход прервёт их. Действительно выйти?</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Exit">Выйти</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.KillAllAndExit">Прервать все задачи и выйти</x:String>
     <x:String x:Key="MainWindow.Media.NowPlaying">Играет: {0}</x:String>
     <x:String x:Key="MainWindow.Media.LauncherMuted">Лаунчер без звука</x:String>
     <x:String x:Key="MainWindow.Media.UnknownApp">Неизвестное приложение</x:String>
@@ -1194,6 +1208,23 @@
     <x:String x:Key="Import.Launcher.Description.Format">Импорт данных из программы запуска {0}...</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">Нет полезной конфигурации</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">В системе не обнаружено файлов конфигурации сторонних лаунчеров Bedrock.</x:String>
+    <x:String x:Key="Import.Store.Title.Release">Microsoft Store Minecraft Bedrock</x:String>
+    <x:String x:Key="Import.Store.Title.Preview">Microsoft Store Minecraft Bedrock Preview</x:String>
+    <x:String x:Key="Import.Store.Description.Format">Обнаружено миров: {0} · {1}</x:String>
+    <x:String x:Key="Import.Store.SelectTarget.Title">Выберите целевой экземпляр</x:String>
+    <x:String x:Key="Import.Store.Options.Title">Выберите данные для переноса</x:String>
+    <x:String x:Key="Import.Store.Notice.Title">Перенос данных Microsoft Store</x:String>
+    <x:String x:Key="Import.Store.Error.GameRunning">Minecraft сейчас запущен. Закройте игру перед переносом.</x:String>
+    <x:String x:Key="Import.Store.Error.NoTarget">Сначала выберите целевой экземпляр.</x:String>
+    <x:String x:Key="Import.Store.Error.SameDirectory">Исходный каталог совпадает с каталогом данных целевого экземпляра.</x:String>
+    <x:String x:Key="Import.Store.Error.NoOption">Выберите хотя бы один пункт для переноса.</x:String>
+    <x:String x:Key="Import.Store.Success.Format">Перенесено файлов: {0} в экземпляр «{1}».</x:String>
+    <x:String x:Key="Import.Store.Failed.Format">Ошибка переноса: {0}</x:String>
+    <x:String x:Key="Dialog.ImportStore.Summary.Format">Источник: {0} (обнаружено миров: {1})</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Users">Миры, настройки и скины пользователей (Users)</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Shared">Общие наборы ресурсов, поведения и скинов (Users/Shared)</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.PremiumCache">Кэш магазина и лицензии (premium_cache / *.ent)</x:String>
+    <x:String x:Key="Dialog.ImportStore.Hint.NonDestructive">Копирование выполняется слиянием без удаления: существующие миры и папка mods/ в целевом экземпляре сохраняются.</x:String>
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">Открыть главное окно</x:String>
     <x:String x:Key="Tray.Menu.Exit">Выход</x:String>
@@ -1249,6 +1280,11 @@
     <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">Не установлен</x:String>
     <x:String x:Key="Dialog.LoaderView.Mods.Count">Моды</x:String>
     <x:String x:Key="Dialog.LoaderView.Intro.Title">Описание</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaGame">Оригинальная игра</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaLoaderOnly">Только штатный загрузчик</x:String>
+    <x:String x:Key="Task.Game.Error.ChangeSource">Сменить источник загрузки</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoSources">Нет доступных источников загрузки</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">Доступные версии не найдены</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">Установить</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">Пример:</x:String>

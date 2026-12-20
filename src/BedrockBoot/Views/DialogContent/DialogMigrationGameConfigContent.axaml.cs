@@ -44,7 +44,55 @@ public partial class DialogMigrationGameConfigContent : UserControl
         StartMigration(conf);
     }
 
+    public DialogMigrationGameConfigContent(
+        StoreMcbeMigrationConfig conf,
+        Action<StoreMcbeMigrationResult?, Exception?>? onCompleted = null) : this()
+    {
+        StartStoreMigration(conf, onCompleted);
+    }
+
     private static I18nManager i18n => I18nManager.Instance;
+
+    private void StartStoreMigration(
+        StoreMcbeMigrationConfig conf,
+        Action<StoreMcbeMigrationResult?, Exception?>? onCompleted)
+    {
+        Task.Run(async () =>
+        {
+            StoreMcbeMigrationResult? result = null;
+            Exception? error = null;
+            try
+            {
+                var reporter = new Progress<MigrationProgress>(progress =>
+                {
+                    Dispatcher.UIThread.Invoke(() =>
+                    {
+                        if (MigrationProgressBar.IsIndeterminate)
+                            MigrationProgressBar.IsIndeterminate = false;
+
+                        MigrationProgressBar.Value = progress.Percentage;
+                        MigrationProgressText.Text =
+                            $"{i18n["Instance.Isolation.Migrating"]} ({progress.Percentage:F2} %)";
+                    });
+                });
+
+                result = await StoreMcbeMigration.MigrateAsync(conf, reporter);
+            }
+            catch (Exception ex)
+            {
+                error = ex;
+                Console.WriteLine($@"Store MCBE migration failed: {ex.Message}");
+            }
+            finally
+            {
+                Dispatcher.UIThread.Invoke(() =>
+                {
+                    DialogHost.Close();
+                    onCompleted?.Invoke(result, error);
+                });
+            }
+        });
+    }
 
     private void StartMigration(MigrationConfig conf)
     {

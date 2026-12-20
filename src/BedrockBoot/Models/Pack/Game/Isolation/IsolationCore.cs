@@ -52,24 +52,29 @@ public class IsolationCore
 
     public static string GetRealPath(VersionConfig versionConfig)
     {
-        var sharedFolder = Path.Combine(versionConfig.VersionPath,
-            versionConfig.Info.VersionType == MinecraftGameTypeVersion.Release
-                ? "Minecraft Bedrock"
-                : "Minecraft Bedrock Preview");
+        var realConfig = versionConfig.Config.IsolatedConfig.IsolatedType == ConfigType.Public
+            ? GlobalModel.Config.Data.PublicGameConfig
+            : versionConfig.Config.IsolatedConfig.InstanceFolderConfig;
         
         if (versionConfig.Config.IsVersionIsolated)
         {
-            if (versionConfig.Config.IsolationFolderPolicy == CatalogStrategyEnum.Independence ||
-                (versionConfig.Config.IsolationFolderPolicy == CatalogStrategyEnum.FollowTheBigPicture &&
-                 GlobalModel.Config.Data.CatalogStrategy == CatalogStrategyEnum.Independence))
+            if ((int)realConfig.PublicDataFolderType >= 5)
             {
-                return Path.Combine(versionConfig.VersionPath, "config", "BedrockBoot2", "isolation");
+                return realConfig.PublicSelectFolder;
             }
-            else if (versionConfig.Config.IsolationFolderPolicy == CatalogStrategyEnum.Shares ||
-                     (versionConfig.Config.IsolationFolderPolicy == CatalogStrategyEnum.FollowTheBigPicture &&
-                      GlobalModel.Config.Data.CatalogStrategy == CatalogStrategyEnum.Shares))
+            else
             {
-                return sharedFolder;
+                return realConfig.PublicDataFolderType switch
+                {
+                    GamePublicDataFolderType.Instance => Path.Combine(versionConfig.VersionPath,"config","BedrockBoot2","isolation"),
+                    GamePublicDataFolderType.ProcessFolder => Path.Combine(versionConfig.VersionPath,
+                        versionConfig.Info.VersionType == MinecraftGameTypeVersion.Release
+                            ? "Minecraft Bedrock"
+                            : "Minecraft Bedrock Preview"),
+                    GamePublicDataFolderType.GameRootFolder => Path.Combine(versionConfig.VersionsRootPath,"bedrock_public"),
+                    GamePublicDataFolderType.LauncherPublicFolder => PathsList.GamePublicRootPath,
+                    GamePublicDataFolderType.OriginalGameCatalog => GetInstanceConfigRootPath(versionConfig)
+                };
             }
         }
 
@@ -176,6 +181,46 @@ public class IsolationCore
             if (Directory.Exists(legacy)) return legacy;
         }
         return users;
+    }
+
+    internal static IEnumerable<string> ExternalStorageFolders(VersionConfig versionConfig)
+    {
+        var root = GetRealPath(versionConfig);
+        var relative = Path.GetRelativePath(versionConfig.VersionPath!, root);
+        if (!Path.IsPathRooted(relative) && relative != ".." &&
+            !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            yield break;
+
+        if (!CacheFiles.IsPlainDirectory(root)) yield break;
+        foreach (var content in StorageContentFolders(versionConfig, root))
+        {
+            yield return Path.Combine(content, "minecraftWorlds");
+            yield return Path.Combine(content, "Screenshots");
+            yield return Path.Combine(content, "resource_packs");
+            yield return Path.Combine(content, "development_resource_packs");
+            yield return Path.Combine(content, "behavior_packs");
+            yield return Path.Combine(content, "development_behavior_packs");
+        }
+    }
+
+    private static IEnumerable<string> StorageContentFolders(VersionConfig config, string root)
+    {
+        if (config.Info.BuildType == MinecraftBuildTypeVersion.UWP)
+        {
+            yield return Path.Combine(root, "LocalState", "games", "com.mojang");
+            yield break;
+        }
+
+        var users = Path.Combine(root, "Users");
+        var userRoots = config.Info.VersionType is MinecraftGameTypeVersion.Preview or MinecraftGameTypeVersion.Beta
+            ? new[] { users, Path.Combine(root, " Preview", "Users") }
+            : new[] { users };
+        foreach (var userRoot in userRoots)
+        {
+            if (!CacheFiles.IsPlainDirectory(userRoot)) continue;
+            foreach (var profile in Directory.EnumerateDirectories(userRoot))
+                yield return Path.Combine(profile, "games", "com.mojang");
+        }
     }
 
     private static string GetInstanceFolderPath(VersionConfig versionConfig, string folder, string user = "Shared")

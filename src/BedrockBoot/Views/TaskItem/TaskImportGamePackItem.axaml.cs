@@ -115,6 +115,8 @@ public partial class TaskImportGamePackItem : UserControl, ITaskItem
         try
         {
             await body.Install(InstallFolder, InstallName, token);
+            if (!token.IsCancellationRequested)
+                _ = BedrockBoot.Models.Helper.StorageRefresh.InstalledAsync(InstallFolder, InstallName);
         }
         catch (Exception e)
         {
@@ -158,6 +160,13 @@ public partial class TaskImportGamePackItem : UserControl, ITaskItem
 
     private void CancelButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        _cts?.Cancel();
+        TryCancel();
+    }
+
+    public bool TryCancel()
+    {
+        if (_cts == null || _cts.IsCancellationRequested) return false;
+        _cts.Cancel();
+        return true;
     }
 }

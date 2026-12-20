@@ -3,54 +3,64 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
-             xmlns:view="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.View;assembly=OnePointUI.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="BedrockBoot.Views.DialogContent.Install.DialogGameInstallInfoContent">
-    <Grid MinWidth="700">
-        <StackPanel Spacing="8">
-            <TextBlock FontWeight="Bold"
-                       FontSize="14"
-                       Text="{DynamicResource Dialog.GameInstallInfo.Title}" />
+    <Grid MinWidth="700" MaxHeight="460" ColumnDefinitions="*,*" ColumnSpacing="20">
+        <Grid RowDefinitions="Auto,*" RowSpacing="8">
+            <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock FontWeight="Bold" FontSize="14"
+                               Text="{DynamicResource Dialog.GameInstallInfo.Group.Source}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4"
+                                Name="FailedSources" IsVisible="False" Opacity="0.8">
+                        <TextBlock Text="{DynamicResource Download.Source.Failed}" />
+                        <TextBlock Name="FailedSourceCount" />
+                    </StackPanel>
+                </Grid>
+                <CheckBox Name="IsUsePackIns"
+                          Content="{DynamicResource Dialog.GameInstallInfo.Option.UseLocalCache}"
+                          IsVisible="False"
+                          IsCheckedChanged="IsUsePackIns_OnIsCheckedChanged"
+                          Margin="0" />
+            </StackPanel>
 
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" MaxWidth="346" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                
-                <StackPanel Grid.Column="0"
-                            Spacing="8">
+            <Grid Grid.Row="1" Name="SourceGrid" RowDefinitions="Auto,*">
+                <TextBlock Name="NoSourcesText" IsVisible="False" Margin="0,8"
+                           TextWrapping="Wrap" Opacity="0.8"
+                           Text="{DynamicResource Dialog.GameInstallInfo.NoSources}" />
+                <!-- OnePointUI 的滚动条覆盖在内容上，预留 12 宽度、4 右边距和 4 间隔。 -->
+                <ListBox Grid.Row="1" Name="SourceSelBox"
+                         Padding="0,0,20,0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         ScrollViewer.AllowAutoHide="False"
+                         ScrollViewer.IsScrollChainingEnabled="False">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                </ListBox>
+                <onePointControls:ProgressRing Grid.Row="1" HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False"
+                                               Width="36" Height="36"
+                                               Name="LoadRing" />
+            </Grid>
+        </Grid>
+
+        <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="8">
+            <TextBlock FontWeight="Bold" FontSize="14"
+                       Text="{DynamicResource Dialog.GameInstallInfo.Title}" />
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                          IsScrollChainingEnabled="False">
+                <StackPanel Spacing="8" Margin="0,0,8,0">
                     <TextBlock Opacity="0.8"
                                TextWrapping="WrapWithOverflow"
                                Text="{DynamicResource Dialog.GameInstallInfo.InstanceName}" />
                     <TextBox Name="InstallName"
                              HorizontalAlignment="Stretch" />
-                    
-                    <TextBlock FontWeight="Bold"
-                               FontSize="14"
-                               Text="{DynamicResource Dialog.GameInstallInfo.Group.Source}" />
 
-                    <CheckBox Name="IsUsePackIns"
-                              Content="{DynamicResource Dialog.GameInstallInfo.Option.UseLocalCache}"
-                              IsVisible="False"
-                              IsCheckedChanged="IsUsePackIns_OnIsCheckedChanged"
-                              Margin="0">
-                    </CheckBox>
-
-                    <Grid Name="SourceGrid">
-                        <ListBox Name="SourceSelBox"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 HorizontalAlignment="Stretch" />
-
-                        <onePointControls:ProgressRing HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"
-                                                       Width="36" Height="36"
-                                                       Name="LoadRing" />
-                    </Grid>
-                </StackPanel>
-                
-                <StackPanel Grid.Column="1"
-                            Spacing="8">
                     <TextBlock Opacity="0.8"
                                TextWrapping="WrapWithOverflow"
                                Text="{DynamicResource Dialog.GameInstallInfo.InstallFolder}" />
@@ -62,7 +72,7 @@
                     <TextBlock FontWeight="Bold"
                                FontSize="14"
                                Text="模组加载器" />
-                    
+
                     <ListBox Margin="-4,0"
                              Name="ModLoadersBox"
                              SelectionChanged="ModLoadersBox_OnSelectionChanged">
@@ -78,7 +88,7 @@
                                   Name="LeviLaminaVersionChooseBox"></ComboBox>
                     </StackPanel>
                 </StackPanel>
-            </Grid>
-        </StackPanel>
+            </ScrollViewer>
+        </Grid>
     </Grid>
 </UserControl>

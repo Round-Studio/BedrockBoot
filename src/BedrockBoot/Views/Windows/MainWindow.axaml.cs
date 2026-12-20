@@ -92,7 +92,7 @@ public partial class MainWindow : Window
     #region 字段
 
     private static List<string> _installedFontNames;
-    private ImageLoader _imageLoader = new();
+    private readonly ScaledIcon _accountIcon;
 
     private bool _ctrlPressed = false;
     public int DrawMarginLR = 10;
@@ -166,7 +166,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _accountIcon = new ScaledIcon(AccountHeaderImage, image =>
+            AccountHeaderImage.Background = image == null ? null : new ImageBrush(image));
         DialogHost.SetHost(DialogHost);
+        ScalingChanged += (_, _) => PrepareAccountAvatars();
         UpdateZoom();
         GlobalModel.MainWindow = this;
 
@@ -763,6 +766,13 @@ public partial class MainWindow : Window
     {
         var zoom = UIZoomExtensions.ToScale(Core.Global.GlobalModel.Config.Data.UIZoom);
         MainLayoutTransformControl.LayoutTransform = new ScaleTransform(zoom, zoom);
+        PrepareAccountAvatars();
+    }
+
+    private void PrepareAccountAvatars()
+    {
+        if (AccountBtn.IsVisible)
+            AccountPanelControl.PrepareAvatars(RenderScaling * ScaledIcon.LayoutScale(MainLayoutTransformControl));
     }
 
     public async Task UpdateAccount(bool b = false)
@@ -770,16 +780,19 @@ public partial class MainWindow : Window
         AccountBtn.IsVisible = Core.Global.GlobalModel.Config.Data.IsUseMultipleUsers;
         if (Core.Global.GlobalModel.Config.Data.IsUseMultipleUsers)
         {
-            var users = MsAccountManager.Accounts?.Accounts;
+            var users = MsAccountManager.Accounts?.Accounts ?? [];
             var selIndex = users.FindLastIndex(user => user.BUID == MsAccountManager.Accounts?.SelectUserBUID);
-            AccountHeaderImage.Background = new ImageBrush
-            {
-                Source = await _imageLoader.LoadIconAsync(users[selIndex].UserIconUrl)
-            };
-            AccountName.Text = users[selIndex].UserName;
+            if (!b) AccountPanelControl.UpdateAccount();
+            var selected = selIndex >= 0 ? users[selIndex] : null;
+            var showAccount = !Core.Global.GlobalModel.Config.Data.HideAccountDetailsInSwitcher;
+            AccountHeaderImage.IsVisible = showAccount;
+            AccountName.IsVisible = showAccount;
+            ChooseProfileLabel.IsVisible = !showAccount;
+            AccountName.Text = showAccount ? selected?.UserName : null;
+            var header = _accountIcon.SetAsync(showAccount ? selected?.UserIconUrl : null);
+            PrepareAccountAvatars();
+            await header;
         }
-
-        if (!b) await AccountPanelControl.UpdateAccount();
     }
 
     #endregion
@@ -1089,8 +1102,31 @@ public partial class MainWindow : Window
         SearchOverlay.Open(prefill);
     }
 
+    private bool _isClosingConfirmed;
+
     private void Window_OnClosing(object? sender, WindowClosingEventArgs e)
     {
+        // 用户在任务确认框里选了任一退出方式后重入的 Close()，直接走收尾不再询问；
+        // 「终止所有任务并退出」的任务取消已在守卫里完成，这里只负责退出
+        if (!_isClosingConfirmed)
+        {
+            var allowed = WindowClosingGuard.TryConfirmClose(this, () =>
+            {
+                _isClosingConfirmed = true;
+                Close();
+            }, () =>
+            {
+                _isClosingConfirmed = true;
+                Close();
+            });
+
+            if (!allowed)
+            {
+                e.Cancel = true;
+                return;
+            }
+        }
+
         Core.Global.GlobalModel.Config.Data.WindowInfo = new WindowInfo
         {
             Width = Bounds.Width,
@@ -1176,9 +1212,9 @@ public partial class MainWindow : Window
 
     private void CloseBtn_OnClick(object? sender, RoutedEventArgs e)
     {
+        // 只触发关闭流程：守卫询问、收尾都在 Window_OnClosing 里统一处理，
+        // 这里不能直接 Environment.Exit——会绕过 Closing 拦截，任务确认框还没弹进程就没了
         Close();
-
-        Environment.Exit(0);
     }
 
     private void CloseBorderBtn_OnClick(object? sender, RoutedEventArgs e)

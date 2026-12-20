@@ -20,6 +20,13 @@
                                           IsClickable="True"
                                           Glyph="&#xE8FA;" />
 
+            <onePointControls:SettingCard Header="{DynamicResource Account.Option.HideInSwitcher.Title}"
+                                          Description="{DynamicResource Account.Option.HideInSwitcher.Desc}"
+                                          Glyph="&#xE8F8;">
+                <ToggleSwitch Name="HideAccountDetailsInSwitcher"
+                              IsCheckedChanged="HideAccountDetailsInSwitcher_OnIsCheckedChanged" />
+            </onePointControls:SettingCard>
+
             <Grid>
                 <StackPanel Name="AccountPanel"
                             Spacing="8" />

@@ -31,6 +31,7 @@ using BedrockBoot.Standard.Entity.Task;
 using BedrockBoot.Standard.Interface.Platform.Game;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Pack.Game.ShareData;
+using BedrockBoot.Models.Pack.Game.Instance;
 using BedrockBoot.Views.Pages.MainSubPage;
 using BedrockLauncher.Core;
 using BedrockLauncher.Core.CoreOption;
@@ -50,7 +51,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
     private string _taskStatusText = "";
     private string _taskTitle = "";
     private bool _taskIsCompleted;
-    private bool _taskIsIndeterminate = true;
+    private bool _taskIsIndeterminate;
     private double _shareProgress;
     private int _shareProgressPosted;
 
@@ -72,10 +73,26 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
     protected void ReportProgress(double progress, string statusText, bool isIndeterminate = false)
     {
+        progress = Math.Clamp(progress, 0, 100);
         _taskProgress = progress;
         _taskStatusText = statusText;
         _taskIsIndeterminate = isIndeterminate;
         if (progress >= 100) _taskIsCompleted = true;
+
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            MainProgressBar.IsIndeterminate = isIndeterminate;
+            MainProgressBar.Value = progress;
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                MainProgressBar.IsIndeterminate = isIndeterminate;
+                MainProgressBar.Value = progress;
+            });
+        }
+
         ProgressUpdated?.Invoke(this);
     }
 
@@ -119,6 +136,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
     private bool _installCompleted;
     private bool _installFailed;
+    private string? _installLeviLaminaVersion;
     private bool _installCanceled;
 
     private void InitializeDownloader()
@@ -145,6 +163,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         _downloader.ErrorOccurred = (title, message, ex) =>
             Dispatcher.UIThread.Invoke(() =>
             {
+                if (_installFailed || _cancellationTokenSource?.IsCancellationRequested == true) return;
                 _installFailed = true;
                 ShowErrorDialog(title, message, ex);
             });
@@ -205,6 +224,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
                 InsShareDataBar.Value = 0;
             });
 
+            using var lease = SharedAssetStorage.BeginChange(gameRoot);
             new ShareCore(gameRoot).MigrateInstanceToShareData(instance, UpdateShareProgress);
             UpdateShareProgress(1);
         }
@@ -280,7 +300,12 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
             // 安装成功后才检测资源共享：在 installed 回调之前完成合并，
             // 这样刷新版本列表和接力安装 LeviLamina 看到的都是合并后的实例
-            if (_installCompleted && !_installFailed && !_installCanceled) MigrateShareData();
+            if (IsInstallSucceeded)
+            {
+                MigrateShareData();
+                _ = BedrockBoot.Models.Helper.StorageRefresh.InstalledAsync(InstallFolder, GameName,
+                    HasShareData && BuildInfo.BuildType != MinecraftBuildTypeVersion.UWP);
+            }
 
             // 无论成功、失败还是取消都要回调，由调用方按 IsInstallSucceeded 决定后续动作
             installed?.Invoke();
@@ -363,14 +388,20 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         if (ex != null)
             message += $"\n\n{string.Format(I18nManager.Instance["Task.Game.Error.Detail"], ex.Message)}";
 
-        DialogHost.Show(new DialogInfo
-        {
-            Title = title,
-            Content = message,
-            CloseButtonText = I18nManager.Instance["MainWindow.Common.Confirm"],
-            AccountButton = DialogButtons.CloseButton
-        });
+        DialogHost.Show(CreateDownloadErrorDialog(title, message, () =>
+            new InstanceInstaller(BuildInfo).Install(_installLeviLaminaVersion, GameName, InstallFolder)));
     }
+
+    internal static DialogInfo CreateDownloadErrorDialog(string title, string message, Action changeSource) => new()
+    {
+        Title = title,
+        Content = message,
+        // OnePointUI 最右侧的按钮使用 CloseButton 槽位。
+        CloseButtonText = I18nManager.Instance["Task.Game.Error.ChangeSource"],
+        CloseAction = changeSource,
+        AccountButton = DialogButtons.CloseButton,
+        SecondaryButtonText = I18nManager.Instance["MainWindow.Common.Confirm"]
+    };
 
     public static void Install(
         BuildInfo info,
@@ -386,7 +417,10 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
             string.Format(I18nManager.Instance["Task.Game.Notice.Added"], gameName),
             NoticeType.Info);
 
-        var body = new TaskDownloadGameItem(info, url, isUsePack, dir, gameName);
+        var body = new TaskDownloadGameItem(info, url, isUsePack, dir, gameName)
+        {
+            _installLeviLaminaVersion = installLeviLaminaVersion
+        };
         var tuid = GlobalModel.TaskManager.AddTask(body);
 
         body.Install(() => Dispatcher.UIThread.Post(() =>
@@ -471,10 +505,19 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
         if (sender is Button button) button.IsEnabled = false;
 
+        TryCancel();
+    }
+
+    /// <summary>请求取消安装，UI 反馈由进度文本自行刷新（退出场景没有 UI 可刷）</summary>
+    public bool TryCancel()
+    {
+        if (_cancellationTokenSource == null || _cancellationTokenSource.IsCancellationRequested) return false;
+
         var cancelling = I18nManager.Instance["Task.Game.Status.Cancelling"];
         MainText.Text = cancelling;
         ReportProgress(_taskProgress, cancelling, _taskIsIndeterminate);
 
         _cancellationTokenSource.Cancel();
+        return true;
     }
 }

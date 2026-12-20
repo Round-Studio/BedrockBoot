@@ -48,6 +48,8 @@ public partial class SavesView : UserControl
         AddHandler(DragDrop.DropEvent, SavesView_OnDrop);
     }
 
+    public Action<ArchiveInfo>? BackupAction { get; set; }
+
     public SavesView(VersionConfig versionInfo) : this()
     {
         VersionInfo = versionInfo;
@@ -89,12 +91,15 @@ public partial class SavesView : UserControl
         NullBox.IsVisible = saves.Count <= 0;
 
         foreach (var save in saves)
+        {
             SavesBox.Children.Add(new ArchiveItem(save)
             {
+                BackupAction = () => BackupAction?.Invoke(save),
                 EditAction = () =>
                     EditAction?.Invoke(save),
                 RefreshCallBack = UpdateUI
             });
+        }
     }
 
     public void UpdateTemplates(List<ResourcePackManifest> resPacks)

@@ -27,7 +27,6 @@ using BedrockBoot.Localization.Avalonia;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Enum;
 using BedrockBoot.Standard.Enum.Type;
-using BedrockBoot.Standard.Helper;
 using BedrockBoot.Entity;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Style;
@@ -150,12 +149,6 @@ public class App : Application
             // validation plugin is disabled by default and no longer needs to be removed.
 
             Window window = null;
-
-            Core.Global.GlobalModel.Config.AddAfterSaveCallback(entity =>
-            {
-                IsolationPolicyHelper.PublicCatalogStrategy = Core.Global.GlobalModel.Config.Data.CatalogStrategy;
-            });
-            IsolationPolicyHelper.PublicCatalogStrategy = Core.Global.GlobalModel.Config.Data.CatalogStrategy;
 
             switch (Models.Global.GlobalModel.AppRunType)
             {

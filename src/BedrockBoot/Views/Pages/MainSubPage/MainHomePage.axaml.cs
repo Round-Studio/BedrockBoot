@@ -35,6 +35,7 @@ using BedrockBoot.Style.Widgets;
 using BedrockBoot.Views.Control.Widgets;
 using BedrockBoot.Views.Control.Widgets.DesktopWidgets;
 using BedrockBoot.Views.DrawContent;
+using BedrockBoot.Views.Pages.SettingSubPage.SettingPersonalizationPages;
 using GlobalModel = BedrockBoot.Core.Global.GlobalModel;
 
 namespace BedrockBoot.Views.Pages.MainSubPage;
@@ -163,6 +164,7 @@ public partial class MainHomePage : BedrockBootPage
                     workspace.ImportLayout(File.ReadAllText(PathsList.WidgetsConfigPath));
 
                 workspace.AddWidgetCallOn += (sender, args) => OpenAddWidgetDrawer();
+                workspace.OpenHomeSettingsCallOn += (_, _) => OpenPersonalizationHomeSettings();
                 workspace.LayoutChanged += (sender, args) =>
                 {
                     var json = workspace.ExportLayout();
@@ -192,5 +194,26 @@ public partial class MainHomePage : BedrockBootPage
         Models.Global.GlobalModel.MainWindow.OpenDraw(
             new DrawAddWidgetContent(),
             I18nManager.Instance["Widget.Previewer.AddWidget"]);
+    }
+
+    private void OpenHomeSettingsMenuItem_OnClick(object? sender, RoutedEventArgs e)
+        => OpenPersonalizationHomeSettings();
+
+    /// <summary>跳转到"设置 - 个性化 - 主页"。</summary>
+    public static void OpenPersonalizationHomeSettings()
+    {
+        var main = MainPage.Instance;
+        if (main == null) return;
+
+        main.SelectTagPage("main:setting");
+
+        try
+        {
+            MainSettingPage.NavigateTo(new PersonalizationHome());
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"打开个性化主页设置失败: {ex.Message}");
+        }
     }
 }

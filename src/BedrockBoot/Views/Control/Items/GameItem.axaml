@@ -6,7 +6,7 @@
              mc:Ignorable="d" d:DesignWidth="400"
              x:Class="BedrockBoot.Views.Control.Items.GameItem">
     <UserControl.Styles>
-        <Style Selector="onePointControls|LabelBox.VersionMetadata">
+        <Style Selector="StackPanel#HeaderLabelsPanel onePointControls|LabelBox">
             <Setter Property="Background" Value="{DynamicResource InstanceVersionLabelBrush}" />
         </Style>
     </UserControl.Styles>
@@ -27,11 +27,6 @@
                             Name="HeaderLabelsPanel"
                             VerticalAlignment="Center"
                             IsVisible="False" />
-
-                <StackPanel Orientation="Horizontal"
-                            Spacing="8"
-                            Name="ModLoadersPanel">
-                </StackPanel>
 
                 <onePointControls:LabelBox Text="{DynamicResource Manager.GameItem.EditModel}"
                                            Background="Purple"

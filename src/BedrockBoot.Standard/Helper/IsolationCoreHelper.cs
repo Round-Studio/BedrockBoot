@@ -16,11 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-namespace BedrockBoot.Standard.Enum.Config;
+using BedrockBoot.Standard.Entity.Game;
 
-public enum CatalogStrategyEnum
+namespace BedrockBoot.Standard.Helper;
+
+public class IsolationCoreHelper
 {
-    FollowTheBigPicture,
-    Independence,
-    Shares
+    public static Func<VersionConfig,string> GetRealFolderFunc { get; set; }
 }

@@ -19,11 +19,65 @@
             <TextBlock Margin="5, 0"
                        FontWeight="Bold"
                        FontSize="14"
-                       Text="{DynamicResource Settings.Folders.Group.List}" />
+                       Text="游戏目录" />
 
             <StackPanel Spacing="8"
                         Margin="5, 0"
                         Name="ListBox" />
+
+            <TextBlock Margin="5, 0"
+                       FontWeight="Bold"
+                       FontSize="14"
+                       Text="数据目录" />
+            
+            <onePointControls:SettingExpander Margin="5, 0"
+                                              Glyph="&#xE8EC;"
+                                              Header="全局数据目录 (GDK)"
+                                              Description="游戏存放存档，资源包，行为包等文件所使用的数据目录">
+                <onePointControls:SettingExpander.RightContent>
+                    <ComboBox SelectedIndex="0"
+                              MinWidth="200"
+                              Name="DataFolder"
+                              SelectionChanged="DataFolder_OnSelectionChanged">
+                        <ComboBoxItem Content="独立于实例"></ComboBoxItem>
+                        <ComboBoxItem Content="进程根目录"></ComboBoxItem>
+                        <ComboBoxItem Content="游戏根目录"></ComboBoxItem>
+                        <ComboBoxItem Content="全局游戏目录"></ComboBoxItem>
+                        <ComboBoxItem Content="官方游戏目录"></ComboBoxItem>
+                    </ComboBox>
+                </onePointControls:SettingExpander.RightContent>
+                <StackPanel>
+                    <onePointControls:SettingCard Header="添加自定义目录"
+                                                  Glyph="">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8">
+                            <Button Content="删除当前目录"
+                                    IsEnabled="False"
+                                    Padding="12,6"
+                                    Name="DeleteFolderBtn"
+                                    Click="DeleteFolderBtn_OnClick"></Button>
+                            <Button Classes="Accent"
+                                    Content="添加目录"
+                                    Padding="12,6"
+                                    Name="AddDataFolder"
+                                    Click="AddDataFolder_OnClick"></Button>
+                        </StackPanel>
+                    </onePointControls:SettingCard>
+                </StackPanel>
+            </onePointControls:SettingExpander>
+                
+            <StackPanel Margin="5,0">
+                <TextBlock Text="独立于实例：将游戏数据文件存放在 BedrockBoot 专属的游戏数据目录中，每个实例不相互影响。"
+                           Opacity="0.6" />
+                <TextBlock Text="进程根目录：将游戏数据文件存放在与 Minecraft.Windows.exe 同级的数据目录，通常与其他基岩版启动器互通。"
+                           Opacity="0.6" />
+                <TextBlock Text="游戏根目录：将游戏数据文件存放在总实例目录下，即与 bedrock_versions 目录同级下的数据目录。"
+                           Opacity="0.6" />
+                <TextBlock Text="全局游戏目录：将游戏数据文件存放在 BedrockBoot 共用目录下。"
+                           Opacity="0.6" />
+                <TextBlock Text="官方游戏目录：将游戏数据文件存放在原版 Minecraft Bedrock 目录下。"
+                           Opacity="0.6" />
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

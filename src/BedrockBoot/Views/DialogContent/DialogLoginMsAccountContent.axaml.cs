@@ -17,19 +17,15 @@
  */
 
 using System;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
-using BedrockBoot.Models.Global;
-using OnePointUI.Avalonia.Base.Entry;
 
 namespace BedrockBoot.Views.DialogContent;
 
 public partial class DialogLoginMsAccountContent : UserControl
 {
-    private string _code;
+    private string? _code;
 
     public DialogLoginMsAccountContent()
     {
@@ -38,7 +34,8 @@ public partial class DialogLoginMsAccountContent : UserControl
 
     public void SetCopyCode(string code, string link)
     {
-        LinkBox.IsVisible = true;
+        CopyAndOpenHint.IsVisible = true;
+        LinkBox.IsVisible = false;
         LinkBtn.NavigateUri = new Uri(link);
 
         CodeCopyBtn.Content = code;
@@ -46,15 +43,30 @@ public partial class DialogLoginMsAccountContent : UserControl
         _code = code;
     }
 
-    private void CodeCopyBtn_OnClick(object? sender, RoutedEventArgs e)
+    private async void CodeCopyBtn_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrEmpty(_code)) return;
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (string.IsNullOrEmpty(_code) || topLevel is null || LinkBtn.NavigateUri is not { } uri) return;
 
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-
-        if (clipboard is not null)
+        CodeCopyBtn.IsEnabled = false;
+        try
         {
-            clipboard.SetTextAsync(_code);
+            if (topLevel.Clipboard is { } clipboard)
+                await clipboard.SetTextAsync(_code);
+
+            if (!CopyAndOpenHint.IsVisible || TopLevel.GetTopLevel(this) != topLevel) return;
+
+            await topLevel.Launcher.LaunchUriAsync(uri);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+        finally
+        {
+            CodeCopyBtn.IsEnabled = true;
+            CopyAndOpenHint.IsVisible = false;
+            LinkBox.IsVisible = true;
         }
     }
 }

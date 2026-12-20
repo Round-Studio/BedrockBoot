@@ -11,13 +11,19 @@
     <x:String x:Key="Shared.Action.Cancel">キャンセル</x:String>
     <x:String x:Key="Shared.Action.Close">閉じる</x:String>
     <x:String x:Key="Shared.Action.Confirm">確認</x:String>
+    <x:String x:Key="Shared.Action.Copy">コピー</x:String>
+    <x:String x:Key="Shared.Action.Cut">切り取り</x:String>
     <x:String x:Key="Shared.Action.Delete">削除</x:String>
     <x:String x:Key="Shared.Action.Download">ダウンロード</x:String>
     <x:String x:Key="Shared.Action.Launch">起動</x:String>
     <x:String x:Key="Shared.Action.OpenFolder">フォルダを開く</x:String>
+    <x:String x:Key="Shared.Action.Paste">貼り付け</x:String>
+    <x:String x:Key="Shared.Action.Redo">やり直し</x:String>
     <x:String x:Key="Shared.Action.Save">保存</x:String>
     <x:String x:Key="Shared.Action.Search">検索</x:String>
+    <x:String x:Key="Shared.Action.SelectAll">すべて選択</x:String>
     <x:String x:Key="Shared.Action.Settings">設定</x:String>
+    <x:String x:Key="Shared.Action.Undo">元に戻す</x:String>
 
     <x:String x:Key="Shared.Label.Information">情報</x:String>
     <x:String x:Key="Shared.Label.Notice">注意</x:String>
@@ -42,6 +48,7 @@
     <x:String x:Key="MainWindow.Common.Add">追加</x:String>
 
     <x:String x:Key="Home.Title">こんにちは、お帰りなさい</x:String>
+    <x:String x:Key="Home.ContextMenu.PersonalizationHome">ホーム設定</x:String>
 
     <x:String x:Key="MainPage.Nav.Home">ホーム</x:String>
     <x:String x:Key="MainPage.Nav.Manager">インスタンス</x:String>
@@ -68,6 +75,9 @@
     <x:String x:Key="Account.Action.LinkXbox">Xbox アカウントをリンク</x:String>
     <x:String x:Key="Account.Empty.Title">アカウントがリンクされていません</x:String>
     <x:String x:Key="Account.Empty.Message">現在 Xbox アカウントがリンクされていません。&#10;左上のアカウントをリンクをクリックして Xbox アカウントをリンクしてください</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Title">アカウント切り替えボタンで名前と画像を非表示にする</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Desc">アカウント一覧を開いたときだけ名前と画像を表示します</x:String>
+    <x:String x:Key="Account.Panel.ChooseProfile">プロフィールを選択</x:String>
     <x:String x:Key="Account.Option.AskBeforeLaunch">ゲーム起動前にアカウント選択を確認する</x:String>
 
     <x:String x:Key="MainPage.Status.NoInstance">利用可能なインスタンスがありません</x:String>
@@ -81,6 +91,10 @@
     <x:String x:Key="MainWindow.TaskView.NoneTitle">素晴らしい！</x:String>
     <x:String x:Key="MainWindow.TaskView.NoneMessage">タスクリストには何もありません</x:String>
     <x:String x:Key="MainWindow.Task.CountInfo">現在 {0} 件のタスクがあります</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Title">タスク実行中</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Content">まだ {0} 件のタスクが実行中です。終了するとこれらのタスクは中断されます。本当に終了しますか？</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Exit">終了</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.KillAllAndExit">すべてのタスクを終了して終了</x:String>
     <x:String x:Key="MainWindow.Media.NowPlaying">{0} が再生中</x:String>
     <x:String x:Key="MainWindow.Media.LauncherMuted">ランチャーはミュート中</x:String>
     <x:String x:Key="MainWindow.Media.UnknownApp">不明なアプリ</x:String>
@@ -1188,6 +1202,23 @@
     <x:String x:Key="Import.Launcher.Description.Format">{0} ランチャーからデータをインポート中...</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">利用可能な設定がありません</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">現在のシステムには、利用可能なサードパーティ製Bedrockランチャーの設定ファイルがありません</x:String>
+    <x:String x:Key="Import.Store.Title.Release">Microsoft Store Minecraft Bedrock</x:String>
+    <x:String x:Key="Import.Store.Title.Preview">Microsoft Store Minecraft Bedrock Preview</x:String>
+    <x:String x:Key="Import.Store.Description.Format">{0} 個のワールドを検出 · {1}</x:String>
+    <x:String x:Key="Import.Store.SelectTarget.Title">移行先インスタンスを選択</x:String>
+    <x:String x:Key="Import.Store.Options.Title">移行するデータを選択</x:String>
+    <x:String x:Key="Import.Store.Notice.Title">Microsoft Store データ移行</x:String>
+    <x:String x:Key="Import.Store.Error.GameRunning">Minecraft が起動中です。ゲームを終了してから移行してください。</x:String>
+    <x:String x:Key="Import.Store.Error.NoTarget">先に移行先のインスタンスを選択してください。</x:String>
+    <x:String x:Key="Import.Store.Error.SameDirectory">移行元と移行先のデータディレクトリが同じです。</x:String>
+    <x:String x:Key="Import.Store.Error.NoOption">移行する項目を少なくとも1つ選択してください。</x:String>
+    <x:String x:Key="Import.Store.Success.Format">{0} 個のファイルをインスタンス「{1}」に移行しました。</x:String>
+    <x:String x:Key="Import.Store.Failed.Format">移行に失敗しました：{0}</x:String>
+    <x:String x:Key="Dialog.ImportStore.Summary.Format">移行元：{0}（{1} 個のワールドを検出）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Users">ユーザーワールド・設定・スキン（Users）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Shared">共有リソース／ビヘイビアー／スキンパック（Users/Shared）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.PremiumCache">マーケットプレイスキャッシュ・ライセンス（premium_cache / *.ent）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Hint.NonDestructive">非破壊的に統合コピーされます。移行先インスタンスの既存ワールドや mods ディレクトリは保持されます。</x:String>
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">メインウィンドウを開く</x:String>
     <x:String x:Key="Tray.Menu.Exit">終了</x:String>
@@ -1228,6 +1259,11 @@
     <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">未インストール</x:String>
     <x:String x:Key="Dialog.LoaderView.Mods.Count">Mod数</x:String>
     <x:String x:Key="Dialog.LoaderView.Intro.Title">概要</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaGame">バニラゲーム</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaLoaderOnly">標準ローダーのみ</x:String>
+    <x:String x:Key="Task.Game.Error.ChangeSource">ダウンロード元を変更</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoSources">利用可能なダウンロード元がありません</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">利用可能なバージョンが見つかりません</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">インストール</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">インスタンス：</x:String>

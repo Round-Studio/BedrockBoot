@@ -92,8 +92,7 @@ public class ModsCore
             }
             else
             {
-                Console.WriteLine($@"源文件不存在: {body}");
-                return;
+                throw new FileNotFoundException("找不到游戏启动文件", body);
             }
         }
 
@@ -110,7 +109,7 @@ public class ModsCore
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($@"覆盖文件失败: {ex.Message}");
+                    Console.WriteLine($@"覆盖文件失败: {ex}");
                 }
             else
                 Console.WriteLine(@"文件内容相同，无需操作");
@@ -159,8 +158,9 @@ public class ModsCore
             {
                 File.Copy(f.File, file);
             }
-            catch
+            catch (Exception ex)
             {
+                Console.WriteLine($@"预加载模组复制失败: {ex}");
             }
         });
 

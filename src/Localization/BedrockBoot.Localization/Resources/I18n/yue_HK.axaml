@@ -11,13 +11,19 @@
     <x:String x:Key="Shared.Action.Cancel">取消</x:String>
     <x:String x:Key="Shared.Action.Close">關閉</x:String>
     <x:String x:Key="Shared.Action.Confirm">確定</x:String>
+    <x:String x:Key="Shared.Action.Copy">複製</x:String>
+    <x:String x:Key="Shared.Action.Cut">剪下</x:String>
     <x:String x:Key="Shared.Action.Delete">刪除</x:String>
     <x:String x:Key="Shared.Action.Download">下載</x:String>
     <x:String x:Key="Shared.Action.Launch">啟動</x:String>
     <x:String x:Key="Shared.Action.OpenFolder">開啟資料夾</x:String>
+    <x:String x:Key="Shared.Action.Paste">貼上</x:String>
+    <x:String x:Key="Shared.Action.Redo">重做</x:String>
     <x:String x:Key="Shared.Action.Save">儲存</x:String>
     <x:String x:Key="Shared.Action.Search">搜尋</x:String>
+    <x:String x:Key="Shared.Action.SelectAll">全選</x:String>
     <x:String x:Key="Shared.Action.Settings">設定</x:String>
+    <x:String x:Key="Shared.Action.Undo">還原</x:String>
 
     <x:String x:Key="Shared.Label.Information">資訊</x:String>
     <x:String x:Key="Shared.Label.Notice">注意</x:String>
@@ -42,6 +48,7 @@
     <x:String x:Key="MainWindow.Common.Add">新增</x:String>
 
     <x:String x:Key="Home.Title">你好，歡迎返嚟</x:String>
+    <x:String x:Key="Home.ContextMenu.PersonalizationHome">主頁設定</x:String>
 
     <x:String x:Key="MainPage.Nav.Home">主頁</x:String>
     <x:String x:Key="MainPage.Nav.Manager">實例</x:String>
@@ -68,6 +75,9 @@
     <x:String x:Key="Account.Action.LinkXbox">連結 XBOX 帳戶</x:String>
     <x:String x:Key="Account.Empty.Title">未連結任何帳戶</x:String>
     <x:String x:Key="Account.Empty.Message">目前未連結任何 XBOX 帳戶。&#10;請撳左上角連結帳戶嚟連結 XBOX 帳戶</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Title">喺帳戶切換器隱藏名同頭像</x:String>
+    <x:String x:Key="Account.Option.HideInSwitcher.Desc">開啟後，打開帳戶清單先會見到名同頭像</x:String>
+    <x:String x:Key="Account.Panel.ChooseProfile">選擇個人檔案</x:String>
     <x:String x:Key="Account.Option.AskBeforeLaunch">喺啟動遊戲之前問我揀邊個帳戶</x:String>
 
     <x:String x:Key="MainPage.Status.NoInstance">冇可用實例</x:String>
@@ -81,6 +91,10 @@
     <x:String x:Key="MainWindow.TaskView.NoneTitle">太正喇！</x:String>
     <x:String x:Key="MainWindow.TaskView.NoneMessage">任務清單入面冇任何一項任務</x:String>
     <x:String x:Key="MainWindow.Task.CountInfo">而家有 {0} 項任務</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Title">任務進行中</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Content">仲有 {0} 項任務進行緊，離開會中斷呢啲任務。確定要離開嗎？</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.Exit">離開</x:String>
+    <x:String x:Key="MainWindow.Exit.TaskRunning.KillAllAndExit">終止所有任務並離開</x:String>
     <x:String x:Key="MainWindow.Media.NowPlaying">{0} 而家播緊</x:String>
     <x:String x:Key="MainWindow.Media.LauncherMuted">啟動器已靜音</x:String>
     <x:String x:Key="MainWindow.Media.UnknownApp">未知程式</x:String>
@@ -1222,6 +1236,23 @@
     <x:String x:Key="Import.Launcher.Description.Format">由 {0} 啟動器匯入資料...</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">冇可用設定</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">目前系統入面冇可用嘅第三方基岩版啟動器設定檔</x:String>
+    <x:String x:Key="Import.Store.Title.Release">Microsoft Store Minecraft 基岩版</x:String>
+    <x:String x:Key="Import.Store.Title.Preview">Microsoft Store Minecraft 基岩版預覽版</x:String>
+    <x:String x:Key="Import.Store.Description.Format">偵測到 {0} 個存檔 · {1}</x:String>
+    <x:String x:Key="Import.Store.SelectTarget.Title">揀選目標實例</x:String>
+    <x:String x:Key="Import.Store.Options.Title">揀選要遷移嘅內容</x:String>
+    <x:String x:Key="Import.Store.Notice.Title">Microsoft Store 資料遷移</x:String>
+    <x:String x:Key="Import.Store.Error.GameRunning">偵測到 Minecraft 運行緊，請先熄咗遊戲再遷移。</x:String>
+    <x:String x:Key="Import.Store.Error.NoTarget">請先揀選一個目標實例。</x:String>
+    <x:String x:Key="Import.Store.Error.SameDirectory">來源目錄同目標實例資料目錄相同，唔使遷移。</x:String>
+    <x:String x:Key="Import.Store.Error.NoOption">請至少揀選一項要遷移嘅資料。</x:String>
+    <x:String x:Key="Import.Store.Success.Format">已經遷移 {0} 個檔案去實例「{1}」。</x:String>
+    <x:String x:Key="Import.Store.Failed.Format">遷移失敗：{0}</x:String>
+    <x:String x:Key="Dialog.ImportStore.Summary.Format">來源：{0}（偵測到 {1} 個存檔）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Users">用戶存檔、設定同造型（Users）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Shared">共用資源包、行為包同造型包（Users/Shared）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.PremiumCache">市集快取同授權檔案（premium_cache / *.ent）</x:String>
+    <x:String x:Key="Dialog.ImportStore.Hint.NonDestructive">會以非破壞性方式合併複製，唔會刪除目標實例入面原本有嘅存檔同 mods 目錄。</x:String>
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">打開主窗口</x:String>
     <x:String x:Key="Tray.Menu.Exit">退出</x:String>
@@ -1265,6 +1296,11 @@
     <x:String x:Key="Dialog.LoaderView.Status.NotInstalled">未安裝</x:String>
     <x:String x:Key="Dialog.LoaderView.Mods.Count">模組數量</x:String>
     <x:String x:Key="Dialog.LoaderView.Intro.Title">功能簡述</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaGame">原版遊戲</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.VanillaLoaderOnly">只用原版載入器</x:String>
+    <x:String x:Key="Task.Game.Error.ChangeSource">更換下載來源</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoSources">冇可用嘅下載來源</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">搵唔到可用版本</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">安裝</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">實例：</x:String>

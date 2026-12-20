@@ -16,8 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using System;
 using System.Collections.Generic;
+using System.IO;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Interface;
@@ -85,11 +89,89 @@ public partial class GameFolders : ISettingPage
 
     private void UpdateUI()
     {
+        IsEdit = false;
         ListBox.Children.Clear();
+        DataFolder.Items.Clear();
+
+        DataFolder.Items.Add("独立于实例");
+        DataFolder.Items.Add("进程根目录");
+        DataFolder.Items.Add("游戏根目录");
+        DataFolder.Items.Add("全局游戏目录");
+        DataFolder.Items.Add("官方游戏目录");
 
         GlobalModel.Config.Data.GameFolders.ForEach(folder =>
         {
             ListBox.Children.Add(new GameFolderSettingItem(folder, UpdateUI));
         });
+        GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder.ForEach(folder =>
+        {
+            DataFolder.Items.Add(folder);
+        });
+        
+        DeleteFolderBtn.IsEnabled = false;
+        if ((int)GlobalModel.Config.Data.PublicGameConfig.PublicDataFolderType >= 5)
+        {
+            DataFolder.SelectedIndex =
+                GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder.FindIndex(x =>
+                    x == GlobalModel.Config.Data.PublicGameConfig.PublicSelectFolder) + 5;
+            DeleteFolderBtn.IsEnabled = true;
+        }
+        else
+        {
+            DataFolder.SelectedIndex = (int)GlobalModel.Config.Data.PublicGameConfig.PublicDataFolderType;
+        }
+        
+        IsEdit = true;
+    }
+
+    private async void AddDataFolder_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var folders = await TopLevel.GetTopLevel(this).StorageProvider.OpenFolderPickerAsync(
+            new FolderPickerOpenOptions
+            {
+                Title = I18nManager.Instance["Dialog.AddFolder.Picker.Title"],
+                AllowMultiple = false
+            });
+
+        if (folders.Count <= 0)
+            return;
+        
+        var folder = folders[0];
+        var path = folder.Path.LocalPath;
+
+        if (string.IsNullOrEmpty(path)) throw new InvalidOperationException("Path is null");
+        GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder.Add(path);
+        GlobalModel.Config.Save();
+        
+        UpdateUI();
+    }
+
+    private void DataFolder_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (IsEdit)
+        {
+            DeleteFolderBtn.IsEnabled = false;
+            if (DataFolder.SelectedIndex >= 5)
+            {
+                GlobalModel.Config.Data.PublicGameConfig.PublicDataFolderType = GamePublicDataFolderType.Custom;
+                GlobalModel.Config.Data.PublicGameConfig.PublicSelectFolder =
+                    GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder[DataFolder.SelectedIndex - 5];
+                DeleteFolderBtn.IsEnabled = true;
+            }
+            else
+            {
+                GlobalModel.Config.Data.PublicGameConfig.PublicDataFolderType = (GamePublicDataFolderType)DataFolder.SelectedIndex;
+            }
+            
+            GlobalModel.Config.Save();
+        }
+    }
+
+    private void DeleteFolderBtn_OnClick(object? sender, RoutedEventArgs e)
+    {
+        GlobalModel.Config.Data.PublicGameConfig.PublicDataFolderType = GamePublicDataFolderType.Instance;
+        GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder.RemoveAt(DataFolder.SelectedIndex - 5);
+        GlobalModel.Config.Save();
+        UpdateUI();
     }
 }

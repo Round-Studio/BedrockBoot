@@ -22,7 +22,10 @@
                            Text="{DynamicResource Task.InstanceUpdate.Title}" />
                 <StackPanel Margin="0,8,0,0"
                             HorizontalAlignment="Stretch">
-                    <ProgressBar IsIndeterminate="True"
+                    <ProgressBar Minimum="0"
+                                 Maximum="100"
+                                 Value="0"
+                                 IsIndeterminate="False"
                                  HorizontalAlignment="Stretch"
                                  Margin="0,0,0,8"
                                  Name="MainProgressBar" />
@@ -45,6 +48,12 @@
                         <TextBlock Width="100" Text="{DynamicResource Task.InstanceUpdate.Step.Register}" />
                         <ProgressBar HorizontalAlignment="Stretch"
                                      Name="InsRegBar" />
+                    </DockPanel>
+                    <DockPanel Name="InsShareDataPanel"
+                               IsVisible="False">
+                        <TextBlock Width="100" Text="{DynamicResource Task.Game.Step.ShareData}" />
+                        <ProgressBar HorizontalAlignment="Stretch"
+                                     Name="InsShareDataBar" />
                     </DockPanel>
                     <Grid ColumnDefinitions="*,*">
                         <TextBlock Grid.Column="0"

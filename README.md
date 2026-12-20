@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/BedrockBoot.Icon.256x.png" alt="BedrockBoot Logo" width="80"/>
+  <img src="assets/BedrockBoot.Icon.256x.png" alt="BedrockBoot Logo" width="120"/>
 </p>
 
 <h1 align="center">BedrockBoot v2</h1>
@@ -18,9 +18,10 @@
 
 [![Afdian](https://img.shields.io/badge/Afdian-yjq666-946ce6?style=flat-square&logo=afdian)](https://afdian.com/a/yjq666)
 [![Bilibili](https://img.shields.io/badge/Bilibili-Dime12022-00A4DB?style=flat-square&logo=bilibili)](https://space.bilibili.com/1527364468)
-[![Group](https://img.shields.io/badge/Group-245839607_(一群)-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/ax057FTyl)
-[![Group](https://img.shields.io/badge/Group-686090554_(二群)-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/1VGh2ai5NS)
-[![Group](https://img.shields.io/badge/Group-1131735807_(三群)-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/WrJFwxfaes)
+[![Group](https://img.shields.io/badge/一群-245839607-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/ax057FTyl)
+[![Group](https://img.shields.io/badge/二群-686090554-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/1VGh2ai5NS)
+[![Group](https://img.shields.io/badge/三群-1131735807-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/WrJFwxfaes)
+[![Group](https://img.shields.io/badge/Develop-开发交流群-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/l475TNnX5C)
 
 </div>
 
@@ -37,9 +38,33 @@
 
 *\* PaperConnect 联机是与 **BMCBL** 共同开发的一款 Xbox 联机替代方案*
 
-## 特色功能
+# 支持平台
 
-✅️表示支持，❌️表示不支持
+## Windows
+
+| 版本 | 架构 | 支持情况 |
+|---|---|---|
+|Windows 11 24H2 / 25H2 或以上|x64|✅ 完整支持|
+|Windows 10 21H2 / 22H2|x64|✅ 完整支持|
+|其他 Windows 8.x、7 或更低版本|x64|⚠️ 计划性支持|
+
+## Linux
+
+| 发行版 | 架构 | 支持情况 |
+|---|---|---|
+|Ubuntu 系发行版|x64|✅ 完整支持|
+|Arch Linux 或其他发行版|x64|⚠️ 非主力支持|
+
+## MacOS
+
+- *计划中*
+
+✅ 完整支持：完整的提供支持，并优先修复此类系统所遇到的问题  
+⚠️ 非主力支持：仅在开发者有余力时会考虑支持  
+⚠️ 计划性支持：在计划范围内，并且已经有初步进度  
+❌ 不支持：这些平台基本无法正常使用，甚至可能无法启动。
+
+# 特色功能
 
 | 功能               | 支持性       | 简述                                                                                                                               |
 |--------------------|--------------|------------------------------------------------------------------------------------------------------------------------------------|
@@ -47,13 +72,14 @@
 | 下载资源           | ✅️           | 在 CurseForge 中下载游戏资源，基岩版启动器首创                                                                                     |
 | 管理游戏支持包     | ✅️           | 在启动器内管理游戏内资源，包括资源包，行为包，皮肤包 (4D)，存档，世界模版，截图，服务器                                            |
 | 资源转换           | ✅️ (Windows) | 可直接在启动器中使用 Java 与基岩版的资源转换。现已支持存档的相互转换，Java 资源包转换至基岩版。甚至还能翻译资源包，行为包          |
+| 共享数据| ✅️ | 当多个实例处于同一个游戏目录下时，可对这些游戏进行资源共享。将重复的资源文件汇聚一堂，降低磁盘占用|
 | 存档管理           | ✅️           | 在启动器内可直接对存档进行备份，设置                                                                                               |
 | 鼠标锁             | ✅️ (Windows) | 进行鼠标锁，防止鼠标脱离游戏窗口                                                                                                   |
 | 多目录，多实例共存 | ✅️           | 可添加多个游戏目录，并同时运行多个不同的 Minecraft 实例                                                                            |
 | 联机               | ✅️           | 内置联机组件，可与 BMCBL 一同联机，可不使用 Xbox                                                                                   |
 | 版本隔离           | ✅️ (Windows) | 将每一个不同的游戏实例隔离开，实现游戏资源不互通 (可理解为 Java 版的版本隔离)                                                      |
 | 多账户管理，切换   | ✅️           | 在 Windows 与 Linux 平台均已支持在启动器内登录 XBOX 账户以及切换游戏使用的账户，并进行线上游戏模式                                 |
-| 快捷启动           |✅️            | 支持把单个版本导出启动快捷方式或作为小部件钉在主页，右键开始菜单或者任务栏上的启动器直接启动特定版本                                 |
+| 快捷启动           | ✅️            | 支持把单个版本导出启动快捷方式或作为小部件钉在主页，右键开始菜单或者任务栏上的启动器直接启动特定版本                                 |
 | 跨平台支持         | ✅️           | 现支持 Windows 与 Linux 平台，Linux 平台使用 ProtonGDK 组件实现 GDK 运行                                                           |
 | 兼容其他启动器     | ✅️           | 兼容其他第三方基岩版启动器，例如 BMCBL，LeviLauncher (未完全支持)                                                                  |
 | 运行时补全         | ✅️           | 启动游戏前会自动检测当前的启动环境，自动补全缺失的运行组件，保证游戏运行                                                           |
@@ -63,7 +89,9 @@
 | DllMods            | ✅️           | 支持在启动器内安装，下载，管理和启动各种 DllMod                                                                                    |
 | 存档地图编辑与预览 | ❌️           | 在启动器内预览与编辑存档，在未来会支持（在做了.jpg）                                                                               |
 
-## 相关链接
+✅️表示支持，❌️表示不支持
+
+# 相关链接
 
 * **官网**：[BedrockBoot 官方网站](https://roundstudio.top/bedrockboot)
 * **文档**：[BedrockBoot 帮助文档](https://docs.roundstudio.top/docs/product/bb)
@@ -75,35 +103,9 @@
 
 | 渠道 | 链接 |
 | --- | --- |
-| **官方下载门户** | [Round Studio Download](https://roundstudio.top/bedrockboot) |
+| **官方下载门户** | [Round Studio Download](https://bb.roundstudio.top/download) |
 | **GitHub Releases** | [GitHub Release Assets](https://github.com/Round-Studio/BedrockBoot/releases) |
-
-# 快速开始
-
-## Windows
-
-1. **环境准备**：确保宿主环境为 Windows 10 (19041+) 或 Windows 11。
-2. **初始化部署**：下载发行包至非系统保护目录，运行 `BedrockBoot.exe`。
-3. **版本调度**：进入"下载"模块，下载所需的基岩版版本或资源包。
-4. **启动执行**：配置实例参数后，点击启动即可进入游戏。
-
-## Linux
-
-### 安装
-
-#### Arch Linux ([AUR](https://aur.archlinux.org/packages/bedrockboot))
-
-```
-paru -S bedrockboot
-```
-
-#### 其他 Linux 发行版
-
-下载发行包，运行 `BedrockBoot.AppImage`。
-
-1. **下载依赖**：初次进入启动器时，需要下载 `ProtonGDK` 游戏运行依赖。
-2. **版本调度**：进入“下载”模块，下载所需的基岩版版本或资源包。
-3. **启动执行**：配置实例参数后，点击启动即可进入游戏。
+| **Arch Linux ([AUR](https://aur.archlinux.org/packages/bedrockboot))** (非官方维护) | ```paru -S bedrockboot```|
 
 # 参与贡献
 
@@ -126,18 +128,19 @@ BedrockBoot 是一个开源且社区驱动的项目，欢迎任何形式的贡�
    dotnet build -c Release
    ```
 
-# 团队与致谢
-
-## 核心开发者
-- **Lead Developers**: Dime, YoumiHa
-- **UI/UX Design**: Dime, DrMing
-- **Core Architecture**: YoumiHa
-
 # 开源协议
 
 该程序基于 **GPLv3** 开源协议发布，并包含以下附加条款：
 1. **标识修改**：分发修改版本时，必须以合理方式修改程序名称或版本号。
 2. **版权声明**：不得移除或遮盖程序内置的版权声明信息。
+
+# 统计数据
+
+![Alt](https://repobeats.axiom.co/api/embed/9cf3f2fb07cf8b3c64e0c91e887f24c85610d2e2.svg "Repobeats analytics image")
+
+# 贡献者
+
+[![](https://contrib.rocks/image?repo=Round-Studio/BedrockBoot)](https://github.com/PCL-Community/PCL-CE/graphs/contributors)
 
 ---
 <p align="right"><i>Refined by Round Studio Architecture</i></p>

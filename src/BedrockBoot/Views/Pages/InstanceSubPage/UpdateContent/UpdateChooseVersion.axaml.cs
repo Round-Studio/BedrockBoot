@@ -47,7 +47,10 @@ public partial class UpdateChooseVersion : UserControl
     {
         _buildInfos.ForEach(i =>
         {
-            VersionsBox.Items.Add(new GameDownloadListBoxItem(i));
+            VersionsBox.Items.Add(new GameDownloadListBoxItem(i)
+            {
+                Margin = new(8,0)
+            });
         });
 
         if (_buildInfos.Count > 0)

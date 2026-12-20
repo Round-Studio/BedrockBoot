@@ -335,8 +335,15 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
 
     private void CancelButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        _cts?.Cancel();
-        _cancelCallBack.Invoke();
+        TryCancel();
+    }
+
+    public bool TryCancel()
+    {
+        if (_cts == null || _cts.IsCancellationRequested) return false;
+        _cts.Cancel();
+        _cancelCallBack?.Invoke();
+        return true;
     }
 
     private ReleaseAsset? SelectPreferredAsset()

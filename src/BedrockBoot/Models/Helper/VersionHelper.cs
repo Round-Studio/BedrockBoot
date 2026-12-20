@@ -25,6 +25,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using BedrockBoot.Core.Models;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Core.Models.Helper;
 using GlobalModel = BedrockBoot.Core.Global.GlobalModel;
 
 namespace BedrockBoot.Models.Helper;
@@ -33,7 +34,9 @@ public class VersionHelper
 {
     private static readonly HttpClient _httpClient = new HttpClient(LauncherHttp.CreateHandler());
     private static List<BuildInfo> _versions = null;
-    private static readonly string CacheFilePath = Path.Combine(PathsList.TempPath, "version_cache.json");
+    private static readonly object CacheGate = new();
+    private static int _cacheGeneration;
+    internal static readonly string CacheFilePath = Path.Combine(PathsList.TempPath, "version_cache.json");
     private static readonly TimeSpan CacheMaxAge = TimeSpan.FromHours(24); // 缓存24小时有效期
     private static readonly int MaxRetryCount = 3; // 最大重试次数
     
@@ -69,29 +72,20 @@ public class VersionHelper
     /// </summary>
     public static List<BuildInfo> RefreshVersions()
     {
-        _versions = null;
+        lock (CacheGate) _versions = null;
         return GetVersions(forceRefresh: true);
     }
     
-    /// <summary>
-    /// 清除缓存文件
-    /// </summary>
-    public static void ClearCache()
+    internal static void ClearPreviewed(Action clearDisk)
     {
-        try
+        lock (CacheGate)
         {
-            if (File.Exists(CacheFilePath))
-            {
-                File.Delete(CacheFilePath);
-                Console.WriteLine($@"缓存文件已删除: {CacheFilePath}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"删除缓存文件失败: {ex.Message}");
+            clearDisk();
+            _versions = null;
+            _cacheGeneration++;
         }
     }
-    
+
     /// <summary>
     /// 获取缓存的年龄
     /// </summary>
@@ -114,39 +108,40 @@ public class VersionHelper
     
     public static List<BuildInfo> GetVersions(bool forceRefresh = false)
     {
-        // 如果内存中有缓存且不强制刷新，直接返回
-        if (!forceRefresh && _versions != null) return _versions;
-        
-        // 尝试从文件缓存加载（未过期）
-        if (!forceRefresh && TryLoadFromCache(out var cachedVersions, ignoreExpiry: false))
+        int generation;
+        lock (CacheGate)
         {
-            _versions = cachedVersions;
-            return _versions;
+            if (!forceRefresh && _versions != null) return _versions;
+            if (!forceRefresh && TryLoadFromCache(out var cachedVersions, ignoreExpiry: false))
+                return _versions = cachedVersions;
+            generation = _cacheGeneration;
         }
-        
-        // 从网络获取（带重试机制）
+
         var versions = FetchVersionsWithRetry();
-        if (versions != null && versions.Count > 0)
+        lock (CacheGate)
         {
-            _versions = versions;
-            SaveToCache(versions);
-            return _versions;
+            if (versions != null && versions.Count > 0)
+            {
+                // A request started before cleanup may finish, but must not refill that cache.
+                if (generation == _cacheGeneration)
+                {
+                    _versions = versions;
+                    SaveToCache(versions);
+                }
+                return versions;
+            }
+
+            if (TryLoadFromCache(out var fallbackVersions, ignoreExpiry: true))
+            {
+                Console.WriteLine(@"网络获取失败，使用本地缓存数据（可能已过期）");
+                return _versions = fallbackVersions;
+            }
+
+            Console.WriteLine(@"无法获取版本列表：网络请求失败且无本地缓存");
+            return new List<BuildInfo>();
         }
-        
-        // 网络获取失败，优先读取本地缓存（忽略过期）
-        if (TryLoadFromCache(out var fallbackVersions, ignoreExpiry: true))
-        {
-            Console.WriteLine(@"网络获取失败，使用本地缓存数据（可能已过期）");
-            _versions = fallbackVersions;
-            return _versions;
-        }
-        
-        // 没有任何可用数据
-        Console.WriteLine(@"无法获取版本列表：网络请求失败且无本地缓存");
-        _versions = new List<BuildInfo>();
-        return _versions;
     }
-    
+
     /// <summary>
     /// 带重试机制的网络获取
     /// </summary>
@@ -322,7 +317,7 @@ public class VersionHelper
         
         try
         {
-            if (!File.Exists(CacheFilePath))
+            if (CacheFiles.Describe(PathsList.TempPath, CacheFilePath) == null)
             {
                 Console.WriteLine(@"缓存文件不存在");
                 return false;
@@ -368,8 +363,7 @@ public class VersionHelper
         catch (Exception ex)
         {
             Console.WriteLine($@"加载缓存失败: {ex.Message}");
-            // 缓存文件损坏时清除它
-            try { ClearCache(); } catch { }
+            // Ignore corrupted data. A successful refresh atomically replaces it.
             return false;
         }
     }
@@ -378,13 +372,6 @@ public class VersionHelper
     {
         try
         {
-            // 确保缓存目录存在
-            var cacheDir = Path.GetDirectoryName(CacheFilePath);
-            if (!string.IsNullOrEmpty(cacheDir) && !Directory.Exists(cacheDir))
-            {
-                Directory.CreateDirectory(cacheDir);
-            }
-            
             var cache = new VersionCache
             {
                 CacheTime = DateTime.Now,
@@ -397,8 +384,7 @@ public class VersionHelper
                 WriteIndented = true
             };
             
-            var jsonString = JsonSerializer.Serialize(cache, options);
-            File.WriteAllText(CacheFilePath, jsonString);
+            CacheFiles.WriteAtomically(CacheFilePath, JsonSerializer.SerializeToUtf8Bytes(cache, options));
             
             Console.WriteLine($@"版本列表已缓存到文件: {CacheFilePath}");
         }

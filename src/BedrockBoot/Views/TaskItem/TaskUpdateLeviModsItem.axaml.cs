@@ -209,8 +209,9 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
 
         // UpdateTaskScheduler 保证收尾回调在 UI 线程执行：
         // onCompleted 里会动 TaskManager 与模组列表，跨线程会崩
-        _ = Task.WhenAll(tasks).ContinueWith(_ =>
+        _ = Task.WhenAll(tasks).ContinueWith(completed =>
         {
+            if (failed < total) _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(_instance.VersionPath);
             // 完成态写进标题（总进度文本已去掉）；失败数一并呈现
             CardTitle.Text = failed > 0
                 ? string.Format(I18nManager.Instance["Task.LeviModUpdate.Status.DoneWithFailed"], failed)

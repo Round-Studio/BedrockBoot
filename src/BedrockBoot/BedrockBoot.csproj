@@ -72,7 +72,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Content Include="Assets\Icon\BedrockBoot.Icon.512x.ico">
+        <Content Include="Assets\Icon\BedrockBoot.Icon.ico">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
         <AvaloniaResource Include="Assets\**"/>

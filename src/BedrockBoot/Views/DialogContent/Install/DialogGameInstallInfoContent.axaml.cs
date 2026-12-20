@@ -42,6 +42,7 @@ using OnePointUI.Avalonia.Base.Enum;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.View;
 using BedrockBoot.Models.Helper;
+using HostDialog = OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog.DialogContent;
 
 namespace BedrockBoot.Views.DialogContent.Install;
 
@@ -50,6 +51,7 @@ public partial class DialogGameInstallInfoContent : UserControl
     public DialogGameInstallInfoContent()
     {
         InitializeComponent();
+        SourceSelBox.SelectionChanged += (_, _) => UpdateInstallButton();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -60,6 +62,15 @@ public partial class DialogGameInstallInfoContent : UserControl
         // OnePointUI 的弹窗默认在外层接管滚轮。此处由左右两列独立滚动。
         this.FindAncestorOfType<ScrollViewer>()?.SetCurrentValue(
             ScrollViewer.VerticalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
+        UpdateInstallButton();
+    }
+
+    private void UpdateInstallButton()
+    {
+        // InstanceInstaller 将“安装”放在 OnePointUI 的 CloseBtn 槽位。
+        var install = this.FindAncestorOfType<HostDialog>()?.FindControl<Button>("CloseBtn");
+        if (install != null)
+            install.IsEnabled = UsePack || !string.IsNullOrWhiteSpace(SelectedSource?.Url);
     }
 
     private readonly string? _preferredLeviLaminaVersion;
@@ -103,44 +114,56 @@ public partial class DialogGameInstallInfoContent : UserControl
         }
 
         InstallName.Text = BuildInfo.Key;
-        SourceSelBox.Items.Clear();
-        FailedSources.IsVisible = false;
-        LoadRing.IsVisible = true;
-
         CheckPack();
-
-        Task.Run(async () =>
-        {
-            try
-            {
-                Sources = await PlatformCore.GetPackageUrls(BuildInfo);
-
-                if (Sources == null || Sources.Count == 0)
-                {
-                    await ShowErrorDialog(i18n["Download.Draw.Error.NoUrl"]);
-                    return;
-                }
-
-                await Dispatcher.UIThread.InvokeAsync(() => PopulateSourcesAsync(Sources));
-            }
-            catch (Exception ex)
-            {
-                await ShowErrorDialog($"{i18n["MainWindow.Dialog.Error.Title"]}: {ex.Message}");
-            }
-        });
-
+        _ = LoadSourcesAsync(() => PlatformCore.GetPackageUrls(BuildInfo));
         _ = PopulateLoadersAsync();
     }
 
-    internal async Task PopulateSourcesAsync(List<GameDownloadUrlInfo> sources,
+    internal void RestoreDownloadSettings(string gameName, string installFolder)
+    {
+        InstallName.Text = gameName;
+        var index = GlobalModel.Config.Data.GameFolders.FindIndex(f => f.GameFolderPath == installFolder);
+        if (index >= 0) InstallFolder.SelectedIndex = index;
+        // 更换下载源时先展示线路，即使本地有上一次下载的缓存包。
+        IsUsePackIns.IsChecked = false;
+    }
+
+    internal async Task LoadSourcesAsync(Func<Task<List<GameDownloadUrlInfo>>> fetch)
+    {
+        Sources = null;
+        SourceSelBox.Items.Clear();
+        FailedSources.IsVisible = NoSourcesText.IsVisible = false;
+        LoadRing.IsVisible = true;
+        try
+        {
+            var sources = await Task.Run(fetch).WaitAsync(TimeSpan.FromSeconds(20));
+            await PopulateSourcesAsync(sources);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"获取下载源失败：{ex.Message}");
+            NoSourcesText.IsVisible = true;
+        }
+        finally
+        {
+            LoadRing.IsVisible = false;
+        }
+    }
+
+    internal async Task PopulateSourcesAsync(List<GameDownloadUrlInfo>? sources,
         Func<GameDownloadSourceItem, Task<bool>>? probe = null)
     {
-        await GameDownloadSourceItem.PopulateAsync(SourceSelBox, sources, () => LoadRing.IsVisible = false,
+        Sources = sources?.Where(s => !string.IsNullOrWhiteSpace(s?.Url)).ToList() ?? [];
+        var failures = 0;
+        await GameDownloadSourceItem.PopulateAsync(SourceSelBox, Sources, () => LoadRing.IsVisible = false,
             new Thickness(8), probe: probe, onFailure: count =>
             {
+                failures = count;
                 FailedSourceCount.Text = count.ToString();
                 FailedSources.IsVisible = true;
             });
+        // 全部测速失败时仍保留线路供手动选择。
+        NoSourcesText.IsVisible = failures == Sources.Count;
         LoadRing.IsVisible = false;
     }
 
@@ -202,22 +225,13 @@ public partial class DialogGameInstallInfoContent : UserControl
         ModLoaderVersionChoosePanel.IsVisible = SelectedLoaderKey == "levilamina";
     }
 
-    private async Task ShowErrorDialog(string message)
-    {
-        await Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            DialogHost.Show(new DialogInfo
-            {
-                Title = i18n["MainWindow.Dialog.Error.Title"],
-                Content = message,
-                CloseButtonText = i18n["MainWindow.Common.Confirm"],
-                CloseAction = () => Models.Global.GlobalModel.MainWindow.CloseDraw()
-            });
-        });
-    }
-
     public void ExecuteInstallTask()
     {
+        var usePack = UsePack;
+        var hasLocalPack = usePack && HasAnyCachedPack();
+        // 点击安装会先关闭弹窗。无源或仍在查询时不要再向 DialogHost 排队弹窗。
+        if (!hasLocalPack && SelectedSource == null && (LoadRing.IsVisible || NoSourcesText.IsVisible)) return;
+
         if ((_preferredLeviLaminaVersion != null && SelectedLoaderKey == null) ||
             (SelectedLoaderKey == "levilamina" && SelectedLeviLaminaVersion == null))
         {
@@ -225,17 +239,8 @@ public partial class DialogGameInstallInfoContent : UserControl
             return;
         }
 
-        var usePack = UsePack;
-        var hasLocalPack = usePack && HasAnyCachedPack();
-
         if (!hasLocalPack)
         {
-            if (Sources == null || Sources.Count == 0)
-            {
-                ShowErrorDialogAsync(i18n["Download.Draw.Error.NoUrl"]);
-                return;
-            }
-
             if (SelectedSource is not { } selectedSource)
             {
                 ShowErrorDialogAsync(I18nManager.Instance["UI.Dialog.Install.NoValidSource"]);
@@ -310,7 +315,8 @@ public partial class DialogGameInstallInfoContent : UserControl
 
     private void IsUsePackIns_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
     {
-        SourceGrid.IsVisible = IsUsePackIns.IsChecked != true;
+        SourceGrid.IsVisible = !UsePack;
+        UpdateInstallButton();
     }
 
     private void InstallFolder_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)

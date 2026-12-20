@@ -24,9 +24,12 @@
                           Margin="0" />
             </StackPanel>
 
-            <Grid Grid.Row="1" Name="SourceGrid">
+            <Grid Grid.Row="1" Name="SourceGrid" RowDefinitions="Auto,*">
+                <TextBlock Name="NoSourcesText" IsVisible="False" Margin="0,8"
+                           TextWrapping="Wrap" Opacity="0.8"
+                           Text="{DynamicResource Dialog.GameInstallInfo.NoSources}" />
                 <!-- OnePointUI 的滚动条覆盖在内容上，预留 12 宽度、4 右边距和 4 间隔。 -->
-                <ListBox Name="SourceSelBox"
+                <ListBox Grid.Row="1" Name="SourceSelBox"
                          Padding="0,0,20,0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -38,7 +41,7 @@
                         </ItemsPanelTemplate>
                     </ListBox.ItemsPanel>
                 </ListBox>
-                <onePointControls:ProgressRing HorizontalAlignment="Center"
+                <onePointControls:ProgressRing Grid.Row="1" HorizontalAlignment="Center"
                                                VerticalAlignment="Center"
                                                IsHitTestVisible="False"
                                                Width="36" Height="36"

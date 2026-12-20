@@ -31,6 +31,7 @@ using BedrockBoot.Standard.Entity.Task;
 using BedrockBoot.Standard.Interface.Platform.Game;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Pack.Game.ShareData;
+using BedrockBoot.Models.Pack.Game.Instance;
 using BedrockBoot.Views.Pages.MainSubPage;
 using BedrockLauncher.Core;
 using BedrockLauncher.Core.CoreOption;
@@ -119,6 +120,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
     private bool _installCompleted;
     private bool _installFailed;
+    private string? _installLeviLaminaVersion;
     private bool _installCanceled;
 
     private void InitializeDownloader()
@@ -145,6 +147,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         _downloader.ErrorOccurred = (title, message, ex) =>
             Dispatcher.UIThread.Invoke(() =>
             {
+                if (_installFailed || _cancellationTokenSource?.IsCancellationRequested == true) return;
                 _installFailed = true;
                 ShowErrorDialog(title, message, ex);
             });
@@ -369,14 +372,20 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         if (ex != null)
             message += $"\n\n{string.Format(I18nManager.Instance["Task.Game.Error.Detail"], ex.Message)}";
 
-        DialogHost.Show(new DialogInfo
-        {
-            Title = title,
-            Content = message,
-            CloseButtonText = I18nManager.Instance["MainWindow.Common.Confirm"],
-            AccountButton = DialogButtons.CloseButton
-        });
+        DialogHost.Show(CreateDownloadErrorDialog(title, message, () =>
+            new InstanceInstaller(BuildInfo).Install(_installLeviLaminaVersion, GameName, InstallFolder)));
     }
+
+    internal static DialogInfo CreateDownloadErrorDialog(string title, string message, Action changeSource) => new()
+    {
+        Title = title,
+        Content = message,
+        // OnePointUI 最右侧的按钮使用 CloseButton 槽位。
+        CloseButtonText = I18nManager.Instance["Task.Game.Error.ChangeSource"],
+        CloseAction = changeSource,
+        AccountButton = DialogButtons.CloseButton,
+        SecondaryButtonText = I18nManager.Instance["MainWindow.Common.Confirm"]
+    };
 
     public static void Install(
         BuildInfo info,
@@ -392,7 +401,10 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
             string.Format(I18nManager.Instance["Task.Game.Notice.Added"], gameName),
             NoticeType.Info);
 
-        var body = new TaskDownloadGameItem(info, url, isUsePack, dir, gameName);
+        var body = new TaskDownloadGameItem(info, url, isUsePack, dir, gameName)
+        {
+            _installLeviLaminaVersion = installLeviLaminaVersion
+        };
         var tuid = GlobalModel.TaskManager.AddTask(body);
 
         body.Install(() => Dispatcher.UIThread.Post(() =>

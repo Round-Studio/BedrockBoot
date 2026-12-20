@@ -33,6 +33,7 @@ using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using Avalonia.Headless.XUnit;
 using BedrockBoot.Standard.Entity.Info;
 using BedrockBoot.Views.Control.Items;
+using BedrockBoot.Views.TaskItem;
 using BedrockBoot.Views.Pages.SettingSubPage.SettingDownloadPages;
 using Xunit;
 
@@ -41,6 +42,120 @@ namespace BedrockBoot.Theme.Tests;
 public class GameDownloadSourceTests
 {
     private static GameDownloadUrlInfo Source(string name) => new() { Host = name, Url = $"https://{name}/package" };
+
+    [AvaloniaFact]
+    public void DownloadErrorOffersSourceChangeOnTheRight()
+    {
+        var changes = 0;
+        var info = TaskDownloadGameItem.CreateDownloadErrorDialog("Download", "Error", () => changes++);
+        var dialog = new DialogContent(info);
+        var window = new Window { Width = 800, Height = 400, Content = dialog };
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var change = dialog.FindControl<Button>("CloseBtn")!;
+            var confirm = dialog.FindControl<Button>("SecondaryBtn")!;
+            Assert.Equal(I18nManager.Instance["Task.Game.Error.ChangeSource"], change.Content);
+            Assert.Equal(I18nManager.Instance["MainWindow.Common.Confirm"], confirm.Content);
+            Assert.Contains("AccentBorder", change.Classes);
+            Assert.DoesNotContain("AccentBorder", confirm.Classes);
+            Assert.True(confirm.Bounds.Right <= change.Bounds.Left);
+            Assert.Null(info.SecondaryAction);
+            info.CloseAction!();
+            Assert.Equal(1, changes);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task InstallRequiresASelectedSourceOrLocalPackage()
+    {
+        var page = new DialogGameInstallInfoContent();
+        var dialog = new DialogContent(new DialogInfo
+        {
+            Content = page, CloseButtonText = "Install", PrimaryButtonText = "Cancel"
+        });
+        var window = new Window { Content = dialog, Width = 800, Height = 600 };
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var install = dialog.FindControl<Button>("CloseBtn")!;
+            var cancel = dialog.FindControl<Button>("PrimaryBtn")!;
+            var cache = page.FindControl<CheckBox>("IsUsePackIns")!;
+            var list = page.FindControl<ListBox>("SourceSelBox")!;
+            Assert.False(install.IsEnabled);
+            await page.LoadSourcesAsync(() => Task.FromResult<List<GameDownloadUrlInfo>>([]));
+            Assert.False(install.IsEnabled);
+            Assert.True(cancel.IsEnabled);
+
+            cache.IsVisible = true;
+            cache.IsChecked = true;
+            Assert.True(install.IsEnabled);
+            cache.IsChecked = false;
+            Assert.False(install.IsEnabled);
+
+            await page.PopulateSourcesAsync([Source("failed")], _ => Task.FromResult(false));
+            Assert.False(install.IsEnabled);
+            list.SelectedIndex = 0;
+            Assert.True(install.IsEnabled);
+
+            var pending = new TaskCompletionSource<List<GameDownloadUrlInfo>>();
+            var loading = page.LoadSourcesAsync(() => pending.Task);
+            Assert.False(install.IsEnabled);
+            pending.SetResult([]);
+            await loading;
+            Assert.False(install.IsEnabled);
+            await page.PopulateSourcesAsync([Source("good")], _ => Task.FromResult(true));
+            Assert.True(install.IsEnabled);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task MissingSourcesStayInlineEvenAfterClosing()
+    {
+        var page = new DialogGameInstallInfoContent();
+        var empty = page.FindControl<TextBlock>("NoSourcesText")!;
+        var ring = page.FindControl<ProgressRing>("LoadRing")!;
+        foreach (var fetch in new Func<Task<List<GameDownloadUrlInfo>>>[]
+        {
+            () => Task.FromResult<List<GameDownloadUrlInfo>>(null!),
+            () => Task.FromResult<List<GameDownloadUrlInfo>>([]),
+            () => Task.FromResult<List<GameDownloadUrlInfo>>([new() { Url = " " }]),
+            () => throw new TimeoutException()
+        })
+        {
+            await page.LoadSourcesAsync(fetch);
+            Assert.True(empty.IsVisible);
+            Assert.False(ring.IsVisible);
+            Assert.False(page.SourcesReady);
+            page.ExecuteInstallTask();
+        }
+
+        var completion = new TaskCompletionSource<List<GameDownloadUrlInfo>>();
+        var pending = page.LoadSourcesAsync(() => completion.Task);
+        Assert.True(ring.IsVisible);
+        page.ExecuteInstallTask();
+        completion.SetResult([]);
+        await pending;
+        Assert.False(ring.IsVisible);
+        Assert.True(empty.IsVisible);
+
+        await page.PopulateSourcesAsync([Source("failed")], _ => Task.FromResult(false));
+        Assert.True(empty.IsVisible);
+        var list = page.FindControl<ListBox>("SourceSelBox")!;
+        Assert.Equal(-1, list.SelectedIndex);
+        list.SelectedIndex = 0;
+        Assert.True(page.SourcesReady);
+    }
 
     [AvaloniaFact]
     public void SourceSeparatesReadSpeedFromResponseLatency()

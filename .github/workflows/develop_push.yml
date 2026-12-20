@@ -41,6 +41,8 @@ jobs:
 
   version:
     runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Shanghai
     needs: license
     outputs:
       v: ${{ steps.version.outputs.value }}
@@ -57,7 +59,7 @@ jobs:
       - name: Get current time
         id: time
         run: |
-          echo "value=$(date +'%Y-%m-%d %H:%M:%S')" >> $GITHUB_OUTPUT
+          echo "value=$(date +'%Y-%m-%d %H:%M:%S') (UTC+8)" >> $GITHUB_OUTPUT
 
   win-build:
     runs-on: windows-latest

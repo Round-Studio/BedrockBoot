@@ -9,6 +9,8 @@ permissions:
 jobs:
   version:
     runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Shanghai
     outputs:
       v: ${{ steps.version.outputs.value }}
       tag: ${{ steps.version.outputs.tag }}
@@ -43,7 +45,7 @@ jobs:
       - name: Get current time
         id: time
         run: |
-          echo "value=$(date +'%Y-%m-%d %H:%M:%S')" >> $GITHUB_OUTPUT
+          echo "value=$(date +'%Y-%m-%d %H:%M:%S') (UTC+8)" >> $GITHUB_OUTPUT
       
       - name: Show version info
         run: |

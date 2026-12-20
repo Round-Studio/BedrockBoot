@@ -30,12 +30,6 @@
             <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentForegroundBrush}" />
         </Style>
     </Style>
-    <Style Selector="Button.Accent:disabled[(accent|AccentStyle.IsAdaptive)=True] :is(TextBlock),
-                     Button.Accent:disabled[(accent|AccentStyle.IsAdaptive)=True] /template/ ContentPresenter,
-                     Button.Accent:disabled[(accent|AccentStyle.IsAdaptive)=True] /template/ ContentPresenter > :is(TextBlock),
-                     Button.Accent:disabled[(accent|AccentStyle.IsAdaptive)=True] onePoint|FontIcon">
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentDisabledForegroundBrush}" />
-    </Style>
     <Style Selector="Button.Accent:pointerover[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#EffectBorder">
         <Setter Property="Background" Value="{DynamicResource AccentBackgroundHoverBrush}" />
     </Style>
@@ -46,11 +40,16 @@
                      Button.Accent:pressed[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#PART_StateLayer">
         <Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="Button.Accent:disabled[(accent|AccentStyle.IsAdaptive)=True]">
+    <Style Selector="Button.Accent:disabled[(accent|AccentStyle.IsAdaptive)=True],
+                     Button.AccentFill:disabled[(accent|AccentStyle.IsAdaptive)=True],
+                     Button.AccentBorder:disabled[(accent|AccentStyle.IsAdaptive)=True]">
         <Setter Property="Opacity" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource AccentDisabledForegroundBrush}" />
+        <Style Selector="^ :is(TextBlock), ^ /template/ ContentPresenter, ^ /template/ ContentPresenter > :is(TextBlock), ^ onePoint|FontIcon">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentDisabledForegroundBrush}" />
+        </Style>
     </Style>
-    <Style Selector="Button.Accent:disabled[(accent|AccentStyle.IsAdaptive)=True] /template/ Border#EffectBorder">
+    <Style Selector="Button.AccentFill:disabled /template/ Border#EffectBorder">
         <Setter Property="Background" Value="{DynamicResource AccentBackgroundDisabledBrush}" />
     </Style>
     <Style Selector="Button.Subtle[(accent|AccentStyle.IsAdaptive)=True], Button.NoBorderAccent[(accent|AccentStyle.IsAdaptive)=True]">

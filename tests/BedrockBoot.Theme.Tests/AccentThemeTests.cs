@@ -46,7 +46,7 @@ using OnePointUI.Avalonia.Styling.Controls.OnePointControls.View;
 using Round.SDK.Entity;
 using Xunit;
 
-// OnePointUI 的 ThemeManager 只持有首次初始化的 Application，所有主题测试须共用它。
+// OnePointUI's ThemeManager keeps the first application for its lifetime.
 [assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerAssembly)]
 [assembly: AvaloniaTestApplication(typeof(BedrockBoot.Theme.Tests.ThemeTestApplication))]
 
@@ -76,6 +76,76 @@ public sealed class ThemeTestApplication : Application
 
 public class AccentThemeTests
 {
+    [AvaloniaFact]
+    public void DisabledAccentButtonsKeepTheirFill()
+    {
+        var path = Path.GetTempFileName();
+        var accent = new Button { Classes = { "Accent" }, Content = "Confirm" };
+        var label = new TextBlock { Text = "Download" };
+        var icon = new FontIcon { Glyph = "\uE896" };
+        var download = new Button
+        {
+            Classes = { "AccentFill", "NoBorder" },
+            Background = Brushes.Blue,
+            Content = new StackPanel { Children = { label, icon } }
+        };
+        var plain = new Button { Classes = { "NoBorder" } };
+        var subtle = new Button { Classes = { "Subtle" } };
+        var dialog = new DialogContent(new DialogInfo
+        {
+            AccountButton = DialogButtons.PrimaryButton, PrimaryButtonText = "Apply", CloseButtonText = "Close"
+        });
+        var parent = new StackPanel { Children = { accent, download, plain, subtle, dialog } };
+        var window = new Window { Content = parent };
+        try
+        {
+            var theme = new AccentThemeService(Application.Current!, new ConfigEntity<ConfigEntry>(path));
+            theme.Apply();
+            window.Show();
+            var primary = dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("AccentBorder"));
+            foreach (var border in parent.GetVisualDescendants().OfType<Border>().Where(b => b.Name == "EffectBorder"))
+                border.Transitions = null;
+
+            foreach (var adaptive in new[] { false, true })
+            {
+                theme.SetAdaptiveColors(adaptive);
+                foreach (var mode in new[] { ThemeModelEnum.Dark, ThemeModelEnum.Light })
+                {
+                    theme.SetMode(mode);
+                    window.UpdateLayout();
+                    var roles = AccentPalette.Create(theme.CurrentColor).Map(mode == ThemeModelEnum.Dark);
+                    var enabled = Fill(accent);
+                    parent.IsEnabled = false;
+                    window.UpdateLayout();
+                    Assert.Equal(roles.Disabled, Fill(accent));
+                    Assert.Equal(roles.Disabled, Fill(download));
+                    Assert.Equal(roles.Disabled, Fill(primary));
+                    Assert.Equal(Colors.Transparent, Fill(plain));
+                    Assert.Equal(BrushColor(Application.Current!.Resources["SurfaceControlDisabledBrush"] as IBrush), Fill(subtle));
+                    if (adaptive)
+                    {
+                        Assert.Equal(roles.DisabledForeground, BrushColor(label.Foreground));
+                        Assert.Equal(roles.DisabledForeground, BrushColor(icon.Foreground));
+                        Assert.Equal(roles.DisabledForeground, BrushColor(primary.Foreground));
+                    }
+
+                    parent.IsEnabled = true;
+                    Assert.Equal(enabled, Fill(accent));
+                    Assert.Equal(Colors.Blue, Fill(download));
+                    Assert.Equal(BrushColor(primary.Background), Fill(primary));
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
+            File.Delete(path);
+        }
+
+        static Color Fill(Button button) => BrushColor(button.GetVisualDescendants()
+            .OfType<Border>().Single(b => b.Name == "EffectBorder").Background);
+    }
+
     [AvaloniaFact]
     public async Task SettingsPagePreviewsCancelsAndPersistsAccent()
     {

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/BedrockBoot.Icon.256x.png" alt="BedrockBoot Logo" width="80"/>
+  <img src="assets/BedrockBoot.Icon.256x.png" alt="BedrockBoot Logo" width="120"/>
 </p>
 
 <h1 align="center">BedrockBoot v2</h1>
@@ -18,9 +18,10 @@
 
 [![Afdian](https://img.shields.io/badge/Afdian-yjq666-946ce6?style=flat-square&logo=afdian)](https://afdian.com/a/yjq666)
 [![Bilibili](https://img.shields.io/badge/Bilibili-Dime12022-00A4DB?style=flat-square&logo=bilibili)](https://space.bilibili.com/1527364468)
-[![Group](https://img.shields.io/badge/Group-245839607_(Group1)-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/ax057FTyl)
-[![Group](https://img.shields.io/badge/Group-686090554_(Group2)-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/1VGh2ai5NS)
-[![Group](https://img.shields.io/badge/Group-1131735807_(Group3)-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/WrJFwxfaes)
+[![Group](https://img.shields.io/badge/Group1-245839607-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/ax057FTyl)
+[![Group](https://img.shields.io/badge/Group2-686090554-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/1VGh2ai5NS)
+[![Group](https://img.shields.io/badge/Group3-1131735807-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/WrJFwxfaes)
+[![Developer Group](https://img.shields.io/badge/QQ-Developer_Group-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/l475TNnX5C)
 
 </div>
 
@@ -42,9 +43,33 @@ With support for multiple game directories and isolated instances, BedrockBoot m
 
 *\* PaperConnect is an Xbox multiplayer alternative jointly developed with **BMCBL**.*
 
-## Features
+# Supported Platforms
 
-✅ Supported, ❌ Not supported.
+## Windows
+
+| Version | Architecture | Support |
+| --- | --- | --- |
+| Windows 11 24H2, 25H2, or later | x64 | ✅ Full |
+| Windows 10 21H2 or 22H2 | x64 | ✅ Full |
+| Windows 8.x, Windows 7, or earlier | x64 | ⚠️ Planned |
+
+## Linux
+
+| Distribution | Architecture | Support |
+| --- | --- | --- |
+| Ubuntu and Ubuntu-based distributions | x64 | ✅ Full |
+| Arch Linux and other distributions | x64 | ⚠️ Best effort |
+
+## macOS
+
+Support is planned.
+
+- ✅ **Full** — We prioritize fixes for issues on these platforms.
+- ⚠️ **Best effort** — We address issues as time permits.
+- ⚠️ **Planned** — Initial work on support is underway.
+- ❌ **Unsupported** — BedrockBoot may fail to start or work properly.
+
+# Features
 
 | Feature                            | Support     | Description                                                                                                                                                   |
 | ---------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,6 +77,7 @@ With support for multiple game directories and isolated instances, BedrockBoot m
 | Resource Downloads                 | ✅           | Download Minecraft Bedrock resources directly from CurseForge, a pioneering feature among Bedrock launchers                                                   |
 | Game Content Management            | ✅           | Manage resource packs, behavior packs, 4D skin packs, worlds, world templates, screenshots, and servers                                                       |
 | Resource Conversion                | ✅ (Windows) | Convert resources between Java Edition and Bedrock Edition, including world conversion, Java resource pack conversion, and resource/behavior pack translation |
+| Shared Data                        | ✅           | Share resource files across instances in the same game directory to reduce disk usage                                                                        |
 | World Management                   | ✅           | Back up and configure game worlds directly within the launcher                                                                                                |
 | Mouse Lock                         | ✅ (Windows) | Lock the mouse cursor to prevent it from leaving the game window                                                                                              |
 | Multiple Directories & Instances   | ✅           | Add multiple game directories and run multiple Minecraft instances simultaneously                                                                             |
@@ -68,7 +94,9 @@ With support for multiple game directories and isolated instances, BedrockBoot m
 | DllMods                            | ✅           | Install, download, manage, and launch various DllMods directly within the launcher                                                                            |
 | World Map Editing & Preview        | ❌           | World map preview and editing are not currently supported. (COMING SOON~~)                                                     |
 
-## Related Links
+✅ Supported, ❌ Not supported.
+
+# Related Links
 
 - **Official Website**: [BedrockBoot Official Website](https://roundstudio.top/bedrockboot)
 - **Documentation**: [BedrockBoot Documentation](https://docs.roundstudio.top/docs/product/bb)
@@ -80,39 +108,9 @@ You can obtain BedrockBoot binaries through the following official channels:
 
 | Channel                      | Link                                                                          |
 | ---------------------------- | ----------------------------------------------------------------------------- |
-| **Official Download Portal** | [Round Studio Download](https://roundstudio.top/bedrockboot)                  |
+| **Official Download Portal** | [Round Studio Download](https://bb.roundstudio.top/download)                  |
 | **GitHub Releases**          | [GitHub Release Assets](https://github.com/Round-Studio/BedrockBoot/releases) |
-
-# Quick Start
-
-## Windows
-
-1. **System Requirements**: Ensure that your system is running Windows 10 (Build 19041 or later) or Windows 11.
-2. **Installation**: Download the release package to a directory outside system-protected locations, then run `BedrockBoot.exe`.
-3. **Download Game Versions**: Open the **Download** module and download your desired Minecraft Bedrock version or resource packs.
-4. **Launch**: Configure your instance settings and click **Launch** to start the game.
-
-## Linux
-
-### Installation
-
-#### Arch Linux
-
-Install via [AUR](https://aur.archlinux.org/packages/bedrockboot):
-
-```bash
-paru -S bedrockboot
-```
-
-#### Other Linux Distributions
-
-Download the release package and run `BedrockBoot.AppImage`.
-
-### First Launch
-
-1. **Install Dependencies**: On the first launch, you will need to download the `ProtonGDK` runtime dependencies.
-2. **Download Game Versions**: Open the **Download** module and download your desired Minecraft Bedrock version or resource packs.
-3. **Launch**: Configure your instance settings and click **Launch** to start the game.
+| **Arch Linux ([AUR](https://aur.archlinux.org/packages/bedrockboot))** (unofficial) | `paru -S bedrockboot` |
 
 # Contribution
 
@@ -136,20 +134,20 @@ cd ./BedrockBoot
 dotnet build -c Release
 ```
 
-# Team & Credits
-
-## Core Developers
-
-- **Lead Developers**: Dime, YoumiHa
-- **UI/UX Design**: Dime, DrMing
-- **Core Architecture**: YoumiHa
-
 # License
 
 This program is released under the **GPLv3** open-source license, with the following additional terms:
 
 1. **Marking Modified Versions**: When distributing modified versions, you must reasonably modify the program name or version number.
 2. **Copyright Notices**: You must not remove or obscure any copyright notices embedded in the program.
+
+# Repository Statistics
+
+![BedrockBoot repository activity](https://repobeats.axiom.co/api/embed/9cf3f2fb07cf8b3c64e0c91e887f24c85610d2e2.svg "Repobeats analytics image")
+
+# Contributors
+
+[![BedrockBoot contributors](https://contrib.rocks/image?repo=Round-Studio/BedrockBoot)](https://github.com/Round-Studio/BedrockBoot/graphs/contributors)
 
 ---
 <p align="right"><i>Refined by Round Studio Architecture</i></p>

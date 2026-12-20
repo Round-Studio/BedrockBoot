@@ -29,6 +29,8 @@ using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Core;
+using BedrockBoot.Standard.Interface.Platform.Game;
+using BedrockBoot.Views.Helper;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DialogContent.Linux;
 using BedrockBoot.Views.Windows.SubWindows;
@@ -92,6 +94,8 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
 
         Task.Run(async () =>
         {
+            ILauncher? lc = null;
+            var stage = LaunchStage.PreLoad;
             try
             {
                 if (IsCancel) return;
@@ -112,6 +116,7 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                 }
 
                 // 启动游戏前检测一次 UWP 依赖，用户取消则结束本任务
+                stage = LaunchStage.Dependencies;
                 if (!await UwpDependenceLaunchGuard.CheckBeforeLaunchAsync())
                 {
                     Dispatcher.UIThread.Post(() => LaunchCompleted?.Invoke());
@@ -119,7 +124,9 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                 }
 #endif
 
-                var lc = PlatformCore.CreateLauncher(VersionInfo);
+                if (IsCancel) return;
+                stage = LaunchStage.Prepare;
+                lc = PlatformCore.CreateLauncher(VersionInfo);
 
 #if WINDOWS
                 // 设置迁移回调 - 这里的对话框内容已全部国际化
@@ -204,7 +211,7 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                     Dispatcher.UIThread.Invoke(() =>
                     {
                         LaunchCompleted?.Invoke();
-                        if (!GlobalModel.MainWindow.IsWindowActive)
+                        if (MinecraftProcess != null && !IsCancel && !GlobalModel.MainWindow.IsWindowActive)
                             PlatformCore.Notice!.SentNotice(I18nManager.Instance["Task.Launch.GameExited.Title"], string.Format(I18nManager.Instance["Task.Launch.GameExited.Message"], VersionInfo.Info.VersionName));
                     });
                 };
@@ -216,34 +223,15 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
 
                 await lc.LaunchGame();
             }
-#if WINDOWS
-            catch (BedrockBoot.Windows.Models.Game.UwpLaunchException ex)
+            catch (Exception ex)
             {
                 Dispatcher.UIThread.Post(() =>
                 {
+                    if (IsCancel) return;
                     LaunchCompleted?.Invoke();
-                    if (ex.IsPackageAlreadyInstalled)
-                    {
-                        BedrockBoot.Views.Helper.UwpUninstallDialog.ShowConflict();
-                        return;
-                    }
-
-                    DialogHost.Show(new DialogInfo
-                    {
-                        Title = I18nManager.Instance["Shared.Status.Error.Title"],
-                        Content = string.Format(I18nManager.Instance["LaunchWindow.Error.LaunchFailed"], ex.Message),
-                        CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"]
-                    });
+                    if (!LaunchFailureDialog.IsUserCancellation(ex))
+                        LaunchFailureDialog.Show(lc?.Stage ?? stage, ex);
                 });
-            }
-#endif
-            catch (TaskCanceledException)
-            {
-                // 可选：添加取消状态的 UI 反馈
-            }
-            catch (Exception ex)
-            {
-                Dispatcher.UIThread.Post(() => LaunchCompleted?.Invoke());
             }
         });
     }

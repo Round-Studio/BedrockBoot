@@ -25,6 +25,13 @@
                     Content="{DynamicResource Dialog.LoginMicrosoft.Status.Loading}">
             </Button>
 
+            <TextBlock Name="CopyAndOpenHint"
+                       Text="{DynamicResource Dialog.LoginMicrosoft.CopyAndOpenHint}"
+                       FontSize="11"
+                       Opacity="0.6"
+                       HorizontalAlignment="Center"
+                       IsVisible="False" />
+
             <StackPanel Name="LinkBox"
                         Spacing="8"
                         IsVisible="False">

@@ -25,6 +25,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 using BedrockBoot.Standard.Entity.Task;
+using BedrockBoot.Standard.Interface.Platform.Game;
 using BedrockBoot.Models.Account.Microsoft;
 using BedrockBoot.Models.Global;
 using OnePointUI.Avalonia.Base.Entry;
@@ -45,6 +46,7 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
     private static readonly SemaphoreSlim RefreshGate = new(1, 1);
 
     private readonly MsUserConfig _account;
+    private bool _forLaunch;
     private Action _removeCallBack = () => { };
     private CancellationTokenSource? _cts;
     private TaskCompletionSource<MsUserConfig?>? _tcs;
@@ -126,7 +128,7 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
                         else
                         {
                             ShowFailure(I18nManager.Instance["Task.AccountRefresh.Failed"]);
-                            _tcs?.TrySetResult(null);
+                            CompleteFailure();
                         }
                     }
                 }
@@ -148,7 +150,7 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
             {
                 Console.WriteLine($@"账户刷新失败: {ex}");
                 ShowFailure(string.Format(I18nManager.Instance["Task.Update.Error.FailFormat"], ex.Message));
-                _tcs?.TrySetResult(null);
+                CompleteFailure(ex);
             }
         }, token);
     }
@@ -174,7 +176,15 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
             ProgressText.Classes.Add("critical");
 
         ProgressUpdated?.Invoke(this);
-        ShowFailureDialog(message);
+        if (!_forLaunch) ShowFailureDialog(message);
+    }
+
+    private void CompleteFailure(Exception? error = null)
+    {
+        if (_forLaunch)
+            _tcs?.TrySetException(new LaunchFailure("ACCOUNT_REFRESH", "Task.AccountRefresh.Failed", error));
+        else
+            _tcs?.TrySetResult(null);
     }
 
     private void ShowFailureDialog(string message)
@@ -227,16 +237,16 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
     }
 
     /// <summary>
-    ///     派发刷新任务并等待结果：成功返回刷新后的账户，失败/取消/跳过返回原账户或 null。
+    ///     派发刷新任务并等待结果：成功返回刷新后的账户，跳过时返回原账户，取消时返回 null，启动游戏时将失败传给调用方。
     ///     启动守卫用它阻塞等待凭证就绪。
     /// </summary>
-    public static async Task<MsUserConfig?> StartRefreshAndWait(MsUserConfig account)
+    public static async Task<MsUserConfig?> StartRefreshAndWait(MsUserConfig account, bool forLaunch = false)
     {
         // 启动守卫可能在后台线程调用本入口，UserControl 必须在 UI 线程构造，
         // 否则样式/动画关键帧归属后台线程，绑定回调时抛跨线程访问异常
         var body = await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            var item = new TaskRefreshAccountItem(account);
+            var item = new TaskRefreshAccountItem(account) { _forLaunch = forLaunch };
             item._tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
             var taskId = GlobalModel.TaskManager.AddTask(item);
 

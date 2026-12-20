@@ -30,6 +30,8 @@ public abstract class ILauncher
 
     public abstract Task LaunchGame();
 
+    public LaunchStage Stage { get; protected set; } = LaunchStage.Prepare;
+
     public VersionConfig VersionInfo { get; protected set; }
 
     public Action? OnMigration { get; set; }

@@ -115,7 +115,7 @@ public class XblAuth
         }
         catch (HttpRequestException e)
         {
-            Console.WriteLine($"HTTP {url} failed: {e.Message}");
+            Console.WriteLine($"HTTP {url} failed: {e}");
             return null;
         }
     }
@@ -138,7 +138,7 @@ public class XblAuth
         }
         catch (Exception e)
         {
-            Console.WriteLine($"  JSON parse failed: {e.Message}");
+            Console.WriteLine($"  JSON parse failed: {e}");
             return null;
         }
     }
@@ -271,6 +271,7 @@ public class XblAuth
 
         // SISU Profile
         var (xblToken, xblExpiry, _, _) = DoSisu("http://xboxlive.com", "profile");
+        if (string.IsNullOrWhiteSpace(xblToken)) return false;
         var (sisuToken, sisuExpiry, sisuUhs, sisuRp) = DoSisu("https://b980a380.minecraft.playfabapi.com/", "playfab");
         var (mpToken, mpExpiry, mpUhs, mpRp) = DoSisu("https://multiplayer.minecraft.net/", "multiplayer");
         var (realmsToken, realmsExpiry, realmsUhs, realmsRp) = DoSisu("https://pocket.realms.minecraft.net/", "realms");

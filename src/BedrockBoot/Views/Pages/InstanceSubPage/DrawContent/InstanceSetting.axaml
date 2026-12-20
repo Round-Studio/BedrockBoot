@@ -118,7 +118,7 @@
                     <StackPanel>
                         <onePointControls:SettingCard Header="实例独立设置"
                                                       Glyph="">
-                            <ComboBox Width="200"
+                            <ComboBox MinWidth="200"
                                       Name="InstanceInsFolder"
                                       SelectionChanged="InstanceInsFolder_OnSelectionChanged"
                                       SelectedIndex="0">

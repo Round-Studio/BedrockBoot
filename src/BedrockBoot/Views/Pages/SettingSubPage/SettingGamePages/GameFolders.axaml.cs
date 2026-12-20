@@ -108,11 +108,13 @@ public partial class GameFolders : ISettingPage
             DataFolder.Items.Add(folder);
         });
         
+        DeleteFolderBtn.IsEnabled = false;
         if ((int)GlobalModel.Config.Data.PublicGameConfig.PublicDataFolderType >= 5)
         {
             DataFolder.SelectedIndex =
                 GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder.FindIndex(x =>
                     x == GlobalModel.Config.Data.PublicGameConfig.PublicSelectFolder) + 5;
+            DeleteFolderBtn.IsEnabled = true;
         }
         else
         {
@@ -148,11 +150,13 @@ public partial class GameFolders : ISettingPage
     {
         if (IsEdit)
         {
+            DeleteFolderBtn.IsEnabled = false;
             if (DataFolder.SelectedIndex >= 5)
             {
                 GlobalModel.Config.Data.PublicGameConfig.PublicDataFolderType = GamePublicDataFolderType.Custom;
                 GlobalModel.Config.Data.PublicGameConfig.PublicSelectFolder =
                     GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder[DataFolder.SelectedIndex - 5];
+                DeleteFolderBtn.IsEnabled = true;
             }
             else
             {
@@ -161,5 +165,13 @@ public partial class GameFolders : ISettingPage
             
             GlobalModel.Config.Save();
         }
+    }
+
+    private void DeleteFolderBtn_OnClick(object? sender, RoutedEventArgs e)
+    {
+        GlobalModel.Config.Data.PublicGameConfig.PublicDataFolderType = GamePublicDataFolderType.Instance;
+        GlobalModel.Config.Data.PublicGameConfig.UserGameDataFolder.RemoveAt(DataFolder.SelectedIndex - 5);
+        GlobalModel.Config.Save();
+        UpdateUI();
     }
 }

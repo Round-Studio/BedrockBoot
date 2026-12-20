@@ -48,6 +48,7 @@
 
     <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
         <TrimmerRootAssembly Include="BedrockBoot.Windows" />
+        <TrimmerRootAssembly Include="XUserLauncher.Core" />
         <TrimmerRootAssembly Include="System.Windows.Forms" />
     </ItemGroup>
 

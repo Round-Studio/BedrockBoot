@@ -48,6 +48,7 @@
     <x:String x:Key="MainWindow.Common.Add">Добавить</x:String>
 
     <x:String x:Key="Home.Title">Привет, добро пожаловать</x:String>
+    <x:String x:Key="Home.ContextMenu.PersonalizationHome">Настройки главной страницы</x:String>
 
     <x:String x:Key="MainPage.Nav.Home">Главная</x:String>
     <x:String x:Key="MainPage.Nav.Manager">Экземпляры</x:String>
@@ -1207,6 +1208,23 @@
     <x:String x:Key="Import.Launcher.Description.Format">Импорт данных из программы запуска {0}...</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Title">Нет полезной конфигурации</x:String>
     <x:String x:Key="Draw.ImportLauncher.Status.None.Message">В системе не обнаружено файлов конфигурации сторонних лаунчеров Bedrock.</x:String>
+    <x:String x:Key="Import.Store.Title.Release">Microsoft Store Minecraft Bedrock</x:String>
+    <x:String x:Key="Import.Store.Title.Preview">Microsoft Store Minecraft Bedrock Preview</x:String>
+    <x:String x:Key="Import.Store.Description.Format">Обнаружено миров: {0} · {1}</x:String>
+    <x:String x:Key="Import.Store.SelectTarget.Title">Выберите целевой экземпляр</x:String>
+    <x:String x:Key="Import.Store.Options.Title">Выберите данные для переноса</x:String>
+    <x:String x:Key="Import.Store.Notice.Title">Перенос данных Microsoft Store</x:String>
+    <x:String x:Key="Import.Store.Error.GameRunning">Minecraft сейчас запущен. Закройте игру перед переносом.</x:String>
+    <x:String x:Key="Import.Store.Error.NoTarget">Сначала выберите целевой экземпляр.</x:String>
+    <x:String x:Key="Import.Store.Error.SameDirectory">Исходный каталог совпадает с каталогом данных целевого экземпляра.</x:String>
+    <x:String x:Key="Import.Store.Error.NoOption">Выберите хотя бы один пункт для переноса.</x:String>
+    <x:String x:Key="Import.Store.Success.Format">Перенесено файлов: {0} в экземпляр «{1}».</x:String>
+    <x:String x:Key="Import.Store.Failed.Format">Ошибка переноса: {0}</x:String>
+    <x:String x:Key="Dialog.ImportStore.Summary.Format">Источник: {0} (обнаружено миров: {1})</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Users">Миры, настройки и скины пользователей (Users)</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.Shared">Общие наборы ресурсов, поведения и скинов (Users/Shared)</x:String>
+    <x:String x:Key="Dialog.ImportStore.Option.PremiumCache">Кэш магазина и лицензии (premium_cache / *.ent)</x:String>
+    <x:String x:Key="Dialog.ImportStore.Hint.NonDestructive">Копирование выполняется слиянием без удаления: существующие миры и папка mods/ в целевом экземпляре сохраняются.</x:String>
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">Открыть главное окно</x:String>
     <x:String x:Key="Tray.Menu.Exit">Выход</x:String>

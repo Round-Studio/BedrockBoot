@@ -1,4 +1,4 @@
-﻿<entry:BedrockBootPage xmlns="https://github.com/avaloniaui"
+<entry:BedrockBootPage xmlns="https://github.com/avaloniaui"
                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -18,7 +18,13 @@
                                         Name="LineTextBlock"
                                         Text="{DynamicResource Home.Title}" />
     </entry:BedrockBootPage.HeaderView>
-    <Grid>
-        <Grid Name="MainGrid" />
+    <entry:BedrockBootPage.ContextMenu>
+        <ContextMenu>
+            <MenuItem Header="{DynamicResource Home.ContextMenu.PersonalizationHome}"
+                      Click="OpenHomeSettingsMenuItem_OnClick" />
+        </ContextMenu>
+    </entry:BedrockBootPage.ContextMenu>
+    <Grid Background="Transparent">
+        <Grid Name="MainGrid" Background="Transparent" />
     </Grid>
 </entry:BedrockBootPage>

@@ -51,7 +51,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
     private string _taskStatusText = "";
     private string _taskTitle = "";
     private bool _taskIsCompleted;
-    private bool _taskIsIndeterminate = true;
+    private bool _taskIsIndeterminate;
     private double _shareProgress;
     private int _shareProgressPosted;
 
@@ -73,10 +73,26 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
     protected void ReportProgress(double progress, string statusText, bool isIndeterminate = false)
     {
+        progress = Math.Clamp(progress, 0, 100);
         _taskProgress = progress;
         _taskStatusText = statusText;
         _taskIsIndeterminate = isIndeterminate;
         if (progress >= 100) _taskIsCompleted = true;
+
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            MainProgressBar.IsIndeterminate = isIndeterminate;
+            MainProgressBar.Value = progress;
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                MainProgressBar.IsIndeterminate = isIndeterminate;
+                MainProgressBar.Value = progress;
+            });
+        }
+
         ProgressUpdated?.Invoke(this);
     }
 

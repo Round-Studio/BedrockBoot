@@ -20,8 +20,12 @@ using System;
 
 namespace BedrockBoot.Standard.Entity.Progress;
 
+/// <summary>已写入的文件区间，Start 为从零开始的字节偏移。</summary>
+public readonly record struct DownloadSegment(long Start, long Length, bool IsActive);
+
 public class DownloadProgress
 {
+    public DownloadSegment[]? Segments { get; set; }
     public long TotalBytes { get; set; }
     public long DownloadedBytes { get; set; }
 

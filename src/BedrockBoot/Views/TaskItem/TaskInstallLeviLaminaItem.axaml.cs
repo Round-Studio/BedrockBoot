@@ -41,7 +41,7 @@ public partial class TaskInstallLeviLaminaItem : UserControl, ITaskItem
     private readonly string _version;
 
     // 每个下载文件一行的 UI 引用：下载线程只写行内进度，不直接碰控件
-    private readonly Dictionary<string, ProgressBar> _fileBars = new();
+    private readonly Dictionary<string, DownloadBar> _fileBars = new();
     private readonly Dictionary<string, TextBlock> _filePercents = new();
 
     // 三件套权重均分；单文件进度按权重折算进总进度
@@ -98,11 +98,12 @@ public partial class TaskInstallLeviLaminaItem : UserControl, ITaskItem
         try
         {
             // 清单竞速 + 三件套并行下载解压，进度经回调上报；总进度 = 各文件进度的平均值
-            _failed = !await LeviLamina.InstallVersionCoreAsync(_instance, _version, (name, percent) =>
+            _failed = !await LeviLamina.InstallVersionCoreAsync(_instance, _version, (name, transfer) =>
             {
+                var percent = transfer.ProgressPercentage;
                 EnsureFileRow(name);
                 lock (_lock) _fileProgress[name] = percent;
-                ReportFile(name, percent);
+                ReportFile(name, transfer);
                 ReportOverall();
             });
         }
@@ -158,10 +159,8 @@ public partial class TaskInstallLeviLaminaItem : UserControl, ITaskItem
             TextTrimming = TextTrimming.CharacterEllipsis
         };
 
-        var bar = new ProgressBar
+        var bar = new DownloadBar
         {
-            Minimum = 0,
-            Maximum = 100,
             IsIndeterminate = true
         };
 
@@ -195,15 +194,14 @@ public partial class TaskInstallLeviLaminaItem : UserControl, ITaskItem
         FileProgressList.Children.Add(row);
     }
 
-    private void ReportFile(string name, double value)
+    private void ReportFile(string name, BedrockBoot.Standard.Entity.Progress.DownloadProgress transfer)
     {
-        var text = $"{value:F0}%";
+        var text = $"{transfer.ProgressPercentage:F0}%";
         Dispatcher.UIThread.Post(() =>
         {
             if (_fileBars.TryGetValue(name, out var bar) && bar != null)
             {
-                bar.IsIndeterminate = false;
-                bar.Value = value;
+                bar.Update(transfer);
             }
 
             if (_filePercents.TryGetValue(name, out var percent) && percent != null) percent.Text = text;

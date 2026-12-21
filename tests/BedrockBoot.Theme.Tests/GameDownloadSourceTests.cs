@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using BedrockBoot.Standard.Entity.Progress;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -42,6 +43,67 @@ namespace BedrockBoot.Theme.Tests;
 public class GameDownloadSourceTests
 {
     private static GameDownloadUrlInfo Source(string name) => new() { Host = name, Url = $"https://{name}/package" };
+
+    [AvaloniaFact]
+    public void SegmentBarMatchesThemedProgressHeight()
+    {
+        var bar = new DownloadBar();
+        var reference = new ProgressBar();
+        var window = new Window
+        {
+            Width = 360, Height = 100, Content = new StackPanel { Children = { reference, bar } }
+        };
+        try
+        {
+            bar.Update(60, 100, [new(0, 25, false), new(25, 10, false), new(70, 25, true)]);
+            window.Show();
+            window.UpdateLayout();
+            var segments = bar.FindControl<DownloadSegmentBar>("Segments")!;
+            Assert.True(segments.Bounds.Height > 0);
+            Assert.Equal(reference.Bounds.Height, segments.Bounds.Height);
+            Assert.Equal(reference.Bounds.Width, segments.Bounds.Width);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DownloadBarShowsTransferSpeedAndRestoresNormalState()
+    {
+        var bar = new DownloadBar();
+        bar.Update(new DownloadProgress { TotalBytes = 100, DownloadedBytes = 20, Segments = [new(50, 20, true)] });
+        var segment = bar.FindControl<DownloadSegmentBar>("Segments")!;
+        var normal = bar.FindControl<ProgressBar>("StandardBar")!;
+        var speed = bar.FindControl<TextBlock>("Speed")!;
+        Assert.True(segment.IsVisible);
+        Assert.False(normal.IsVisible);
+        Assert.True(speed.IsVisible);
+        Assert.NotEmpty(speed.Text!);
+        bar.Update(new DownloadProgress { TotalBytes = 100, DownloadedBytes = 10 });
+        Assert.False(segment.IsVisible);
+        Assert.True(normal.IsVisible);
+        bar.Value = 100;
+        Assert.False(speed.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void SegmentBarUsesAbsoluteOffsetsAndHidesForSingleStream()
+    {
+        const long total = 8L << 30;
+        var segment = new DownloadSegment(total / 2, total / 4, true);
+        var bar = new DownloadSegmentBar();
+        var progress = new DownloadProgressInfo(25, "", segment.Length, total) { Segments = [segment] };
+        bar.Update(progress.TotalBytes, progress.Segments);
+        Assert.True(bar.IsVisible);
+        Assert.Equal(new Rect(200, 0, 100, 8), DownloadSegmentBar.GetBounds(segment, total, new Size(400, 8)));
+        progress.Segments = null;
+        bar.Update(progress.TotalBytes, progress.Segments);
+        Assert.False(bar.IsVisible);
+        bar.Update(0, null);
+        Assert.False(bar.IsVisible);
+    }
 
     [AvaloniaFact]
     public void DownloadErrorOffersSourceChangeOnTheRight()

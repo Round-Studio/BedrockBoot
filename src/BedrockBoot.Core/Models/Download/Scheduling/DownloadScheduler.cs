@@ -68,15 +68,13 @@ internal sealed class DownloadScheduler : IDisposable
         _shutdown = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _ct = _shutdown.Token;
 
-        var blockSize = options.ResolveBlockSize(fileSize);
-        _allocator = new BlockAllocator(fileSize, blockSize);
-
         var initial = Math.Clamp(options.InitialConcurrency, 1, options.MaxConcurrency);
-        _ramp = new RampController(options, blockSize, initial, TimeSpan.Zero);
+        _allocator = new BlockAllocator(fileSize, initial);
+        _ramp = new RampController(options, initial, TimeSpan.Zero);
         _sampler = new RateSampler(options.SampleAlpha, () => _workers);
 
         Console.WriteLine(
-            $@"[下载] 分块调度：文件 {fileSize} bytes，块大小 {blockSize} bytes，共 {_allocator.TotalBlocks} 块，" +
+            $@"[下载] 动态区间调度：文件 {fileSize} bytes，" +
             $"起步 {initial} 条连接，上限 {options.MaxConcurrency} 条");
     }
 
@@ -207,7 +205,7 @@ internal sealed class DownloadScheduler : IDisposable
             }
 
             if (_workerTasks.All(t => t.IsCompleted)) return;
-            if (_allocator.NoMoreWork && Interlocked.Read(ref _outstanding) == 0) return;
+            if (_allocator.IsEmpty && Interlocked.Read(ref _outstanding) == 0) return;
 
             await Task.Delay(_options.RampEpoch, _ct).ConfigureAwait(false);
 
@@ -263,7 +261,7 @@ internal sealed class DownloadScheduler : IDisposable
             aggregate,
             remaining,
             eta,
-            _allocator.NoMoreWork,
+            _allocator.IsEmpty && !_inflight.CanSplit(_options.MinStealBytes),
             RateSnapshot.Median(oldRates),
             RateSnapshot.Median(newRates));
     }
@@ -334,7 +332,7 @@ internal sealed class DownloadScheduler : IDisposable
 
                     if (stolen is null)
                     {
-                        if (_allocator.NoMoreWork && Interlocked.Read(ref _outstanding) == 0) return;
+                        if (_allocator.IsEmpty && Interlocked.Read(ref _outstanding) == 0) return;
                         await Task.Delay(50, _ct).ConfigureAwait(false);
                         continue;
                     }
@@ -450,9 +448,12 @@ internal sealed class DownloadScheduler : IDisposable
 
         try
         {
-            while (true)
+            while (block.Remaining > 0)
             {
-                var read = await reader.ReadAsync(buffer.AsMemory(0, _bufferSize)).ConfigureAwait(false);
+                // 另一连接可能已接管尾部。避免在新边界处继续等待原响应。
+                var count = (int)Math.Min(block.Remaining, _bufferSize);
+                if (count <= 0) break;
+                var read = await reader.ReadAsync(buffer.AsMemory(0, count)).ConfigureAwait(false);
                 if (read <= 0) break;
 
                 await block.Gate.WaitAsync(token).ConfigureAwait(false);
@@ -467,11 +468,10 @@ internal sealed class DownloadScheduler : IDisposable
                         .ConfigureAwait(false);
 
                     block.Advance(allowed);
-                    _progress.Add(allowed);
                     Interlocked.Add(ref worker.BytesTotal, allowed);
                     // 编号从 1 起；自适应调度没有固定区间，x/y 是当前在途块的进度
-                    _progress.SetThreadProgress(worker.Id + 1,
-                        block.Cursor - block.Start, block.End - block.Start + 1);
+                    _progress.RecordWrite(worker.Id + 1, block.Start,
+                        block.Cursor - block.Start, block.End - block.Start + 1, allowed);
 
                     if (allowed < read) break; // 写到窃取边界，收工
                 }

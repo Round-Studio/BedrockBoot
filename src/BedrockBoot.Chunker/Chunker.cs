@@ -157,7 +157,7 @@ public class Chunker
             var tasks = parts.Select(p => new SingleThreadDownloader().DownloadAsync(p.Item1, p.Item2,
                 new Progress<DownloadProgress>(pro =>
                 {
-                    progress.Report(new($"下载 {p.Item1}", (int)pro.ProgressPercentage));
+                    progress.Report(new($"下载 {p.Item1}", (int)pro.ProgressPercentage) { Transfer = pro });
                 })));
 
             Task.WaitAll(tasks.ToArray());
@@ -195,7 +195,7 @@ public class Chunker
             await down.DownloadAsync(url, ChunkerPath,
                 new Progress<DownloadProgress>(p =>
                 {
-                    progress.Report(new DownloadProgressEventArgs("下载 Chunker", (int)p.ProgressPercentage));
+                    progress.Report(new DownloadProgressEventArgs("下载 Chunker", (int)p.ProgressPercentage) { Transfer = p });
                 }));
         }
     }

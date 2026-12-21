@@ -23,6 +23,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using BedrockBoot.Views.TaskItem;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Core.Models.Download;
@@ -37,7 +38,7 @@ namespace BedrockBoot.Views.DialogContent;
 public partial class DialogDownloadUwpDependenceContent : UserControl
 {
     private readonly List<(string Name, string Version)> _deps = new();
-    private readonly List<ProgressBar> _progressBars = new();
+    private readonly List<DownloadBar> _progressBars = new();
     private readonly HashSet<int> _installed = new(); // 记录已安装的包
     private int _completedCount;
 
@@ -69,11 +70,9 @@ public partial class DialogDownloadUwpDependenceContent : UserControl
                 Text = dep.Name
             });
             
-            var progressBar = new ProgressBar 
+            var progressBar = new DownloadBar
             { 
-                Width = 300, 
-                Minimum = 0,
-                Maximum = 100
+                Width = 300,
             };
             _progressBars.Add(progressBar);
             stack.Children.Add(progressBar);
@@ -140,8 +139,7 @@ public partial class DialogDownloadUwpDependenceContent : UserControl
             var progress = new Progress<DownloadProgress>();
             progress.ProgressChanged += (_, p) =>
             {
-                var percent = p.TotalBytes > 0 ? (double)p.DownloadedBytes / p.TotalBytes * 100 : 0;
-                Dispatcher.UIThread.Invoke(() => _progressBars[index].Value = percent);
+                Dispatcher.UIThread.Invoke(() => _progressBars[index].Update(p));
             };
 
             using var downloader = new MultiThreadDownloader();

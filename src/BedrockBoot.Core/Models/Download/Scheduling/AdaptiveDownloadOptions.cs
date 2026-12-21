@@ -68,29 +68,9 @@ internal sealed class AdaptiveDownloadOptions
     /// <summary>单个分块的最大重试次数（重试从断点续传，不重下已完成的字节）。</summary>
     public int MaxRetries { get; init; } = 3;
 
-    /// <summary>分块大小下限：太小会让 TTFB 与 206 头部开销占比过高。</summary>
-    public long MinBlockSize { get; init; } = 4L * 1024 * 1024;
-
-    /// <summary>分块大小上限：避免最后只剩一两个巨块、调度粒度太粗。</summary>
-    public long MaxBlockSize { get; init; } = 64L * 1024 * 1024;
-
-    /// <summary>分块总数约为「最大连接数 × 该系数」，保证整个爬升过程中队列有余量。</summary>
-    public int BlocksPerConnection { get; init; } = 3;
-
     /// <summary>速率 EWMA 平滑系数（评估周期越长该值应越小）。</summary>
     public double SampleAlpha { get; init; } = 0.45;
 
     /// <summary>窃取的最小粒度：剩余量不足该值的两倍时不再切分，避免无意义的握手开销。</summary>
     public long MinStealBytes { get; init; } = 1L * 1024 * 1024;
-
-    /// <summary>按文件体积与最大连接数推导分块大小。</summary>
-    public long ResolveBlockSize(long fileSize)
-    {
-        var divisor = Math.Max(1, MaxConcurrency * BlocksPerConnection);
-        var size = fileSize / divisor;
-        if (size < MinBlockSize) size = MinBlockSize;
-        if (size > MaxBlockSize) size = MaxBlockSize;
-        if (size > fileSize) size = fileSize;
-        return Math.Max(1, size);
-    }
 }

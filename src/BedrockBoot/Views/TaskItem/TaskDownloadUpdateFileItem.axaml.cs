@@ -163,13 +163,7 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
                     ReportProgress(progress.ProgressPercentage, status);
                     Dispatcher.UIThread.Invoke(() =>
                     {
-                        if (ProgressBar.IsIndeterminate)
-                        {
-                            ProgressBar.IsIndeterminate = false;
-                            ProgressBar.Value = 100;
-                        }
-
-                        ProgressBar.Value = (int)progress.ProgressPercentage;
+                        ProgressBar.Update(progress);
                         ProgressText.Text = status;
                     });
                 });

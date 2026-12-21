@@ -20,6 +20,7 @@ namespace BedrockBoot.Chunker.Event;
 
 public class DownloadProgressEventArgs : EventArgs
 {
+    public BedrockBoot.Standard.Entity.Progress.DownloadProgress? Transfer { get; init; }
     public string Status { get; }
     public int Percentage { get; }
 

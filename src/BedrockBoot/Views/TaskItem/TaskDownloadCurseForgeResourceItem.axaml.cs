@@ -103,8 +103,7 @@ public partial class TaskDownloadCurseForgeResourceItem : UserControl, ITaskItem
             {
                 if (_cts == null || !CancelBtn.IsEnabled) return;
                 ReportProgress(p.ProgressPercentage, string.Format(I18nManager.Instance["Task.CurseForge.Status.Progress"], p.ProgressPercentage));
-                DownloadProgressBar.IsIndeterminate = false;
-                DownloadProgressBar.Value = p.ProgressPercentage;
+                DownloadProgressBar.Update(p, showSpeed: false);
                 MainText.Text = StatusText;
                 var bytesPerSecond = speedCalculator.UpdateSpeed(p.DownloadedBytes, p.TotalBytes);
                 MainSpeedText.Text = string.Format(I18nManager.Instance["Common.Unit.Speed"], SizeHelper.FormatBytes(bytesPerSecond));

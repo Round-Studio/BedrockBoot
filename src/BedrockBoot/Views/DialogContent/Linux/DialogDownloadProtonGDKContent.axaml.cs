@@ -23,6 +23,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using BedrockBoot.Views.TaskItem;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Progress;
@@ -53,7 +54,7 @@ public partial class DialogDownloadProtonGDKContent : UserControl
     private StackPanel _mainPanel;
     private ProgressBar _mainProgressBar;
     private TextBlock _mainProgressText;
-    private Dictionary<string, ProgressBar> _progressBars = new Dictionary<string, ProgressBar>();
+    private Dictionary<string, DownloadBar> _progressBars = new Dictionary<string, DownloadBar>();
     private Dictionary<string, TextBlock> _progressTexts = new Dictionary<string, TextBlock>();
     private Dictionary<string, string> _filePaths = new Dictionary<string, string>();
     private int _totalTasks;
@@ -128,7 +129,7 @@ public partial class DialogDownloadProtonGDKContent : UserControl
                 Width = 150
             };
 
-            var progressBar = new ProgressBar
+            var progressBar = new DownloadBar
             {
                 MinWidth = 150,
                 Margin = new Thickness(8, 0),
@@ -294,7 +295,8 @@ public partial class DialogDownloadProtonGDKContent : UserControl
         {
             Dispatcher.UIThread.Invoke(() =>
             {
-                UpdateTaskProgress(file.Name, (int)p.ProgressPercentage, $"{p.ProgressPercentage:F2}%");
+                if (_progressBars.TryGetValue(file.Name, out var bar)) bar.Update(p);
+                if (_progressTexts.TryGetValue(file.Name, out var text)) text.Text = $"{p.ProgressPercentage:F2}%";
             });
         });
 

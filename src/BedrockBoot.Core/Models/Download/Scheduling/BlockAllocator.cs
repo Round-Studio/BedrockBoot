@@ -28,57 +28,30 @@ internal readonly record struct BlockRange(long Start, long End)
     public bool IsEmpty => End < Start;
 }
 
-/// <summary>
-///     分块分配器：把文件按固定块大小切开，worker 用原子游标抢块。
-///     被摘除/让出的区间走独立的优先队列，会先于顺序块被取走。
-/// </summary>
+/// <summary>仅保留起步区间和被摘除连接归还的区间。后续连接从在途区间拆分。</summary>
 internal sealed class BlockAllocator
 {
-    private readonly ConcurrentQueue<BlockRange> _returned = new();
-    private readonly long _blockSize;
-    private readonly long _fileSize;
-    private readonly long _totalBlocks;
-    private int _drained;
-    private long _next = -1;
+    private readonly ConcurrentQueue<BlockRange> _pending = new();
 
-    public BlockAllocator(long fileSize, long blockSize)
+    public BlockAllocator(long fileSize, int initialConnections)
     {
-        _fileSize = fileSize;
-        _blockSize = Math.Max(1, blockSize);
-        _totalBlocks = (_fileSize + _blockSize - 1) / _blockSize;
-    }
-
-    public long TotalBlocks => _totalBlocks;
-
-    /// <summary>顺序块已全部分发，且没有待重发的区间。</summary>
-    public bool NoMoreWork => Volatile.Read(ref _drained) != 0 && _returned.IsEmpty;
-
-    public bool TryTake(out BlockRange range)
-    {
-        if (_returned.TryDequeue(out range)) return true;
-
-        while (true)
+        var length = fileSize / initialConnections;
+        var extra = fileSize % initialConnections;
+        long start = 0;
+        for (var i = 0; i < initialConnections && start < fileSize; i++)
         {
-            var index = Interlocked.Increment(ref _next);
-            if (index >= _totalBlocks)
-            {
-                Volatile.Write(ref _drained, 1);
-                range = default;
-                return false;
-            }
-
-            var start = index * _blockSize;
-            var end = Math.Min(start + _blockSize, _fileSize) - 1;
-            if (end < start) continue;
-
-            range = new BlockRange(start, end);
-            return true;
+            var next = start + length + (i < extra ? 1 : 0);
+            _pending.Enqueue(new BlockRange(start, next - 1));
+            start = next;
         }
     }
 
-    /// <summary>把未完成的区间还回队列（摘除停滞连接、让出尾部时使用）。</summary>
+    public bool IsEmpty => _pending.IsEmpty;
+
+    public bool TryTake(out BlockRange range) => _pending.TryDequeue(out range);
+
     public void Return(BlockRange range)
     {
-        if (!range.IsEmpty) _returned.Enqueue(range);
+        if (!range.IsEmpty) _pending.Enqueue(range);
     }
 }

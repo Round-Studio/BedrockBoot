@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:task="clr-namespace:BedrockBoot.Views.TaskItem"
+             x:Class="BedrockBoot.Views.TaskItem.DownloadBar">
+    <Grid ColumnDefinitions="*,Auto">
+        <ProgressBar Name="StandardBar" />
+        <task:DownloadSegmentBar Name="Segments" Height="{DynamicResource ProgressBarThemeMinHeight}"
+                                 VerticalAlignment="Center" IsVisible="False"
+                                 Background="{DynamicResource PrimarySubtleBackgroundBrush}"
+                                 Foreground="{DynamicResource AccentBackgroundBrush}" />
+        <TextBlock Name="Speed" Grid.Column="1" Margin="8,0,0,0" FontSize="12"
+                   VerticalAlignment="Center" IsVisible="False" />
+    </Grid>
+</UserControl>

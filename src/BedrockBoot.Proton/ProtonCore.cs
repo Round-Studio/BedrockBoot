@@ -31,6 +31,7 @@ namespace BedrockBoot.Proton;
 
 public class ProtonCore
 {
+    public const string DownloadStatus = "下载文件";
     public static ConfigEntity<ProtonConfig> Config { get; set; } = new(PathsList.ProtonConfigPath);
     public static void InitializeEnvironment()
     {
@@ -95,7 +96,8 @@ public class ProtonCore
                     BytesPerSecond = p.BytesPerSecond,
                     DownloadedBytes = p.DownloadedBytes,
                     EstimatedRemainingSeconds = p.EstimatedRemainingSeconds,
-                    Message = "下载文件",
+                    Message = DownloadStatus,
+                    Segments = p.Segments,
                     TotalBytes = p.TotalBytes
                 })));
         }

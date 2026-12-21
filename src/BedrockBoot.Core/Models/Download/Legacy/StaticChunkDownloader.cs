@@ -161,7 +161,7 @@ internal static class StaticChunkDownloader
             {
                 Console.WriteLine($@"[下载] 分段 {partIndex} 下载失败，第 {retry + 1} 次重试: {ex.Message}");
 
-                progressManager.Subtract(downloadInfo.Downloaded);
+                progressManager.ResetPart(partIndex + 1, start, downloadInfo.Downloaded);
                 downloadInfo.Downloaded = 0;
                 downloadInfo.LastActivity = DateTime.UtcNow;
 
@@ -224,9 +224,7 @@ internal static class StaticChunkDownloader
             partDownloaded += bytesRead;
             downloadInfo.Downloaded = partDownloaded;
             downloadInfo.LastActivity = DateTime.UtcNow;
-            progressManager.Add(bytesRead);
-            // 编号从 1 起，与控制台「线程N 进度: ...」日志对应
-            progressManager.SetThreadProgress(partIndex + 1, partDownloaded, end - start + 1);
+            progressManager.RecordWrite(partIndex + 1, start, partDownloaded, end - start + 1, bytesRead);
 
             var now = DateTime.UtcNow;
             if ((now - lastSpeedCheckTime).TotalSeconds >= 5)

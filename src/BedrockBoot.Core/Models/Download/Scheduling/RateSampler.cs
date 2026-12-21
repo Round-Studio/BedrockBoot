@@ -64,7 +64,7 @@ internal readonly record struct RateSnapshot(
     double AggregateSpeed,
     long RemainingBytes,
     double Eta,
-    bool AllBlocksClaimed,
+    bool NoSplittableWork,
     double OldWorkersMedianRate,
     double NewWorkersMedianRate)
 {

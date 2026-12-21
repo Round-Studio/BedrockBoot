@@ -85,7 +85,8 @@ public partial class TaskDownloadProtonItem : UserControl, ITaskItem
                 {
                     ProgressText.Text = $"{p.Message} ({p.ProgressPercentage:F2} %)";
                     ProgressBar.IsIndeterminate = false;
-                    ProgressBar.Value = (int)p.ProgressPercentage;
+                    if (p.Message == ProtonCore.DownloadStatus) ProgressBar.Update(p);
+                    else ProgressBar.Value = p.ProgressPercentage;
                 });
             }));
 

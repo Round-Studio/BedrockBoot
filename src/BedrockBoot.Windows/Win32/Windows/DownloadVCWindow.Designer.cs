@@ -49,7 +49,7 @@ partial class DownloadVCWindow
     /// </summary>
     private void InitializeComponent()
     {
-        DownloadProgress = new System.Windows.Forms.ProgressBar();
+        DownloadProgress = new TransferProgressBar();
         label1 = new System.Windows.Forms.Label();
         linkLabel1 = new System.Windows.Forms.LinkLabel();
         linkLabel2 = new System.Windows.Forms.LinkLabel();
@@ -112,7 +112,7 @@ partial class DownloadVCWindow
     private System.Windows.Forms.LinkLabel linkLabel1;
     private System.Windows.Forms.LinkLabel linkLabel2;
 
-    private System.Windows.Forms.ProgressBar DownloadProgress;
+    private TransferProgressBar DownloadProgress;
 
     #endregion
 }

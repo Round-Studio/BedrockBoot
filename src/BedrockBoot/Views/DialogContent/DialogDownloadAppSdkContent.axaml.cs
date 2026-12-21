@@ -76,10 +76,7 @@ public partial class DialogDownloadAppSdkContent : UserControl
                         {
                             Dispatcher.UIThread.Invoke(() =>
                             {
-                                if (ProgressBar.IsIndeterminate)
-                                    ProgressBar.IsIndeterminate = false;
-
-                                ProgressBar.Value = p.ProgressPercentage;
+                                ProgressBar.Update(p);
                                 ProgressText.Text = string.Format(I18nManager.Instance["Sdk.Dialog.DownloadDependency"], p.ProgressPercentage);
                             });
                         }));
@@ -101,10 +98,7 @@ public partial class DialogDownloadAppSdkContent : UserControl
                     {
                         Dispatcher.UIThread.Invoke(() =>
                         {
-                            if (ProgressBar.IsIndeterminate)
-                                ProgressBar.IsIndeterminate = false;
-
-                            ProgressBar.Value = p.ProgressPercentage;
+                            ProgressBar.Update(p);
                             ProgressText.Text = string.Format(I18nManager.Instance["Sdk.Dialog.DownloadDependency"], p.ProgressPercentage);
                         });
                     }));

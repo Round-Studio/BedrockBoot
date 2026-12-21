@@ -90,6 +90,15 @@ public partial class TaskDownloadPluginItem : UserControl, ITaskItem
                 return;
             }
 
+            // 多个附件并行下载时保留总进度，每个文件单独显示区间和速度。
+            var bars = _release.Assets.Select(asset =>
+            {
+                if (_release.Assets.Count == 1) return ProgressBar;
+                var bar = new DownloadBar { IsIndeterminate = true };
+                SourceListBox.Children.Add(new TextBlock { Text = asset.Name, FontSize = 12 });
+                SourceListBox.Children.Add(bar);
+                return bar;
+            }).ToArray();
             var percentages = new double[_release.Assets.Count];
             var downloads = _release.Assets.Select((asset, index) =>
             {
@@ -100,7 +109,8 @@ public partial class TaskDownloadPluginItem : UserControl, ITaskItem
                     var total = percentages.Average();
                     ReportProgress(total, $"{total:F2} %");
                     ProgressText.Text = StatusText;
-                    ProgressBar.Value = total;
+                    bars[index].Update(p);
+                    if (bars.Length > 1) ProgressBar.Value = total;
                     ProgressBar.IsIndeterminate = false;
                 });
                 return DownloadPackageAsync(asset, progress);

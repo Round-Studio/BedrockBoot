@@ -31,5 +31,6 @@ public class DownloadProgressInfo
     public double Percentage { get; set; }
     public string Speed { get; set; }
     public long DownloadedBytes { get; set; }
+    public DownloadSegment[]? Segments { get; set; }
     public long TotalBytes { get; set; }
 }

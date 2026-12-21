@@ -31,6 +31,7 @@ using System.Threading.Tasks;
 using BedrockBoot.Core.Models;
 using BedrockBoot.Core.Models.Download;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Standard.Entity.Progress;
 
 namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
 {
@@ -49,6 +50,7 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
 
         public int TotalProgress { get; private set; }
         public event EventHandler<int> ProgressChanged;
+        public event Action<int, DownloadProgress?>? ProgressWithTransfer;
         public string InstallDirectory { get; set; } = Environment.CurrentDirectory;
 
         // levimc.org API 提供的权威清单地址（GitHub blob 页面 URL，下载前转 raw）
@@ -170,10 +172,11 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
             Console.WriteLine($@"解析结果: tooth={tooth}, version={version}, label={label ?? "默认"}");
         }
 
-        private void UpdateProgress(int progress)
+        private void UpdateProgress(int progress, DownloadProgress? transfer = null)
         {
             TotalProgress = Math.Min(100, Math.Max(0, progress));
             ProgressChanged?.Invoke(this, TotalProgress);
+            ProgressWithTransfer?.Invoke(TotalProgress, transfer);
         }
 
         private async Task<LeviConfig> LoadConfigAsync()
@@ -358,13 +361,13 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
                     }
 
                     var depInstaller = new LipClient(installDir);
-                    depInstaller.ProgressChanged += (s, p) =>
+                    depInstaller.ProgressWithTransfer += (p, transfer) =>
                     {
                         int baseProgress = 20;
                         int rangeProgress = 30;
                         int depProgress = baseProgress + (depIndex * rangeProgress / dependencies.Count) +
                                           (p * rangeProgress / 100 / dependencies.Count);
-                        UpdateProgress(depProgress);
+                        UpdateProgress(depProgress, transfer);
                     };
 
                     await depInstaller.InstallAsync(depInstallString);
@@ -559,11 +562,11 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
             try
             {
                 // 使用 GithubFilesDownloader 下载
-                var progress = new Progress<BedrockBoot.Standard.Entity.Progress.DownloadProgress>();
+                var progress = new Progress<DownloadProgress>();
                 progress.ProgressChanged += (s, p) =>
                 {
                     int progressPercent = (int)(p.ProgressPercentage);
-                    UpdateProgress(50 + (progressPercent * 30 / 100));
+                    UpdateProgress(50 + (progressPercent * 30 / 100), p);
                 };
 
                 bool success = await _downloader.DownloadAsync(
@@ -597,8 +600,11 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
 
             try
             {
-                var progress = new Progress<BedrockBoot.Standard.Entity.Progress.DownloadProgress>();
-                progress.ProgressChanged += (s, p) => UpdateProgress(50 + ((int)p.ProgressPercentage * 30 / 100));
+                var progress = new Progress<DownloadProgress>();
+                progress.ProgressChanged += (s, p) =>
+                {
+                    UpdateProgress(50 + ((int)p.ProgressPercentage * 30 / 100), p);
+                };
 
                 if (!await _downloader.DownloadAsync(url, filePath, progress, CancellationToken.None))
                     throw new Exception("下载失败");

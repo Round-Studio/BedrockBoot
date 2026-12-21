@@ -368,7 +368,8 @@ public class CheckUpdate
     public static UpdateType GetBodyUpdateType()
     {
         var version = Assembly.GetExecutingAssembly().GetName().Version!.ToString();
-        if (IsStrictDateVersion(version))
+        //if (IsStrictDateVersion(version))
+        if (IsPreviewVersion(version))
             return UpdateType.Preview;
 
 #if DEBUG
@@ -376,6 +377,15 @@ public class CheckUpdate
 #else
         return UpdateType.Release;
 #endif
+    }
+
+    private static bool IsPreviewVersion(string version)
+    {
+        if (string.IsNullOrWhiteSpace(version)) return false;
+
+        version = version.Trim().TrimStart('v', 'V');
+        var first = version.Split('.', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        return first is { Length: 4 } && first.All(char.IsDigit);
     }
 
     private static bool IsStrictDateVersion(string version)

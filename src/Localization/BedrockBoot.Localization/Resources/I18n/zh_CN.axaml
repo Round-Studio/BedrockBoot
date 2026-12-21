@@ -1090,6 +1090,9 @@
     <x:String x:Key="Settings.Download.Source.Version.Desc">BedrockBoot 使用的版本列表源</x:String>
     <x:String x:Key="Settings.Download.Source.CurseForge.Title">CurseForge 源</x:String>
     <x:String x:Key="Settings.Download.Source.CurseForge.Desc">BedrockBoot 使用的 CurseForge 源</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.Title">自动翻译 CurseForge 资源简介</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.Desc">启动器语言为简体中文时，使用 MCIM 自动翻译资源简介。</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.SaveFailed">无法保存 CurseForge 自动翻译设置。</x:String>
     <x:String x:Key="Settings.Download.Group.Advanced">高级</x:String>
     <x:String x:Key="Settings.Download.SoftwareUpdate.Title">软件更新</x:String>
     <x:String x:Key="Settings.Download.SoftwareUpdate.Desc">BedrockBoot 的更新设置</x:String>
@@ -1390,6 +1393,7 @@
     <x:String x:Key="About.Credits.MCAPPX">BedrockBoot 使用的版本列表源来自 MCAPPX 网站</x:String>
     <x:String x:Key="About.Credits.Akams">BedrockBoot 下载更新的部分公益源来自 github.akams.cn</x:String>
     <x:String x:Key="About.Credits.CurseForge">BedrockBoot 使用的游戏资源下载来自 CurseForge</x:String>
+    <x:String x:Key="About.Credits.MCIM">感谢 MCIM 提供 CurseForge 资源简介的简体中文翻译和 CurseForge 源</x:String>
     <x:String x:Key="About.Credits.BMCBL">感谢来自 BMCBL 提供的 MCAPPX 列表源加速站点</x:String>
 
     <x:String x:Key="About.Section.Inspiration">灵感来源</x:String>
@@ -2582,6 +2586,7 @@
     <x:String x:Key="Settings.Universal.Cache.Images">缓存的图片</x:String>
     <x:String x:Key="Settings.Universal.Cache.Versions">缓存的版本列表</x:String>
     <x:String x:Key="Settings.Universal.Cache.Translations">缓存的翻译结果</x:String>
+    <x:String x:Key="Settings.Universal.Cache.CurseForgeSearch">CurseForge 搜索结果</x:String>
     <x:String x:Key="Settings.Universal.Cache.Packages">缓存的游戏安装包</x:String>
     <x:String x:Key="Settings.Universal.Cache.PackageWarning">清理后可能需要重新下载安装包。请先结束安装任务，并关闭其他启动器窗口。</x:String>
     <x:String x:Key="Settings.Universal.Cache.VersionsWarning">清理后，下次查看 Minecraft 或 LeviLamina 的可用版本时会重新获取对应列表。已安装的游戏不受影响。</x:String>

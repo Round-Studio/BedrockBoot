@@ -28,6 +28,7 @@ public enum CacheCleanupCategories
     Versions = 2,
     Translations = 4,
     GamePackages = 8,
-    Default = Images | Versions | Translations,
+    CurseForgeSearch = 16,
+    Default = Images | Versions | Translations | CurseForgeSearch,
     All = Default | GamePackages
 }

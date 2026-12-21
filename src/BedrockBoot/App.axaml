@@ -31,5 +31,10 @@
         <Style Selector="MenuFlyoutPresenter MenuItem">
             <Setter Property="CornerRadius" Value="6" />
         </Style>
+
+        <!-- OnePointUI 的 ToolTip ControlTheme 把 MaxWidth 固定为 320，会限制内容自身的 MaxWidth -->
+        <Style Selector="ToolTip">
+            <Setter Property="MaxWidth" Value="800" />
+        </Style>
     </Application.Styles>
 </Application>

@@ -868,6 +868,9 @@
     <x:String x:Key="Settings.Download.Source.Version.Desc">Источник списка версий, используемый BedrockBoot</x:String>
     <x:String x:Key="Settings.Download.Source.CurseForge.Title">Источник CurseForge</x:String>
     <x:String x:Key="Settings.Download.Source.CurseForge.Desc">Исходный код CurseForge, используемый BedrockBoot</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.Title">Автоматически переводить описания ресурсов CurseForge</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.Desc">MCIM переводит краткие описания ресурсов, если в лаунчере выбран упрощённый китайский язык.</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.SaveFailed">Не удалось сохранить настройку автоперевода CurseForge.</x:String>
     <x:String x:Key="Settings.Download.Group.Advanced">Расширенный</x:String>
     <x:String x:Key="Settings.Download.SoftwareUpdate.Title">Обновления программного обеспечения</x:String>
     <x:String x:Key="Settings.Download.SoftwareUpdate.Desc">Обновить настройки BedrockBoot</x:String>
@@ -1090,6 +1093,8 @@
     <x:String x:Key="About.Credits.MCAPPX">Источник списка версий, используемый BedrockBoot, взят с веб-сайта MCAPPX.</x:String>
     <x:String x:Key="About.Credits.Akams">Часть общественного источника обновлений BedrockBoot взята с сайта github.akams.cn.</x:String>
     <x:String x:Key="About.Credits.CurseForge">Загрузки игровых ресурсов, используемые BedrockBoot, взяты из CurseForge.</x:String>
+    <x:String x:Key="About.Credits.MCIM">Благодарим MCIM за перевод кратких описаний ресурсов CurseForge на упрощённый китайский язык и за зеркало CurseForge.</x:String>
+    <x:String x:Key="Settings.Universal.Cache.CurseForgeSearch">Результаты поиска CurseForge</x:String>
     <x:String x:Key="About.Credits.BMCBL">Спасибо BMCBL за предоставление ускоренного сайта для источника списка MCAPPX.</x:String>
 
     <x:String x:Key="About.Section.Inspiration">Вдохновение</x:String>

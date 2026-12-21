@@ -886,6 +886,9 @@
     <x:String x:Key="Settings.Download.Source.Version.Desc">BedrockBoot 使用的版本列表源</x:String>
     <x:String x:Key="Settings.Download.Source.CurseForge.Title">CurseForge 源</x:String>
     <x:String x:Key="Settings.Download.Source.CurseForge.Desc">BedrockBoot 使用的 CurseForge 源</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.Title">自動翻譯 CurseForge 資源簡介</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.Desc">啟動器語言為簡體中文時，使用 MCIM 自動翻譯資源簡介。</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.SaveFailed">無法儲存 CurseForge 自動翻譯設定。</x:String>
     <x:String x:Key="Settings.Download.Group.Advanced">高級</x:String>
     <x:String x:Key="Settings.Download.SoftwareUpdate.Title">軟體更新</x:String>
     <x:String x:Key="Settings.Download.SoftwareUpdate.Desc">BedrockBoot 的更新設定</x:String>
@@ -1126,6 +1129,8 @@
     <x:String x:Key="About.Credits.MCAPPX">BedrockBoot 使用的版本列表源來自 MCAPPX 網站</x:String>
     <x:String x:Key="About.Credits.Akams">BedrockBoot 下載更新的部分公益源來自 github.akams.cn</x:String>
     <x:String x:Key="About.Credits.CurseForge">BedrockBoot 使用的游戲資源下載來自 CurseForge</x:String>
+    <x:String x:Key="About.Credits.MCIM">感謝 MCIM 提供 CurseForge 資源簡介的簡體中文翻譯及 CurseForge 鏡像來源</x:String>
+    <x:String x:Key="Settings.Universal.Cache.CurseForgeSearch">CurseForge 搜尋結果</x:String>
     <x:String x:Key="About.Credits.BMCBL">感謝來自 BMCBL 提供的 MCAPPX 列表源加速站點</x:String>
 
     <x:String x:Key="About.Section.Inspiration">靈感來源</x:String>

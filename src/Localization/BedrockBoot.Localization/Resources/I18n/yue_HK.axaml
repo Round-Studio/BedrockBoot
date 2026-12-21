@@ -886,6 +886,9 @@
     <x:String x:Key="Settings.Download.Source.Version.Desc">BedrockBoot 用嘅版本清單來源</x:String>
     <x:String x:Key="Settings.Download.Source.CurseForge.Title">CurseForge 來源</x:String>
     <x:String x:Key="Settings.Download.Source.CurseForge.Desc">BedrockBoot 用嘅 CurseForge 來源</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.Title">自動翻譯 CurseForge 資源簡介</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.Desc">啟動器語言設為簡體中文嗰陣，會用 MCIM 自動翻譯資源簡介。</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.SaveFailed">儲存唔到 CurseForge 自動翻譯設定。</x:String>
     <x:String x:Key="Settings.Download.Group.Advanced">進階</x:String>
     <x:String x:Key="Settings.Download.SoftwareUpdate.Title">軟件更新</x:String>
     <x:String x:Key="Settings.Download.SoftwareUpdate.Desc">BedrockBoot 嘅更新設定</x:String>
@@ -1118,6 +1121,8 @@
     <x:String x:Key="About.Credits.MCAPPX">BedrockBoot 用嘅版本清單來源嚟自 MCAPPX 網站</x:String>
     <x:String x:Key="About.Credits.Akams">BedrockBoot 下載更新嘅部分公益來源嚟自 github.akams.cn</x:String>
     <x:String x:Key="About.Credits.CurseForge">BedrockBoot 用嘅遊戲資源下載嚟自 CurseForge</x:String>
+    <x:String x:Key="About.Credits.MCIM">多謝 MCIM 提供 CurseForge 資源簡介嘅簡體中文翻譯同 CurseForge 鏡像來源</x:String>
+    <x:String x:Key="Settings.Universal.Cache.CurseForgeSearch">CurseForge 搜尋結果</x:String>
     <x:String x:Key="About.Credits.BMCBL">多謝 BMCBL 提供嘅 MCAPPX 清單來源加速站點</x:String>
 
     <x:String x:Key="About.Section.Inspiration">靈感來源</x:String>

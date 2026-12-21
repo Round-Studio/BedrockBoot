@@ -72,7 +72,7 @@ public partial class CacheSettings : ISettingPage
         AutoCategoriesCard.IsEnabled = AutoCleanupBox.SelectedIndex > 0;
         AutoCleanupBox.SelectionChanged += AutoCleanup_OnSelectionChanged;
         SetAutoCategories(GlobalModel.Config.Data.CacheAutoCleanupCategories);
-        foreach (var checkbox in new[] { AutoImages, AutoVersions, AutoTranslations, AutoPackages })
+        foreach (var checkbox in new[] { AutoImages, AutoVersions, AutoTranslations, AutoCurseForgeSearch, AutoPackages })
             checkbox.IsCheckedChanged += AutoCategories_OnIsCheckedChanged;
         ObserveChanges(this);
         Loaded += async (_, _) =>
@@ -217,6 +217,7 @@ public partial class CacheSettings : ISettingPage
         AutoImages.IsChecked = categories.HasFlag(Kind.Images);
         AutoVersions.IsChecked = categories.HasFlag(Kind.Versions);
         AutoTranslations.IsChecked = categories.HasFlag(Kind.Translations);
+        AutoCurseForgeSearch.IsChecked = categories.HasFlag(Kind.CurseForgeSearch);
         AutoPackages.IsChecked = categories.HasFlag(Kind.GamePackages);
         _restoringAutoCategories = false;
     }
@@ -229,6 +230,7 @@ public partial class CacheSettings : ISettingPage
         if (AutoImages.IsChecked == true) categories |= Kind.Images;
         if (AutoVersions.IsChecked == true) categories |= Kind.Versions;
         if (AutoTranslations.IsChecked == true) categories |= Kind.Translations;
+        if (AutoCurseForgeSearch.IsChecked == true) categories |= Kind.CurseForgeSearch;
         if (AutoPackages.IsChecked == true) categories |= Kind.GamePackages;
 
         var config = GlobalModel.Config;

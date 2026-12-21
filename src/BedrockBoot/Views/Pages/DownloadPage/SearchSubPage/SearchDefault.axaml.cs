@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using BedrockBoot.Models.Translate;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -60,8 +61,24 @@ public partial class SearchDefault : UserControl
         LoadSearchHistory();
         _ = FetchLatestVersions();
         _ = LoadFeaturedResourcesAsync();
+        _ = PrefetchSearchFirstPageAsync();
         _ = LoadLeviLaminaModsAsync();
         _ = LoadRegionGatedCardsAsync();
+    }
+
+    // 预热 SearchDetailed 默认（资源包、空关键词）第一页：搜索结果缓存与简介译文
+    // 会和详情页共享，热门卡片也能直接复用同一批 Shared 译文缓存。
+    private static async Task PrefetchSearchFirstPageAsync()
+    {
+        if (!McimSummaryTranslator.IsAutoTranslationEnabled) return;
+        try
+        {
+            await new CurseForgeSearch().SearchPageAsync("", 1, CurseForgePager.PageSize).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[MCIM] CurseForge 搜索第一页翻译预加载失败：{ex.Message}");
+        }
     }
 
     private static I18nManager i18n => I18nManager.Instance;
@@ -120,6 +137,7 @@ public partial class SearchDefault : UserControl
             {
                 _resourceLoadSuccess = true;
                 var popularList = featuredData.Data.Popular;
+                McimSummaryTranslator.Start(popularList.Take(3));
 
                 Dispatcher.UIThread.Post(() =>
                 {
@@ -329,7 +347,7 @@ public partial class SearchDefault : UserControl
     private void UpdateBigButton(CurseForgeResponse.ModData mod)
     {
         BigResourceBtn.ResourceName = mod.Name;
-        BigResourceBtn.Description = mod.Summary;
+        _ = BigResourceBtn.ShowSummaryAsync(mod.Summary, mod.SummaryTranslation);
         BigResourceBtn.Author = $"By {mod.Authors.FirstOrDefault()?.Name}";
         BigResourceBtn.DownloadCount = mod.DownloadCount.ToString();
         BigResourceBtn.IconUrl = mod.Logo?.ThumbnailUrl;

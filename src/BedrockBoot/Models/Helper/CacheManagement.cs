@@ -25,6 +25,7 @@ using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Pack.DllMods.LeviLamina;
 using BedrockBoot.Models.Translate;
+using BedrockBoot.Models.Pack.Search;
 
 using Kind = BedrockBoot.Standard.Enum.Config.CacheCleanupCategories;
 
@@ -72,9 +73,11 @@ internal static class CacheManagement
     private static Dictionary<Kind, IReadOnlyList<CacheFiles.Entry>> ScanOrdinaryCaches() => new()
     {
         [Kind.Images] = ImageLoader.PreviewDiskCache(),
+        [Kind.CurseForgeSearch] = CurseForgeSearchCache.Shared.Preview(),
         [Kind.Versions] = [.. DescribeSingle(VersionHelper.CacheFilePath),
             .. DescribeSingle(LeviLaminaVersionDb.CacheFilePath)],
-        [Kind.Translations] = DescribeSingle(TranslationCache.CacheFilePath)
+        [Kind.Translations] = [.. DescribeSingle(TranslationCache.CacheFilePath),
+            .. DescribeSingle(McimSummaryCache.CacheFilePath)]
     };
 
     internal static Result Clear(Preview preview, IReadOnlySet<Kind> selected, IReadOnlyList<string> currentRoots)
@@ -99,6 +102,11 @@ internal static class CacheManagement
 
         if (selected.Contains(Kind.Images))
             ImageLoader.ClearPreviewedFiles(preview.Files[Kind.Images], file => Remove(file));
+        if (selected.Contains(Kind.CurseForgeSearch))
+            CurseForgeSearchCache.Shared.ClearPreviewed(() =>
+            {
+                foreach (var file in preview.Files[Kind.CurseForgeSearch]) Remove(file);
+            });
         if (selected.Contains(Kind.Versions))
         {
             foreach (var file in preview.Files[Kind.Versions])
@@ -112,10 +120,15 @@ internal static class CacheManagement
             }
         }
         if (selected.Contains(Kind.Translations))
-            TranslationCache.ClearPreviewed(() =>
+            foreach (var file in preview.Files[Kind.Translations])
             {
-                foreach (var file in preview.Files[Kind.Translations]) Remove(file);
-            });
+                if (CacheFiles.PathComparer.Equals(file.Path, McimSummaryCache.CacheFilePath))
+                    McimSummaryCache.Shared.ClearPreviewed(() => Remove(file));
+                else if (CacheFiles.PathComparer.Equals(file.Path, TranslationCache.CacheFilePath))
+                    TranslationCache.ClearPreviewed(() => Remove(file));
+                else
+                    skipped++;
+            }
 
         if (selected.Contains(Kind.GamePackages))
         {

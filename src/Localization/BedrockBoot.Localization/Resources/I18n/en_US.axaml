@@ -1074,6 +1074,9 @@
     <x:String x:Key="Settings.Download.Source.Version.Desc">Version list source used by BedrockBoot</x:String>
     <x:String x:Key="Settings.Download.Source.CurseForge.Title">CurseForge Source</x:String>
     <x:String x:Key="Settings.Download.Source.CurseForge.Desc">CurseForge source used by BedrockBoot</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.Title">Automatically translate CurseForge resource summaries</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.Desc">Use MCIM to translate summaries when the launcher language is Simplified Chinese.</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.SaveFailed">Could not save the CurseForge translation setting.</x:String>
     <x:String x:Key="Settings.Download.Group.Advanced">Advanced</x:String>
     <x:String x:Key="Settings.Download.SoftwareUpdate.Title">Software Updates</x:String>
     <x:String x:Key="Settings.Download.SoftwareUpdate.Desc">Update settings for BedrockBoot</x:String>
@@ -1371,6 +1374,7 @@
     <x:String x:Key="About.Credits.MCAPPX">The version list source used by BedrockBoot comes from the MCAPPX website</x:String>
     <x:String x:Key="About.Credits.Akams">Part of the public welfare source for BedrockBoot updates comes from github.akams.cn</x:String>
     <x:String x:Key="About.Credits.CurseForge">The game resource downloads used by BedrockBoot come from CurseForge</x:String>
+    <x:String x:Key="About.Credits.MCIM">Thanks to MCIM for providing Simplified Chinese translations of CurseForge resource summaries and a CurseForge mirror.</x:String>
     <x:String x:Key="About.Credits.BMCBL">Thanks to BMCBL for providing the accelerated site for the MCAPPX list source</x:String>
 
     <x:String x:Key="About.Section.Inspiration">Inspiration</x:String>
@@ -2580,6 +2584,7 @@
     <x:String x:Key="Settings.Universal.Cache.Images">Cached images</x:String>
     <x:String x:Key="Settings.Universal.Cache.Versions">Cached version lists</x:String>
     <x:String x:Key="Settings.Universal.Cache.Translations">Cached translations</x:String>
+    <x:String x:Key="Settings.Universal.Cache.CurseForgeSearch">CurseForge search results</x:String>
     <x:String x:Key="Settings.Universal.Cache.Packages">Cached game installation packages</x:String>
     <x:String x:Key="Settings.Universal.Cache.PackageWarning">The launcher may need to download these packages again. Finish any installations and close other launcher copies before clearing them.</x:String>
     <x:String x:Key="Settings.Universal.Cache.VersionsWarning">The next time you browse Minecraft or LeviLamina versions, the corresponding list will refresh. Installed games are unaffected.</x:String>

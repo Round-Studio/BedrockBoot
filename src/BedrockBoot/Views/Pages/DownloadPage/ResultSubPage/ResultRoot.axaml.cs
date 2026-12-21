@@ -91,7 +91,8 @@ public partial class ResultRoot : UserControl
         AuthorText.Text = $"{i18n["Download.Result.Author.Prefix"]} {string.Join(", ", SearchResultItemInfo.Authors)}";
         ResourceName2.Text = SearchResultItemInfo.Name;
         AuthorText2.Text = $"{string.Join(", ", SearchResultItemInfo.Authors)}";
-        DescriptionText.Text = SearchResultItemInfo.Description;
+        _ = SummaryComparison.ShowAsync(DescriptionText, SearchResultItemInfo.Description,
+            SearchResultItemInfo.SummaryTranslation, () => !_isTranslating && !_isDescriptionTranslated);
         UpdataDateText.Text = DateHelper.GetRelativeTime(SearchResultItemInfo.DateUpdated);
         InstalledBox.IsVisible = false;
         ItemFiles.IsVisible = _downloadService.IsHasManyFiles;
@@ -297,7 +298,10 @@ public partial class ResultRoot : UserControl
 
                 // 页面顶部的简介短文本
                 var brief = SearchResultItemInfo.Description;
-                if (!string.IsNullOrWhiteSpace(brief))
+                _translatedBrief = target == "zh_CN" && SearchResultItemInfo.SummaryTranslation is { } translation
+                    ? await translation
+                    : null;
+                if (_translatedBrief == null && !string.IsNullOrWhiteSpace(brief))
                 {
                     var briefResult = await translateBatch(new[] { brief });
                     if (briefResult != null && !string.Equals(briefResult[0], brief, StringComparison.Ordinal))
@@ -319,7 +323,7 @@ public partial class ResultRoot : UserControl
                             });
                         });
 
-                if (_translatedBrief != null) DescriptionText.Text = _translatedBrief;
+                if (_translatedBrief != null) SummaryComparison.ShowTranslation(DescriptionText, brief, _translatedBrief);
                 if (done)
                 {
                     _isDescriptionTranslated = true;

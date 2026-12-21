@@ -29,6 +29,8 @@ using BedrockBoot.Standard.Entity.Game.Pack.ResourcePack.CurseForge;
 using BedrockBoot.Views.Pages.DownloadSubPage.CurseForge;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls;
 using System.Threading.Tasks;
+using BedrockBoot.Models.Translate;
+using BedrockBoot.Views.Helper;
 using static BedrockBoot.Standard.Entity.Game.Pack.ResourcePack.CurseForge.CurseForgeResponse;
 
 namespace BedrockBoot.Views.DrawContent;
@@ -58,7 +60,8 @@ public partial class DrawDownloadCurseForgeResourceContent : UserControl
     public void Update()
     {
         PackName.Text = ModData.Name;
-        PackDescription.Text = ModData.Summary;
+        McimSummaryTranslator.Start([ModData]);
+        _ = SummaryComparison.ShowAsync(PackDescription, ModData.Summary, ModData.SummaryTranslation);
         RankingBox.Text = ModData.GamePopularityRank.ToString();
         DownCountBox.Text = ModData.DownloadCount.ToString();
         InstanceFrame.NavigateTo(new CurseForgePackBuildFile(ModData));

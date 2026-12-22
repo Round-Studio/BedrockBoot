@@ -1499,6 +1499,10 @@
     <x:String x:Key="Dialog.ImportStore.Option.Shared">共享资源包、行为包与皮肤包（Users/Shared）</x:String>
     <x:String x:Key="Dialog.ImportStore.Option.PremiumCache">市场缓存与授权文件（premium_cache / *.ent）</x:String>
     <x:String x:Key="Dialog.ImportStore.Hint.NonDestructive">将以非破坏性方式合并复制，不会删除目标实例中已有的存档和 mods 目录。</x:String>
+    <x:String x:Key="Dialog.ImportStore.UserItem.Format">{0}（{1} 个存档）</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.Label">目标 XUID 目录（切换 Xbox 账号时可选）</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.KeepOriginal">保持原 XUID 目录</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.ItemFormat">{0}（已有 {1} 个存档）</x:String>
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">打开主窗口</x:String>
     <x:String x:Key="Tray.Menu.Exit">退出</x:String>

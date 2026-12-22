@@ -146,13 +146,132 @@ public partial class DrawImportOtherLauncherContent : UserControl
         }
 
         var chooseBody = new DialogChooseGameContent();
-        DialogHost.Show(new DialogInfo
+        var stepTransform = new Avalonia.Media.TranslateTransform(0, 0);
+        var stepHost = new ContentControl
         {
-            Title = i18n["Import.Store.SelectTarget.Title"],
             Content = chooseBody,
-            CloseButtonText = i18n["MainWindow.Common.Confirm"],
-            PrimaryButtonText = i18n["MainWindow.Common.Cancel"],
-            CloseAction = () =>
+            RenderTransform = stepTransform,
+            Opacity = 1
+        };
+        var stepClip = new Border
+        {
+            ClipToBounds = true,
+            Child = stepHost
+        };
+        DialogImportStoreMcbeContent? optionsBody = null;
+        BedrockBoot.Standard.Entity.Game.VersionConfig? selectedTarget = null;
+        var isTransitioning = false;
+
+        async System.Threading.Tasks.Task SwitchStepAsync(Avalonia.Controls.Control nextContent, int direction)
+        {
+            if (isTransitioning) return;
+            isTransitioning = true;
+            try
+            {
+                var topLevel = TopLevel.GetTopLevel(stepHost);
+                if (topLevel == null)
+                {
+                    stepHost.Content = nextContent;
+                    stepHost.Opacity = 1;
+                    stepTransform.X = 0;
+                    return;
+                }
+
+                const double outMs = 110;
+                const double inMs = 170;
+                var easing = new Avalonia.Animation.Easings.CubicEaseOut();
+
+                System.Threading.Tasks.Task AnimatePhase(double durationMs, Action<double> apply)
+                {
+                    var tcs = new System.Threading.Tasks.TaskCompletionSource();
+                    var sw = Stopwatch.StartNew();
+
+                    void OnFrame(TimeSpan _)
+                    {
+                        var progress = Math.Clamp(sw.Elapsed.TotalMilliseconds / durationMs, 0, 1);
+                        apply(progress);
+
+                        if (progress >= 1 || TopLevel.GetTopLevel(stepHost) == null)
+                        {
+                            tcs.TrySetResult();
+                            return;
+                        }
+
+                        topLevel.RequestAnimationFrame(OnFrame);
+                    }
+
+                    topLevel.RequestAnimationFrame(OnFrame);
+                    return tcs.Task;
+                }
+
+                await AnimatePhase(outMs, t =>
+                {
+                    stepHost.Opacity = 1 - t;
+                    stepTransform.X = -direction * 20 * t;
+                });
+
+                stepHost.Opacity = 0;
+                stepHost.Content = nextContent;
+                stepTransform.X = direction * 20;
+
+                await AnimatePhase(inMs, t =>
+                {
+                    var eased = easing.Ease(t);
+                    stepHost.Opacity = eased;
+                    stepTransform.X = direction * 20 * (1 - eased);
+                });
+
+                stepHost.Opacity = 1;
+                stepTransform.X = 0;
+            }
+            finally
+            {
+                isTransitioning = false;
+            }
+        }
+
+        var cancelBtn = new Button
+        {
+            Content = i18n["MainWindow.Common.Cancel"],
+            MinWidth = 80
+        };
+        var prevBtn = new Button
+        {
+            Content = i18n["Setup.Root.Action.Previous"],
+            MinWidth = 80,
+            IsVisible = false
+        };
+        var nextBtn = new Button
+        {
+            Content = i18n["Setup.Root.Action.Next"],
+            MinWidth = 80
+        };
+        nextBtn.Classes.Add("AccentBorder");
+
+        var rootPanel = new StackPanel { Spacing = 14 };
+        rootPanel.Children.Add(stepClip);
+        rootPanel.Children.Add(new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+            Spacing = 8,
+            Children = { cancelBtn, prevBtn, nextBtn }
+        });
+
+        cancelBtn.Click += async (_, _) => await DialogHost.Close();
+
+        prevBtn.Click += async (_, _) =>
+        {
+            if (isTransitioning) return;
+            prevBtn.IsVisible = false;
+            nextBtn.Content = i18n["Setup.Root.Action.Next"];
+            await SwitchStepAsync(chooseBody, -1);
+        };
+
+        nextBtn.Click += async (_, _) =>
+        {
+            if (isTransitioning) return;
+            if (stepHost.Content == chooseBody)
             {
                 var target = chooseBody.VersionConfig;
                 if (target == null)
@@ -167,45 +286,51 @@ public partial class DrawImportOtherLauncherContent : UserControl
                     return;
                 }
 
-                var optionsBody = new DialogImportStoreMcbeContent(source);
-                DialogHost.Show(new DialogInfo
-                {
-                    Title = i18n["Import.Store.Options.Title"],
-                    Content = optionsBody,
-                    CloseButtonText = i18n["Instance.Control.Import.Action.Start"],
-                    PrimaryButtonText = i18n["MainWindow.Common.Cancel"],
-                    CloseAction = () =>
-                    {
-                        if (!optionsBody.HasAnySelected)
-                        {
-                            ShowStoreNotice(i18n["Import.Store.Error.NoOption"], NoticeType.Warning);
-                            return;
-                        }
-
-                        var conf = optionsBody.BuildConfig(source.SourcePath, target);
-                        GlobalModel.MainWindow?.CloseDraw();
-
-                        DialogHost.Show(new DialogInfo
-                        {
-                            Title = i18n["Instance.Control.Import.Progress.Title"],
-                            Content = new DialogMigrationGameConfigContent(conf, (result, ex) =>
-                            {
-                                if (ex != null || result == null)
-                                {
-                                    ShowStoreNotice(
-                                        string.Format(i18n["Import.Store.Failed.Format"], ex?.Message ?? "Unknown error"),
-                                        NoticeType.Error);
-                                    return;
-                                }
-
-                                ShowStoreNotice(
-                                    string.Format(i18n["Import.Store.Success.Format"], result.CopiedFiles, target.Info.VersionName),
-                                    NoticeType.Success);
-                            })
-                        });
-                    }
-                });
+                selectedTarget = target;
+                var targetUsers = StoreMcbeMigration.GetTargetUsers(target);
+                optionsBody = new DialogImportStoreMcbeContent(source, targetUsers);
+                prevBtn.IsVisible = true;
+                nextBtn.Content = i18n["Instance.Control.Import.Action.Start"];
+                await SwitchStepAsync(optionsBody, 1);
+                return;
             }
+
+            if (optionsBody == null || selectedTarget == null) return;
+
+            if (!optionsBody.HasAnySelected)
+            {
+                ShowStoreNotice(i18n["Import.Store.Error.NoOption"], NoticeType.Warning);
+                return;
+            }
+
+            var conf = optionsBody.BuildConfig(source.SourcePath, selectedTarget);
+            await DialogHost.Close();
+            GlobalModel.MainWindow?.CloseDraw();
+
+            DialogHost.Show(new DialogInfo
+            {
+                Title = i18n["Instance.Control.Import.Progress.Title"],
+                Content = new DialogMigrationGameConfigContent(conf, (result, ex) =>
+                {
+                    if (ex != null || result == null)
+                    {
+                        ShowStoreNotice(
+                            string.Format(i18n["Import.Store.Failed.Format"], ex?.Message ?? "Unknown error"),
+                            NoticeType.Error);
+                        return;
+                    }
+
+                    ShowStoreNotice(
+                        string.Format(i18n["Import.Store.Success.Format"], result.CopiedFiles, selectedTarget.Info.VersionName),
+                        NoticeType.Success);
+                })
+            });
+        };
+
+        DialogHost.Show(new DialogInfo
+        {
+            Title = i18n["Import.Store.Options.Title"],
+            Content = rootPanel
         });
     }
 

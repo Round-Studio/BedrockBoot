@@ -1253,6 +1253,10 @@
     <x:String x:Key="Dialog.ImportStore.Option.Shared">共用資源包、行為包同造型包（Users/Shared）</x:String>
     <x:String x:Key="Dialog.ImportStore.Option.PremiumCache">市集快取同授權檔案（premium_cache / *.ent）</x:String>
     <x:String x:Key="Dialog.ImportStore.Hint.NonDestructive">會以非破壞性方式合併複製，唔會刪除目標實例入面原本有嘅存檔同 mods 目錄。</x:String>
+    <x:String x:Key="Dialog.ImportStore.UserItem.Format">{0}（{1} 個存檔）</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.Label">目標 XUID 目錄（轉 Xbox 帳號時可揀）</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.KeepOriginal">保持原本 XUID 目錄</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.ItemFormat">{0}（已有 {1} 個存檔）</x:String>
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">打開主窗口</x:String>
     <x:String x:Key="Tray.Menu.Exit">退出</x:String>

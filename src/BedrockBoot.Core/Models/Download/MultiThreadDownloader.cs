@@ -264,6 +264,7 @@ public class MultiThreadDownloader : IDisposable
                         // 有些镜像（例如 gh-proxy 系代理）会声称支持 Range，实际却忽略 Range。
                         // 多线程结果必然损坏 —— 必须回退单线程，临时文件已由调度器清理。
                         Console.WriteLine($@"多线程下载不可用（{ex.Message}），回退单线程下载...");
+                        progress?.Report(new DownloadProgress { TotalBytes = fileSize });
                         await DownloadSinglePartAsync(uri, filePath, fileSize, progress, cancellationToken);
                     }
                 }

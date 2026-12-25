@@ -23,6 +23,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using BedrockBoot.Views.TaskItem;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -46,7 +47,7 @@ public partial class DialogDownloadManagerContent : UserControl
     private ProgressBar _mainProgressBar;
     private TextBlock _mainProgressText;
     private TextBlock _statusText;
-    private Dictionary<string, ProgressBar> _progressBars = new();
+    private Dictionary<string, DownloadBar> _progressBars = new();
     private Dictionary<string, TextBlock> _progressTexts = new();
     private int _totalTasks;
     private int _completedTasks;
@@ -135,7 +136,7 @@ public partial class DialogDownloadManagerContent : UserControl
             VerticalAlignment = VerticalAlignment.Center
         };
 
-        var progressBar = new ProgressBar
+        var progressBar = new DownloadBar
         {
             MinWidth = 160,
             Margin = new Thickness(8, 0),
@@ -161,14 +162,15 @@ public partial class DialogDownloadManagerContent : UserControl
         _progressTexts[taskName] = progressText;
     }
 
-    public void UpdateProgress(string taskName, double percentage, string status = null)
+    public void UpdateProgress(string taskName, double percentage, string status = null, DownloadProgress? transfer = null)
     {
         Dispatcher.UIThread.Invoke(() =>
         {
             if (_progressBars.TryGetValue(taskName, out var bar))
             {
                 bar.IsIndeterminate = false;
-                bar.Value = percentage;
+                if (transfer != null) bar.Update(transfer);
+                else bar.Value = percentage;
             }
 
             if (_progressTexts.TryGetValue(taskName, out var text))
@@ -300,7 +302,7 @@ public partial class DialogDownloadManagerContent : UserControl
 
                         var progress = new Progress<DownloadProgress>(p =>
                         {
-                            UpdateProgress(file.Name, p.ProgressPercentage);
+                            UpdateProgress(file.Name, p.ProgressPercentage, transfer: p);
                         });
 
                         var success = await downloadFunc(file.Url, file.SavePath, progress);

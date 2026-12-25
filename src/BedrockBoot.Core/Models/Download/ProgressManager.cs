@@ -25,14 +25,16 @@ namespace BedrockBoot.Core.Models.Download;
 /// </summary>
 internal sealed class ProgressManager
 {
-    private static readonly TimeSpan ReportInterval = TimeSpan.FromMilliseconds(1000);
+    private static readonly TimeSpan ReportInterval = TimeSpan.FromMilliseconds(200);
 
     private readonly object _lock = new();
     private readonly IProgress<DownloadProgress>? _progress;
     private readonly long _totalBytes;
     private long _downloadedBytes;
     private volatile bool _isReporting = true;
-    private DateTimeOffset _lastReportTime;
+    private long _lastLog = Environment.TickCount64;
+    // 一个连接可连续处理多个块。按文件偏移保留已写入的区间，换连接时不丢失进度。
+    private readonly SortedDictionary<long, (long Length, long LastWrite)> _segments = new();
 
     /// <summary>各下载线程自己上报的进度（编号 → 已下字节/区间总字节），用于分线程日志</summary>
     private readonly Dictionary<int, (long Downloaded, long Total)> _threadProgress = new();
@@ -41,31 +43,29 @@ internal sealed class ProgressManager
     {
         _totalBytes = totalBytes;
         _progress = progress;
-        _lastReportTime = DateTimeOffset.UtcNow;
     }
 
     public long DownloadedBytes => Interlocked.Read(ref _downloadedBytes);
 
-    public void Add(long bytes)
+    public void RecordWrite(int threadId, long start, long downloaded, long total, int bytes)
     {
-        Interlocked.Add(ref _downloadedBytes, bytes);
-    }
-
-    /// <summary>旧版固定分片在重试时会丢掉已下载的部分，需要把进度减回去。</summary>
-    public void Subtract(long bytes)
-    {
-        Interlocked.Add(ref _downloadedBytes, -bytes);
-    }
-
-    /// <summary>
-    ///     下载线程上报自己的进度（编号从 1 起），上报线程据此输出
-    ///     「线程N 进度: x/y bytes (z%)」。没有线程上报时退回原来的总进度行。
-    /// </summary>
-    public void SetThreadProgress(int threadId, long downloaded, long total)
-    {
-        lock (_threadProgress)
+        lock (_lock)
         {
+            Interlocked.Add(ref _downloadedBytes, bytes);
+            if (_progress == null) return;
+            _segments[start] = (downloaded, downloaded < total ? Environment.TickCount64 : -1);
             _threadProgress[threadId] = (downloaded, total);
+        }
+    }
+
+    // 固定分片重试会重新创建分片文件，自适应模式续传则保留已写入的前缀。
+    public void ResetPart(int threadId, long start, long downloaded)
+    {
+        lock (_lock)
+        {
+            Interlocked.Add(ref _downloadedBytes, -downloaded);
+            _segments.Remove(start);
+            _threadProgress.Remove(threadId);
         }
     }
 
@@ -94,54 +94,43 @@ internal sealed class ProgressManager
     {
         if (_progress == null) return;
 
-        var now = DateTimeOffset.UtcNow;
-        if (!force && now - _lastReportTime < ReportInterval) return;
-
+        DownloadProgress snapshot;
+        KeyValuePair<int, (long Downloaded, long Total)>[]? threads = null;
         lock (_lock)
         {
-            if (!force && now - _lastReportTime < ReportInterval) return;
-            _lastReportTime = now;
-
-            var downloaded = Interlocked.Read(ref _downloadedBytes);
-            _progress.Report(new DownloadProgress
+            if (!_isReporting) return;
+            var now = Environment.TickCount64;
+            snapshot = new DownloadProgress
             {
                 TotalBytes = _totalBytes,
-                DownloadedBytes = downloaded
-            });
+                DownloadedBytes = DownloadedBytes,
+                Segments = _segments.Select(pair => new DownloadSegment(pair.Key, pair.Value.Length,
+                    pair.Value.LastWrite >= 0 && now - pair.Value.LastWrite < 500)).ToArray()
+            };
 
-            if (_totalBytes <= 0) return;
-
-            List<KeyValuePair<int, (long Downloaded, long Total)>>? threads;
-            lock (_threadProgress)
+            if (force || now - _lastLog >= 1000)
             {
-                threads = _threadProgress.Count > 0 ? _threadProgress.OrderBy(p => p.Key).ToList() : null;
+                _lastLog = now;
+                threads = _threadProgress.OrderBy(p => p.Key).ToArray();
             }
-
-            // 多线程下载：每条连接输出自己的「线程N 进度: ...」（x/y 是该连接承担区间的进度）；
-            // 单线程 / 流式下载没有线程上报，保持原来的总进度行
-            if (threads is null)
-            {
-                Console.WriteLine(
-                    $@"进度: {downloaded}/{_totalBytes} bytes ({(double)downloaded / _totalBytes * 100:F2}%)");
-                return;
-            }
-
-            foreach (var (id, (threadDownloaded, threadTotal)) in threads)
-                Console.WriteLine(threadTotal > 0
-                    ? $@"线程{id} 进度: {threadDownloaded}/{threadTotal} bytes ({(double)threadDownloaded / threadTotal * 100:F2}%)"
-                    : $@"线程{id} 进度: {threadDownloaded} bytes");
         }
+
+        _progress.Report(snapshot);
+        if (threads == null) return;
+        foreach (var (id, (threadDownloaded, threadTotal)) in threads)
+            Console.WriteLine(threadTotal > 0
+                ? $@"线程{id} 进度: {threadDownloaded}/{threadTotal} bytes ({(double)threadDownloaded / threadTotal * 100:F2}%)"
+                : $@"线程{id} 进度: {threadDownloaded} bytes");
     }
 
     public void ReportFinalProgress()
     {
         if (_progress == null) return;
-
-        var downloaded = Interlocked.Read(ref _downloadedBytes);
         _progress.Report(new DownloadProgress
         {
             TotalBytes = _totalBytes,
-            DownloadedBytes = _totalBytes > 0 ? _totalBytes : downloaded
+            DownloadedBytes = DownloadedBytes,
+            Segments = [new DownloadSegment(0, DownloadedBytes, false)]
         });
     }
 }

@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:transfer="clr-namespace:BedrockBoot.Views.TaskItem"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -14,7 +15,7 @@
                 <TextBlock FontSize="14"
                            Name="EasyTierProgressText"
                            Text="{DynamicResource Multiplayer.Dep.Download.EasyTier}" />
-                <ProgressBar IsIndeterminate="True"
+                <transfer:DownloadBar IsIndeterminate="True"
                              Name="EasyTierProgressBar"
                              Margin="0,8,0,0"
                              MinWidth="300"/>
@@ -29,7 +30,7 @@
                 <TextBlock FontSize="14"
                            Name="GravityConeProgressText"
                            Text="{DynamicResource Multiplayer.Dep.Download.GravityCone}" />
-                <ProgressBar IsIndeterminate="True"
+                <transfer:DownloadBar IsIndeterminate="True"
                              Name="GravityConeProgressBar"
                              Margin="0,8,0,0"
                              MinWidth="300"/>

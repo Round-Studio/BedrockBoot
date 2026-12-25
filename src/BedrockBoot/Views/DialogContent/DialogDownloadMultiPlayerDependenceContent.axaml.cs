@@ -143,7 +143,7 @@ public partial class DialogDownloadMultiPlayerDependenceContent : UserControl
             {
                 Dispatcher.UIThread.Invoke(() =>
                 {
-                    EasyTierProgressBar.Value = (int)p.ProgressPercentage;
+                    EasyTierProgressBar.Update(p);
                     EasyTierProgressText.Text = string.Format(I18nManager.Instance["Multiplayer.Dep.Status.DownloadProgress.EasyTier"], p.ProgressPercentage);
                 });
             });
@@ -152,7 +152,7 @@ public partial class DialogDownloadMultiPlayerDependenceContent : UserControl
             {
                 Dispatcher.UIThread.Invoke(() =>
                 {
-                    GravityConeProgressBar.Value = (int)p.ProgressPercentage;
+                    GravityConeProgressBar.Update(p);
                     GravityConeProgressText.Text = string.Format(I18nManager.Instance["Multiplayer.Dep.Status.DownloadProgress.GravityCone"], p.ProgressPercentage);
                 });
             });

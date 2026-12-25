@@ -45,7 +45,6 @@ internal enum RampDecision
 /// </summary>
 internal sealed class RampController
 {
-    private readonly long _blockSize;
     private readonly AdaptiveDownloadOptions _options;
     private double _baselineSpeed;
     private double? _saturationSpeed;
@@ -56,10 +55,9 @@ internal sealed class RampController
     private bool _locked;
     private TimeSpan _lastSpawnAt;
 
-    public RampController(AdaptiveDownloadOptions options, long blockSize, int initialConcurrency, TimeSpan now)
+    public RampController(AdaptiveDownloadOptions options, int initialConcurrency, TimeSpan now)
     {
         _options = options;
-        _blockSize = Math.Max(1, blockSize);
         _concurrency = Math.Clamp(initialConcurrency, 1, options.MaxConcurrency);
         _lastSpawnAt = now;
     }
@@ -86,8 +84,8 @@ internal sealed class RampController
         if (_concurrency >= _options.MaxConcurrency)
             return Lock(RampDecision.Hold, $"已达最大连接数 {_options.MaxConcurrency}");
 
-        // 所有块都已被认领 / 没有剩余数据 / 没有活着的连接（都在收尾），都没有增长的意义
-        if (snapshot.Concurrency <= 0 || snapshot.AllBlocksClaimed || snapshot.RemainingBytes <= 0)
+        // 没有可切分区间 / 没有剩余数据 / 没有活着的连接（都在收尾），都没有增长的意义
+        if (snapshot.Concurrency <= 0 || snapshot.NoSplittableWork || snapshot.RemainingBytes <= 0)
         {
             _lowSpeedSamples = 0;
             return RampDecision.Hold;
@@ -155,7 +153,9 @@ internal sealed class RampController
 
     private RampDecision TrySpawn(int add, in RateSnapshot snapshot, TimeSpan now)
     {
-        if (snapshot.RemainingBytes < _blockSize * add)
+        // 大区间二分后两侧均应有足够的数据，收尾阶段限制扩容数量。
+        add = (int)Math.Min(add, snapshot.RemainingBytes / _options.MinStealBytes - snapshot.Concurrency);
+        if (add <= 0)
             return Lock(RampDecision.StopNotEnoughData, "剩余数据不足以喂饱新连接");
 
         _saturationSpeed = null;

@@ -55,13 +55,14 @@ public partial class DialogInstallLeviLaminaModContent : UserControl
         {
             _client = new LipClient(_savePath) { ManifestUrl = _manifestUrl };
 
-            _client.ProgressChanged += (sender, progress) =>
+            _client.ProgressWithTransfer += (progress, transfer) =>
             {
                 Dispatcher.UIThread.Invoke(() =>
                 {
                     InstallProgressBar.IsIndeterminate = false;
                     InstallProgressText.Text = $"{progress} %";
-                    InstallProgressBar.Value = progress;
+                    if (transfer != null) InstallProgressBar.Update(transfer);
+                    else InstallProgressBar.Value = progress;
 
                     // 当进度达到100%时关闭对话框
                     if (progress >= 100)

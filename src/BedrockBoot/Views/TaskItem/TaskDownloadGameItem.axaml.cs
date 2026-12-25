@@ -320,7 +320,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
             InsGetUrlBar.Value = 100;
         }
 
-        InsDownGameBar.Value = progressInfo.Percentage;
+        InsDownGameBar.Update(progressInfo.Percentage, progressInfo.TotalBytes, progressInfo.Segments);
         MainText.Text = text;
         ReportProgress(StageProgress(progressInfo.Percentage * 0.35), text);
 

@@ -26,9 +26,11 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Core.Models;
 using BedrockBoot.Core.Models.Download;
+using BedrockBoot.Core.Models.Download.Scheduling;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Standard.Enum.Config;
 
@@ -208,6 +210,50 @@ static async Task RunAsync(string scenario)
         }
         Console.WriteLine("PASS game probes: sample, plain, ignored Range, UA/Range 403, invalid range, HTML");
 
+        var queue = new BlockAllocator(101, 2);
+        Check(queue.TryTake(out var left) && left == new BlockRange(0, 50), "Initial left half");
+        Check(queue.TryTake(out var right) && right == new BlockRange(51, 100) && queue.IsEmpty, "Initial right half");
+        using var a = new InflightBlock(0, left, timeout.Token);
+        using var b = new InflightBlock(1, right, timeout.Token);
+        var registry = new InflightRegistry();
+        registry.Add(a);
+        registry.Add(b);
+        a.Advance(11);
+        b.Advance(2);
+        Check(registry.CanSplit(20) && registry.TrySteal(2, 20) == new BlockRange(77, 100) && b.End == 76,
+            "New worker must split the largest remaining range");
+        Check(registry.TrySteal(3, 20) == new BlockRange(31, 50) && a.End == 30 && !registry.CanSplit(20),
+            "Split must use the write cursor and respect minimum size");
+        var recorder = new DownloadRecorder();
+        var manager = new ProgressManager(100, recorder);
+        manager.RecordWrite(1, 50, 10, 50, 10);
+        manager.RecordWrite(2, 0, 20, 20, 20);
+        manager.ReportProgress();
+        var first = recorder.Last!;
+        manager.RecordWrite(2, 60, 15, 40, 15);
+        manager.ReportProgress();
+        Check(first.DownloadedBytes == 30 && first.Segments!.Select(s => s.Start).SequenceEqual(new long[] { 0, 50 }),
+            "Reassigning a worker changed an earlier snapshot");
+        Check(recorder.Last!.Segments!.Sum(s => s.Length) == 45, "Lost a range after handoff");
+        manager.ResetPart(2, 60, 15);
+        manager.ReportProgress();
+        Check(recorder.Last.DownloadedBytes == 30 && recorder.Last.Segments!.Length == 2,
+            "Incorrect fixed chunk rollback");
+
+        GlobalModel.Config.Data.IsUseStaticChunkDownload = false;
+        var rampUrl = origin.Address + "/ramp";
+        var rampFile = Path.Combine(scratch, "ramp");
+        var rampRecorder = new DownloadRecorder();
+        Check(await downloader.DownloadAsync(rampUrl, rampFile, rampRecorder, timeout.Token), "Ramp canceled");
+        var half = LocalEndpoint.Payload.Length / 2;
+        var split = (half + 65536) / 2;
+        var ranges = proxy.Requests.Where(r => r.Target == rampUrl).Select(r => r.Range).ToArray();
+        Check(ranges.Contains($"bytes={split}-{half - 1}") &&
+              ranges.Contains($"bytes={half + split}-{2 * half - 1}"), "New connections were not distributed");
+        Check(rampRecorder.SawSeparatedRanges, "No intermediate segment snapshot");
+        Check(File.ReadAllBytes(rampFile).AsSpan().SequenceEqual(LocalEndpoint.Payload), "Split payload mismatch");
+        Console.WriteLine("PASS adaptive ramp: 2 to 4 connections, disjoint writes, full payload");
+
         foreach (var (path, legacy, isRange, isFallback) in new[]
                  {
                      ("adaptive", false, true, false), ("legacy", true, true, false),
@@ -216,10 +262,18 @@ static async Task RunAsync(string scenario)
         {
             GlobalModel.Config.Data.IsUseStaticChunkDownload = legacy;
             var output = Path.Combine(scratch, path);
-            Check(await downloader.DownloadAsync(origin.Address + "/" + path, output, cancellationToken: timeout.Token),
+            var reports = new DownloadRecorder();
+            Check(await downloader.DownloadAsync(origin.Address + "/" + path, output, reports, timeout.Token),
                 $"{path} canceled");
+            Check(reports.Last?.DownloadedBytes == LocalEndpoint.Payload.Length, $"{path} wrong final progress");
+            Check(isFallback ? reports.Last!.Segments == null :
+                reports.Last!.Segments is [{ Start: 0, IsActive: false } segment] &&
+                segment.Length == LocalEndpoint.Payload.Length, $"{path} wrong final segments");
             Check(File.ReadAllBytes(output).AsSpan().SequenceEqual(LocalEndpoint.Payload), $"{path} payload mismatch");
             var requests = proxy.Requests.Where(r => r.Target == origin.Address + "/" + path).ToArray();
+            if (path == "adaptive")
+                Check(requests.Any(r => r.Range == $"bytes={LocalEndpoint.Payload.Length / 2}-{LocalEndpoint.Payload.Length - 1}"),
+                    "Adaptive worker did not request the second half");
             Check(requests.Any(r => r.Method == "HEAD"), $"{path} missing proxied HEAD");
             Check(requests.Any(r => r.Range != null) == isRange, $"{path} incorrect proxied Range traffic");
             Check(requests.Any(r => r.Method == "GET" && r.Range == null) == isFallback,
@@ -287,6 +341,23 @@ static async Task RunAsync(string scenario)
 static void Check(bool condition, string message)
 {
     if (!condition) throw new Exception(message);
+}
+
+sealed class DownloadRecorder : IProgress<DownloadProgress>
+{
+    public DownloadProgress? Last { get; private set; }
+    public bool SawSeparatedRanges { get; private set; }
+
+    public void Report(DownloadProgress value)
+    {
+        Last = value;
+        if (value.Segments is { Length: > 1 } segments)
+        {
+            SawSeparatedRanges |= segments[0].Start + segments[0].Length < segments[1].Start;
+            if (segments.Sum(s => s.Length) != value.DownloadedBytes)
+                throw new InvalidDataException("Range lengths differ from total");
+        }
+    }
 }
 
 sealed class LocalEndpoint : IAsyncDisposable
@@ -429,6 +500,15 @@ sealed class LocalEndpoint : IAsyncDisposable
         if (method == "HEAD") return;
         if (target.EndsWith("/timed-probe")) await Task.Delay(110, _stop.Token);
         var body = Payload.AsMemory(start, end + 1 - start);
+        if (target.EndsWith("/ramp") && partial && body.Length == Payload.Length / 2)
+        {
+            // Keep both initial requests alive through warmup, with known write cursors.
+            await stream.WriteAsync(body[..65536], _stop.Token);
+            body = body[65536..];
+            var wait = Stopwatch.StartNew();
+            while (Requests.Count(r => r.Target == target && r.Range != null) < 4 && wait.ElapsedMilliseconds < 4500)
+                await Task.Delay(20, _stop.Token);
+        }
         if (retry && Requests.Count(r => r.Target == target && r.Method == "GET") == 1)
             body = body[..(target.EndsWith("/retry/cancel") ? 262144 : 65536)];
         if (range != "bytes=0-65535")

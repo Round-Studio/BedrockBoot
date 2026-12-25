@@ -274,11 +274,11 @@ public class LeviLamina : IModsLoader
 
     /// <summary>
     ///     无 UI 安装：清单竞速（lip.toml/tooth.json）+ 三件套并行下载解压，
-    ///     进度经 onFileProgress(name, 0-100) 回调上报。任务项路径用，不碰 DialogHost。
+    ///     进度经 onFileProgress(name, transfer) 回调上报。任务项路径用，不碰 DialogHost。
     /// </summary>
     public static async Task<bool> InstallVersionCoreAsync(
         VersionConfig instance, string version,
-        Action<string, double>? onFileProgress = null)
+        Action<string, DownloadProgress>? onFileProgress = null)
     {
         var tooth = await InstallManifestAsync(version);
         if (tooth == null) return false;
@@ -292,7 +292,7 @@ public class LeviLamina : IModsLoader
             try
             {
                 var progress = new Progress<DownloadProgress>(p =>
-                    onFileProgress?.Invoke(file.Name, Math.Clamp(p.ProgressPercentage, 0, 100)));
+                    onFileProgress?.Invoke(file.Name, p));
 
                 var dir = Path.GetDirectoryName(file.SavePath);
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))

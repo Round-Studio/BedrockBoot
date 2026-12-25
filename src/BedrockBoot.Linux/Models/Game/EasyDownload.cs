@@ -172,7 +172,7 @@ public class EasyDownload : IDownload
                 speedFormatted,
                 progress.DownloadedBytes,
                 progress.TotalBytes
-            );
+            ) { Segments = progress.Segments };
 
             // 更新整合的下载进度
             DownloadProgress?.Invoke(Localizer.Get("Core.Download.Progress.Downloading", progress.ProgressPercentage), progressInfo);

@@ -26,6 +26,14 @@ internal sealed class InflightRegistry
     private readonly object _gate = new();
     private readonly List<InflightBlock> _blocks = new();
 
+    public bool CanSplit(long minBytes)
+    {
+        lock (_gate)
+        {
+            return _blocks.Any(block => !block.Dropped && block.Remaining >= 2 * minBytes);
+        }
+    }
+
     public void Add(InflightBlock block)
     {
         lock (_gate)

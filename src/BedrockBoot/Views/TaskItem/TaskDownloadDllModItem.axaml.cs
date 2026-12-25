@@ -52,8 +52,7 @@ public partial class TaskDownloadDllModItem : UserControl, ITaskItem
         installer.Progress = new Progress<BedrockBoot.Standard.Entity.Progress.DownloadProgress>(progress =>
         {
             if (IsCompleted) return;
-            ProgressBar.Value = progress.ProgressPercentage;
-            ProgressBar.IsIndeterminate = false;
+            ProgressBar.Update(progress);
             ProgressText.Text = $"{progress.ProgressPercentage:F2} %";
             Progress = progress.ProgressPercentage;
             Title = string.Format(I18nManager.Instance["Task.DllMod.Title.Format"], _modFile.FileName);

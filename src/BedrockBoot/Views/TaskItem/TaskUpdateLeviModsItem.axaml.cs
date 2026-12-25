@@ -40,7 +40,7 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
     private readonly List<ModUpdateInfo> _mods;
 
     // 每个模组一行的 UI 引用：更新线程只写行内进度，不直接碰控件
-    private ProgressBar[] _modBars = Array.Empty<ProgressBar>();
+    private DownloadBar[] _modBars = Array.Empty<DownloadBar>();
     private TextBlock[] _modPercents = Array.Empty<TextBlock>();
     private TextBlock[] _modNames = Array.Empty<TextBlock>();
 
@@ -64,7 +64,7 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
     private void BuildModRows()
     {
         var count = _mods.Count;
-        _modBars = new ProgressBar[count];
+        _modBars = new DownloadBar[count];
         _modPercents = new TextBlock[count];
         _modNames = new TextBlock[count];
 
@@ -80,10 +80,8 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
 
-            var bar = new ProgressBar
+            var bar = new DownloadBar
             {
-                Minimum = 0,
-                Maximum = 100,
                 IsIndeterminate = true
             };
 
@@ -153,7 +151,7 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
             });
         }
 
-        void ReportMod(int index)
+        void ReportMod(int index, BedrockBoot.Standard.Entity.Progress.DownloadProgress? transfer)
         {
             var value = 0d;
             lock (lockObj)
@@ -165,7 +163,8 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
             Dispatcher.UIThread.Post(() =>
             {
                 bar.IsIndeterminate = false;
-                bar.Value = value;
+                if (transfer != null) bar.Update(transfer);
+                else bar.Value = value;
                 percent.Text = $"{value:F0}%";
             });
         }
@@ -176,11 +175,11 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
             {
                 // 更新走与安装页一致的 LipClient 管线：安装串不带 #label，由 LipClient 自选 client 变体
                 var client = new LipClient(_instance.VersionPath!);
-                client.ProgressChanged += (_, p) =>
+                client.ProgressWithTransfer += (p, transfer) =>
                 {
                     lock (lockObj)
                         innerProgress[index] = Math.Clamp(p, 0, 100);
-                    ReportMod(index);
+                    ReportMod(index, transfer);
                     ReportOverall();
                 };
 

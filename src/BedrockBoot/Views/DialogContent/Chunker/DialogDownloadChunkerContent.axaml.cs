@@ -43,7 +43,8 @@ public partial class DialogDownloadChunkerContent : UserControl
                     Dispatcher.UIThread.Invoke(() =>
                     {
                         ProgressText.Text = string.Format(I18nManager.Instance["Chunker.Dialog.DownloadProgress"], pro.Percentage);
-                        ProgressBar.Value = pro.Percentage;
+                        if (pro.Transfer != null) ProgressBar.Update(pro.Transfer);
+                        else ProgressBar.Value = pro.Percentage;
                     });
                 }));
 

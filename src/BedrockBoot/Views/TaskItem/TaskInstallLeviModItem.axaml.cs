@@ -66,13 +66,14 @@ public partial class TaskInstallLeviModItem : UserControl, ITaskItem
         {
             _client = new LipClient(_instanceRootPath) { ManifestUrl = _manifestUrl };
 
-            _client.ProgressChanged += (_, progress) =>
+            _client.ProgressWithTransfer += (progress, transfer) =>
             {
                 Progress = progress;
                 Dispatcher.UIThread.Post(() =>
                 {
                     ProgressBar.IsIndeterminate = false;
-                    ProgressBar.Value = progress;
+                    if (transfer != null) ProgressBar.Update(transfer);
+                    else ProgressBar.Value = progress;
                     ProgressText.Text = $"{progress:F0}%";
                 });
             };

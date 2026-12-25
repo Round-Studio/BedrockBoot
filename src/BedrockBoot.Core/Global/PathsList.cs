@@ -52,6 +52,7 @@ public class PathsList
     public static readonly string GameBackup = Path.Combine(RootConfigPath, "BedrockBoot.GameBackup");
     public static readonly string ArchiveBackup = Path.Combine(GameBackup, "archive_backup");
     public static readonly string ReportPath = Path.Combine(RootConfigPath, "BedrockBoot.ErrorReport");
+    public static readonly string RenderBackendPath = Path.Combine(RootConfigPath, "BedrockBoot.RenderBackend");
     public static readonly string PaperConnectPath = Path.Combine(RootConfigPath, "BedrockBoot.PaperConnect");
     
     public static readonly string NeoProtonPath = Path.Combine(RootConfigPath, "BedrockBoot.Linux", "xuserProject");

@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             xmlns:notice="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Notice;assembly=OnePointUI.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="BedrockBoot.Views.Pages.InstanceSubPage.DrawContent.InstanceSetting">
     <ScrollViewer>
@@ -177,7 +178,30 @@
 
             <TextBlock FontWeight="Bold"
                        FontSize="14"
-                       Text="{DynamicResource Instance.Info.Group.Visual}" />
+                       Text="渲染" />
+            
+            <StackPanel Spacing="8"
+                        Name="RenderApi">
+                <notice:InfoBar State="Warning"
+                                Title="组件缺失"
+                                Message="当前未下载 Vulkan 所需的运行组件，将会在下一次游戏启动时自动下载并安装。"
+                                Name="VulkanInfo"/>
+                
+                <onePointControls:SettingCard Header="图像渲染器"
+                                              Description="更改游戏的图像渲染后端（重启游戏后生效）"
+                                              Glyph="&#xE794;">
+                    <ComboBox Width="200"
+                              SelectedIndex="0"
+                              SelectionChanged="RenderBackend_OnSelectionChanged"
+                              Name="RenderBackend">
+                        <ComboBoxItem Content="Direct3D 12 (原生)"></ComboBoxItem>
+                        <ComboBoxItem Content="Vulkan"></ComboBoxItem>
+                    </ComboBox>
+                </onePointControls:SettingCard>
+            
+                <TextBlock Text="值得注意的是，切换为 Vulkan 会导致灵动视效不可用。"
+                           Opacity="0.6" />
+            </StackPanel>
             
             <onePointControls:SettingExpander Header="{DynamicResource Instance.Info.MotionBlur.Title}"
                                               Description="{DynamicResource Instance.Info.MotionBlur.Desc}"

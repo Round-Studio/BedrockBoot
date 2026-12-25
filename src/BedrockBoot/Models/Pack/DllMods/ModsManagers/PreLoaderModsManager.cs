@@ -57,7 +57,7 @@ public class PreLoaderModsManager : IModsManager
             {
                 ModName = Path.GetFileName(x.File),
                 ModDescription = string.Empty,
-                ModLoaderType = typeof(PreLoadNet),
+                ModLoaderType = typeof(Loaders.PreLoadNet),
                 ModInjectType = x.IsPreLoad ? ModType.Native : ModType.Inject,
                 InjectDelay = x.InjectDelay,
                 ModPath = x.File,

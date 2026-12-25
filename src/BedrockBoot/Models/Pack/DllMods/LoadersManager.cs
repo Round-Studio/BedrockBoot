@@ -41,8 +41,8 @@ public class LoadersManager
         new()
         {
             Key = "preload.net",
-            Create = () => new PreLoadNet(),
-            AbleToInstall = PreLoadNet.IsAbleInstallModLoader,
+            Create = () => new Loaders.PreLoadNet(),
+            AbleToInstall = Loaders.PreLoadNet.IsAbleInstallModLoader,
             // PreLoadNet 未覆写异步探测，用本地实现（恒 false）
             AbleToInstallAsync = _ => Task.FromResult(false)
         },

@@ -240,6 +240,16 @@ public partial class LaunchGameWindow : Window
             }
             UpdateUi(() => ProgressBox.Text = I18nManager.Instance["LaunchWindow.Status.PreLoad.Ready"]);
 
+            // 渲染后端选 Vulkan 的实例必须先装好 vkdx（vkd3d-proton）组件才能启动：
+            // 缺失时创建下载任务并阻塞等待，失败或用户取消则关闭窗口放弃启动
+            if (_versionInfo?.Config.VisualConfig.RenderBackend == RenderBackend.Vulkan &&
+                !await Views.TaskItem.TaskDownloadVkdxItem.EnsureInstalledAsync())
+            {
+                _isClosing = true;
+                Close();
+                return;
+            }
+
             // 启动游戏前检测一次 UWP 依赖，用户取消则不启动
             stage = LaunchStage.Dependencies;
             var missingDeps = await UwpDependenceLaunchGuard.GetMissingDepsIfEnabledAsync();

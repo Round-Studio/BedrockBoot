@@ -52,6 +52,7 @@ public partial class InstanceSetting : UserControl
         IsolationCard.IsVisible = false;
         HighLevel.IsVisible = false;
         IsRunAdminCard.IsVisible = false;
+        RenderApi.IsVisible = false;
 #endif
 
 #if RELEASE
@@ -61,8 +62,11 @@ public partial class InstanceSetting : UserControl
         InstanceIsolationPanel.IsVisible = InstanceIsolationPanel.IsEnabled =
             VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.GDK;
 #if WINDOWS
-        IsRunAdminCard.IsVisible = VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.GDK &&
-                                   !GlobalModel.Config.Data.IsUseMultipleUsers;
+        RenderApi.IsVisible = IsRunAdminCard.IsVisible = VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.GDK &&
+                                             !GlobalModel.Config.Data.IsUseMultipleUsers;
+        VulkanInfo.IsVisible =
+            VersionInfo.Config.VisualConfig.RenderBackend == Standard.Entity.Game.RenderBackend.Vulkan &&
+            !Models.Pack.DllMods.PreLoadNet.RenderBackend.IsInstalled();
 #endif
         InstanceArgs.Text = VersionInfo.Config.OtherCommand;
         InstanceConsole.IsChecked = VersionInfo.Config.IsConsole;
@@ -78,6 +82,8 @@ public partial class InstanceSetting : UserControl
         MotionValue.Value = VersionInfo.Config.VisualConfig.MotionBlurStrength;
         IsOpenGameLayering.IsChecked = VersionInfo.Config.IsEnableUiOverlay;
         DataFolderComeType.SelectedIndex = (int)VersionInfo.Config.IsolatedConfig.IsolatedType;
+
+        RenderBackend.SelectedIndex = (int)VersionInfo.Config.VisualConfig.RenderBackend;
         
         InstanceInsFolder.Items.Clear();
 
@@ -175,6 +181,17 @@ public partial class InstanceSetting : UserControl
             VersionInfo.Config.IsolatedConfig.IsolatedFolderString =
                 IsolationCoreHelper.GetRealFolderFunc.Invoke(VersionInfo);
             GameInfoHelper.SaveVersionConfig(VersionInfo);
+        }
+    }
+
+    private void RenderBackend_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (IsEdit)
+        {
+            VersionInfo.Config.VisualConfig.RenderBackend = (RenderBackend)RenderBackend.SelectedIndex;
+            GameInfoHelper.SaveVersionConfig(VersionInfo);
+            
+            UpdateUi();
         }
     }
 }

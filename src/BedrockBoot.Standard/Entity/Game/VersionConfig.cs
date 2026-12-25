@@ -82,6 +82,7 @@ public class VersionConfig
 
     public class VisualEntry
     {
+        [JsonPropertyName("renderBackend")] public RenderBackend RenderBackend { get; set; } = RenderBackend.Direct3D12;
         [JsonPropertyName("isEnableMotionBlur")] public bool IsEnableMotionBlur { get; set; } = false;
         [JsonPropertyName("motionBlurStrength")] public int MotionBlurStrength { get; set; } = 60;
         [JsonPropertyName("isEnableHighContrast")] public bool IsEnableHighContrast { get; set; } = false;
@@ -112,4 +113,10 @@ public class VersionConfig
         [JsonPropertyName("isolatedInstanceConfig")] public GameConfig InstanceFolderConfig { get; set; } = new();
         [JsonPropertyName("isolatedFolderStr")] public string IsolatedFolderString { get; set; }
     }
+}
+
+public enum RenderBackend
+{
+    Direct3D12,
+    Vulkan
 }

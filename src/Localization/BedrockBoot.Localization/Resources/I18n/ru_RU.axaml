@@ -959,6 +959,13 @@
     <x:String x:Key="Task.PreLoad.Update.Done">Готово, вступит в силу при следующем запуске игры</x:String>
     <x:String x:Key="Task.PreLoad.Guard.FetchFailed">Компонент PreLoad.NET отсутствует, данные о версии недоступны; запуск игры заблокирован</x:String>
     <x:String x:Key="Task.PreLoad.Guard.DownloadFailed">Не удалось скачать компонент PreLoad.NET; запуск игры заблокирован</x:String>
+    <x:String x:Key="Task.Vkdx.Notice.Title">Компонент vkdx</x:String>
+    <x:String x:Key="Task.Vkdx.Notice.Message">Скачивание компонента vkdx (vkd3d-proton); игра запустится только после установки</x:String>
+    <x:String x:Key="Task.Vkdx.Notice.FailedTitle">Не удалось скачать компонент vkdx</x:String>
+    <x:String x:Key="Task.Vkdx.Title.Format">Скачивание компонента vkdx ({0})</x:String>
+    <x:String x:Key="Task.Vkdx.Status.Extracting">Скачивание завершено, распаковка и установка...</x:String>
+    <x:String x:Key="Task.Vkdx.Status.Done">Установка завершена</x:String>
+    <x:String x:Key="Task.Vkdx.Error.ArchiveMissingX64">В пакете не найдены файлы компонента x64, установка невозможна</x:String>
     <x:String x:Key="Task.PreLoad.BeforeUpdate.DependencyWarning">PreLoad.NET — компонент, от которого зависит лаунчер; если вовремя не обновить его, игра может работать некорректно.</x:String>
     <x:String x:Key="Task.PreLoad.BeforeUpdate.Blocked">Не удалось обновить компонент PreLoad.NET, обновление лаунчера прервано. Проверьте сеть и повторите попытку.</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Group.Dependencies">Многопользовательские зависимости</x:String>

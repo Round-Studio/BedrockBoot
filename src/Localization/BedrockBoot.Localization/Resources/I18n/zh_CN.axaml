@@ -1218,6 +1218,13 @@
     <x:String x:Key="Task.PreLoad.Update.InvalidPackage">PreLoad.NET.dll 内容异常（{0} 字节），已拒绝替换本地更新文件</x:String>
     <x:String x:Key="Task.PreLoad.Guard.FetchFailed">PreLoad.NET 组件缺失且无法获取版本信息，已阻止启动游戏</x:String>
     <x:String x:Key="Task.PreLoad.Guard.DownloadFailed">PreLoad.NET 组件下载失败，已阻止启动游戏</x:String>
+    <x:String x:Key="Task.Vkdx.Notice.Title">vkdx 组件</x:String>
+    <x:String x:Key="Task.Vkdx.Notice.Message">正在下载 vkdx（vkd3d-proton）组件，安装完成后才能启动游戏</x:String>
+    <x:String x:Key="Task.Vkdx.Notice.FailedTitle">vkdx 组件下载失败</x:String>
+    <x:String x:Key="Task.Vkdx.Title.Format">下载 vkdx 组件（{0}）</x:String>
+    <x:String x:Key="Task.Vkdx.Status.Extracting">下载完成，正在解包安装...</x:String>
+    <x:String x:Key="Task.Vkdx.Status.Done">安装完成</x:String>
+    <x:String x:Key="Task.Vkdx.Error.ArchiveMissingX64">安装包中未找到 x64 组件文件，无法完成安装</x:String>
     <x:String x:Key="Task.PreLoad.BeforeUpdate.DependencyWarning">PreLoad.NET 是启动器依赖的组件，若不及时更新，游戏可能出现异常。</x:String>
     <x:String x:Key="Task.PreLoad.BeforeUpdate.Blocked">PreLoad.NET 组件更新失败，已中止启动器更新。请检查网络后重试。</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Group.Dependencies">联机依赖组件</x:String>

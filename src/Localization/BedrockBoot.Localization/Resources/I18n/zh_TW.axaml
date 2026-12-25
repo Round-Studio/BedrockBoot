@@ -989,6 +989,13 @@
     <x:String x:Key="Task.PreLoad.Update.Done">完成，下次啟動遊戲生效</x:String>
     <x:String x:Key="Task.PreLoad.Guard.FetchFailed">PreLoad.NET 元件缺失且無法取得版本資訊，已阻止啟動遊戲</x:String>
     <x:String x:Key="Task.PreLoad.Guard.DownloadFailed">PreLoad.NET 元件下載失敗，已阻止啟動遊戲</x:String>
+    <x:String x:Key="Task.Vkdx.Notice.Title">vkdx 元件</x:String>
+    <x:String x:Key="Task.Vkdx.Notice.Message">正在下載 vkdx（vkd3d-proton）元件，安裝完成後才能啟動遊戲</x:String>
+    <x:String x:Key="Task.Vkdx.Notice.FailedTitle">vkdx 元件下載失敗</x:String>
+    <x:String x:Key="Task.Vkdx.Title.Format">下載 vkdx 元件（{0}）</x:String>
+    <x:String x:Key="Task.Vkdx.Status.Extracting">下載完成，正在解包安裝...</x:String>
+    <x:String x:Key="Task.Vkdx.Status.Done">安裝完成</x:String>
+    <x:String x:Key="Task.Vkdx.Error.ArchiveMissingX64">安裝包中未找到 x64 元件檔案，無法完成安裝</x:String>
     <x:String x:Key="Task.PreLoad.BeforeUpdate.DependencyWarning">PreLoad.NET 是啟動器依賴的元件，若未及時更新，遊戲可能出現異常。</x:String>
     <x:String x:Key="Task.PreLoad.BeforeUpdate.Blocked">PreLoad.NET 元件更新失敗，已中止啟動器更新。請檢查網路後重試。</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Group.Dependencies">連線依賴組件</x:String>

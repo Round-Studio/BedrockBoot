@@ -115,6 +115,18 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                     return;
                 }
 
+                // 渲染后端选 Vulkan 的实例必须先装好 vkdx（vkd3d-proton）组件才能启动：
+                // 缺失时创建下载任务并阻塞等待，失败或用户取消则中止启动
+                if (VersionInfo.Config.VisualConfig.RenderBackend == RenderBackend.Vulkan)
+                {
+                    ReportProgress(0, "vkdx (vkd3d-proton)...");
+                    if (!await TaskDownloadVkdxItem.EnsureInstalledAsync())
+                    {
+                        Dispatcher.UIThread.Post(() => LaunchCompleted?.Invoke());
+                        return;
+                    }
+                }
+
                 // 启动游戏前检测一次 UWP 依赖，用户取消则结束本任务
                 stage = LaunchStage.Dependencies;
                 if (!await UwpDependenceLaunchGuard.CheckBeforeLaunchAsync())

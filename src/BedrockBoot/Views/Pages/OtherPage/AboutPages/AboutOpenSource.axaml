@@ -178,6 +178,17 @@
             <TextBlock FontSize="22"
                        FontWeight="Bold"
                        Margin="5,20,5,8">
+                ZstdSharp.Port
+            </TextBlock>
+            <TextBlock Margin="5,0,5,0" Text="(https://github.com/oleg-st/ZstdSharp)" />
+            <TextBlock Margin="5,0,5,0" FontSize="9" Text="{DynamicResource About.OpenSource.License.Mit}" />
+            <TextBlock Margin="5,0,5,0" FontSize="9"
+                       Text="(https://github.com/oleg-st/ZstdSharp/blob/master/LICENSE)" />
+
+
+            <TextBlock FontSize="22"
+                       FontWeight="Bold"
+                       Margin="5,20,5,8">
                 Tomlyn
             </TextBlock>
             <TextBlock Margin="5,0,5,0" Text="(https://github.com/xoofx/Tomlyn)" />

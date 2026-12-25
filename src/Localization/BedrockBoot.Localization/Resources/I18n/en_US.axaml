@@ -1203,12 +1203,12 @@
     <x:String x:Key="Task.PreLoad.Guard.FetchFailed">PreLoad.NET component is missing and its version information is unavailable; game launch blocked</x:String>
     <x:String x:Key="Task.PreLoad.Guard.DownloadFailed">PreLoad.NET component download failed; game launch blocked</x:String>
     <x:String x:Key="Task.Vkdx.Notice.Title">vkdx Component</x:String>
-    <x:String x:Key="Task.Vkdx.Notice.Message">Downloading the vkdx (vkd3d-proton) component; the game can only launch after it is installed</x:String>
+    <x:String x:Key="Task.Vkdx.Notice.Message">Downloading the vkdx component; the game can launch once installed</x:String>
     <x:String x:Key="Task.Vkdx.Notice.FailedTitle">vkdx component download failed</x:String>
-    <x:String x:Key="Task.Vkdx.Title.Format">Download vkdx Component ({0})</x:String>
-    <x:String x:Key="Task.Vkdx.Status.Extracting">Download complete, unpacking and installing...</x:String>
-    <x:String x:Key="Task.Vkdx.Status.Done">Installation complete</x:String>
-    <x:String x:Key="Task.Vkdx.Error.ArchiveMissingX64">No x64 component files found in the package; installation cannot proceed</x:String>
+    <x:String x:Key="Task.Vkdx.Title.Format">Download vkdx ({0})</x:String>
+    <x:String x:Key="Task.Vkdx.Status.Extracting">Unpacking...</x:String>
+    <x:String x:Key="Task.Vkdx.Status.Done">Installed</x:String>
+    <x:String x:Key="Task.Vkdx.Error.ArchiveMissingX64">x64 files missing from package</x:String>
     <x:String x:Key="Task.PreLoad.BeforeUpdate.DependencyWarning">PreLoad.NET is a component the launcher depends on; games may misbehave if it is not updated in time.</x:String>
     <x:String x:Key="Task.PreLoad.BeforeUpdate.Blocked">Failed to update the PreLoad.NET component, so the launcher update was aborted. Check your network and try again.</x:String>
     <x:String x:Key="Settings.Universal.Dependency.Group.Dependencies">Multiplayer Dependencies</x:String>

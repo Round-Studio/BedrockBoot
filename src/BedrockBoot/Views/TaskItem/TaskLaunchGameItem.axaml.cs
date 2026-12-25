@@ -119,7 +119,7 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                 // 缺失时创建下载任务并阻塞等待，失败或用户取消则中止启动
                 if (VersionInfo.Config.VisualConfig.RenderBackend == RenderBackend.Vulkan)
                 {
-                    ReportProgress(0, "vkdx (vkd3d-proton)...");
+                    ReportProgress(0, "vkdx...");
                     if (!await TaskDownloadVkdxItem.EnsureInstalledAsync())
                     {
                         Dispatcher.UIThread.Post(() => LaunchCompleted?.Invoke());

@@ -31,9 +31,11 @@
                             HorizontalAlignment="Stretch"
                             Name="SourceListBox">
                     <DockPanel>
+                        <!-- 单行截断防长文本撑高卡片相互嵌入；全文放 ToolTip -->
                         <TextBlock Text="0%"
                                    MinWidth="80"
-                                   TextWrapping="Wrap"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding #ProgressText.Text}"
                                    Name="ProgressText" />
 
                         <ProgressBar Name="ProgressBar"

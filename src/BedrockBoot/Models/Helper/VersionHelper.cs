@@ -37,7 +37,8 @@ public class VersionHelper
     private static readonly object CacheGate = new();
     private static int _cacheGeneration;
     internal static readonly string CacheFilePath = Path.Combine(PathsList.TempPath, "version_cache.json");
-    private static readonly TimeSpan CacheMaxAge = TimeSpan.FromHours(24); // 缓存24小时有效期
+    internal const int CacheLifetimeHours = 24;
+    private static readonly TimeSpan CacheMaxAge = TimeSpan.FromHours(CacheLifetimeHours);
     private static readonly int MaxRetryCount = 3; // 最大重试次数
     
     static VersionHelper()

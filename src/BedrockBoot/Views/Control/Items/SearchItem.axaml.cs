@@ -21,6 +21,7 @@ using System.Net.Http;
 using BedrockBoot.Models.Pack.DllMods;
 using BedrockBoot.Standard.Enum.Search;
 using System.Threading.Tasks;
+using BedrockBoot.Views.Helper;
 using BedrockBoot.Core.Models;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -49,7 +50,7 @@ public partial class SearchItem : UserControl
     {
         SearchResultItemInfo = info;
         ItemName.Text = info.Name;
-        Description.Text = info.Description;
+        _ = SummaryComparison.ShowAsync(Description, info.Description, info.SummaryTranslation);
         Authors.Text = string.Join(", ", info.Authors);
 
         if (info.Labels.Count > 0) LabelsPanel.IsVisible = true;

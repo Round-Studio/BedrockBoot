@@ -38,6 +38,7 @@ using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.Search;
 using BedrockBoot.Models.Pack.Game.ResourcePack.CurseForge;
+using BedrockBoot.Models.Translate;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.Control.Items;
 using BedrockBoot.Views.DrawContent;
@@ -50,7 +51,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
 {
     public partial class SearchDetailed : ISetting
     {
-        private const int PageSize = 50;
+        private int PageSize => _currentSearch is CurseForgeSearch ? CurseForgePager.PageSize : 20;
         private static SearchResourceType _lastSearchType = SearchResourceType.Unknow;
         private ISearch _currentSearch;
         private bool _isSearching;
@@ -317,10 +318,19 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
         {
             SearchResultPage? result = null;
             Exception? error = null;
+            var search = _currentSearch;
+            var page = _currentPage;
+            var pageSize = PageSize;
 
             try
             {
-                result = await _currentSearch.SearchPageAsync(info.Key, _currentPage, PageSize);
+                result = await search.SearchPageAsync(info.Key, page, pageSize);
+                if (search is CurseForgeSearch && result.Items.Count > 0 &&
+                    McimSummaryTranslator.IsAutoTranslationEnabled)
+                {
+                    var totalPages = result.GetTotalPages(pageSize);
+                    _ = McimSummaryPrefetch.PrefetchNextPageAsync(search, info.Key, page, totalPages, pageSize);
+                }
             }
             catch (Exception ex)
             {
@@ -400,7 +410,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
             ResultPage.Update(CreateResultsView(_displayedResult.Items), _displayedTotalPages, _displayedPage);
         }
 
-        private static bool ResultsMatch(SearchResultPage? current, SearchResultPage updated)
+        internal static bool ResultsMatch(SearchResultPage? current, SearchResultPage updated)
         {
             if (current == null || current.TotalCount != updated.TotalCount ||
                 current.Items.Count != updated.Items.Count)
@@ -411,6 +421,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
                 var left = current.Items[i];
                 var right = updated.Items[i];
                 if (left.Id != right.Id || left.Name != right.Name ||
+                    left.SummaryTranslation != right.SummaryTranslation ||
                     left.Description != right.Description || left.IconUri != right.IconUri ||
                     left.DownloadCount != right.DownloadCount || left.DateUpdated != right.DateUpdated ||
                     left.DateCreated != right.DateCreated || left.SourceWebsite != right.SourceWebsite ||

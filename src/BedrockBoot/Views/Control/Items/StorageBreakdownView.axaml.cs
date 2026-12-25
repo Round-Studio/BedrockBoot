@@ -110,6 +110,7 @@ internal sealed class StorageBreakdown
             CacheSlice(Kind.Images, "Images", "#6099E8"),
             CacheSlice(Kind.Versions, "Versions", "#40AD95"),
             CacheSlice(Kind.Translations, "Translations", "#A787DB"),
+            CacheSlice(Kind.CurseForgeSearch, "CurseForgeSearch", "#D47754"),
             CacheSlice(Kind.GamePackages, "Packages", "#E0A04C")
         ];
     }

@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BedrockBoot.Models.Translate;
 using System.Text.Json;
 using System.Threading.Tasks;
 using BedrockBoot.Standard.Entity.Info;
@@ -37,8 +38,9 @@ namespace BedrockBoot.Models.Pack.Search
     public class CurseForgeSearch : ISearch
     {
         private readonly CurseForgeApiClient _apiClient;
+        private readonly CurseForgePager _pager;
         private CurseForgeSearchFilter _filter = new(null, null);
-        private bool _enableFuzzySearch;
+        private readonly bool _enableFuzzySearch;
 
         public sealed record CurseForgeSearchFilter(int? ClassId, int? CategoryId);
 
@@ -75,6 +77,7 @@ namespace BedrockBoot.Models.Pack.Search
         public async Task<List<SearchResultItemInfo>> GetRecommendAsync(int count = 3)
         {
             var result = await _apiClient.GetFeaturedModsAsync();
+            McimSummaryTranslator.Start(result.Data.Featured);
             return result.Data.Featured.Select(ToSearchResult).ToList();
         }
 
@@ -84,7 +87,9 @@ namespace BedrockBoot.Models.Pack.Search
                 throw new FormatException(string.Format(I18nManager.Instance["CopyService.ParseCurseForgeFailed"], id));
 
             var mod = await _apiClient.GetModDetailsAsync(modId);
-            return mod == null ? null : ToSearchResult(mod);
+            if (mod == null) return null;
+            McimSummaryTranslator.Start([mod]);
+            return ToSearchResult(mod);
         }
 
         internal static SearchResultItemInfo ToSearchResult(CurseForgeResponse.ModData mod)
@@ -94,6 +99,7 @@ namespace BedrockBoot.Models.Pack.Search
                 Name = mod.Name,
                 Id = mod.Id.ToString(),
                 Description = mod.Summary,
+                SummaryTranslation = mod.SummaryTranslation,
                 DateUpdated = mod.DateReleased,
                 DateCreated = mod.DateCreated,
                 Authors = mod.Authors?.Select(author => author.Name).ToList() ?? [],
@@ -114,6 +120,9 @@ namespace BedrockBoot.Models.Pack.Search
         public CurseForgeSearch()
         {
             _apiClient = new CurseForgeApiClient(GlobalKeys.CurseForgeApiKey);
+            _pager = new CurseForgePager((query, index, size) =>
+                _apiClient.SearchModsAsync(query.Keyword, size, classId: query.ClassId,
+                    index: index, categoryId: query.CategoryId), CurseForgeSearchCache.Shared);
             _enableFuzzySearch = Core.Global.GlobalModel.Config.Data.IsEnableFuzzySearch;
         }
 
@@ -125,19 +134,21 @@ namespace BedrockBoot.Models.Pack.Search
 
         public async Task<SearchResultPage> SearchPageAsync(string keyword, int page, int pageSize)
         {
-            var currentIndex = (page - 1) * pageSize;
-            var result = await _apiClient.SearchModsAsync(keyword, pageSize,
-                classId: _filter.ClassId, index: currentIndex, categoryId: _filter.CategoryId);
+            var filter = _filter;
+            var query = new CurseForgePager.Query(keyword, filter.ClassId, filter.CategoryId,
+                Core.Global.GlobalModel.Config.Data.CurseForgeSourceIndex);
+            var result = await _pager.GetPageAsync(query, page, pageSize);
 
-            var items = result.Data
+            var matches = result.Items
                 .Where(mod => IsResourcePackMatch(mod, keyword))
-                .Select(ToSearchResult)
                 .ToList();
+            McimSummaryTranslator.StartSearch(matches);
+            var items = matches.Select(ToSearchResult).ToList();
 
             return new SearchResultPage
             {
                 Items = items,
-                TotalCount = result.Pagination?.TotalCount ?? items.Count
+                TotalCount = result.Total
             };
         }
 

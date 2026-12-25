@@ -68,6 +68,7 @@ public partial class SettingDownload : ISettingPage
             CurseForgeSourceBox.Items.Add(new ComboBoxItem { Content = SourceList.GetSourceDisplayName(s.Key) });
         CurseForgeSourceBox.SelectedIndex = GlobalModel.Config.Data.CurseForgeSourceIndex;
 
+        AutoTranslateCurseForge.IsChecked = GlobalModel.Config.Data.AutoTranslateCurseForgeSummaries;
         EnableFuzzySearch.IsChecked = GlobalModel.Config.Data.IsEnableFuzzySearch;
 
         GithubModeBox.SelectedIndex = (int)GlobalModel.Config.Data.GithubDownloadMode;
@@ -216,6 +217,28 @@ public partial class SettingDownload : ISettingPage
         {
             GlobalModel.Config.Data.CurseForgeSourceIndex = CurseForgeSourceBox.SelectedIndex;
             GlobalModel.Config.Save();
+        }
+    }
+
+    private void AutoTranslateCurseForge_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (!IsEdit) return;
+        var config = GlobalModel.Config;
+        var previous = config.Data.AutoTranslateCurseForgeSummaries;
+        var enabled = AutoTranslateCurseForge.IsChecked == true;
+        if (previous == enabled) return;
+
+        config.Data.AutoTranslateCurseForgeSummaries = enabled;
+        try
+        {
+            config.Save();
+            TranslationSaveError.IsVisible = false;
+        }
+        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+        {
+            config.Data.AutoTranslateCurseForgeSummaries = previous;
+            AutoTranslateCurseForge.IsChecked = previous;
+            TranslationSaveError.IsVisible = true;
         }
     }
 

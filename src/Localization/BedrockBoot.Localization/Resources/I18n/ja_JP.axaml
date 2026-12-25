@@ -864,6 +864,9 @@
     <x:String x:Key="Settings.Download.Source.Version.Desc">BedrockBoot が使用するバージョンリスト取得元</x:String>
     <x:String x:Key="Settings.Download.Source.CurseForge.Title">CurseForge 取得元</x:String>
     <x:String x:Key="Settings.Download.Source.CurseForge.Desc">BedrockBoot が使用する CurseForge 取得元</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.Title">CurseForge のリソース概要を自動翻訳</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.Desc">ランチャーの言語が簡体字中国語のとき、MCIM でリソース概要を自動翻訳します。</x:String>
+    <x:String x:Key="Settings.Download.CurseForgeTranslation.SaveFailed">CurseForge の自動翻訳設定を保存できませんでした。</x:String>
     <x:String x:Key="Settings.Download.Group.Advanced">高度な設定</x:String>
     <x:String x:Key="Settings.Download.SoftwareUpdate.Title">ソフトウェアアップデート</x:String>
     <x:String x:Key="Settings.Download.SoftwareUpdate.Desc">BedrockBoot のアップデート設定</x:String>
@@ -1091,6 +1094,8 @@
     <x:String x:Key="About.Credits.MCAPPX">BedrockBoot が使用するバージョンリストは MCAPPX ウェブサイトから提供されています</x:String>
     <x:String x:Key="About.Credits.Akams">BedrockBoot のダウンロードアップデートに使用する一部の公共ソースは github.akams.cn から提供されています</x:String>
     <x:String x:Key="About.Credits.CurseForge">BedrockBoot が使用するゲームリソースのダウンロードは CurseForge から提供されています</x:String>
+    <x:String x:Key="About.Credits.MCIM">CurseForge のリソース概要の簡体字中国語訳と CurseForge のミラーを提供してくださる MCIM に感謝します。</x:String>
+    <x:String x:Key="Settings.Universal.Cache.CurseForgeSearch">CurseForge の検索結果</x:String>
     <x:String x:Key="About.Credits.BMCBL">MCAPPX リストソースのアクセラレーションサイトを提供してくれた BMCBL に感謝します</x:String>
 
     <x:String x:Key="About.Section.Inspiration">インスピレーションの源</x:String>

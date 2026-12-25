@@ -83,6 +83,12 @@
                                                   Tag="https://curseforge.com/"
                                                   Click="LinkOpener"
                                                   Glyph=""></onePointControls:SettingCard>
+                    <onePointControls:SettingCard Header="MCIM"
+                                                  Description="{DynamicResource About.Credits.MCIM}"
+                                                  IsClickable="True"
+                                                  Tag="https://www.mcimirror.top/"
+                                                  Click="LinkOpener"
+                                                  Glyph=""></onePointControls:SettingCard>
                     <onePointControls:SettingCard Header="BMCBL"
                                                   Description="{DynamicResource About.Credits.BMCBL}"
                                                   IsClickable="True"

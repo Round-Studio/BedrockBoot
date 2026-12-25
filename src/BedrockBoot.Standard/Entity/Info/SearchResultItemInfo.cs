@@ -18,6 +18,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
+using System.Text.Json.Serialization;
 using BedrockBoot.Standard.Enum.Search;
 
 namespace BedrockBoot.Standard.Entity.Info;
@@ -27,6 +29,7 @@ public class SearchResultItemInfo
     public string IconUri { get; set; } = string.Empty;
     public string Name { get; set; }
     public string Description { get; set; }
+    [JsonIgnore] public Task<string?>? SummaryTranslation { get; set; }
     public List<string> Authors { get; set; } = new();
     public DateTime DateUpdated { get; set; }
     public DateTime DateCreated { get; set; }

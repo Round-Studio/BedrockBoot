@@ -11,7 +11,7 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
             <Button Classes="NoBorder" Height="32" Padding="18,2" IsCancel="True"
                     Click="Cancel_OnClick" Content="{DynamicResource Shared.Action.Cancel}" />
-            <Button Classes="NoBorder" Height="32" Padding="18,2" IsDefault="True"
+            <Button Classes="AccentFill NoBorder" Height="32" Padding="18,2" IsDefault="True"
                     Background="{DynamicResource AccentBackgroundBrush}"
                     Click="Confirm_OnClick" Content="{DynamicResource Shared.Action.Confirm}" />
         </StackPanel>

@@ -78,6 +78,17 @@
                           SelectionChanged="CurseForgeSourceBox_OnSelectionChanged" />
             </onePointControls:SettingCard>
 
+            <onePointControls:SettingCard Margin="5, 0"
+                                          Header="{DynamicResource Settings.Download.CurseForgeTranslation.Title}"
+                                          Description="{DynamicResource Settings.Download.CurseForgeTranslation.Desc}"
+                                          Glyph="&#xE8C1;">
+                <ToggleSwitch Name="AutoTranslateCurseForge"
+                              AutomationProperties.Name="{DynamicResource Settings.Download.CurseForgeTranslation.Title}"
+                              IsCheckedChanged="AutoTranslateCurseForge_OnIsCheckedChanged" />
+            </onePointControls:SettingCard>
+            <TextBlock Name="TranslationSaveError" IsVisible="False" TextWrapping="Wrap"
+                       Text="{DynamicResource Settings.Download.CurseForgeTranslation.SaveFailed}" />
+
             <TextBlock Margin="5, 0"
                        FontWeight="Bold"
                        FontSize="14"

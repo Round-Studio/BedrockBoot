@@ -18,6 +18,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Text.Json.Serialization;
 
 namespace BedrockBoot.Standard.Entity.Game.Pack.ResourcePack.CurseForge;
@@ -208,6 +209,7 @@ public class CurseForgeResponse
         [JsonPropertyName("links")] public Links Links { get; set; }
 
         [JsonPropertyName("summary")] public string Summary { get; set; }
+        [JsonIgnore] public Task<string?>? SummaryTranslation { get; set; }
 
         [JsonPropertyName("status")] public int Status { get; set; }
 

@@ -90,6 +90,9 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isUrlProtocolEnabled")] public bool IsUrlProtocolEnabled { get; set; } = true;
         [JsonPropertyName("isLeviLauncherProtocolEnabled")] public bool IsLeviLauncherProtocolEnabled { get; set; } = true;
 
+        [JsonPropertyName("autoTranslateCurseForgeSummaries")]
+        public bool AutoTranslateCurseForgeSummaries { get; set; } = true;
+
         [JsonPropertyName("isEnableFuzzySearch")]
         public bool IsEnableFuzzySearch { get; set; } = true;
 

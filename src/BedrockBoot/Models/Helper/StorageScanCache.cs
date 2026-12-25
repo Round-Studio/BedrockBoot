@@ -52,9 +52,9 @@ internal static class StorageScanCache
             .Order(CacheFiles.PathComparer));
 
     internal static Task<Launcher?> LoadLauncherAsync(string key) => LoadAsync<Launcher>(key, data =>
-        data.ScannedAt != default && data.UnavailableFolders >= 0 && data.Categories is { Count: 4 } &&
-        new[] { Kind.Images, Kind.Versions, Kind.Translations, Kind.GamePackages }.All(k =>
-            data.Categories.TryGetValue(k, out var value) && value is { Bytes: >= 0 and <= long.MaxValue / 4, Count: >= 0 and <= int.MaxValue / 4 }));
+        data.ScannedAt != default && data.UnavailableFolders >= 0 && data.Categories is { Count: 5 } &&
+        new[] { Kind.Images, Kind.Versions, Kind.Translations, Kind.CurseForgeSearch, Kind.GamePackages }.All(k =>
+            data.Categories.TryGetValue(k, out var value) && value is { Bytes: >= 0 and <= long.MaxValue / 5, Count: >= 0 and <= int.MaxValue / 5 }));
 
     internal static Task<Game?> LoadGameAsync(string versionsPath) => LoadAsync<Game>(versionsPath, data =>
     {

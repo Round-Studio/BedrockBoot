@@ -19,6 +19,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
+using BedrockBoot.Views.Helper;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls;
@@ -48,6 +50,9 @@ public partial class BigResourceButton : UserControl
         get => DescriptionText.Text ?? "";
         set => DescriptionText.Text = value;
     }
+
+    internal Task ShowSummaryAsync(string original, Task<string?>? translation) =>
+        SummaryComparison.ShowAsync(DescriptionText, original, translation);
 
     public string DownloadCount
     {

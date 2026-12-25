@@ -1226,6 +1226,10 @@
     <x:String x:Key="Dialog.ImportStore.Option.Shared">共有リソース／ビヘイビアー／スキンパック（Users/Shared）</x:String>
     <x:String x:Key="Dialog.ImportStore.Option.PremiumCache">マーケットプレイスキャッシュ・ライセンス（premium_cache / *.ent）</x:String>
     <x:String x:Key="Dialog.ImportStore.Hint.NonDestructive">非破壊的に統合コピーされます。移行先インスタンスの既存ワールドや mods ディレクトリは保持されます。</x:String>
+    <x:String x:Key="Dialog.ImportStore.UserItem.Format">{0}（{1} 個のワールド）</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.Label">移行先 XUID フォルダー（Xbox アカウント切替時）</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.KeepOriginal">元の XUID フォルダーを保持</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.ItemFormat">{0}（既存 {1} 個のワールド）</x:String>
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">メインウィンドウを開く</x:String>
     <x:String x:Key="Tray.Menu.Exit">終了</x:String>

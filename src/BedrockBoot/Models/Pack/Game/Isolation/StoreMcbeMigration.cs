@@ -27,6 +27,12 @@ using BedrockBoot.Standard.Entity.Progress;
 
 namespace BedrockBoot.Models.Pack.Game.Isolation;
 
+public class StoreMcbeUserInfo
+{
+    public required string Xuid { get; init; }
+    public int WorldCount { get; init; }
+}
+
 public class StoreMcbeSourceInfo
 {
     public required string SourcePath { get; init; }
@@ -35,6 +41,7 @@ public class StoreMcbeSourceInfo
     public int UserFolderCount { get; init; }
     public bool HasSharedPacks { get; init; }
     public bool HasPremiumCache { get; init; }
+    public List<StoreMcbeUserInfo> Users { get; init; } = new();
 }
 
 public class StoreMcbeMigrationConfig
@@ -44,6 +51,8 @@ public class StoreMcbeMigrationConfig
     public bool IncludeUsersData { get; init; } = true;
     public bool IncludeSharedPacks { get; init; } = true;
     public bool IncludePremiumCache { get; init; } = true;
+    public IReadOnlyList<string>? SelectedUserXuids { get; init; }
+    public string? TargetUserXuid { get; init; }
 }
 
 public class StoreMcbeMigrationResult
@@ -80,25 +89,8 @@ public static class StoreMcbeMigration
             if (!Directory.Exists(usersDir) && !Directory.Exists(premiumDir) && !hasEntFiles)
                 continue;
 
-            var userDirs = Directory.Exists(usersDir)
-                ? SafeGetDirectories(usersDir)
-                    .Where(d => !string.Equals(Path.GetFileName(d), "Shared", StringComparison.OrdinalIgnoreCase))
-                    .ToList()
-                : new List<string>();
-
-            var worldCount = 0;
-            foreach (var userDir in userDirs)
-            {
-                var worldsDir = Path.Combine(userDir, "games", "com.mojang", "minecraftWorlds");
-                if (!Directory.Exists(worldsDir)) continue;
-
-                foreach (var worldDir in SafeGetDirectories(worldsDir))
-                {
-                    if (File.Exists(Path.Combine(worldDir, "level.dat")) ||
-                        File.Exists(Path.Combine(worldDir, "levelname.txt")))
-                        worldCount++;
-                }
-            }
+            var users = EnumerateUsers(usersDir);
+            var worldCount = users.Sum(u => u.WorldCount);
 
             var hasShared = Directory.Exists(Path.Combine(usersDir, "Shared"));
             var hasPremium = Directory.Exists(premiumDir) || hasEntFiles;
@@ -108,13 +100,55 @@ public static class StoreMcbeMigration
                 SourcePath = sourcePath,
                 IsPreview = isPreview,
                 WorldCount = worldCount,
-                UserFolderCount = userDirs.Count,
+                UserFolderCount = users.Count,
                 HasSharedPacks = hasShared,
-                HasPremiumCache = hasPremium
+                HasPremiumCache = hasPremium,
+                Users = users
             });
         }
 
         return results;
+    }
+
+    public static List<StoreMcbeUserInfo> GetTargetUsers(VersionConfig target)
+    {
+        var targetRoot = IsolationCore.GetRealPath(target);
+        return EnumerateUsers(Path.Combine(targetRoot, "Users"));
+    }
+
+    private static List<StoreMcbeUserInfo> EnumerateUsers(string usersDir)
+    {
+        var users = new List<StoreMcbeUserInfo>();
+        if (!Directory.Exists(usersDir)) return users;
+
+        foreach (var userDir in SafeGetDirectories(usersDir))
+        {
+            var xuid = Path.GetFileName(userDir);
+            if (string.Equals(xuid, "Shared", StringComparison.OrdinalIgnoreCase)) continue;
+
+            var worldCount = 0;
+            var worldsDir = Path.Combine(userDir, "games", "com.mojang", "minecraftWorlds");
+            if (Directory.Exists(worldsDir))
+            {
+                foreach (var worldDir in SafeGetDirectories(worldsDir))
+                {
+                    if (File.Exists(Path.Combine(worldDir, "level.dat")) ||
+                        File.Exists(Path.Combine(worldDir, "levelname.txt")))
+                        worldCount++;
+                }
+            }
+
+            users.Add(new StoreMcbeUserInfo
+            {
+                Xuid = xuid,
+                WorldCount = worldCount
+            });
+        }
+
+        return users
+            .OrderByDescending(u => u.WorldCount)
+            .ThenBy(u => u.Xuid, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     public static bool IsMinecraftRunning()
@@ -245,12 +279,27 @@ public static class StoreMcbeMigration
         if (config.IncludeUsersData && Directory.Exists(usersDir))
         {
             var category = i18n["Isolation.Migration.Type.Saves"];
-            foreach (var userDir in SafeGetDirectories(usersDir))
-            {
-                var userName = Path.GetFileName(userDir);
-                if (string.Equals(userName, "Shared", StringComparison.OrdinalIgnoreCase)) continue;
+            var selectedSet = config.SelectedUserXuids != null
+                ? new HashSet<string>(config.SelectedUserXuids, StringComparer.OrdinalIgnoreCase)
+                : null;
 
-                var targetUserDir = Path.Combine(targetRoot, "Users", userName);
+            var matchedDirs = SafeGetDirectories(usersDir)
+                .Where(d =>
+                {
+                    var name = Path.GetFileName(d);
+                    if (string.Equals(name, "Shared", StringComparison.OrdinalIgnoreCase)) return false;
+                    return selectedSet == null || selectedSet.Contains(name);
+                })
+                .ToList();
+
+            var overrideTargetXuid = matchedDirs.Count == 1 && !string.IsNullOrWhiteSpace(config.TargetUserXuid)
+                ? config.TargetUserXuid.Trim()
+                : null;
+
+            foreach (var userDir in matchedDirs)
+            {
+                var targetFolderName = overrideTargetXuid ?? Path.GetFileName(userDir);
+                var targetUserDir = Path.Combine(targetRoot, "Users", targetFolderName);
                 AddDirectoryFiles(userDir, targetUserDir, category, items);
             }
         }

@@ -9,13 +9,36 @@
         <TextBlock Name="SourceSummaryText"
                    HorizontalAlignment="Left"
                    TextWrapping="Wrap"
-                   MaxWidth="360" />
+                   MaxWidth="380" />
 
         <CheckBox Name="IncludeUsersCheckBox"
                   Content="{DynamicResource Dialog.ImportStore.Option.Users}"
                   MinWidth="240"
                   IsChecked="True"
+                  IsCheckedChanged="OnSelectionChanged"
                   Margin="0" />
+
+        <Border Name="SourceUsersPanel"
+                Margin="20,0,0,0"
+                IsVisible="False">
+            <ScrollViewer MaxHeight="140">
+                <StackPanel Name="SourceUsersList"
+                            Spacing="6" />
+            </ScrollViewer>
+        </Border>
+
+        <StackPanel Name="TargetXuidPanel"
+                    Margin="20,0,0,0"
+                    Spacing="4"
+                    IsVisible="False">
+            <TextBlock Text="{DynamicResource Dialog.ImportStore.TargetXuid.Label}"
+                       FontSize="12"
+                       Opacity="0.85" />
+            <ComboBox Name="TargetXuidComboBox"
+                      MinWidth="260"
+                      HorizontalAlignment="Left" />
+        </StackPanel>
+
         <CheckBox Name="IncludeSharedCheckBox"
                   Content="{DynamicResource Dialog.ImportStore.Option.Shared}"
                   MinWidth="240"
@@ -31,6 +54,6 @@
                    Opacity="0.7"
                    FontSize="12"
                    TextWrapping="Wrap"
-                   MaxWidth="360" />
+                   MaxWidth="380" />
     </StackPanel>
 </UserControl>

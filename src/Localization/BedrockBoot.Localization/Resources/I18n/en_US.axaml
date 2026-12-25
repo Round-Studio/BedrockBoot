@@ -1487,6 +1487,10 @@
     <x:String x:Key="Dialog.ImportStore.Option.Shared">Shared resource, behavior &amp; skin packs (Users/Shared)</x:String>
     <x:String x:Key="Dialog.ImportStore.Option.PremiumCache">Marketplace cache &amp; entitlements (premium_cache / *.ent)</x:String>
     <x:String x:Key="Dialog.ImportStore.Hint.NonDestructive">Files will be merge-copied non-destructively. Existing worlds and mods/ in the target instance are preserved.</x:String>
+    <x:String x:Key="Dialog.ImportStore.UserItem.Format">{0} ({1} world(s))</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.Label">Target XUID folder (useful after switching Xbox accounts)</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.KeepOriginal">Keep original XUID folder</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.ItemFormat">{0} ({1} existing world(s))</x:String>
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">Open Main Window</x:String>
     <x:String x:Key="Tray.Menu.Exit">Exit</x:String>

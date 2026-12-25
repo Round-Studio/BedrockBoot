@@ -1232,6 +1232,10 @@
     <x:String x:Key="Dialog.ImportStore.Option.Shared">Общие наборы ресурсов, поведения и скинов (Users/Shared)</x:String>
     <x:String x:Key="Dialog.ImportStore.Option.PremiumCache">Кэш магазина и лицензии (premium_cache / *.ent)</x:String>
     <x:String x:Key="Dialog.ImportStore.Hint.NonDestructive">Копирование выполняется слиянием без удаления: существующие миры и папка mods/ в целевом экземпляре сохраняются.</x:String>
+    <x:String x:Key="Dialog.ImportStore.UserItem.Format">{0} (миров: {1})</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.Label">Целевая папка XUID (при смене аккаунта Xbox)</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.KeepOriginal">Сохранить исходную папку XUID</x:String>
+    <x:String x:Key="Dialog.ImportStore.TargetXuid.ItemFormat">{0} (уже миров: {1})</x:String>
 
     <x:String x:Key="Tray.Menu.OpenMainWindow">Открыть главное окно</x:String>
     <x:String x:Key="Tray.Menu.Exit">Выход</x:String>

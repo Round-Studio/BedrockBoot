@@ -63,6 +63,8 @@ public class InstanceUpdater
 
         var downloader = PlatformCore.CreateDownloader(buildInfo, true, _versionConfig.VersionsRootPath,
             Path.GetFileName(_versionConfig.VersionPath)!, true);
+        // extracted 和 inner 的实际安装位置无法用根目录与末级目录名重建。
+        downloader.UpdateDirectory = _versionConfig.VersionPath;
 
         var protectedPaths = new List<string>
         {
@@ -233,6 +235,7 @@ public class InstanceUpdater
         _versionConfig.Info.VersionType = buildInfo.Type;
         GameInfoHelper.SaveVersionConfig(_versionConfig);
 
+        Directory.CreateDirectory(Path.Combine(_versionConfig.VersionPath!, "config", "BedrockBoot2", "row"));
         File.Copy(Path.Combine(_versionConfig.VersionPath, _versionConfig.BodyFile),
             Path.Combine(_versionConfig.VersionPath, "config", "BedrockBoot2", "row",
                 Path.GetFileName(_versionConfig.BodyFile)), true);

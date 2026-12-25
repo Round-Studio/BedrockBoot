@@ -90,7 +90,7 @@ public static class GameInfoHelper
 
     public static bool IsGameFolderRegistered(string path) => FindGameFolder(path) != null;
 
-    private static GameFolderInfo? FindGameFolder(string path)
+    public static GameFolderInfo? FindGameFolder(string path)
     {
         var folders = GlobalModel.Config.Data.GameFolders;
         if (folders == null) return null;
@@ -123,14 +123,17 @@ public static class GameInfoHelper
     /// </summary>
     public static List<VersionConfig> GetVersionConfigs(string gameFolder)
     {
-        var bedrockVersionsPath = GetVersionsPath(gameFolder);
-
-        if (!Directory.Exists(bedrockVersionsPath))
-            return new List<VersionConfig>();
-
-        // 使用 EnumerateDirectories 提高大目录下的性能
-        // 物化目录列表：保留原始顺序作为索引
-        var dirs = Directory.EnumerateDirectories(bedrockVersionsPath).ToList();
+        List<string> dirs;
+        if (FindGameFolder(gameFolder)?.GameFolderType == GameFolderType.PCLSE)
+        {
+            dirs = PclSeImport.FindInstances(ResolveGamePath(gameFolder)).ToList();
+        }
+        else
+        {
+            var bedrockVersionsPath = GetVersionsPath(gameFolder);
+            if (!Directory.Exists(bedrockVersionsPath)) return [];
+            dirs = Directory.EnumerateDirectories(bedrockVersionsPath).ToList();
+        }
 
         // 预分配按原始顺序的槽位数组：每个并行任务写入自己的 index，
         // 最终按顺序遍历即可保证与目录枚举顺序一致
@@ -188,7 +191,19 @@ public static class GameInfoHelper
         // 后面的 EnumerateFiles 会抛 DirectoryNotFoundException
         if (string.IsNullOrWhiteSpace(gamePath)) return null;
         gamePath = ResolveGamePath(gamePath);
-        if (!Directory.Exists(gamePath)) return null;
+        var folder = FindRegisteredFolder(gamePath);
+        var isPclSe = folder?.GameFolderType == GameFolderType.PCLSE;
+        using var directory = isPclSe ? PclSeDirectory.Open(gamePath) : null;
+        if (isPclSe ? directory == null : !Directory.Exists(gamePath)) return null;
+
+        var bodyFile = string.Empty;
+        VersionConfig.VersionInfo? pclSeInfo = null;
+        if (directory != null)
+        {
+            pclSeInfo = PclSeImport.ReadInstance(directory, out bodyFile);
+            if (pclSeInfo == null) return null;
+            gamePath = directory.FullName;
+        }
 
         var configDir = Path.Combine(gamePath, ConfigSubPath);
         var configJsonPath = Path.Combine(configDir, ConfigFileName);
@@ -196,10 +211,10 @@ public static class GameInfoHelper
         // isSave: false —— 读取阶段一律不落盘。
         // 旧实现在这里会先写一份「默认配置」再去解析清单，一旦解析失败就会在磁盘上
         // 留下没有 info 段的 config.json，之后每次读取都在取 data.Info.* 时抛 NRE。
-        var configEntity = new ConfigEntity<VersionConfig>(configJsonPath, false);
-        var needSave = !File.Exists(configJsonPath);
-
-        var data = configEntity.Data ??= new VersionConfig();
+        var data = isPclSe
+            ? PclSeImport.ReadSavedConfig(configDir, ConfigFileName)
+            : new ConfigEntity<VersionConfig>(configJsonPath, false).Data ?? new VersionConfig();
+        var needSave = !isPclSe && !File.Exists(configJsonPath);
 
         // JSON 里显式的 "config": null 会把属性初始化器建的默认值覆盖成 null
         data.Config ??= new VersionConfig.VersionConfigEntry();
@@ -210,7 +225,7 @@ public static class GameInfoHelper
         // 重建不出来说明这个目录还不是有效实例（多半是解压到一半），交给下次刷新
         if (IsVersionInfoIncomplete(data.Info))
         {
-            var rebuilt = TryCreateVersionInfo(gamePath);
+            var rebuilt = pclSeInfo ?? TryCreateVersionInfo(gamePath);
             if (rebuilt == null) return null;
 
             data.Info = rebuilt;
@@ -218,11 +233,13 @@ public static class GameInfoHelper
         }
 
         // 绑定运行时路径
-        var bodyFile = GetBodyFile(gamePath);
+        if (!isPclSe) bodyFile = GetBodyFile(gamePath);
         if (string.IsNullOrEmpty(bodyFile) && !isDebug) return null;
 
         data.VersionPath = gamePath;
-        data.VersionsRootPath = Path.GetFullPath(Path.Combine(gamePath, "..", ".."));
+        data.VersionsRootPath = isPclSe
+            ? ResolveGamePath(folder!.GameFolderPath)
+            : Path.GetFullPath(Path.Combine(gamePath, "..", ".."));
         data.VersionHash = data.GetVersionHash();
         data.BodyFile = bodyFile;
 
@@ -238,10 +255,10 @@ public static class GameInfoHelper
             $"Win{data.Info.BuildType}",
             $"{data.Info.VersionType} Version"
         };
-        if (IsInstallModLoader(gamePath))
+        if (IsInstallModLoader(gamePath, isPclSe))
             data.GameTags.Add("LeviLamina");
 
-        if (needSave) SaveVersionConfig(data);
+        if (needSave && !isPclSe) SaveVersionConfig(data);
 
         return data;
     }
@@ -340,8 +357,16 @@ public static class GameInfoHelper
         };
     }
 
-    private static bool IsInstallModLoader(string path)
+    private static bool IsInstallModLoader(string path, bool localOnly)
     {
+        bool Exists(string file)
+        {
+            if (!localOnly) return File.Exists(file);
+            using var parent = PclSeDirectory.Open(Path.GetDirectoryName(file)!);
+            using var stream = parent?.OpenFile(Path.GetFileName(file));
+            return stream != null;
+        }
+
         var preLoadFile = Path.Combine(path, "config", "BedrockBoot2", "levilamina", "preloader",
             "bin", "PreLoader.dll");
         var bedrockRuntime = Path.Combine(path, "config", "BedrockBoot2", "levilamina",
@@ -349,7 +374,7 @@ public static class GameInfoHelper
         var levilaminaMainFile = Path.Combine(path, "config", "BedrockBoot2", "levilamina",
             "ll.mods", "LeviLamina", "LeviLamina.dll");
 
-        return File.Exists(preLoadFile) && File.Exists(bedrockRuntime) && File.Exists(levilaminaMainFile);
+        return Exists(preLoadFile) && Exists(bedrockRuntime) && Exists(levilaminaMainFile);
     }
 
     /// <summary>
@@ -402,19 +427,28 @@ public static class GameInfoHelper
         cfg.Save();
     }
 
-    public static GameFolderType GetVersionRootFolderType(VersionConfig? config)
+    public static GameFolderType GetVersionRootFolderType(VersionConfig? config) =>
+        FindRegisteredFolder(config?.VersionPath)?.GameFolderType ?? GameFolderType.Other;
+
+    // 使用完整目录边界，嵌套目录优先匹配最近的注册项，与注册顺序无关。
+    private static GameFolderInfo? FindRegisteredFolder(string? path)
     {
-        if (config == null || string.IsNullOrEmpty(config.VersionPath)) return GameFolderType.Other;
+        var folders = GlobalModel.Config?.Data?.GameFolders;
+        var fullPath = NormalizeGamePath(path);
+        if (fullPath == null || folders == null) return null;
 
-        var versionPath = ResolveGamePath(config.VersionPath);
-        var gameFolder = GlobalModel.Config.Data.GameFolders.Find(x =>
+        GameFolderInfo? match = null;
+        var longest = -1;
+        foreach (var folder in folders)
         {
-            var folderPath = NormalizeGamePath(x.GameFolderPath);
-            if (folderPath == null) return false;
-            if (!Path.EndsInDirectorySeparator(folderPath)) folderPath += Path.DirectorySeparatorChar;
-            return versionPath.StartsWith(folderPath, GamePathComparison);
-        });
+            var root = NormalizeGamePath(folder.GameFolderPath);
+            if (root == null || root.Length <= longest || !fullPath.StartsWith(root, GamePathComparison)) continue;
+            if (fullPath.Length != root.Length && !Path.EndsInDirectorySeparator(root) &&
+                fullPath[root.Length] != Path.DirectorySeparatorChar) continue;
+            longest = root.Length;
+            match = folder;
+        }
 
-        return gameFolder?.GameFolderType ?? GameFolderType.Other;
+        return match;
     }
 }

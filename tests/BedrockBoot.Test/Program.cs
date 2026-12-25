@@ -38,6 +38,12 @@ namespace BedrockBoot.Microsoft
     {
         static async Task Main(string[] args)
         {
+            if (args is ["--pclse"])
+            {
+                PclSeImportTests.Run();
+                return;
+            }
+
             GlobalModel.Config = new ConfigEntity<ConfigEntry>(PathsList.ConfigPath);
             GlobalModel.Config.Load();
             

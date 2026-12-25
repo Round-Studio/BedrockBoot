@@ -233,17 +233,20 @@ public partial class DrawImportOtherLauncherContent : UserControl
         var cancelBtn = new Button
         {
             Content = i18n["MainWindow.Common.Cancel"],
+            Height = 32,
             MinWidth = 80
         };
         var prevBtn = new Button
         {
             Content = i18n["Setup.Root.Action.Previous"],
+            Height = 32,
             MinWidth = 80,
             IsVisible = false
         };
         var nextBtn = new Button
         {
             Content = i18n["Setup.Root.Action.Next"],
+            Height = 32,
             MinWidth = 80
         };
         nextBtn.Classes.Add("AccentBorder");

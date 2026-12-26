@@ -49,6 +49,11 @@
 
     <x:String x:Key="Home.Title">こんにちは、お帰りなさい</x:String>
     <x:String x:Key="MainPage.LaunchMenu.Launch">ゲームを起動</x:String>
+    <x:String x:Key="QuickInstall.Hint">起動時に最新の正式版をインストール</x:String>
+    <x:String x:Key="QuickInstall.CheckVersion">最新の正式版を確認中</x:String>
+    <x:String x:Key="QuickInstall.TestSources">最速の配信元を選択中</x:String>
+    <x:String x:Key="QuickInstall.NoRelease">対応する正式版を取得できません。後でもう一度お試しください。</x:String>
+    <x:String x:Key="QuickInstall.NoSource">利用できる配信元がありません。接続を確認して再試行してください。</x:String>
     <x:String x:Key="MainPage.LaunchMenu.Settings">インスタンス設定</x:String>
     <x:String x:Key="MainPage.LaunchMenu.OpenFolder">インスタンスフォルダーを開く</x:String>
     <x:String x:Key="MainPage.LaunchMenu.OpenDataFolder">データフォルダーを開く</x:String>

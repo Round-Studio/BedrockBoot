@@ -23,6 +23,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 using BedrockBoot.Core.Models;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Core.Models.Helper;
@@ -107,7 +108,9 @@ public class VersionHelper
         return null;
     }
     
-    public static List<BuildInfo> GetVersions(bool forceRefresh = false)
+    public static List<BuildInfo> GetVersions(bool forceRefresh = false) => GetVersions(forceRefresh, CancellationToken.None);
+
+    internal static List<BuildInfo> GetVersions(bool forceRefresh, CancellationToken token)
     {
         int generation;
         lock (CacheGate)
@@ -118,7 +121,8 @@ public class VersionHelper
             generation = _cacheGeneration;
         }
 
-        var versions = FetchVersionsWithRetry();
+        var versions = FetchVersionsWithRetry(token);
+        token.ThrowIfCancellationRequested();
         lock (CacheGate)
         {
             if (versions != null && versions.Count > 0)
@@ -146,11 +150,11 @@ public class VersionHelper
     /// <summary>
     /// 带重试机制的网络获取
     /// </summary>
-    private static List<BuildInfo> FetchVersionsWithRetry()
+    private static List<BuildInfo> FetchVersionsWithRetry(CancellationToken token)
     {
         // 首先尝试当前配置的源
         var currentUrl = GetVersionSourceUrl();
-        var result = TryFetchFromUrl(currentUrl, 0);
+        var result = TryFetchFromUrl(currentUrl, 0, token);
         if (result != null) return result;
         
         // 如果当前源失败且不是源[0]，尝试源[0]
@@ -159,7 +163,7 @@ public class VersionHelper
         {
             Console.WriteLine($@"当前源 [{currentSourceIndex}] 获取失败，尝试使用源 [0] 重试");
             var defaultUrl = GetVersionSourceUrl(0);
-            result = TryFetchFromUrl(defaultUrl, 0);
+            result = TryFetchFromUrl(defaultUrl, 0, token);
             if (result != null) return result;
         }
         
@@ -171,7 +175,7 @@ public class VersionHelper
             
             Console.WriteLine($@"尝试使用备用源 [{i}]");
             var url = GetVersionSourceUrl(i);
-            result = TryFetchFromUrl(url, i);
+            result = TryFetchFromUrl(url, i, token);
             if (result != null) return result;
         }
         
@@ -181,7 +185,7 @@ public class VersionHelper
     /// <summary>
     /// 尝试从指定URL获取版本信息（带重试）
     /// </summary>
-    private static List<BuildInfo> TryFetchFromUrl(string url, int sourceIndex)
+    private static List<BuildInfo> TryFetchFromUrl(string url, int sourceIndex, CancellationToken token)
     {
         for (int retry = 0; retry < MaxRetryCount; retry++)
         {
@@ -191,11 +195,11 @@ public class VersionHelper
                 {
                     Console.WriteLine($@"第 {retry + 1} 次重试获取版本列表...");
                     // 重试前等待一段时间
-                    System.Threading.Thread.Sleep(1000 * retry);
+                    if (token.WaitHandle.WaitOne(1000 * retry)) token.ThrowIfCancellationRequested();
                 }
                 
                 Console.WriteLine($@"从网络获取版本列表: {url}");
-                var jsonString = _httpClient.GetStringAsync(url).Result;
+                var jsonString = _httpClient.GetStringAsync(url, token).GetAwaiter().GetResult();
                 
                 var versions = ParseVersionJson(jsonString);
                 if (versions != null && versions.Count > 0)
@@ -206,6 +210,7 @@ public class VersionHelper
                 
                 Console.WriteLine(@"获取到的版本列表为空");
             }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
                 Console.WriteLine($@"从 {url} 获取版本失败 (尝试 {retry + 1}/{MaxRetryCount}): {ex}");

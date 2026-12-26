@@ -90,11 +90,14 @@ internal static class GameFolderHelper
         NoticeType = NoticeType.Success
     };
 
-    internal static async Task<List<VersionConfig>?> ScanAsync(GameFolderInfo folder)
+    internal static Task<List<VersionConfig>?> ScanAsync(GameFolderInfo folder) => ScanAsync(folder, false);
+
+    internal static async Task<List<VersionConfig>?> ScanAsync(GameFolderInfo folder, bool verifyEmpty)
     {
         try
         {
-            return await GameInfoHelper.GetVersionConfigsAsync(folder.GameFolderPath);
+            var path = folder.GameFolderPath;
+            return await Task.Run(() => GameInfoHelper.GetVersionConfigs(path, verifyEmpty));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
                                       or NotSupportedException)

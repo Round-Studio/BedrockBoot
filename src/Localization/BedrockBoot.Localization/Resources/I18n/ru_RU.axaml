@@ -49,6 +49,11 @@
 
     <x:String x:Key="Home.Title">Привет, добро пожаловать</x:String>
     <x:String x:Key="MainPage.LaunchMenu.Launch">Запустить игру</x:String>
+    <x:String x:Key="QuickInstall.Hint">При запуске установится последний релиз</x:String>
+    <x:String x:Key="QuickInstall.CheckVersion">Поиск последнего релиза</x:String>
+    <x:String x:Key="QuickInstall.TestSources">Выбор быстрого источника</x:String>
+    <x:String x:Key="QuickInstall.NoRelease">Не удалось найти совместимый релиз. Повторите попытку позже.</x:String>
+    <x:String x:Key="QuickInstall.NoSource">Нет доступных источников загрузки. Проверьте подключение и повторите попытку.</x:String>
     <x:String x:Key="MainPage.LaunchMenu.Settings">Настройки экземпляра</x:String>
     <x:String x:Key="MainPage.LaunchMenu.OpenFolder">Открыть папку экземпляра</x:String>
     <x:String x:Key="MainPage.LaunchMenu.OpenDataFolder">Открыть папку данных</x:String>

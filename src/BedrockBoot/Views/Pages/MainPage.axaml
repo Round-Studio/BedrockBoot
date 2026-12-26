@@ -182,32 +182,36 @@
                         </ThicknessTransition>
                     </Transitions>
                 </Button.Transitions>
-                <Grid ColumnDefinitions="*,Auto"
-                      ColumnSpacing="32">
-                    <StackPanel Grid.Column="0"
-                                Spacing="12"
-                                Orientation="Horizontal"
-                                VerticalAlignment="Center">
-                        <Image Width="26"
-                               Height="26"
-                               VerticalAlignment="Center"
-                               Name="InstanceIconImage" />
-                        
-                        <StackPanel VerticalAlignment="Center">
-                            <text:AnimationTextBlock Name="InstanceName"
-                                                     AnimationType="NeonGlow"
-                                                     Text="Instance"
-                                                     FontSize="16"></text:AnimationTextBlock>
-                            <text:AnimationTextBlock Name="InstanceDesc"
-                                                     FontSize="11"
-                                                     AnimationType="NeonGlow"
-                                                     Text="Instance"></text:AnimationTextBlock>
+                <Grid>
+                    <TextBlock Name="EmptyLaunchLabel" Text="{DynamicResource MainPage.LaunchMenu.Launch}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
+                    <Grid Name="LaunchInstanceContent" ColumnDefinitions="*,Auto"
+                          ColumnSpacing="32">
+                        <StackPanel Grid.Column="0"
+                                    Spacing="12"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+                            <Image Width="26"
+                                   Height="26"
+                                   VerticalAlignment="Center"
+                                   Name="InstanceIconImage" />
+
+                            <StackPanel VerticalAlignment="Center">
+                                <text:AnimationTextBlock Name="InstanceName"
+                                                         AnimationType="NeonGlow"
+                                                         Text="Instance"
+                                                         FontSize="16"></text:AnimationTextBlock>
+                                <text:AnimationTextBlock Name="InstanceDesc"
+                                                         FontSize="11"
+                                                         AnimationType="NeonGlow"
+                                                         Text="Instance"></text:AnimationTextBlock>
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
-                    
-                    <onePointControls:FontIcon Grid.Column="1"
-                                               VerticalAlignment="Center"
-                                               Glyph="&#xE76C;"></onePointControls:FontIcon>
+
+                        <onePointControls:FontIcon Grid.Column="1"
+                                                   VerticalAlignment="Center"
+                                                   Glyph="&#xE76C;"></onePointControls:FontIcon>
+                    </Grid>
                 </Grid>
             </Button>
         </Grid>
@@ -250,7 +254,11 @@
                                    HorizontalAlignment="Left"
                                    FontSize="18">
                         </TextBlock>
-                        <TextBlock Text="{DynamicResource MainPage.NoGame.Message}"
+                        <TextBlock Name="EmptyInstallHint" Text="{DynamicResource QuickInstall.Hint}"
+                                   HorizontalAlignment="Left" FontSize="9" />
+                        <TextBlock Name="UnavailableFolderHint" Text="{DynamicResource MainPage.Status.LoadFailed}"
+                                   HorizontalAlignment="Left" FontSize="9" />
+                        <TextBlock Name="EmptyFolderHint" Text="{DynamicResource MainPage.Status.NoFolder}"
                                    HorizontalAlignment="Left"
                                    FontSize="9">
                         </TextBlock>

@@ -24,6 +24,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Service.Download;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Entity.Game.Config;
@@ -78,7 +79,6 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         _taskProgress = progress;
         _taskStatusText = statusText;
         _taskIsIndeterminate = isIndeterminate;
-        if (progress >= 100) _taskIsCompleted = true;
 
         if (Dispatcher.UIThread.CheckAccess())
         {
@@ -105,7 +105,9 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
     public TaskDownloadGameItem(BuildInfo info, string url, bool? isUsePack, string dir, string gameName)
         : this(PlatformCore.CreateDownloader(info, isUsePack == true, dir, gameName), url) { }
 
-    internal TaskDownloadGameItem(IDownload downloader, string url) : this()
+    internal TaskDownloadGameItem(IDownload downloader, string url) : this() => Configure(downloader, url);
+
+    private void Configure(IDownload downloader, string url)
     {
         _downloader = downloader;
         BuildInfo = downloader.BuildInfo;
@@ -287,17 +289,68 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         });
     }
 
-    internal async Task<VersionConfig> RunForPackAsync(IProgress<IntegrationProgress> progress,
-        CancellationToken token, Action? changeSource = null)
+    internal Task<VersionConfig> RunForPackAsync(IProgress<IntegrationProgress> progress,
+        CancellationToken token, Action? changeSource = null) => RunNewInstanceAsync(token, progress, changeSource);
+
+    // Register the regular install card before querying the version list. The same cancellation
+    // source covers version discovery, cache validation, source probing and installation.
+    internal static async Task<VersionConfig> InstallAndRefreshAsync(string folder)
     {
-        _downloader.RequireNewInstance = true;
+        var item = new TaskDownloadGameItem();
+        var installed = await item.InstallLatestAsync(folder);
+        _ = BedrockBoot.Models.Helper.StorageRefresh.InstalledAsync(folder, item.GameName,
+            item.HasShareData && item.BuildInfo.BuildType != MinecraftBuildTypeVersion.UWP);
+        return installed;
+    }
+
+    internal Task<VersionConfig> InstallLatestAsync(string folder,
+        Func<CancellationToken, Task<BuildInfo>>? fetch = null,
+        Func<BuildInfo, string, string, IDownload>? create = null)
+    {
+        InstallFolder = folder;
+        CardTitle.Text = _taskTitle = I18nManager.Instance["Task.Game.Title"];
+        MainText.Text = I18nManager.Instance["QuickInstall.CheckVersion"];
+        InsGetUrlBar.IsIndeterminate = true;
+        ReportProgress(0, MainText.Text, true);
+        return RunNewInstanceAsync(CancellationToken.None, prepare: async token =>
+        {
+            var build = await (fetch ?? QuickGameInstall.FetchReleaseAsync)(token);
+            token.ThrowIfCancellationRequested();
+            var name = await Task.Run(() => QuickGameInstall.PrepareTarget(folder, build), token);
+            token.ThrowIfCancellationRequested();
+            var downloader = create?.Invoke(build, folder, name) ?? PlatformCore.CreateDownloader(build, true, folder, name);
+            Configure(downloader, string.Empty);
+            downloader.ResolveDownloadUrlAsync = async ct =>
+            {
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (ct.IsCancellationRequested) return;
+                    MainText.Text = I18nManager.Instance["QuickInstall.TestSources"];
+                    ReportProgress(0, MainText.Text, true);
+                });
+                return await QuickGameInstall.SelectSourceAsync(build, ct);
+            };
+            MainText.Text = I18nManager.Instance["Task.Game.Step.GetUrl"];
+        });
+    }
+
+    private async Task<VersionConfig> RunNewInstanceAsync(CancellationToken parent,
+        IProgress<IntegrationProgress>? progress = null, Action? changeSource = null,
+        Func<CancellationToken, Task>? prepare = null)
+    {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(parent);
+        _cancellationTokenSource = cancellation;
+        var token = cancellation.Token;
         var manager = GlobalModel.TaskManager;
         var id = manager.AddTask(this);
         var succeeded = false;
-        void Report(ITaskItem item) => progress.Report(new(Math.Min(99, item.Progress), item.StatusText));
-        ProgressUpdated += Report;
+        void Report(ITaskItem item) => progress?.Report(new(Math.Min(99, item.Progress), item.StatusText));
+        if (progress != null) ProgressUpdated += Report;
         try
         {
+            if (prepare != null) await prepare(token);
+            token.ThrowIfCancellationRequested();
+            _downloader.RequireNewInstance = true;
             await RunInstallAsync(token);
             token.ThrowIfCancellationRequested();
             if (IsInstallCanceled) throw new OperationCanceledException(_cancellationTokenSource.Token);
@@ -316,9 +369,10 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         }
         finally
         {
-            ProgressUpdated -= Report;
+            _taskIsCompleted = true;
+            if (token.IsCancellationRequested) _installCanceled = true;
+            if (progress != null) ProgressUpdated -= Report;
             manager.RemoveTask(id, succeeded);
-            _cancellationTokenSource?.Dispose();
         }
     }
 
@@ -326,11 +380,13 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
     private async Task InstallAndNotifyAsync(Action installed)
     {
-        await RunInstallAsync(CancellationToken.None);
+        _cancellationTokenSource = new CancellationTokenSource();
+        await RunInstallAsync(_cancellationTokenSource.Token);
+        _taskIsCompleted = true;
         installed?.Invoke();
     }
 
-    private Task RunInstallAsync(CancellationToken parent)
+    private Task RunInstallAsync(CancellationToken token)
     {
         CardTitle.Text = _taskTitle;
 
@@ -338,8 +394,6 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         if (BuildInfo.BuildType == MinecraftBuildTypeVersion.GDK)
             InsInstallGamePanel.IsVisible = false;
 
-        _cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(parent);
-        var token = _cancellationTokenSource.Token;
         return Task.Run(async () =>
         {
             try
@@ -577,7 +631,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
     /// <summary>请求取消安装，UI 反馈由进度文本自行刷新（退出场景没有 UI 可刷）</summary>
     public bool TryCancel()
     {
-        if (_cancellationTokenSource == null || _cancellationTokenSource.IsCancellationRequested) return false;
+        if (_taskIsCompleted || _cancellationTokenSource == null || _cancellationTokenSource.IsCancellationRequested) return false;
 
         var cancelling = I18nManager.Instance["Task.Game.Status.Cancelling"];
         MainText.Text = cancelling;

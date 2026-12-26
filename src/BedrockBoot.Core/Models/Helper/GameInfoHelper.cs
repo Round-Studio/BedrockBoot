@@ -189,12 +189,19 @@ public static class GameInfoHelper
     /// <summary>
     /// 获取版本配置列表
     /// </summary>
-    public static List<VersionConfig> GetVersionConfigs(string gameFolder)
+    public static List<VersionConfig> GetVersionConfigs(string gameFolder) => GetVersionConfigs(gameFolder, false);
+
+    // An unreadable folder must not be treated as an invitation to install a new game.
+    public static List<VersionConfig> GetVersionConfigs(string gameFolder, bool verifyEmpty)
     {
         var bedrockVersionsPath = GetVersionsPath(gameFolder);
 
         if (!Directory.Exists(bedrockVersionsPath))
+        {
+            if (verifyEmpty && !CacheFiles.IsKnownMissing(bedrockVersionsPath))
+                throw new IOException(bedrockVersionsPath);
             return new List<VersionConfig>();
+        }
 
         // 使用 EnumerateDirectories 提高大目录下的性能
         // 物化目录列表：保留原始顺序作为索引
@@ -235,6 +242,7 @@ public static class GameInfoHelper
             if (slots[i] != null)
                 result.Add(slots[i]);
 
+        if (verifyEmpty && result.Count == 0 && !errors.IsEmpty) throw new IOException(errors.First());
         Console.WriteLine($@"共获取到 {result.Count} 个实例");
         return result;
     }

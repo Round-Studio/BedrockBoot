@@ -126,6 +126,11 @@
 
     <x:String x:Key="Home.Title">Hello, Welcome Back</x:String>
     <x:String x:Key="MainPage.LaunchMenu.Launch">Launch Game</x:String>
+    <x:String x:Key="QuickInstall.Hint">Launch to install the latest release</x:String>
+    <x:String x:Key="QuickInstall.CheckVersion">Finding latest release</x:String>
+    <x:String x:Key="QuickInstall.TestSources">Finding fastest source</x:String>
+    <x:String x:Key="QuickInstall.NoRelease">No compatible release found. Please try again later.</x:String>
+    <x:String x:Key="QuickInstall.NoSource">No download source is available. Check your connection and retry.</x:String>
     <x:String x:Key="MainPage.LaunchMenu.Settings">Instance Settings</x:String>
     <x:String x:Key="MainPage.LaunchMenu.OpenFolder">Open Instance Folder</x:String>
     <x:String x:Key="MainPage.LaunchMenu.OpenDataFolder">Open Data Folder</x:String>

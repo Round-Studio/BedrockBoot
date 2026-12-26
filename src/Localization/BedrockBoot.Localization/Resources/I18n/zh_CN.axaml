@@ -126,6 +126,11 @@
 
     <x:String x:Key="Home.Title">您好，欢迎回来</x:String>
     <x:String x:Key="MainPage.LaunchMenu.Launch">启动游戏</x:String>
+    <x:String x:Key="QuickInstall.Hint">启动时自动安装最新正式版</x:String>
+    <x:String x:Key="QuickInstall.CheckVersion">获取最新正式版</x:String>
+    <x:String x:Key="QuickInstall.TestSources">选择最快下载源</x:String>
+    <x:String x:Key="QuickInstall.NoRelease">未能获取可安装的正式版，请稍后重试。</x:String>
+    <x:String x:Key="QuickInstall.NoSource">没有可用的游戏下载源，请检查网络后重试。</x:String>
     <x:String x:Key="MainPage.LaunchMenu.Settings">实例设置</x:String>
     <x:String x:Key="MainPage.LaunchMenu.OpenFolder">打开实例目录</x:String>
     <x:String x:Key="MainPage.LaunchMenu.OpenDataFolder">打开数据目录</x:String>

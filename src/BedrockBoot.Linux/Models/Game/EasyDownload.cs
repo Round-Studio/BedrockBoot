@@ -52,6 +52,7 @@ public class EasyDownload : IDownload
     public string GameName { get; set; }
     public bool IsUsePack { get; set; }
     public bool RequireNewInstance { get; set; }
+    public Func<CancellationToken, Task<string>>? ResolveDownloadUrlAsync { get; set; }
 
     // 进度报告回调
     public Action<string, DownloadProgressInfo> DownloadProgress { get; set; } // 修改：整合下载进度和速度
@@ -153,6 +154,9 @@ public class EasyDownload : IDownload
             }
         }
 
+        if (ResolveDownloadUrlAsync != null)
+            url = await ResolveDownloadUrlAsync(token);
+        token.ThrowIfCancellationRequested();
         if (string.IsNullOrEmpty(url))
             throw new Exception("没有可用的缓存包，且未提供下载地址");
 
@@ -161,7 +165,7 @@ public class EasyDownload : IDownload
         var downloader = new MultiThreadDownloader(downloadCount, 256 * 1024);
         var speedCalculator = new DownloadSpeedCalculator();
 
-        await downloader.DownloadAsync(url, packagePath, new Progress<DownloadProgress>(progress =>
+        var downloaded = await downloader.DownloadAsync(url, packagePath, new Progress<DownloadProgress>(progress =>
         {
             // 计算下载速度
             var speedBytes = speedCalculator.UpdateSpeed(progress.DownloadedBytes, progress.TotalBytes);
@@ -179,6 +183,8 @@ public class EasyDownload : IDownload
             DownloadProgress?.Invoke(Localizer.Get("Core.Download.Progress.Downloading", progress.ProgressPercentage), progressInfo);
         }), token);
 
+        token.ThrowIfCancellationRequested();
+        if (!downloaded) throw new IOException(Localizer.Get("Download.Source.Failed"));
         return packagePath;
     }
 

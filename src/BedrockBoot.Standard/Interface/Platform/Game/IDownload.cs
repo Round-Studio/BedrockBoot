@@ -32,6 +32,7 @@ public interface IDownload
 
     // 整合包仅允许安装到全新实例，下载完成后在落盘前再次检查目标。
     bool RequireNewInstance { get; set; }
+    Func<CancellationToken, Task<string>>? ResolveDownloadUrlAsync { get; set; }
 
     Action<string, DownloadProgressInfo> DownloadProgress { get; set; }
     Action<string, double> MergeProgress { get; set; }

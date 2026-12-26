@@ -823,12 +823,13 @@ public sealed class IntegrationPackTests : IDisposable
         }
     }
 
-    private sealed class FakeDownload(Action<IDownload> afterComplete) : IDownload
+    internal sealed class FakeDownload(Action<IDownload> afterComplete) : IDownload
     {
         public BuildInfo BuildInfo { get; set; } = new();
         public string InstallFolder { get; set; } = "";
         public string GameName { get; set; } = "test";
         public bool RequireNewInstance { get; set; }
+        public Func<CancellationToken, Task<string>>? ResolveDownloadUrlAsync { get; set; }
         public bool IsUsePack { get; set; }
         public bool IsCanInstall { get; set; }
         public VersionConfig GameConfig { get; } = new();

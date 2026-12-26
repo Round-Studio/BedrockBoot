@@ -47,6 +47,7 @@ using Round.SDK.Plugin.BedrockBoot.Register;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using BedrockBoot.Models.Global;
@@ -63,6 +64,10 @@ public partial class MainPage : UserControl
     /// <summary>最近一次扫描到的实例列表。选中项、启动、设置都从这份缓存取，
     /// 避免每次点击都在 UI 线程上全量重扫目录。</summary>
     private List<VersionConfig>? _cachedVersions;
+    private GameFolderInfo? _scannedFolder;
+    private string? _scannedPath;
+    private readonly Func<string, Task<VersionConfig>> _installLatest;
+    private readonly Action<VersionConfig> _launch;
 
     /// <summary>刷新代号：并发触发多次刷新时，只有最新一次的结果允许上屏。</summary>
     private int _updateGeneration;
@@ -75,10 +80,16 @@ public partial class MainPage : UserControl
     private readonly Random _random = new();
     private string? _lastTag;
 
-    public MainPage()
+    internal MainPage(Func<string, Task<VersionConfig>> installLatest, Action<VersionConfig> launch)
     {
+        _installLatest = installLatest;
+        _launch = launch;
         InitializeComponent();
         SetNullInfo();
+    }
+
+    public MainPage() : this(TaskDownloadGameItem.InstallAndRefreshAsync, TaskLaunchGameItem.Launch)
+    {
         UpdateLaunchLayout();
 
         #region 注册导航项
@@ -434,25 +445,36 @@ public partial class MainPage : UserControl
         InstanceDesc.Text = next;
     }
 
+    private bool IsCurrentFolder(GameFolderInfo? folder) => folder != null &&
+        ReferenceEquals(GlobalModel.Config.Data.GameFolders.ElementAtOrDefault(GlobalModel.Config.Data.GameFolderSelIndex), folder) &&
+        _scannedPath == folder.GameFolderPath;
+
+    private bool CanInstallLatest => _cachedVersions is { Count: 0 } && IsCurrentFolder(_scannedFolder);
+
     public void SetNullInfo(bool isNull = true)
     {
+        var updating = _isUpdatingGameList;
+        _isUpdatingGameList = true;
         try
         {
             if (isNull)
+            {
                 GameListChoose.Items.Clear();
-            _isUpdatingGameList = true;
+                InstanceIconImage.Source = null;
+                _gameTags = null;
+            }
             GameListChoose.IsVisible = !isNull;
-            GameLaunchBtn.IsEnabled = !isNull;
+            LaunchInstanceContent.IsVisible = !isNull;
+            EmptyLaunchLabel.IsVisible = isNull;
+            GameLaunchBtn.IsEnabled = !_isLaunchingFeedback && (!isNull || CanInstallLatest);
             NullBox.IsVisible = isNull;
+            EmptyInstallHint.IsVisible = isNull && CanInstallLatest;
+            EmptyFolderHint.IsVisible = isNull && _scannedFolder == null;
+            UnavailableFolderHint.IsVisible = isNull && _scannedFolder != null && !CanInstallLatest;
             GameInfoItem.IsVisible = !isNull;
             GameSettingBtn.IsVisible = !isNull;
-            _isUpdatingGameList = false;
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($@"NullFunc执行出错: {ex.Message}");
-            _isUpdatingGameList = false;
-        }
+        finally { _isUpdatingGameList = updating; }
     }
 
     public void UpdateLaunchLayout()
@@ -510,14 +532,21 @@ public partial class MainPage : UserControl
             var needsDefaultFolder = folderIndex < 0 || folderIndex >= folders.Length;
             if (needsDefaultFolder) folderIndex = 0;
 
-            var versions = await GameFolderHelper.ScanAsync(folders[folderIndex]);
-            if (versions == null && !needsDefaultFolder) return;
+            var requestedIndex = config.GameFolderSelIndex;
+            var versions = await GameFolderHelper.ScanAsync(folders[folderIndex], verifyEmpty: true);
+            if (generation != _updateGeneration || config.GameFolderSelIndex != requestedIndex) return;
+            if (versions == null && !needsDefaultFolder)
+            {
+                if (!IsCurrentFolder(_scannedFolder) || _cachedVersions is not { Count: > 0 })
+                    ApplyVersionList(generation, folders[folderIndex], null);
+                return;
+            }
 
             if (needsDefaultFolder && versions is not { Count: > 0 })
             {
                 for (var index = 1; index < folders.Length && generation == _updateGeneration; index++)
                 {
-                    var candidateVersions = await GameFolderHelper.ScanAsync(folders[index]);
+                    var candidateVersions = await GameFolderHelper.ScanAsync(folders[index], verifyEmpty: true);
                     if (candidateVersions is not { Count: > 0 }) continue;
 
                     folderIndex = index;
@@ -526,7 +555,7 @@ public partial class MainPage : UserControl
                 }
             }
 
-            if (generation != _updateGeneration ||
+            if (generation != _updateGeneration || config.GameFolderSelIndex != requestedIndex ||
                 !config.GameFolders.SequenceEqual(folders)) return;
 
             config.GameFolderSelIndex = folderIndex;
@@ -555,14 +584,14 @@ public partial class MainPage : UserControl
     {
         if (generation != _updateGeneration) return; // 已被更新的刷新取代
 
+        _scannedFolder = gameFolder;
+        _scannedPath = gameFolder?.GameFolderPath;
+        _cachedVersions = versions;
         if (gameFolder == null || versions is not { Count: > 0 })
         {
-            _cachedVersions = null;
             SetNullInfo();
             return;
         }
-
-        _cachedVersions = versions;
 
         // GameSelIndex 在配置里跟着列表走：先按最新列表收敛边界，再选中，
         // 这样列表变短后不会选到越界索引，游戏目录共享给其它入口时索引也有效。
@@ -678,29 +707,76 @@ public partial class MainPage : UserControl
             $"{version.Info.VersionName} - {version.Info.Version}", "\uE7FC");
     }
 
-    private async void GameLaunchBtn_OnClick(object? sender, RoutedEventArgs e)
+    private async void GameLaunchBtn_OnClick(object? sender, RoutedEventArgs e) => await LaunchSelectedAsync();
+
+    internal async Task LaunchSelectedAsync()
     {
         if (_isLaunchingFeedback) return;
         var version = ResolveSelectedVersion();
-        if (version == null) return;
+        var folder = _scannedFolder;
+        if (version == null && !CanInstallLatest) return;
 
         _isLaunchingFeedback = true;
-        var previousDesc = InstanceDesc.Text;
         GameLaunchBtn.IsEnabled = false;
-        InstanceDesc.Text = i18n["Task.Launch.Title"];
-
         try
         {
-            TaskLaunchGameItem.Launch(version);
-            await Task.Delay(2500);
+            if (version == null)
+            {
+                version = await InstallForLaunchAsync(folder!);
+                if (version == null) return;
+            }
+
+            var previousDesc = InstanceDesc.Text;
+            if (ReferenceEquals(ResolveSelectedVersion(), version)) InstanceDesc.Text = i18n["Task.Launch.Title"];
+            try
+            {
+                _launch(version);
+                await Task.Delay(2500);
+            }
+            finally
+            {
+                if (ReferenceEquals(ResolveSelectedVersion(), version)) InstanceDesc.Text = previousDesc;
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            Models.Global.GlobalModel.MainWindow?.Notice?.AddNotice(new NoticeInfo
+            {
+                Title = i18n["Task.Launch.Notice.Title"], Message = ex.Message, NoticeType = NoticeType.Error
+            });
+            await UpdateUIAsync();
         }
         finally
         {
             _isLaunchingFeedback = false;
-            GameLaunchBtn.IsEnabled = true;
-            if (ReferenceEquals(ResolveSelectedVersion(), version))
-                InstanceDesc.Text = previousDesc;
+            GameLaunchBtn.IsEnabled = ResolveSelectedVersion() != null || CanInstallLatest;
         }
+    }
+
+    private async Task<VersionConfig?> InstallForLaunchAsync(GameFolderInfo folder)
+    {
+        var path = folder.GameFolderPath;
+        var installed = await _installLatest(path);
+        bool StillRegistered() => folder.GameFolderPath == path && GlobalModel.Config.Data.GameFolders.Contains(folder);
+        if (!StillRegistered()) return null;
+
+        var games = await GameFolderHelper.ScanAsync(folder);
+        if (!StillRegistered()) return null;
+        var index = games?.FindIndex(game => CacheFiles.PathComparer.Equals(game.VersionPath, installed.VersionPath)) ?? -1;
+        if (index < 0) throw new IOException(i18n["MainPage.Status.LoadFailed"]);
+
+        folder.GameSelIndex = index;
+        if (IsCurrentFolder(folder))
+        {
+            _isUpdatingGameList = true;
+            try { ApplyVersionList(++_updateGeneration, folder, games); }
+            finally { _isUpdatingGameList = false; IsEditMode = true; }
+        }
+        GlobalModel.Config.Save();
+        MainManager.RefreshVersionListIfVisible();
+        return games![index];
     }
 
     private void GameLaunchBtn_OnPointerPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
@@ -765,6 +841,7 @@ public partial class MainPage : UserControl
             return null;
 
         var gameFolder = GlobalModel.Config.Data.GameFolders[GlobalModel.Config.Data.GameFolderSelIndex];
+        if (!IsCurrentFolder(_scannedFolder)) return null;
         var versions = _cachedVersions;
 
         if (versions is not { Count: > 0 } ||

@@ -28,6 +28,29 @@ public static class GamePackageInstaller
     private const string ManifestName = "AppxManifest.xml";
     private static readonly object InstanceGate = new();
 
+    private static readonly char[] InvalidInstanceNameChars = "<>:\"/\\|?*".ToCharArray();
+    private static readonly HashSet<string> WindowsDeviceNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CON", "NUL", "AUX", "PRN", "CONIN$", "CONOUT$"
+    };
+
+    public static bool IsValidInstanceName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 255) return false;
+        if (name != name.Trim() || name is "." or ".." || name.EndsWith('.')) return false;
+        if (Path.GetFileName(name) != name) return false;
+        if (name.IndexOfAny(InvalidInstanceNameChars) >= 0 || name.Any(char.IsControl)) return false;
+
+        var stem = name.Split('.')[0].TrimEnd().ToUpperInvariant();
+        if (WindowsDeviceNames.Contains(stem)) return false;
+        if (stem.Length == 4 && (stem.StartsWith("COM", StringComparison.Ordinal) ||
+                                 stem.StartsWith("LPT", StringComparison.Ordinal)) &&
+            "0123456789¹²³".Contains(stem[3]))
+            return false;
+
+        return true;
+    }
+
     public static string GetInstallDirectory(string folder, string name, bool requireNew)
     {
         var versions = GameInfoHelper.GetVersionsPath(folder);
@@ -35,7 +58,7 @@ public static class GamePackageInstaller
         if (!requireNew) return target;
         lock (InstanceGate)
         {
-            if (string.IsNullOrWhiteSpace(name) || name is "." or ".." || Path.GetFileName(name) != name ||
+            if (!IsValidInstanceName(name) ||
                 !CacheFiles.IsPlainDirectory(versions) || !CacheFiles.IsKnownMissing(target))
                 throw new IOException(BedrockBoot.Localization.Localizer.Get("Integration.Conflict"));
             CacheFiles.EnsurePlainDirectory(target);

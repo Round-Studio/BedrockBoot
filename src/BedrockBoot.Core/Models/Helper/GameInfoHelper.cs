@@ -39,7 +39,75 @@ public static class GameInfoHelper
     private const string ConfigFileName = "config.json";
     private const string IndexFileName = "index.json";
 
+    private static readonly ConcurrentDictionary<string, int> DeletingInstances = new(CacheFiles.PathComparer);
+
     public const string LauncherDirectoryEntry = ".";
+
+    public static IDisposable BeginInstanceDeletion(string? versionPath)
+    {
+        var normalized = NormalizeGamePath(versionPath);
+        if (normalized == null)
+            return EmptyDisposable.Instance;
+
+        DeletingInstances.AddOrUpdate(normalized, 1, static (_, count) => count + 1);
+        return new DeletionScope(normalized);
+    }
+
+    public static bool IsDeletingInstance(string? path)
+    {
+        var normalized = NormalizeGamePath(path);
+        return normalized != null && DeletingInstances.ContainsKey(normalized);
+    }
+
+    public static bool IsPathInsideDeletingInstance(string? path)
+    {
+        var normalized = NormalizeGamePath(path);
+        if (normalized == null || DeletingInstances.IsEmpty)
+            return false;
+
+        foreach (var deleting in DeletingInstances.Keys)
+        {
+            if (string.Equals(normalized, deleting, GamePathComparison))
+                return true;
+
+            var prefix = Path.EndsInDirectorySeparator(deleting)
+                ? deleting
+                : deleting + Path.DirectorySeparatorChar;
+            if (normalized.StartsWith(prefix, GamePathComparison))
+                return true;
+        }
+
+        return false;
+    }
+
+    private sealed class EmptyDisposable : IDisposable
+    {
+        public static readonly EmptyDisposable Instance = new();
+        public void Dispose() { }
+    }
+
+    private sealed class DeletionScope(string normalizedPath) : IDisposable
+    {
+        private int _disposed;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+
+            while (DeletingInstances.TryGetValue(normalizedPath, out var count))
+            {
+                if (count <= 1)
+                {
+                    if (DeletingInstances.TryRemove(new KeyValuePair<string, int>(normalizedPath, count)))
+                        return;
+                }
+                else if (DeletingInstances.TryUpdate(normalizedPath, count - 1, count))
+                {
+                    return;
+                }
+            }
+        }
+    }
 
     public static bool IsLauncherDirectoryEntry(string? path) =>
         Path.TrimEndingDirectorySeparator(path ?? string.Empty) == LauncherDirectoryEntry;
@@ -92,7 +160,7 @@ public static class GameInfoHelper
 
     private static GameFolderInfo? FindGameFolder(string path)
     {
-        var folders = GlobalModel.Config.Data.GameFolders;
+        var folders = GlobalModel.Config?.Data?.GameFolders;
         if (folders == null) return null;
         var exactMatch = folders.Find(folder => folder.GameFolderPath == path);
         if (exactMatch != null) return exactMatch;
@@ -142,6 +210,8 @@ public static class GameInfoHelper
             MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount)
         }, i =>
         {
+            if (IsDeletingInstance(dirs[i])) return;
+
             try
             {
                 var config = GetVersionConfig(dirs[i]);
@@ -184,10 +254,11 @@ public static class GameInfoHelper
     /// </summary>
     public static VersionConfig GetVersionConfig(string gamePath, bool isDebug = false)
     {
-        // 目录不存在（例如实例已被删除、解压目录还没落地）时直接放弃，
-        // 后面的 EnumerateFiles 会抛 DirectoryNotFoundException
+        // 目录不存在（例如实例已被删除、解压目录还没落地）或正在删除时直接放弃，
+        // 后面的 EnumerateFiles 会抛 DirectoryNotFoundException 或与删除流程竞态重建 config。
         if (string.IsNullOrWhiteSpace(gamePath)) return null;
         gamePath = ResolveGamePath(gamePath);
+        if (IsDeletingInstance(gamePath)) return null;
         if (!Directory.Exists(gamePath)) return null;
 
         var configDir = Path.Combine(gamePath, ConfigSubPath);
@@ -241,7 +312,11 @@ public static class GameInfoHelper
         if (IsInstallModLoader(gamePath))
             data.GameTags.Add("LeviLamina");
 
-        if (needSave) SaveVersionConfig(data);
+        if (needSave)
+        {
+            if (IsDeletingInstance(gamePath)) return null;
+            SaveVersionConfig(data);
+        }
 
         return data;
     }
@@ -383,6 +458,7 @@ public static class GameInfoHelper
     public static void SaveVersionConfig(VersionConfig config)
     {
         if (config == null || string.IsNullOrEmpty(config.VersionPath)) return;
+        if (IsDeletingInstance(config.VersionPath)) return;
 
         var configDir = Path.Combine(config.VersionPath, ConfigSubPath);
         var configJsonPath = Path.Combine(configDir, ConfigFileName);

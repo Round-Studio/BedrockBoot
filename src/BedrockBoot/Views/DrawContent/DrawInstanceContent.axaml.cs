@@ -125,7 +125,8 @@ public partial class DrawInstanceContent : UserControl
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         base.OnUnloaded(e);
-        if (VersionInfo?.VersionPath is { } path && Directory.Exists(path))
+        if (VersionInfo?.VersionPath is { } path && Directory.Exists(path) &&
+            !GameInfoHelper.IsDeletingInstance(path))
             BedrockBoot.Views.Pages.SettingSubPage.SettingUniversalPages.CacheSettings.RefreshOne(path);
 
         ImageLoader.Shared.ClearMemoryCache();

@@ -104,6 +104,7 @@ internal static class StorageRefresh
         {
             var versions = GameInfoHelper.GetVersionsPath(root);
             if (path != null && !StorageScanCache.IsInstancePath(versions, path)) return;
+            if (path != null && !removed && GameInfoHelper.IsDeletingInstance(path)) return;
             var gate = Gate(versions);
             await gate.WaitAsync();
             try

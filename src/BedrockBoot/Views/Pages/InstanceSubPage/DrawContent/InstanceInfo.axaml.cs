@@ -172,6 +172,12 @@ public partial class InstanceInfo : UserControl
         try
         {
             var versionPath = VersionInfo.VersionPath;
+            if (GameInfoHelper.IsDeletingInstance(versionPath))
+            {
+                StopPlayTimeRefresh();
+                return;
+            }
+
             var config = await Task.Run(() => GameInfoHelper.GetVersionConfig(versionPath));
 
             if (config?.PlayerData == null)

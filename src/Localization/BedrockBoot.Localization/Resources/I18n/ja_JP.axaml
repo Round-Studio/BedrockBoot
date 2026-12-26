@@ -212,6 +212,8 @@
     <x:String x:Key="Instance.Control.Delete.Confirm.Title">削除の確認</x:String>
     <x:String x:Key="Instance.Control.Delete.Confirm.Content">{0} ({1}) を削除してもよろしいですか？&#x0a;この操作はデータを完全に削除し、元に戻せません。</x:String>
     <x:String x:Key="Instance.Control.Delete.Process.Title">{0} を削除しています</x:String>
+    <x:String x:Key="Instance.Control.Delete.Failed.Title">インスタンスの削除に失敗しました</x:String>
+    <x:String x:Key="Instance.Control.Delete.Failed.Content">一部のファイルを削除できませんでした。ゲームや他のプログラムが終了していることを確認して、もう一度お試しください。&#x0a;詳細: {0}</x:String>
 
     <x:String x:Key="Instance.Control.Import.Choose.Title">インポートするインスタンスを選択</x:String>
     <x:String x:Key="Instance.Control.Import.Content.Title">インポート内容を選択</x:String>
@@ -1423,6 +1425,7 @@
     <x:String x:Key="Task.Game.Error.ChangeSource">ダウンロード元を変更</x:String>
     <x:String x:Key="Dialog.GameInstallInfo.NoSources">利用可能なダウンロード元がありません</x:String>
     <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">利用可能なバージョンが見つかりません</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.DirectoryExists">インスタンスフォルダはすでに存在します。別の名前かインストール先を指定してください。</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">インストール</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">インスタンス：</x:String>

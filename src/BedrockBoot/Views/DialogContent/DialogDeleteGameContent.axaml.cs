@@ -55,67 +55,97 @@ public partial class DialogDeleteGameContent : UserControl
 
     public void Delete()
     {
+        var path = VersionInfo?.VersionPath;
+        // 在启动后台删除前同步登记删除保护，防止抽屉定时器、FileSystemWatcher 或列表刷新在删除中途重建 config。
+        var deletionScope = GameInfoHelper.BeginInstanceDeletion(path);
+
         Task.Run(() =>
         {
-            var path = VersionInfo?.VersionPath;
-            string? sharedRoot = null;
-            var deleted = false;
-
-            try
+            using (deletionScope)
             {
-                if (string.IsNullOrEmpty(path))
-                {
-                    Console.WriteLine(@"删除实例失败：版本目录为空");
-                    return;
-                }
+                Exception? deleteError = null;
+                string? sharedRoot = null;
+                var deleted = false;
 
-                if (!Directory.Exists(path))
-                {
-                    Console.WriteLine($@"版本目录已不存在，跳过删除：{path}");
-                    return;
-                }
-
-                Console.WriteLine($@"即将递归删除文件夹：{path}");
-                Directory.Delete(path, true);
-                deleted = true;
                 try
                 {
-                    if (VersionInfo?.Info?.BuildType == BedrockLauncher.Core.MinecraftBuildTypeVersion.GDK &&
-                        Directory.GetParent(Path.TrimEndingDirectorySeparator(path))?.Parent?.FullName is { } root &&
-                        ShareCore.IsEnableShareData(root)) sharedRoot = root;
+                    if (string.IsNullOrEmpty(path))
+                    {
+                        Console.WriteLine(@"删除实例失败：版本目录为空");
+                        deleteError = new InvalidOperationException(Localizer.Get(DeleteKey + "Failed.Title"));
+                        return;
+                    }
+
+                    if (!Path.Exists(path))
+                    {
+                        Console.WriteLine($@"版本目录已不存在，跳过删除：{path}");
+                        deleted = true;
+                        return;
+                    }
+
+                    Console.WriteLine($@"即将递归删除文件夹：{path}");
+                    InstanceDirectoryCleaner.DeleteDirectory(path);
+                    deleted = true;
+                    try
+                    {
+                        if (VersionInfo?.Info?.BuildType == BedrockLauncher.Core.MinecraftBuildTypeVersion.GDK &&
+                            Directory.GetParent(Path.TrimEndingDirectorySeparator(path))?.Parent?.FullName is { } root &&
+                            ShareCore.IsEnableShareData(root)) sharedRoot = root;
+                    }
+                    catch (Exception ex) { Console.WriteLine(ex); }
+                    Console.WriteLine(@"删除完成");
                 }
-                catch (Exception ex) { Console.WriteLine(ex); }
-                Console.WriteLine(@"删除完成");
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine($@"删除实例失败：{e.Message}");
-            }
-            finally
-            {
-                Dispatcher.UIThread.Post(async () =>
+                catch (Exception e)
                 {
-                    await DialogHost.Close();
-                    if (_closeDrawer) GlobalModel.MainWindow?.CloseDraw();
-                    MainManager.RefreshVersionLists();
-                    if (path == null || Directory.Exists(path)) return;
-                    CacheSettings.InstanceDeleted(path);
-                    if (deleted && sharedRoot != null) AskToScan(path, sharedRoot);
-                });
+                    deleteError = e;
+                    Console.WriteLine($@"删除实例失败：{e.Message}");
+                }
+                finally
+                {
+                    Dispatcher.UIThread.Post(async () =>
+                    {
+                        await DialogHost.Close();
+                        MainManager.RefreshVersionLists();
+                        var exists = path != null && Path.Exists(path);
+                        if (path != null)
+                        {
+                            if (!exists)
+                                CacheSettings.InstanceDeleted(path);
+                            else
+                                _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(path);
+                        }
+
+                        if (deleteError != null && exists)
+                        {
+                            if (_closeDrawer) GlobalModel.MainWindow?.CloseDraw();
+                            DialogHost.Show(new DialogInfo
+                            {
+                                Title = Localizer.Get(DeleteKey + "Failed.Title"),
+                                Content = string.Format(Localizer.Get(DeleteKey + "Failed.Content"), deleteError.Message),
+                                CloseButtonText = Localizer.Get("Shared.Action.Confirm")
+                            });
+                            return;
+                        }
+
+                        if (_closeDrawer) GlobalModel.MainWindow?.CloseDraw();
+                        if (deleted && !exists && sharedRoot != null) AskToScan(path!, sharedRoot);
+                    });
+                }
             }
         });
     }
 
-    private const string Key = "Settings.Universal.Cache.";
+    private const string CacheKey = "Settings.Universal.Cache.";
+    private const string DeleteKey = "Instance.Control.Delete.";
 
     private static void AskToScan(string path, string root)
     {
         DialogHost.Show(new DialogInfo
         {
-            Title = Localizer.Get(Key + "ScanUnused"),
-            Content = Localizer.Get(Key + "ScanUnusedPrompt", root),
+            Title = Localizer.Get(CacheKey + "ScanUnused"),
+            Content = Localizer.Get(CacheKey + "ScanUnusedPrompt", root),
             CloseButtonText = Localizer.Get("MainWindow.Common.Cancel"),
-            PrimaryButtonText = Localizer.Get(Key + "StartScan"),
+            PrimaryButtonText = Localizer.Get(CacheKey + "StartScan"),
             PrimaryAction = () => _ = ScanUnusedAsync(path, root)
         });
     }
@@ -133,16 +163,16 @@ public partial class DialogDeleteGameContent : UserControl
                 DirectoryStorageSettings.ConfirmCleanup(assets);
                 return;
             }
-            if (message.Length == 0) message = Localizer.Get(Key + "NoUnusedAssets");
+            if (message.Length == 0) message = Localizer.Get(CacheKey + "NoUnusedAssets");
         }
         catch (Exception ex)
         {
             Console.WriteLine(ex);
-            message = Localizer.Get(Key + "InstalledFailed");
+            message = Localizer.Get(CacheKey + "InstalledFailed");
         }
         DialogHost.Show(new DialogInfo
         {
-            Title = Localizer.Get(Key + "ScanUnused"),
+            Title = Localizer.Get(CacheKey + "ScanUnused"),
             Content = message,
             CloseButtonText = Localizer.Get("Shared.Action.Confirm")
         });

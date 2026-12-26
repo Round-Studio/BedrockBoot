@@ -298,6 +298,8 @@
     <x:String x:Key="Instance.Control.Delete.Confirm.Title">确认删除</x:String>
     <x:String x:Key="Instance.Control.Delete.Confirm.Content">您确定要删除 {0} ({1}) 吗？&#x0a;此操作将永久删除数据且无法恢复。</x:String>
     <x:String x:Key="Instance.Control.Delete.Process.Title">正在删除 {0}</x:String>
+    <x:String x:Key="Instance.Control.Delete.Failed.Title">删除实例失败</x:String>
+    <x:String x:Key="Instance.Control.Delete.Failed.Content">部分文件未能删除，请确认游戏及其他程序已关闭后重试。&#x0a;详细信息：{0}</x:String>
 
     <x:String x:Key="Instance.Control.Import.Choose.Title">选择需要导入的实例</x:String>
     <x:String x:Key="Instance.Control.Import.Content.Title">选择导入内容</x:String>
@@ -1702,6 +1704,7 @@
     <x:String x:Key="Task.Game.Error.ChangeSource">更换下载源</x:String>
     <x:String x:Key="Dialog.GameInstallInfo.NoSources">无可用下载源</x:String>
     <x:String x:Key="Dialog.GameInstallInfo.NoAvailableVersion">未找到可用版本</x:String>
+    <x:String x:Key="Dialog.GameInstallInfo.DirectoryExists">实例名称已存在，请更换名称或安装目录。</x:String>
     <x:String x:Key="Dialog.LoaderView.Action.Install">安装</x:String>
 
     <x:String x:Key="Dialog.ChooseGame.Label.Instance">实例：</x:String>

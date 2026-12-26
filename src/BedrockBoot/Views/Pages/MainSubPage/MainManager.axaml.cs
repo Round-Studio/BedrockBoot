@@ -181,6 +181,10 @@ public partial class MainManager : BedrockBootPage
         if (!e.FullPath.Contains("versions", StringComparison.OrdinalIgnoreCase))
             return;
 
+        // 实例正在由启动器删除时忽略 config.json 变更，避免删除中途触发列表扫描或重建配置。
+        if (GameInfoHelper.IsPathInsideDeletingInstance(e.FullPath))
+            return;
+
         // 防抖逻辑：避免单次保存触发多次事件导致重复刷新
         _watcherDebounceCts?.Cancel();
         _watcherDebounceCts = new CancellationTokenSource();

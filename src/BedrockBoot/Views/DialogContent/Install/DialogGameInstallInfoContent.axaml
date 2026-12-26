@@ -69,6 +69,11 @@
                               SelectionChanged="InstallFolder_OnSelectionChanged">
                     </ComboBox>
 
+                    <TextBlock Name="TargetErrorText"
+                               TextWrapping="Wrap"
+                               IsVisible="False"
+                               Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+
                     <TextBlock FontWeight="Bold"
                                FontSize="14"
                                Text="模组加载器" />

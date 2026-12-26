@@ -161,6 +161,23 @@ public sealed class IntegrationPackTests : IDisposable
     }
 
     [Fact]
+    public async Task SkipsLeftoverPackShellsInsteadOfFailingTheExport()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        const string users = "src/config/BedrockBoot2/isolation/Users/";
+        Put(users + "123/games/com.mojang/minecraftWorlds/Kept/level.dat", "kept");
+        foreach (var shell in new[] { "1cUmmNnupSk=", "7cj2kTFQw3o=" })
+            foreach (var sub in new[] { "behavior_packs", "resource_packs" })
+                Directory.CreateDirectory(PathIn($"{users}123/games/com.mojang/minecraftWorlds/{shell}/{sub}"));
+        Put(users + "123/games/com.mojang/resource_packs/Broken/sound.json", "{}");
+        var export = Export() with { User = "123", Include = new() { IsEnableBehaviorPack = false, IsEnableSkinPack = false, IsEnableCapes = false } };
+        await new IntegrationPackager(Instance()).ExportAsync(export, Package, _progress, TestContext.Current.CancellationToken);
+        using var zip = ZipFile.OpenRead(Package);
+        Assert.Equal("worlds/Kept.mcworld", Assert.Single(zip.Entries, e => e.FullName.StartsWith("worlds/")).FullName);
+        Assert.DoesNotContain(zip.Entries, e => e.FullName.StartsWith("packs/"));
+    }
+
+    [Fact]
     public async Task InheritsInstanceIconAsPngUnlessOverridden()
     {
         var token = TestContext.Current.CancellationToken;

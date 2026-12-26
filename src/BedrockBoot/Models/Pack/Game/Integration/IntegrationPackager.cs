@@ -120,7 +120,12 @@ internal sealed class IntegrationPackager(VersionConfig instance, IntegrationLev
             {
                 token.ThrowIfCancellationRequested();
                 var marker = suffix == ".mcworld" ? "level.dat" : "manifest.json";
-                if (!File.Exists(Path.Combine(folder, marker))) throw Invalid(Path.GetFileName(folder));
+                // 游戏中断建世界后会留下只有空子目录的壳；缺标记文件就不是完整的包，游戏不认、导入侧也不收，跳过。
+                if (!File.Exists(Path.Combine(folder, marker)))
+                {
+                    Console.WriteLine($"[Integration] skipped {Path.GetRelativePath(root, folder)}: {marker} missing");
+                    continue;
+                }
                 if (destination.StartsWith(Path.GetFullPath(folder) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                     throw Invalid(destination);
                 var name = prefix + "/" + Path.GetFileName(folder);

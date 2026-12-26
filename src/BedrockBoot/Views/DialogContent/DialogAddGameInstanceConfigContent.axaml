@@ -1,21 +1,35 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="BedrockBoot.Views.DialogContent.DialogAddGameInstanceConfigContent">
-    <StackPanel>
-        <TextBlock
-            HorizontalAlignment="Left"
-            Text="{DynamicResource Dialog.AddInstance.Label.GameFolder}" />
-        <ComboBox Width="320"
-                  Name="GameFolder" />
-
-        <TextBlock Margin="0,5,0,5"
-                   HorizontalAlignment="Left"
-                   Text="{DynamicResource Dialog.AddInstance.Label.InstanceName}" />
-        <TextBox Margin="0,5,0,5" MinWidth="320"
-                 HorizontalAlignment="Stretch"
-                 Name="GameName" />
+    <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="Auto,*">
+            <Image Name="PackIcon" Width="60" Height="60" Margin="0,0,14,0" IsVisible="False" />
+            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                <TextBlock Name="PackTitle" FontSize="18" FontWeight="Bold" TextWrapping="Wrap" />
+                <TextBlock Name="PackAuthors" Opacity="0.7" TextWrapping="Wrap" />
+                <TextBlock Name="GameBuild" />
+            </StackPanel>
+        </Grid>
+        <TextBlock Name="Description" TextWrapping="Wrap" />
+        <TextBox Name="Readme" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="130" />
+        <TextBlock Text="{DynamicResource Dialog.AddInstance.Label.GameFolder}" />
+        <ComboBox Name="GameFolder" HorizontalAlignment="Stretch" />
+        <TextBlock Text="{DynamicResource Dialog.AddInstance.Label.InstanceName}" />
+        <TextBox Name="GameName" MaxLength="128" />
+        <TextBlock Name="DataHint" TextWrapping="Wrap" FontSize="12" Opacity="0.75" />
+        <StackPanel Name="PlayerPanel" Spacing="6" IsVisible="False">
+            <TextBlock Text="{DynamicResource Integration.Target}" TextWrapping="Wrap" />
+            <ComboBox Name="Player" HorizontalAlignment="Stretch" />
+            <TextBox Name="Xuid" PlaceholderText="XUID" />
+        </StackPanel>
+        <StackPanel Name="TermsPanel" Spacing="5" IsVisible="False">
+            <TextBlock Text="LICENCE" FontWeight="Bold" />
+            <TextBox Name="Licence" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="150" />
+            <CheckBox Name="AcceptLicence" Content="{DynamicResource Integration.Accept}" />
+        </StackPanel>
+        <CheckBox Name="TrustMods" IsVisible="False" HorizontalContentAlignment="Stretch">
+            <TextBlock Text="{DynamicResource Integration.Trust}" TextWrapping="Wrap" />
+        </CheckBox>
+        <TextBlock Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
     </StackPanel>
 </UserControl>

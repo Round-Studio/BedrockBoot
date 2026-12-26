@@ -1,263 +1,264 @@
-/*
- * BedrockBoot - A launcher for Minecraft Bedrock Edition.
- * Copyright (C) 2025-2026 Round-Studio
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
+using BedrockBoot.Models.Pack.DllMods.Loaders;
+using BedrockBoot.Models.Pack.DllMods.ModsManagers;
+using BedrockBoot.Models.Pack.Game.Isolation;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Entity.Game.Pack.Integration;
+using BedrockBoot.Standard.Entity.Game.Pack.Mods;
 using BedrockBoot.Standard.Entity.Progress;
-using BedrockBoot.Standard.Enum;
-using BedrockBoot.Core.Models.Helper;
-using BedrockBoot.Core.Models.Pack.Game.Mods;
-using BedrockBoot.Models.Global;
-using BedrockBoot.Models.Helper;
-using BedrockBoot.Models.Pack.Game.Isolation;
-using Round.SDK.Entity;
-using Round.SDK.Helper;
+using BedrockLauncher.Core;
+using static BedrockBoot.Models.Pack.Game.Integration.IntegrationArchive;
 
 namespace BedrockBoot.Models.Pack.Game.Integration;
 
-public class IntegrationPackager
+internal sealed record IntegrationExport(PackInfo Info, PackEnableConfig Include, string Readme = "",
+    string Licence = "", string? Icon = null, string? User = null);
+
+// 不序列化 VersionConfig：其中包含账号相关统计、本机路径、启动参数和提权选项。
+internal sealed class PortableSettings
 {
-    public IntegrationPackager(VersionConfig versionConfig)
+    public bool? ModsEnabled { get; set; }
+    public bool? ShowConsole { get; set; }
+    public bool? Overlay { get; set; }
+    public VersionConfig.VisualEntry? Visual { get; set; }
+    public VersionConfig.HttpPatchEntry? HttpPatch { get; set; }
+    public bool? LeviEnabled { get; set; }
+    public string[] DisabledDlls { get; set; } = [];
+    public string? GameChannel { get; set; }
+}
+
+internal sealed class IntegrationPackager(VersionConfig instance)
+{
+    internal const string SettingsFile = "config/bedrockboot2/config.json";
+    internal const string LeviPath = "config/bedrockboot2/levilamina/";
+    private readonly string _config = Path.Combine(instance.VersionPath!, "config", "BedrockBoot2");
+
+    internal static PackInfo.GameVersionInfo Describe(VersionConfig.VersionInfo source)
     {
-        VersionConfig = versionConfig;
+        var version = GameVersion(source.Version);
+        return new()
+        {
+            BuildType = source.BuildType.ToString(), VersionStr = version,
+            Version = Numbers(version) ?? throw Invalid(source.Version)
+        };
     }
 
-    public VersionConfig VersionConfig { get; set; }
-    public IProgress<IntegrationProgress>? IntegrationProgress { get; set; }
-    public Action? CompleteCallBack { get; set; }
-
-    public void BeginPack(PackInfo config)
+    internal async Task ExportAsync(IntegrationExport request, string destination, IProgress<IntegrationProgress> progress,
+        CancellationToken token)
     {
-        IntegrationProgress?.Report(new IntegrationProgress
+        token.ThrowIfCancellationRequested();
+        Validate(request.Info, request.Licence);
+        destination = Path.GetFullPath(destination);
+        if (!destination.EndsWith(".mcpint", StringComparison.OrdinalIgnoreCase)) throw Invalid(Path.GetFileName(destination));
+        var temp = Path.Combine(Path.GetDirectoryName(destination)!, $".mcpint-{Guid.NewGuid():N}.tmp");
+        var jobs = new Dictionary<string, Func<ZipArchiveEntry, Task>>(StringComparer.OrdinalIgnoreCase);
+        var include = request.Include;
+        var settings = new PortableSettings();
+        if (include.IsEnableConfig)
         {
-            Progress = 10,
-            Message = I18nManager.Instance["Task.IntegrationPack.Step.GetVersionInfo"]
-        });
+            settings.GameChannel = instance.Info.VersionType.ToString();
+            settings.ModsEnabled = instance.Config.IsModes;
+            settings.ShowConsole = instance.Config.IsConsole;
+            settings.Overlay = instance.Config.IsEnableUiOverlay;
+            settings.Visual = instance.Config.VisualConfig;
+            settings.HttpPatch = instance.Config.HttpPatchConfig;
+        }
 
-        var gameVersions = VersionHelper.GetVersions()
-            .Find(x => x.ID.Replace(".", "") ==
-                       GameInfoHelper.GetVersionConfig(VersionConfig.VersionPath).Info.Version.Replace(".", ""));
-
-        if (gameVersions == null) throw new Exception(I18nManager.Instance["Task.IntegrationPack.Error.NoVersionInfo"]);
-
-        config.VersionInfo = new PackInfo.GameVersionInfo
+        void AddBytes(string path, byte[] bytes, int limit = TextLimit)
         {
-            Version = gameVersions.ID.Replace(".", ""),
-            BuildType = gameVersions.BuildType.ToString()
-        };
+            if (bytes.Length > limit) throw Invalid(path);
+            jobs.Add(path, async entry =>
+            {
+                await using var stream = entry.Open();
+                await stream.WriteAsync(bytes, token);
+            });
+        }
 
-        var path = Path.Combine(PathsList.TempPath, $"integration_{Guid.NewGuid().ToString().Replace("-", "")}");
-        Directory.CreateDirectory(path);
+        void AddFile(string path, string source)
+        {
+            ValidatePath(path);
+            jobs.Add(path, entry => CopyAsync(source, entry, token));
+        }
+
+        void AddPacks(string root, string prefix, string suffix)
+        {
+            foreach (var folder in Folders(root))
+            {
+                token.ThrowIfCancellationRequested();
+                var marker = suffix == ".mcworld" ? "level.dat" : "manifest.json";
+                if (!File.Exists(Path.Combine(folder, marker))) throw Invalid(Path.GetFileName(folder));
+                if (destination.StartsWith(Path.GetFullPath(folder) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    throw Invalid(destination);
+                var name = prefix + "/" + Path.GetFileName(folder);
+                var path = name + suffix;
+                for (var i = 2; jobs.ContainsKey(path); i++) path = $"{name} ({i}){suffix}";
+                ValidatePath(path);
+                jobs.Add(path, async entry =>
+                {
+                    await using var stream = entry.Open();
+                    using var inner = new ZipArchive(stream, ZipArchiveMode.Create, true);
+                    foreach (var file in Files(folder, token))
+                    {
+                        var relative = Path.GetRelativePath(folder, file).Replace('\\', '/');
+                        ValidatePath(relative);
+                        await CopyAsync(file, inner.CreateEntry(relative, CompressionLevel.Fastest), token);
+                    }
+                });
+            }
+        }
+
+        progress.Report(new(1, I18nManager.Instance["Integration.Exporting"]));
+        AddBytes("pack.json", JsonSerializer.SerializeToUtf8Bytes(request.Info, Json));
+        if (request.Readme.Length > 0) AddBytes("README.md", Encoding.UTF8.GetBytes(request.Readme));
+        if (request.Licence.Length > 0) AddBytes("LICENCE", Encoding.UTF8.GetBytes(request.Licence));
+        if (!string.IsNullOrWhiteSpace(request.Icon))
+        {
+            if (new FileInfo(request.Icon).Length > IconLimit) throw Invalid("pack_icon.png");
+            var bytes = await File.ReadAllBytesAsync(request.Icon, token);
+            ValidateIcon(bytes);
+            AddBytes("pack_icon.png", bytes, IconLimit);
+        }
+
+        if (include.IsEnableResourcePack || include.IsEnableBehaviorPack || include.IsEnableSkinPack || include.IsEnableArchive)
+        {
+            var uwp = instance.Info.BuildType == MinecraftBuildTypeVersion.UWP;
+            var users = uwp ? ["Shared"] : request.User == null ? IsolationCore.GetInstanceUsers(instance) :
+                new[] { "Shared", request.User }.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            foreach (var user in users)
+            {
+                if (!IsName(user)) throw Invalid(user);
+                var mojang = IsolationCore.GetMojangFolder(instance, user);
+                if (include.IsEnableResourcePack) AddPacks(Path.Combine(mojang, "resource_packs"), "packs/resource_packs", ".mcpack");
+                if (include.IsEnableBehaviorPack) AddPacks(Path.Combine(mojang, "behavior_packs"), "packs/behavior_packs", ".mcpack");
+                if (include.IsEnableSkinPack) AddPacks(Path.Combine(mojang, "skin_packs"), "packs/skin_packs", ".mcpack");
+                if (include.IsEnableArchive && (uwp || user != "Shared")) AddPacks(Path.Combine(mojang, "minecraftWorlds"), "worlds", ".mcworld");
+            }
+        }
+        if (include.IsEnableCapes) AddPacks(Path.Combine(_config, "capes"), "packs/cape_packs", ".mccapes");
+        var mods = new PackMods();
+        if (include.IsEnableDllFile) AddDlls(mods, settings, AddFile, token);
+        if (include.IsEnableLeviLamina) AddLevi(mods, settings, AddFile, token);
+        AddBytes("mods/manifest.json", JsonSerializer.SerializeToUtf8Bytes(mods, Json));
+        if (include.IsEnableConfig || settings.DisabledDlls.Length > 0 || settings.LeviEnabled.HasValue)
+            AddBytes(SettingsFile, JsonSerializer.SerializeToUtf8Bytes(settings, Json));
 
         try
         {
-            PackCore(config, path);
-        }
-        finally
-        {
-            // 打包产物已写入 PackSavePath，临时目录无论成败都应清理
-            try
+            using (var zip = new ZipArchive(new FileStream(temp, FileMode.CreateNew, FileAccess.Write), ZipArchiveMode.Create))
             {
-                if (Directory.Exists(path)) Directory.Delete(path, true);
+                var done = 0;
+                foreach (var (name, write) in jobs)
+                {
+                    token.ThrowIfCancellationRequested();
+                    progress.Report(new(5 + 93d * done++ / jobs.Count, $"{I18nManager.Instance["Integration.Exporting"]} · {name}"));
+                    var nested = name.StartsWith("packs/") || name.StartsWith("worlds/");
+                    await write(zip.CreateEntry(name, nested ? CompressionLevel.NoCompression : CompressionLevel.Fastest));
+                }
             }
-            catch (Exception ex)
+            Preview(temp);
+            token.ThrowIfCancellationRequested();
+            File.Move(temp, destination, true);
+        }
+        finally { File.Delete(temp); }
+    }
+
+    private void AddDlls(PackMods mods, PortableSettings settings, Action<string, string> add, CancellationToken token)
+    {
+        var folder = Path.Combine(_config, "mods");
+        if (!Directory.Exists(folder)) return;
+        var saved = ReadLocal<List<ModInfo>>(Path.Combine(_config, "mods.json")) ?? [];
+        var disabled = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(folder).Where(f => f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
+        {
+            token.ThrowIfCancellationRequested();
+            var name = Path.GetFileName(file);
+            var mod = saved.FirstOrDefault(m => string.Equals(Path.GetFileName(m.File), name, StringComparison.OrdinalIgnoreCase));
+            if (mod?.IsEnabled == false) disabled.Add(name);
+            mods.Dll.Add(name, new() { File = name, Type = mod?.IsPreLoad == true ? "preload" : "hotInject", Delay = mod?.InjectDelay ?? 0 });
+            add("mods/dll.mods/" + name, file);
+        }
+        settings.DisabledDlls = disabled.ToArray();
+    }
+
+    private void AddLevi(PackMods mods, PortableSettings settings, Action<string, string> add, CancellationToken token)
+    {
+        var root = Path.Combine(_config, "levilamina");
+        var folder = Path.Combine(root, "ll.mods");
+        var directories = Folders(folder).ToList();
+        if (directories.Count == 0) return;
+        var core = ReadLocal<LocalManifest>(Path.Combine(folder, "LeviLamina", "manifest.json"));
+        var version = Numbers(core?.Version?.TrimStart('v').Split('-', '+')[0]);
+        if (version == null || !LeviLamina.IsInstallModLoader(instance.VersionPath!)) throw Invalid("LeviLamina");
+        settings.LeviEnabled = ReadLocal<LeviLaminaLoaderConfig>(Path.Combine(root, "config.json"))?.IsEnable ?? true;
+        add(LeviPath + "preloader/bin/PreLoader.dll", Path.Combine(root, "preloader", "bin", "PreLoader.dll"));
+        add(LeviPath + "bedrock_runtime_data", Path.Combine(root, "bedrock_runtime_data"));
+        foreach (var dir in directories)
+        {
+            var manifest = ReadLocal<LocalManifest>(Path.Combine(dir, "manifest.json")) ?? throw Invalid(Path.GetFileName(dir));
+            var name = Path.GetFileName(dir);
+            var isCore = name.Equals("LeviLamina", StringComparison.OrdinalIgnoreCase);
+            var id = isCore ? LeviModsSource.LeviLaminaModId : ReadLocal<ModSourceInfo>(Path.Combine(dir, ".bb", "source.json"))?.Id;
+            var local = manifest.Version?.TrimStart('v');
+            var source = id?.StartsWith("github.com/", StringComparison.OrdinalIgnoreCase) == true ? new PackModSource
             {
-                Console.WriteLine($@"清理整合包临时目录失败: {ex.Message}");
+                Source = id, Manifest = $"https://levimc.org/api/v4/mods/{id}/index.json",
+                Version = Numbers(local?.Split('-', '+')[0]), ReleaseTag = string.IsNullOrEmpty(local) ? null : "v" + local
+            } : null;
+            var key = source?.Source[11..] ?? $"{manifest.Author}/{name}";
+            if (mods.Levi.ContainsKey(key)) key += "/" + name;
+            mods.Levi.Add(key, new() { Name = name, MinLeviLaminaVersion = isCore ? null : version, Info = source });
+            foreach (var file in Files(dir, token))
+            {
+                var relative = Path.GetRelativePath(dir, file).Replace('\\', '/');
+                if (!relative.StartsWith(".bb/", StringComparison.OrdinalIgnoreCase)) add($"mods/ll.mods/{name}/{relative}", file);
             }
         }
     }
 
-    private void PackCore(PackInfo config, string path)
+    private static T? ReadLocal<T>(string file) where T : class
     {
-        var conf = new ConfigEntity<PackInfo>(Path.Combine(path, "pack.json"));
-        conf.Data = config;
-        conf.Save();
+        if (!File.Exists(file)) return null;
+        if (CacheFiles.Describe(Path.GetDirectoryName(file)!, file) is not { Bytes: <= TextLimit }) throw Invalid(file);
+        return JsonSerializer.Deserialize<T>(File.ReadAllText(file), Json);
+    }
 
-        if (!string.IsNullOrEmpty(config.PackIconFile) &&
-            File.Exists(config.PackIconFile))
-            File.Copy(config.PackIconFile, Path.Combine(path, "pack_icon.png"));
-
-        if (config.EnableConfig.IsEnableDllFile)
-            Directory.CreateDirectory(Path.Combine(path, "mods"));
-        if (config.EnableConfig.IsEnableResourcePack)
-            Directory.CreateDirectory(Path.Combine(path, "packs", "resource_packs"));
-        if (config.EnableConfig.IsEnableBehaviorPack)
-            Directory.CreateDirectory(Path.Combine(path, "packs", "behavior_packs"));
-        if (config.EnableConfig.IsEnableSkinPack)
-            Directory.CreateDirectory(Path.Combine(path, "packs", "skin_packs"));
-        if (config.EnableConfig.IsEnableArchive)
-            Directory.CreateDirectory(Path.Combine(path, "worlds"));
-
-        IntegrationProgress?.Report(new IntegrationProgress
+    private static IEnumerable<string> Folders(string root)
+    {
+        if (!Directory.Exists(root)) yield break;
+        if (!CacheFiles.IsPlainDirectory(root)) throw Invalid(root);
+        foreach (var child in Directory.EnumerateDirectories(root))
         {
-            Progress = 40,
-            Message = I18nManager.Instance["Task.IntegrationPack.Status.DirCreated"]
-        });
-
-        if (config.EnableConfig.IsEnableResourcePack)
-        {
-            var resPackFolders =
-                IsolationCore.GetAllUserFolderPaths(VersionConfig, InstanceFolderType.ResourcePackFolder);
-            var packFolders = resPackFolders
-                .SelectMany(pa => Directory.GetDirectories(pa))
-                .ToList();
-
-            var count = 0;
-            packFolders.ForEach(pa =>
-            {
-                var file = Path.Combine(path, "packs", "resource_packs",
-                    $"integration_pack_{Guid.NewGuid().ToString().Replace("-", "")}.mcpack");
-                Console.WriteLine($@"正在处理资源包：{file}");
-                ZipHelper.CreateZipFile(pa, file);
-                count++;
-                IntegrationProgress?.Report(new IntegrationProgress
-                {
-                    Message = string.Format(I18nManager.Instance["Task.IntegrationPack.Status.ProcessingResource"], Path.GetFileName(file)),
-                    Progress = (double)count / packFolders.Count * 100
-                });
-            });
+            if (!CacheFiles.IsPlainDirectory(child)) throw Invalid(child);
+            yield return child;
         }
+    }
 
-        if (config.EnableConfig.IsEnableBehaviorPack)
+    private static IEnumerable<string> Files(string root, CancellationToken token)
+    {
+        foreach (var file in Directory.EnumerateFiles(root))
         {
-            var behPackFolders =
-                IsolationCore.GetAllUserFolderPaths(VersionConfig, InstanceFolderType.BehaviorPackFolder);
-            var packFolders = behPackFolders
-                .SelectMany(pa => Directory.GetDirectories(pa))
-                .ToList();
-
-            var count = 0;
-            packFolders.ForEach(pa =>
-            {
-                var file = Path.Combine(path, "packs", "behavior_packs",
-                    $"integration_pack_{Guid.NewGuid().ToString().Replace("-", "")}.mcpack");
-                Console.WriteLine($@"正在处理行为包：{file}");
-                ZipHelper.CreateZipFile(pa, file);
-                count++;
-                IntegrationProgress?.Report(new IntegrationProgress
-                {
-                    Message = string.Format(I18nManager.Instance["Task.IntegrationPack.Status.ProcessingBehavior"], Path.GetFileName(file)),
-                    Progress = (double)count / packFolders.Count * 100
-                });
-            });
+            token.ThrowIfCancellationRequested();
+            yield return file;
         }
+        foreach (var dir in Folders(root))
+            foreach (var file in Files(dir, token)) yield return file;
+    }
 
-        if (config.EnableConfig.IsEnableSkinPack)
-        {
-            var skiPackFolders = IsolationCore.GetAllUserFolderPaths(VersionConfig, InstanceFolderType.SkinPackFolder);
-            var packFolders = skiPackFolders
-                .SelectMany(pa => Directory.GetDirectories(pa))
-                .ToList();
-
-            var count = 0;
-            packFolders.ForEach(pa =>
-            {
-                var file = Path.Combine(path, "packs", "skin_packs",
-                    $"integration_pack_{Guid.NewGuid().ToString().Replace("-", "")}.mcpack");
-                Console.WriteLine($@"正在处理皮肤包：{file}");
-                ZipHelper.CreateZipFile(pa, file);
-                count++;
-                IntegrationProgress?.Report(new IntegrationProgress
-                {
-                    Message = string.Format(I18nManager.Instance["Task.IntegrationPack.Status.ProcessingSkin"], Path.GetFileName(file)),
-                    Progress = (double)count / packFolders.Count * 100
-                });
-            });
-        }
-
-        if (config.EnableConfig.IsEnableArchive)
-        {
-            var arcPackFolders = IsolationCore.GetAllUserFolderPaths(VersionConfig, InstanceFolderType.ArchiveFolder);
-            var packFolders = arcPackFolders
-                .SelectMany(pa => Directory.GetDirectories(pa))
-                .ToList();
-
-            var count = 0;
-            packFolders.ForEach(pa =>
-            {
-                var file = Path.Combine(path, "worlds", $"{Path.GetFileName(pa)}.mcworld");
-
-                // 不同用户目录下可能存在同名存档文件夹，避免后者静默覆盖前者
-                if (File.Exists(file))
-                    file = Path.Combine(path, "worlds",
-                        $"{Path.GetFileName(pa)}_{Guid.NewGuid().ToString("N")[..8]}.mcworld");
-
-                Console.WriteLine($@"正在处理存档：{file}");
-                ZipHelper.CreateZipFile(pa, file);
-                count++;
-                IntegrationProgress?.Report(new IntegrationProgress
-                {
-                    Message = string.Format(I18nManager.Instance["Task.IntegrationPack.Status.ProcessingSave"], Path.GetFileName(file)),
-                    Progress = (double)count / packFolders.Count * 100
-                });
-            });
-        }
-
-        if (config.EnableConfig.IsEnableDllFile)
-        {
-            var modManager = new ModsManager(VersionConfig);
-            modManager.RefreshMods();
-            var count = 0;
-            var modConf =
-                new ConfigEntity<Dictionary<string, PackModInfo>>(Path.Combine(path, "mods", "mods.json"));
-
-            // 字典必须在循环外初始化一次。
-            // 此前每次循环都 new 一个新字典，导致 mods.json 只记录最后一个 mod，
-            // 安装端按 mods.json 安装时其余 mod 全部丢失。
-            modConf.Data = new Dictionary<string, PackModInfo>();
-
-            modManager.Mods.ForEach(mod =>
-            {
-                var file = mod.File;
-                count++;
-                IntegrationProgress?.Report(new IntegrationProgress
-                {
-                    Message = string.Format(I18nManager.Instance["Task.IntegrationPack.Status.ProcessingDll"], Path.GetFileName(file)),
-                    Progress = (double)count / modManager.Mods.Count * 100
-                });
-                File.Copy(file, Path.Combine(path, "mods", Path.GetFileName(file)), true);
-                modConf.Data[Path.GetFileName(file)] = new PackModInfo
-                {
-                    Delay = mod.InjectDelay,
-                    IsPreLoad = mod.IsPreLoad
-                };
-            });
-            modConf.Save();
-        }
-
-        IntegrationProgress?.Report(new IntegrationProgress
-        {
-            Progress = 80,
-            Message = I18nManager.Instance["Task.IntegrationPack.Status.Packing"]
-        });
-
-        ZipHelper.CreateZipFile(path, config.PackSavePath);
-
-        IntegrationProgress?.Report(new IntegrationProgress
-        {
-            Progress = 100,
-            Message = I18nManager.Instance["Task.IntegrationPack.Status.PackDone"]
-        });
-
-        CompleteCallBack?.Invoke();
+    private static async Task CopyAsync(string source, ZipArchiveEntry entry, CancellationToken token)
+    {
+        if (CacheFiles.Describe(Path.GetDirectoryName(source)!, source) == null) throw Invalid(source);
+        await using var file = File.OpenRead(source);
+        await using var stream = entry.Open();
+        await file.CopyToAsync(stream, token);
     }
 }

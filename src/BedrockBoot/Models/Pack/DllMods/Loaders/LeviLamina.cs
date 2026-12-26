@@ -399,7 +399,7 @@ public class LeviLamina : IModsLoader
 
     // 拉取 LeviLamina 清单并解析：lip.toml（新格式）与 tooth.json（旧格式）并行竞速，先成功者胜出。
     // 下载统一走 GithubFilesDownloader（SourceList 加速源竞速），不使用 jsdelivr 直链
-    private static async Task<ToothJson> FetchToothJsonAsync(string version)
+    internal static async Task<ToothJson> FetchToothJsonAsync(string version)
     {
         try
         {

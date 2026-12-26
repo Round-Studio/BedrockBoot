@@ -63,7 +63,7 @@ public sealed class GdkUserFolderHelper
         return items;
     }
 
-    private static IEnumerable<(string? Xuid, string? Gamertag)> GetKnownProfiles()
+    internal static IEnumerable<(string? Xuid, string? Gamertag)> GetKnownProfiles()
     {
         if (MsAccountManager.Accounts?.Accounts is { } accounts)
             foreach (var account in accounts)

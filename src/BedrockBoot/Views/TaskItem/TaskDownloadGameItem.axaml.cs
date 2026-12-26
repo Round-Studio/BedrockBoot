@@ -25,6 +25,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Standard.Core;
+using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Entity.Game.Config;
 using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Standard.Entity.Task;
@@ -101,15 +102,18 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         InitializeComponent();
     }
 
-    public TaskDownloadGameItem(BuildInfo info, string url, bool? isUsePack, string dir, string gameName) : this()
-    {
-        BuildInfo = info;
-        InstallFolder = dir;
-        GameName = gameName;
-        Url = url;
-        IsUsePack = (bool)isUsePack!;
+    public TaskDownloadGameItem(BuildInfo info, string url, bool? isUsePack, string dir, string gameName)
+        : this(PlatformCore.CreateDownloader(info, isUsePack == true, dir, gameName), url) { }
 
-        _taskTitle = string.Format(I18nManager.Instance["Task.Game.Title.Format"], GameName, info.ID);
+    internal TaskDownloadGameItem(IDownload downloader, string url) : this()
+    {
+        _downloader = downloader;
+        BuildInfo = downloader.BuildInfo;
+        InstallFolder = downloader.InstallFolder;
+        GameName = downloader.GameName;
+        Url = url;
+        IsUsePack = downloader.IsUsePack;
+        _taskTitle = string.Format(I18nManager.Instance["Task.Game.Title.Format"], GameName, BuildInfo.ID);
         HasShareData = DetectShareData();
         InitializeDownloader();
     }
@@ -139,9 +143,11 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
     private string? _installLeviLaminaVersion;
     private bool _installCanceled;
 
+    private Exception? _installError;
+    private VersionConfig? _installedInstance;
+
     private void InitializeDownloader()
     {
-        _downloader = PlatformCore.CreateDownloader(BuildInfo, IsUsePack, InstallFolder, GameName);
         _downloader.DownloadProgress = (text, progressInfo) =>
             Dispatcher.UIThread.Invoke(() => UpdateDownloadProgress(text, progressInfo));
 
@@ -165,7 +171,8 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
             {
                 if (_installFailed || _cancellationTokenSource?.IsCancellationRequested == true) return;
                 _installFailed = true;
-                ShowErrorDialog(title, message, ex);
+                _installError = ex ?? new IOException(message);
+                if (_downloader.StagingDirectory == null) ShowErrorDialog(title, message, ex);
             });
 
         _downloader.Completed = c =>
@@ -215,7 +222,9 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
             HasShareData = DetectShareData();
             if (!HasShareData) return;
 
-            var instance = GameInfoHelper.GetVersionConfig(Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName));
+            var instance = _downloader.StagingDirectory == null
+                ? GameInfoHelper.GetVersionConfig(Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName))
+                : _installedInstance;
             if (instance == null || instance.Info.BuildType == MinecraftBuildTypeVersion.UWP) return;
 
             Dispatcher.UIThread.Invoke(() =>
@@ -267,7 +276,59 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         ReportProgress(StageProgress(35 + percentage * 0.15), text);
     }
 
-    public void Install(Action installed)
+    internal static async Task<VersionConfig> InstallForPackAsync(BuildInfo info, string url, bool useCache, string folder,
+        string name, string stage, IProgress<IntegrationProgress> progress, CancellationToken token, Action changeSource)
+    {
+        return await Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            token.ThrowIfCancellationRequested();
+            var item = new TaskDownloadGameItem(info, url, useCache, folder, name);
+            return await item.RunForPackAsync(stage, progress, token, changeSource);
+        });
+    }
+
+    internal async Task<VersionConfig> RunForPackAsync(string stage, IProgress<IntegrationProgress> progress,
+        CancellationToken token, Action? changeSource = null)
+    {
+        _downloader.StagingDirectory = stage;
+        var manager = GlobalModel.TaskManager;
+        var id = manager.AddTask(this);
+        void Report(ITaskItem item) => progress.Report(new(25 + item.Progress * .59, item.StatusText));
+        ProgressUpdated += Report;
+        try
+        {
+            await RunInstallAsync(token);
+            token.ThrowIfCancellationRequested();
+            if (IsInstallCanceled) throw new OperationCanceledException(_cancellationTokenSource.Token);
+            if (!IsInstallSucceeded || _installedInstance == null)
+            {
+                var error = _installError ?? new IOException(I18nManager.Instance["Task.IntegrationPack.Error.NoVersion"]);
+#if WINDOWS
+                if (BedrockBoot.Windows.Models.Game.UwpPackageConflict.IsMatch(error)) throw error;
+#endif
+                if (changeSource != null)
+                    DialogHost.Show(CreateDownloadErrorDialog(Title, error.Message, changeSource));
+                throw error;
+            }
+            return _installedInstance;
+        }
+        finally
+        {
+            ProgressUpdated -= Report;
+            manager.RemoveTask(id);
+            _cancellationTokenSource?.Dispose();
+        }
+    }
+
+    public void Install(Action installed) => _ = InstallAndNotifyAsync(installed);
+
+    private async Task InstallAndNotifyAsync(Action installed)
+    {
+        await RunInstallAsync(CancellationToken.None);
+        installed?.Invoke();
+    }
+
+    private Task RunInstallAsync(CancellationToken parent)
     {
         CardTitle.Text = _taskTitle;
 
@@ -275,40 +336,45 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         if (BuildInfo.BuildType == MinecraftBuildTypeVersion.GDK)
             InsInstallGamePanel.IsVisible = false;
 
-        _cancellationTokenSource = new CancellationTokenSource();
+        _cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(parent);
         var token = _cancellationTokenSource.Token;
-
-        Task.Run(async () =>
+        return Task.Run(async () =>
         {
             try
             {
+                token.ThrowIfCancellationRequested();
                 await _downloader.InstallAsync(Url, token);
+                // Completed 可能早于注册结束或重复触发，不能在回调里接力安装整合包。
+                token.ThrowIfCancellationRequested();
+                if (!IsInstallSucceeded) return;
+                if (_downloader.StagingDirectory is { } stage)
+                {
+                    var path = BuildInfo.BuildType == MinecraftBuildTypeVersion.UWP
+                        ? Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName) : stage;
+                    _installedInstance = GameInfoHelper.GetVersionConfig(path)
+                        ?? throw new IOException(I18nManager.Instance["Task.IntegrationPack.Error.NoVersion"]);
+                    _installedInstance.VersionsRootPath = GameInfoHelper.ResolveGamePath(InstallFolder);
+                }
+                MigrateShareData();
+                if (_downloader.StagingDirectory == null)
+                    _ = BedrockBoot.Models.Helper.StorageRefresh.InstalledAsync(InstallFolder, GameName,
+                        HasShareData && BuildInfo.BuildType != MinecraftBuildTypeVersion.UWP);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
-                // 下载器内部一般已经把取消吞掉了，这里只是兜底
                 _installCanceled = true;
+            }
+            catch (Exception ex)
+            {
+                _installFailed = true;
+                _installError = ex;
+                if (_downloader.StagingDirectory == null)
+                    Dispatcher.UIThread.Post(() => ShowErrorDialog(Title, ex.Message, null));
             }
             finally
             {
-                // 取消状态以令牌为准，而不是以 Completed 为准：
-                // GDK 在解压完成（Extracted）时就触发 Completed，之后还有注册阶段，
-                // 这段时间里取消，InstallAsync 会捕获取消并正常返回，
-                // 只有这里才能把"已取消"和"已完成"区分开
                 if (token.IsCancellationRequested) _installCanceled = true;
             }
-
-            // 安装成功后才检测资源共享：在 installed 回调之前完成合并，
-            // 这样刷新版本列表和接力安装 LeviLamina 看到的都是合并后的实例
-            if (IsInstallSucceeded)
-            {
-                MigrateShareData();
-                _ = BedrockBoot.Models.Helper.StorageRefresh.InstalledAsync(InstallFolder, GameName,
-                    HasShareData && BuildInfo.BuildType != MinecraftBuildTypeVersion.UWP);
-            }
-
-            // 无论成功、失败还是取消都要回调，由调用方按 IsInstallSucceeded 决定后续动作
-            installed?.Invoke();
         });
     }
 

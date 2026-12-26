@@ -52,6 +52,7 @@ public class EasyDownload : IDownload
     public string InstallFolder { get; set; }
     public string GameName { get; set; }
     public bool IsUsePack { get; set; }
+    public string? StagingDirectory { get; set; }
 
     // 进度报告回调
     public Action<string, DownloadProgressInfo> DownloadProgress { get; set; } // 修改：整合下载进度和速度
@@ -217,7 +218,14 @@ public class EasyDownload : IDownload
 
     private async Task InstallPackageAsync(string packagePath, CancellationToken token)
     {
-        var installDir = Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName);
+        var installDir = StagingDirectory ?? Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName);
+        if (StagingDirectory != null && BuildInfo.BuildType == MinecraftBuildTypeVersion.UWP)
+        {
+            // UWP 注册绑定安装路径；仅在下载和校验成功后原子占位，不能替换已存在的实例。
+            token.ThrowIfCancellationRequested();
+            installDir = Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName);
+            Directory.Move(StagingDirectory, installDir);
+        }
 
         await GamePackageInstaller.InstallAsync(new LocalGamePackageOptions
         {
@@ -235,10 +243,12 @@ public class EasyDownload : IDownload
             InstallStates = new Progress<InstallStates>(states =>
             {
                 InstallStateChanged?.Invoke(states);
-                HandleInstallState(states, installDir);
+                if (StagingDirectory == null) HandleInstallState(states, installDir);
             }),
             CancellationToken = token
         });
+        // 暂存安装必须在返回前写完配置，避免异步状态回调覆盖整合包设置。
+        if (StagingDirectory != null) SaveVersionConfig(installDir);
     }
 
     private void HandleInstallState(InstallStates state, string installDir)

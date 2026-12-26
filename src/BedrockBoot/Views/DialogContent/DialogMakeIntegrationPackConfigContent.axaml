@@ -1,86 +1,52 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:notice="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Notice;assembly=OnePointUI.Avalonia"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="BedrockBoot.Views.DialogContent.DialogMakeIntegrationPackConfigContent">
-    <ScrollViewer>
-        <StackPanel Margin="15,0,15,0"
-                    Spacing="8">
-            <notice:InfoBar State="Warning"
-                            Title="{DynamicResource Shared.Label.Notice}"
-                            Message="{DynamicResource Dialog.MakePack.Notice.Legal}" />
-
-            <StackPanel Orientation="Horizontal"
-                        Opacity="0.5">
-                <TextBlock Text="{DynamicResource Dialog.MakePack.Label.GuidePrefix}" />
-                <HyperlinkButton Content="{DynamicResource Dialog.MakePack.Action.ViewGuide}"
-                                 NavigateUri="https://docs.roundstudio.top/docs/standard/bedrockPack/integrationPackage" />
+             x:Class="BedrockBoot.Views.DialogContent.DialogMakeIntegrationPackConfigContent" Width="480">
+    <StackPanel Margin="4,0" Spacing="8">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{DynamicResource Dialog.MakePack.Group.PackInfo}" FontWeight="Bold" FontSize="17" />
+            <HyperlinkButton Grid.Column="1" Content="{DynamicResource Dialog.MakePack.Action.ViewGuide}"
+                             NavigateUri="https://docs.roundstudio.top/docs/standard/bedrockPack/integrationPackage2" />
+        </Grid>
+        <Grid ColumnDefinitions="*,140" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="4">
+            <TextBlock Text="{DynamicResource Dialog.MakePack.Label.PackName}" />
+            <TextBlock Grid.Column="1" Text="{DynamicResource Dialog.MakePack.Label.PackVersion}" />
+            <TextBox Grid.Row="1" Name="PackName" MaxLength="128" />
+            <TextBox Grid.Row="1" Grid.Column="1" Name="PackVersion" Text="1.0.0.0" />
+        </Grid>
+        <TextBox Name="PackDescription" PlaceholderText="{DynamicResource Dialog.MakePack.Label.PackDescription}"
+                 AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="80" />
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+            <TextBox Name="PackAuthorName" PlaceholderText="{DynamicResource Dialog.MakePack.Label.AuthorName}" />
+            <TextBox Name="PackAuthorLink" Grid.Column="1" PlaceholderText="https://example.com" />
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <TextBox Name="IconFile" PlaceholderText="{DynamicResource Integration.Icon}" />
+            <Button Grid.Column="1" Content="{DynamicResource Integration.Choose}" Click="PickIcon_OnClick" />
+        </Grid>
+        <TextBlock Text="{DynamicResource Dialog.MakePack.Group.Contents}" FontWeight="Bold" FontSize="17" Margin="0,6,0,0" />
+        <TextBlock Text="{DynamicResource Integration.Contents}" TextWrapping="Wrap" Opacity="0.8" />
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+            <StackPanel>
+                <CheckBox Name="EnableResourcePack" Content="{DynamicResource Download.Search.Category.Texture}" IsChecked="True" />
+                <CheckBox Name="EnableSkinPack" Content="{DynamicResource Integration.Skins}" IsChecked="True" />
+                <CheckBox Name="EnableDllMods" Content="DLL Mods" />
+                <CheckBox Name="EnableArchive" Content="{DynamicResource Dialog.ImportConfig.Option.Archive}" />
             </StackPanel>
-
-            <TextBlock FontSize="17"
-                       FontWeight="Bold"
-                       Text="{DynamicResource Dialog.MakePack.Group.PackInfo}" />
-
-            <TextBlock Opacity="0.7"
-                       Text="{DynamicResource Dialog.MakePack.Label.PackName}" />
-            <TextBox Watermark="{DynamicResource UI.Item.WatermarkPackName}"
-                     Name="PackName" />
-
-            <TextBlock Opacity="0.7"
-                       Text="{DynamicResource Dialog.MakePack.Label.PackDescription}" />
-            <TextBox Watermark="{DynamicResource UI.Item.WatermarkPackDescription}"
-                     Name="PackDescription" />
-
-            <TextBlock Opacity="0.7"
-                       Text="{DynamicResource Dialog.MakePack.Label.PackVersion}" />
-            <TextBox Watermark="0.0.0.1"
-                     Name="PackVersion" />
-
-            <TextBlock FontSize="17"
-                       FontWeight="Bold"
-                       Text="{DynamicResource Dialog.MakePack.Group.AuthorInfo}" />
-
-            <TextBlock Opacity="0.7"
-                       Text="{DynamicResource Dialog.MakePack.Label.AuthorName}" />
-            <TextBox Watermark="{DynamicResource UI.Item.WatermarkCreator}"
-                     Name="PackAuthorName" />
-
-            <TextBlock Opacity="0.7"
-                       Text="{DynamicResource Dialog.MakePack.Label.AuthorLink}" />
-            <TextBox Watermark="https://example.com"
-                     Name="PackAuthorLink" />
-
-            <TextBlock FontSize="17"
-                       FontWeight="Bold"
-                       Text="{DynamicResource Dialog.MakePack.Group.Contents}" />
-
-            <Grid ColumnDefinitions="*,*">
-                <StackPanel Grid.Column="0"
-                            Spacing="8">
-                    <CheckBox Content="{DynamicResource Dialog.ImportConfig.Option.Archive}"
-                              Margin="0"
-                              Name="EnableArchive"
-                              IsChecked="True" />
-                    <CheckBox Content="{DynamicResource Dialog.MakePack.Option.DllMods}"
-                              Margin="0"
-                              Name="EnableDllMods"
-                              IsChecked="True" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="1"
-                            Spacing="8">
-                    <CheckBox Content="{DynamicResource Download.Search.Category.Texture}"
-                              Margin="0"
-                              Name="EnableResourcePack"
-                              IsChecked="True" />
-                    <CheckBox Content="{DynamicResource Download.Search.Category.Behavior}"
-                              Margin="0"
-                              Name="EnableBehaviorPack"
-                              IsChecked="True" />
-                </StackPanel>
-            </Grid>
+            <StackPanel Grid.Column="1">
+                <CheckBox Name="EnableBehaviorPack" Content="{DynamicResource Download.Search.Category.Behavior}" IsChecked="True" />
+                <CheckBox Name="EnableCapes" Content="{DynamicResource Integration.Capes}" IsChecked="True" />
+                <CheckBox Name="EnableLevi" Content="LeviLamina" />
+                <CheckBox Name="EnableConfig" Content="{DynamicResource Integration.Config}" IsChecked="True" />
+            </StackPanel>
+        </Grid>
+        <TextBlock Text="{DynamicResource Integration.Policy}" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+        <StackPanel Name="UserPanel" IsVisible="False" Spacing="4">
+            <TextBlock Text="{DynamicResource Integration.SourceUser}" />
+            <ComboBox Name="SourceUser" HorizontalAlignment="Stretch" />
         </StackPanel>
-    </ScrollViewer>
+        <TextBox Name="Readme" PlaceholderText="README.md" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="100" />
+        <TextBox Name="Licence" PlaceholderText="LICENCE" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="100" />
+        <CheckBox Name="RequireLicence" Content="{DynamicResource Integration.Require}" />
+        <TextBlock Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+    </StackPanel>
 </UserControl>

@@ -16,12 +16,18 @@
 [![Downloads](https://img.shields.io/github/downloads/Round-Studio/BedrockBoot/total?logo=github&style=flat-square&color=44cc12)](https://github.com/Round-Studio/BedrockBoot/releases)
 [![License](https://img.shields.io/badge/License-GPL%203.0-ff7a35?style=flat-square)](LICENSE)
 
-[![Afdian](https://img.shields.io/badge/Afdian-yjq666-946ce6?style=flat-square&logo=afdian)](https://afdian.com/a/yjq666)
+**社区与支持**
+
+[![Discord](https://img.shields.io/badge/Discord-BedrockBoot-5865F2?style=flat-square&logo=discord)](https://discord.gg/AJ4KHXDV8v)
+[![Afdian](https://img.shields.io/badge/Afdian-支持下我们-946ce6?style=flat-square&logo=afdian)](https://afdian.com/a/yjq666)
 [![Bilibili](https://img.shields.io/badge/Bilibili-Dime12022-00A4DB?style=flat-square&logo=bilibili)](https://space.bilibili.com/1527364468)
-[![Group](https://img.shields.io/badge/一群-245839607-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/ax057FTyl)
-[![Group](https://img.shields.io/badge/二群-686090554-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/1VGh2ai5NS)
-[![Group](https://img.shields.io/badge/三群-1131735807-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/WrJFwxfaes)
-[![Group](https://img.shields.io/badge/Develop-开发交流群-00A4DB?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/l475TNnX5C)
+
+**QQ 群**
+
+[![一群](https://img.shields.io/badge/一群-245839607-00A4DB?style=flat-square&logo=qq)](...)
+[![二群](https://img.shields.io/badge/二群-686090554-00A4DB?style=flat-square&logo=qq)](...)
+[![三群](https://img.shields.io/badge/三群-1131735807-00A4DB?style=flat-square&logo=qq)](...)
+[![开发交流群](https://img.shields.io/badge/Develop-开发交流群-00A4DB?style=flat-square&logo=qq)](...)
 
 </div>
 

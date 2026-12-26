@@ -172,7 +172,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
                 if (_installFailed || _cancellationTokenSource?.IsCancellationRequested == true) return;
                 _installFailed = true;
                 _installError = ex ?? new IOException(message);
-                if (_downloader.StagingDirectory == null) ShowErrorDialog(title, message, ex);
+                if (!_downloader.RequireNewInstance) ShowErrorDialog(title, message, ex);
             });
 
         _downloader.Completed = c =>
@@ -222,7 +222,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
             HasShareData = DetectShareData();
             if (!HasShareData) return;
 
-            var instance = _downloader.StagingDirectory == null
+            var instance = !_downloader.RequireNewInstance
                 ? GameInfoHelper.GetVersionConfig(Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName))
                 : _installedInstance;
             if (instance == null || instance.Info.BuildType == MinecraftBuildTypeVersion.UWP) return;
@@ -277,23 +277,23 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
     }
 
     internal static async Task<VersionConfig> InstallForPackAsync(BuildInfo info, string url, bool useCache, string folder,
-        string name, string stage, IProgress<IntegrationProgress> progress, CancellationToken token, Action changeSource)
+        string name, IProgress<IntegrationProgress> progress, CancellationToken token, Action changeSource)
     {
         return await Dispatcher.UIThread.InvokeAsync(async () =>
         {
             token.ThrowIfCancellationRequested();
             var item = new TaskDownloadGameItem(info, url, useCache, folder, name);
-            return await item.RunForPackAsync(stage, progress, token, changeSource);
+            return await item.RunForPackAsync(progress, token, changeSource);
         });
     }
 
-    internal async Task<VersionConfig> RunForPackAsync(string stage, IProgress<IntegrationProgress> progress,
+    internal async Task<VersionConfig> RunForPackAsync(IProgress<IntegrationProgress> progress,
         CancellationToken token, Action? changeSource = null)
     {
-        _downloader.StagingDirectory = stage;
+        _downloader.RequireNewInstance = true;
         var manager = GlobalModel.TaskManager;
         var id = manager.AddTask(this);
-        void Report(ITaskItem item) => progress.Report(new(25 + item.Progress * .59, item.StatusText));
+        void Report(ITaskItem item) => progress.Report(new(Math.Min(99, item.Progress), item.StatusText));
         ProgressUpdated += Report;
         try
         {
@@ -347,16 +347,14 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
                 // Completed 可能早于注册结束或重复触发，不能在回调里接力安装整合包。
                 token.ThrowIfCancellationRequested();
                 if (!IsInstallSucceeded) return;
-                if (_downloader.StagingDirectory is { } stage)
+                if (_downloader.RequireNewInstance)
                 {
-                    var path = BuildInfo.BuildType == MinecraftBuildTypeVersion.UWP
-                        ? Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName) : stage;
+                    var path = Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName);
                     _installedInstance = GameInfoHelper.GetVersionConfig(path)
                         ?? throw new IOException(I18nManager.Instance["Task.IntegrationPack.Error.NoVersion"]);
-                    _installedInstance.VersionsRootPath = GameInfoHelper.ResolveGamePath(InstallFolder);
                 }
                 MigrateShareData();
-                if (_downloader.StagingDirectory == null)
+                if (!_downloader.RequireNewInstance)
                     _ = BedrockBoot.Models.Helper.StorageRefresh.InstalledAsync(InstallFolder, GameName,
                         HasShareData && BuildInfo.BuildType != MinecraftBuildTypeVersion.UWP);
             }
@@ -368,7 +366,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
             {
                 _installFailed = true;
                 _installError = ex;
-                if (_downloader.StagingDirectory == null)
+                if (!_downloader.RequireNewInstance)
                     Dispatcher.UIThread.Post(() => ShowErrorDialog(Title, ex.Message, null));
             }
             finally

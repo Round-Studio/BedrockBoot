@@ -52,8 +52,8 @@ public partial class TaskIntegrationPackItem : UserControl, ITaskItem
     internal static void Install(IntegrationInstall request, BuildInfo build, string url, bool useCache, Action changeSource)
     {
         Start(false, request.Name, (progress, token) => IntegrationInstaller.InstallAsync(request, progress, token,
-            (stage, ct) => TaskDownloadGameItem.InstallForPackAsync(build, url, useCache, request.Folder,
-                request.Name, stage, progress, ct, changeSource)));
+            (gameProgress, ct) => TaskDownloadGameItem.InstallForPackAsync(build, url, useCache, request.Folder,
+                request.Name, gameProgress, ct, changeSource)));
     }
 
     internal static void Start(bool export, string name, Func<IProgress<IntegrationProgress>, CancellationToken, Task> work)

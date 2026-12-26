@@ -51,7 +51,7 @@ public class EasyDownload : IDownload
     public string InstallFolder { get; set; }
     public string GameName { get; set; }
     public bool IsUsePack { get; set; }
-    public string? StagingDirectory { get; set; }
+    public bool RequireNewInstance { get; set; }
 
     // 进度报告回调
     public Action<string, DownloadProgressInfo> DownloadProgress { get; set; } // 修改：整合下载进度和速度
@@ -217,7 +217,8 @@ public class EasyDownload : IDownload
 
     private async Task InstallPackageAsync(string packagePath, CancellationToken token)
     {
-        var installDir = StagingDirectory ?? Path.Combine(GameInfoHelper.GetVersionsPath(InstallFolder), GameName);
+        token.ThrowIfCancellationRequested();
+        var installDir = GamePackageInstaller.GetInstallDirectory(InstallFolder, GameName, RequireNewInstance);
 
         await CoreGlobal.BedrockCore.InstallPackageAsync(new LocalGamePackageOptions
         {
@@ -235,12 +236,12 @@ public class EasyDownload : IDownload
             InstallStates = new Progress<InstallStates>(states =>
             {
                 InstallStateChanged?.Invoke(states);
-                if (StagingDirectory == null) HandleInstallState(states, installDir);
+                if (!RequireNewInstance) HandleInstallState(states, installDir);
             }),
             CancellationToken = token
         });
-        // 暂存安装必须在返回前写完配置，避免异步状态回调覆盖整合包设置。
-        if (StagingDirectory != null) SaveVersionConfig(installDir);
+        // 整合包安装必须在返回前写完配置，避免异步状态回调覆盖整合包设置。
+        if (RequireNewInstance) SaveVersionConfig(installDir);
     }
 
     private void HandleInstallState(InstallStates state, string installDir)

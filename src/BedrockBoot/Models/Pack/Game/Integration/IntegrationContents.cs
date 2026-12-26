@@ -45,7 +45,8 @@ internal sealed class IntegrationContents(string temp, IProgress<IntegrationProg
     private readonly List<(string Folder, InstanceFolderType Type, string Name)> _packs = [];
     internal PortableSettings Settings { get; private set; } = new();
 
-    internal async Task PrepareAsync(IntegrationInstall request, string target)
+    internal async Task PrepareAsync(IntegrationInstall request, string target,
+        Func<Func<IProgress<IntegrationProgress>, Task>, Task>? runWithGame = null)
     {
         token.ThrowIfCancellationRequested();
         using var zip = ZipFile.OpenRead(request.File);
@@ -66,19 +67,23 @@ internal sealed class IntegrationContents(string temp, IProgress<IntegrationProg
         if (Settings.GameChannel != request.Preview.Settings.GameChannel) throw Invalid(IntegrationPackager.SettingsFile);
         if (preview.Icon != null) await File.WriteAllBytesAsync(Path.Combine(_config, "pack_icon.png"), preview.Icon, token);
         var done = 0;
-        foreach (var (name, entry) in entries)
+        var packages = entries.Where(pair => pair.Key.StartsWith("packs/", StringComparison.OrdinalIgnoreCase) ||
+            pair.Key.StartsWith("worlds/", StringComparison.OrdinalIgnoreCase)).ToArray();
+        foreach (var (name, entry) in packages)
         {
             token.ThrowIfCancellationRequested();
-            done++;
             var parts = name.ToLowerInvariant().Split('/');
-            if (parts[0] is not ("packs" or "worlds")) continue;
-            progress.Report(new(2 + 20d * done / entries.Count, $"{I18nManager.Instance["Integration.Checking"]} · {name}"));
+            var start = 2 + 15d * done++ / packages.Length;
+            var step = 15d / packages.Length;
+            var status = $"{I18nManager.Instance["Task.Game.Step.Unzip"]} · {name}";
+            progress.Report(new(start, status));
             var stem = Path.GetFileNameWithoutExtension(name);
             if (!IsName(stem)) throw Invalid(name);
             var file = Path.Combine(temp, Path.GetRandomFileName());
-            await ExtractAsync(entry, file, token);
+            var report = IntegrationArchive.Throttle(value => progress.Report(new(start + step * value, status)));
+            await ExtractAsync(entry, file, token, value => report(value * .3));
             var directory = Path.Combine(temp, Path.GetRandomFileName());
-            await _archive.ExtractZipAsync(file, directory, token);
+            await _archive.ExtractZipAsync(file, directory, token, value => report(.3 + value * .7));
             File.Delete(file);
             switch (parts)
             {
@@ -98,12 +103,17 @@ internal sealed class IntegrationContents(string temp, IProgress<IntegrationProg
                 default: throw Invalid(name);
             }
         }
-        if (preview.HasMods)
+        // 资源包预检完成后再启动游戏安装，保持外层 ZIP 打开直至模组读取完毕。
+        async Task RestoreMods(IProgress<IntegrationProgress> modProgress)
         {
-            progress.Report(new(23, I18nManager.Instance["Integration.Mods"]));
+            if (!preview.HasMods) return;
+            modProgress.Report(new(0, I18nManager.Instance["Integration.Mods"]));
             var mods = ParseMods(Text(entries["mods/manifest.json"]));
-            await new IntegrationMods(_archive, temp, _config, token).RestoreAsync(entries, mods, Settings, target, preview.Info.VersionInfo);
+            await new IntegrationMods(_archive, temp, _config, token).RestoreAsync(entries, mods, Settings, target,
+                preview.Info.VersionInfo, modProgress);
         }
+        if (runWithGame == null) await RestoreMods(progress);
+        else await runWithGame(RestoreMods);
     }
 
     private static bool IsPack(string name) => Path.GetExtension(name).ToLowerInvariant() is ".mcpack" or ".mcaddon" or ".mcappx";
@@ -187,18 +197,23 @@ internal sealed class IntegrationContents(string temp, IProgress<IntegrationProg
         }
         var destination = Path.Combine(instance.VersionPath!, "config", "BedrockBoot2");
         CacheFiles.EnsurePlainDirectory(destination);
-        foreach (var item in Directory.GetFileSystemEntries(_config))
+        var items = Directory.GetFileSystemEntries(_config);
+        var count = Math.Max(1, items.Length + _packs.Count);
+        var done = 0;
+        foreach (var item in items)
         {
             token.ThrowIfCancellationRequested();
-            var to = Path.Combine(destination, Path.GetFileName(item));
-            if (Directory.Exists(item)) Directory.Move(item, to);
-            else File.Move(item, to);
+            var name = Path.GetFileName(item);
+            var to = Path.Combine(destination, name);
+            if (Path.Exists(to)) throw Invalid(name);
+            var report = CopyProgress(name, done++, count);
+            if (Directory.Exists(item)) await PublishDirectoryAsync(item, destination, name, false, report);
+            else await CopyFileAsync(item, to, report);
         }
-        var done = 0;
         foreach (var (folder, type, name) in _packs)
         {
             token.ThrowIfCancellationRequested();
-            progress.Report(new(85 + 9d * done++ / _packs.Count, $"{I18nManager.Instance["Integration.Installing"]} · {name}"));
+            var report = CopyProgress(name, done++, count);
             var owner = type == InstanceFolderType.ArchiveFolder && instance.Info.BuildType == MinecraftBuildTypeVersion.GDK ? user! : "Shared";
             var parent = Path.Combine(IsolationCore.GetMojangFolder(instance, owner), type switch
             {
@@ -208,33 +223,76 @@ internal sealed class IntegrationContents(string temp, IProgress<IntegrationProg
                 InstanceFolderType.ArchiveFolder => "minecraftWorlds",
                 _ => throw Invalid(name)
             });
-            if (config.IsVersionIsolated) MoveUnique(folder, parent, name);
-            else await PublishSharedAsync(folder, parent, name);
+            await PublishDirectoryAsync(folder, parent, name, true, report);
         }
         token.ThrowIfCancellationRequested();
+        progress.Report(new(97, I18nManager.Instance["Integration.Saving"]));
         CacheFiles.WriteAtomically(Path.Combine(destination, "config.json"), JsonSerializer.SerializeToUtf8Bytes(instance, Json));
     }
 
-    // UWP 和 Linux 游戏使用公共数据目录，可能跨卷；不覆盖已有世界或包。
-    private async Task PublishSharedAsync(string folder, string parent, string name)
+    private Action<double> CopyProgress(string name, int index, int count)
+    {
+        var text = $"{I18nManager.Instance["Shared.Action.Copy"]} · {name}";
+        var report = Throttle(p => progress.Report(new(85 + 11 * (index + p) / count, text)));
+        report(0);
+        return report;
+    }
+
+    // 临时文件在启动器缓存目录，游戏可在另一块磁盘。只复制整合包内容，不搬运游戏本体。
+    private async Task PublishDirectoryAsync(string folder, string parent, string name, bool unique, Action<double> report)
     {
         CacheFiles.EnsurePlainDirectory(parent);
+        var destination = Path.Combine(parent, name);
+        if (unique)
+            for (var i = 2; Path.Exists(destination); i++) destination = Path.Combine(parent, $"{name} ({i})");
+        if (Path.Exists(destination)) throw Invalid(name);
+        if (CacheFiles.PathComparer.Equals(Path.GetPathRoot(folder), Path.GetPathRoot(destination)))
+        {
+            try
+            {
+                Directory.Move(folder, destination);
+                report(1);
+                return;
+            }
+            catch (IOException) when (!Path.Exists(destination) && Directory.Exists(folder)) { }
+        }
+        var files = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Select(f => new FileInfo(f)).ToArray();
+        var total = Math.Max(1, files.Sum(f => f.Length));
+        long done = 0;
         var stage = Path.Combine(parent, $".mcpint-{Guid.NewGuid():N}");
         if (Path.Exists(stage)) throw Invalid(name);
         Directory.CreateDirectory(stage);
         try
         {
-            foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+            foreach (var file in files)
             {
-                var to = Path.Combine(stage, Path.GetRelativePath(folder, file));
+                token.ThrowIfCancellationRequested();
+                var to = Path.Combine(stage, Path.GetRelativePath(folder, file.FullName));
                 Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-                await using var input = File.OpenRead(file);
-                await using var output = File.Open(to, FileMode.CreateNew);
-                await input.CopyToAsync(output, token);
+                await CopyFileAsync(file.FullName, to, p => report((done + file.Length * p) / total));
+                done += file.Length;
             }
             token.ThrowIfCancellationRequested();
-            MoveUnique(stage, parent, name);
+            Directory.Move(stage, destination);
+            report(1);
         }
         finally { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
+    }
+
+    private async Task CopyFileAsync(string from, string to, Action<double> report)
+    {
+        await using var input = File.OpenRead(from);
+        await using var output = File.Open(to, FileMode.CreateNew);
+        var buffer = global::System.Buffers.ArrayPool<byte>.Shared.Rent(81920);
+        try
+        {
+            int bytes;
+            while ((bytes = await input.ReadAsync(buffer.AsMemory(), token)) > 0)
+            {
+                await output.WriteAsync(buffer.AsMemory(0, bytes), token);
+                report((double)input.Position / input.Length);
+            }
+        }
+        finally { global::System.Buffers.ArrayPool<byte>.Shared.Return(buffer); }
     }
 }

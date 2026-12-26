@@ -82,7 +82,7 @@ public sealed class IntegrationPackTests : IDisposable
         await contents.PrepareAsync(request, PathIn("installed"));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task RoundTripStagesOnlySelectedDataAndPreservesModSettings()
     {
         if (!OperatingSystem.IsWindows()) return; // 非 Windows 的公共 Proton 目录不是测试目标。
@@ -314,6 +314,100 @@ public sealed class IntegrationPackTests : IDisposable
     });
 
     [AvaloniaFact]
+    public async Task GameAndFourModDownloadsOverlapOnOneDynamicCard()
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        linked.CancelAfter(TimeSpan.FromSeconds(10));
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gameStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = 0;
+        var manifest = new PackMods();
+        for (var i = 0; i < 6; i++)
+        {
+            var name = $"Test{i}.dll";
+            manifest.Dll.Add(name, new PackModInfo { File = name, Type = "preload",
+                Info = new PackModSource { Source = "github.com/Author/Test", ReleaseTag = "v1.0.0" } });
+        }
+        var config = Directory.CreateDirectory(PathIn("payload/config/BedrockBoot2")).FullName;
+        var mods = new IntegrationMods(new IntegrationArchive(), _root.FullName, config, linked.Token,
+            downloadFile: async (_, file, token) =>
+            {
+                await gameStarted.Task.WaitAsync(token);
+                if (Interlocked.Increment(ref started) == 4) ready.TrySetResult();
+                await finish.Task.WaitAsync(token);
+                await File.WriteAllTextAsync(file, "stub", token);
+            });
+        var run = IntegrationInstaller.InstallParallelAsync(async (progress, ct) =>
+        {
+            gameStarted.SetResult();
+            progress.Report(new IntegrationProgress(30, "game"));
+            await finish.Task.WaitAsync(ct);
+            return Instance();
+        }, progress => mods.RestoreAsync(new(), manifest, new(), PathIn("instance"), Export().Info.VersionInfo, progress),
+            _progress, linked);
+        try
+        {
+            await ready.Task.WaitAsync(linked.Token);
+            Assert.Equal(4, started);
+            Assert.False(run.IsCompleted);
+            var manager = Models.Global.GlobalModel.TaskManager;
+            var card = Assert.IsType<TaskInstallLeviModItem>(Assert.Single(manager.Tasks).Item);
+            var list = card.FindControl<StackPanel>("ModProgressList")!;
+            Assert.Equal(6, list.Children.Count);
+            Assert.All(list.Children, row => Assert.IsType<DownloadBar>(Assert.IsType<StackPanel>(row).Children[1]));
+            finish.SetResult();
+            await run;
+            Assert.Equal(6, started);
+            Assert.True(card.IsCompleted);
+            Assert.Equal(100, card.Progress);
+            Assert.Empty(manager.Tasks);
+            Assert.True(_progress.Values.SequenceEqual(_progress.Values.Order()));
+            Assert.Equal(84, _progress.Values.Last());
+        }
+        finally { linked.Cancel(); }
+    }
+
+    [AvaloniaFact]
+    public async Task DependencyAddsRowNotAnotherTaskAndCardCanCancelBatch()
+    {
+        using var cts = new CancellationTokenSource();
+        var manager = Models.Global.GlobalModel.TaskManager;
+        await using (var tasks = new IntegrationModTasks(cts, _progress))
+        {
+            await tasks.RegisterAsync(["One", "Two"]);
+            var card = Assert.IsType<TaskInstallLeviModItem>(Assert.Single(manager.Tasks).Item);
+            await tasks.RegisterAsync(["Two", "Dependency"]);
+            Assert.Same(card, Assert.Single(manager.Tasks).Item);
+            var list = card.FindControl<StackPanel>("ModProgressList")!;
+            Assert.Equal(3, list.Children.Count);
+            tasks.Report("Two", 45, "Shared.Action.Download");
+            tasks.Report("Two", 15, "Task.LeviLamina.Step.Manifest");
+            Assert.Equal(15, card.Progress);
+            Assert.True(card.TryCancel());
+            Assert.True(cts.IsCancellationRequested);
+        }
+        Assert.Empty(manager.Tasks);
+    }
+
+    [Fact]
+    public async Task ParallelFailureWaitsForCancelledSiblingAndKeepsOriginalError()
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        linked.CancelAfter(TimeSpan.FromSeconds(5));
+        var stopped = false;
+        var error = await Assert.ThrowsAsync<IOException>(() => IntegrationInstaller.InstallParallelAsync(
+            async (_, token) =>
+            {
+                try { await Task.Delay(Timeout.Infinite, token); }
+                finally { stopped = true; }
+                return Instance();
+            }, _ => Task.FromException(new IOException("mod failed")), _progress, linked));
+        Assert.True(stopped);
+        Assert.Equal("mod failed", error.Message);
+    }
+
+    [AvaloniaFact]
     public async Task LoaderTaskWaitsForAllDownloadsAndPropagatesCancellationInBothDirections()
     {
         var manager = Models.Global.GlobalModel.TaskManager;
@@ -517,11 +611,11 @@ public sealed class IntegrationPackTests : IDisposable
         using var cts = new CancellationTokenSource();
         var failed = new FakeDownload(d => d.ErrorOccurred("error", "failed", new IOException("registered failed"))) { InstallFolder = _root.FullName };
         var item = new TaskDownloadGameItem(failed, "https://example.com/test");
-        var error = await Assert.ThrowsAsync<IOException>(() => item.RunForPackAsync(PathIn("stage"), _progress, cts.Token));
+        var error = await Assert.ThrowsAsync<IOException>(() => item.RunForPackAsync(_progress, cts.Token));
         Assert.Equal("registered failed", error.Message);
         var cancelled = new FakeDownload(_ => cts.Cancel()) { InstallFolder = _root.FullName };
         item = new TaskDownloadGameItem(cancelled, "https://example.com/test");
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => item.RunForPackAsync(PathIn("stage"), _progress, cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => item.RunForPackAsync(_progress, cts.Token));
         Assert.False(item.IsInstallSucceeded);
         Assert.Empty(Models.Global.GlobalModel.TaskManager.Tasks);
     }
@@ -530,28 +624,38 @@ public sealed class IntegrationPackTests : IDisposable
     public async Task PackWaitsForTheRegisteredGameTaskAndReadsItsInstalledConfig()
     {
         var manager = Models.Global.GlobalModel.TaskManager;
-        var stage = Directory.CreateDirectory(PathIn("stage")).FullName;
-        var instance = Instance("stage");
-        instance.Info.VersionName = "Fake Java";
-        var registered = false;
-        var fake = new FakeDownload(d =>
+        var previous = CoreGlobalModel.Config;
+        try
         {
-            registered = manager.Tasks.Any(t => t.Item is TaskDownloadGameItem);
-            Put("stage/Minecraft.Windows.exe", "stub");
-            Put("stage/config/BedrockBoot2/config.json", JsonSerializer.Serialize(instance));
-        })
-        {
-            InstallFolder = _root.FullName, GameName = instance.Info.VersionName,
-            BuildInfo = new BuildInfo { ID = instance.Info.Version, BuildType = MinecraftBuildTypeVersion.GDK }
-        };
-        var item = new TaskDownloadGameItem(fake, "https://example.com/game");
-        var installed = await item.RunForPackAsync(stage, _progress, TestContext.Current.CancellationToken);
-        Assert.True(registered);
-        Assert.True(item.IsInstallSucceeded);
-        Assert.Equal(stage, installed.VersionPath);
-        Assert.Equal(instance.Info.VersionName, installed.Info.VersionName);
-        Assert.Equal(_root.FullName, installed.VersionsRootPath);
-        Assert.Empty(manager.Tasks);
+            CoreGlobalModel.Config = new ConfigEntity<ConfigEntry>(PathIn("test.json"), false);
+            var instance = Instance("bedrock_versions/Fake Java");
+            instance.Info.VersionName = "Fake Java";
+            Directory.CreateDirectory(PathIn("bedrock_versions"));
+            var registered = false;
+            var fake = new FakeDownload(d =>
+            {
+                registered = manager.Tasks.Any(t => t.Item is TaskDownloadGameItem);
+                var path = Core.Models.Helper.GamePackageInstaller.GetInstallDirectory(d.InstallFolder, d.GameName, d.RequireNewInstance);
+                Assert.Equal(Path.GetFullPath(instance.VersionPath!), path);
+                Put("bedrock_versions/Fake Java/Minecraft.Windows.exe", "stub");
+                Put("bedrock_versions/Fake Java/config/BedrockBoot2/config.json", JsonSerializer.Serialize(instance));
+            })
+            {
+                InstallFolder = _root.FullName, GameName = instance.Info.VersionName,
+                BuildInfo = new BuildInfo { ID = instance.Info.Version, BuildType = MinecraftBuildTypeVersion.GDK }
+            };
+            var item = new TaskDownloadGameItem(fake, "https://example.com/game");
+            var installed = await item.RunForPackAsync(_progress, TestContext.Current.CancellationToken);
+            Assert.True(registered);
+            Assert.True(item.IsInstallSucceeded);
+            Assert.Equal(Path.GetFullPath(instance.VersionPath!), installed.VersionPath);
+            Assert.Equal(instance.Info.VersionName, installed.Info.VersionName);
+            Assert.Equal(_root.FullName, installed.VersionsRootPath);
+            Assert.Empty(manager.Tasks);
+            Assert.Empty(Directory.GetDirectories(_root.FullName, ".mcpint-*"));
+            Assert.Throws<IOException>(() => Core.Models.Helper.GamePackageInstaller.GetInstallDirectory(_root.FullName, instance.Info.VersionName, true));
+        }
+        finally { CoreGlobalModel.Config = previous; }
     }
 
     [AvaloniaFact]
@@ -674,7 +778,7 @@ public sealed class IntegrationPackTests : IDisposable
         public BuildInfo BuildInfo { get; set; } = new();
         public string InstallFolder { get; set; } = "";
         public string GameName { get; set; } = "test";
-        public string? StagingDirectory { get; set; }
+        public bool RequireNewInstance { get; set; }
         public bool IsUsePack { get; set; }
         public bool IsCanInstall { get; set; }
         public VersionConfig GameConfig { get; } = new();

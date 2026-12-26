@@ -45,7 +45,8 @@ public partial class TaskInstallLeviLaminaItem : UserControl, ITaskItem
 
     private TaskInstallLeviLaminaItem(string version) : this()
     {
-        Title = string.Format(I18nManager.Instance["Task.LeviLamina.Title.Version.Format"], version);
+        var format = I18nManager.Instance["Task.LeviLamina.Title.Version.Format"];
+        Title = format.Contains("{0}") ? string.Format(format, version) : $"LeviLamina v{version}";
         CardTitle.Text = Title;
     }
 

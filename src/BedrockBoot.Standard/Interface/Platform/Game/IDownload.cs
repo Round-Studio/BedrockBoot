@@ -30,8 +30,8 @@ public interface IDownload
     string GameName { get; set; }
     bool IsUsePack { get; set; }
 
-    // 整合包可将 GDK 本体暂存到实例列表之外，缓存仍使用原游戏目录。
-    string? StagingDirectory { get; set; }
+    // 整合包仅允许安装到全新实例，下载完成后在落盘前再次检查目标。
+    bool RequireNewInstance { get; set; }
 
     Action<string, DownloadProgressInfo> DownloadProgress { get; set; }
     Action<string, double> MergeProgress { get; set; }

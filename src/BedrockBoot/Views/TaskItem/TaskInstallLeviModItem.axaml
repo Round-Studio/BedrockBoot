@@ -18,9 +18,8 @@
 
             <StackPanel Grid.Column="1" Margin="15,0,10,0"
                         HorizontalAlignment="Stretch">
-                <TextBlock FontSize="16"
-                           Name="CardTitle"
-                           Text="{DynamicResource Task.LeviModInstall.Title}" />
+                <TextBlock FontSize="16" Name="CardTitle" MaxLines="1"
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #CardTitle.Text}" />
 
                 <StackPanel Margin="0,8,0,0"
                             HorizontalAlignment="Stretch"
@@ -33,8 +32,15 @@
                         <transfer:DownloadBar Name="ProgressBar"
                                      IsIndeterminate="True" />
                     </DockPanel>
+                    <StackPanel Name="ModProgressList" Spacing="6" IsVisible="False" Margin="0,8,0,0" />
                 </StackPanel>
             </StackPanel>
+            <Button Name="CancelButton" Grid.Column="2" Width="32" Height="32" IsVisible="False"
+                    Click="Cancel_OnClick" ToolTip.Tip="{DynamicResource MainWindow.Common.Cancel}"
+                    AutomationProperties.Name="{DynamicResource MainWindow.Common.Cancel}">
+                <onePointControls:FontIcon Glyph="&#xE711;" FontSize="16"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+            </Button>
         </Grid>
     </items:BorderCard>
 </UserControl>

@@ -17,7 +17,10 @@
  */
 
 using System;
+using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Interactivity;
+using BedrockBoot.Standard.Entity.Progress;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using BedrockBoot.Models.Global;
@@ -35,10 +38,10 @@ namespace BedrockBoot.Views.TaskItem;
 /// </summary>
 public partial class TaskInstallLeviModItem : UserControl, ITaskItem
 {
-    private readonly string _instanceRootPath;
-    private readonly string _installString;
-    private readonly string _manifestUrl;
-    private readonly string _displayName;
+    private readonly string _instanceRootPath = "";
+    private readonly string _installString = "";
+    private readonly string _manifestUrl = "";
+    private readonly string _displayName = "";
     private LipClient? _client;
     private bool _failed;
 
@@ -135,9 +138,51 @@ public partial class TaskInstallLeviModItem : UserControl, ITaskItem
         }));
     }
 
+    private CancellationTokenSource? _packCancellation;
+
+    internal static TaskInstallLeviModItem CreateForPack(CancellationTokenSource cancellation)
+    {
+        var item = new TaskInstallLeviModItem
+        {
+            _packCancellation = cancellation,
+            Title = I18nManager.Instance["Integration.Mods"],
+            StatusText = I18nManager.Instance["Integration.Queued"],
+            IsIndeterminate = true
+        };
+        item.CardTitle.Text = item.Title;
+        item.CancelButton.IsVisible = item.ModProgressList.IsVisible = true;
+        return item;
+    }
+
+    internal void UpdatePackProgress(double value, string status, bool finished = false)
+    {
+        if (IsCompleted) return;
+        Progress = Math.Clamp(value, 0, 100);
+        StatusText = status;
+        ProgressText.Text = $"{Progress:F0}%";
+        ProgressBar.IsIndeterminate = IsIndeterminate = false;
+        ProgressBar.Value = Progress;
+        if (finished)
+        {
+            IsCompleted = true;
+            CancelButton.IsEnabled = false;
+            _packCancellation = null;
+        }
+        ProgressUpdated?.Invoke(this);
+    }
+
+    private void Cancel_OnClick(object? sender, RoutedEventArgs e) => TryCancel();
+
+    public bool TryCancel()
+    {
+        if (_packCancellation == null || _packCancellation.IsCancellationRequested || IsCompleted) return false;
+        _packCancellation.Cancel();
+        return true;
+    }
+
     public double Progress { get; set; }
-    public string StatusText { get; set; }
-    public string Title { get; set; }
+    public string StatusText { get; set; } = "";
+    public string Title { get; set; } = "";
     public bool IsCompleted { get; set; }
     public bool IsIndeterminate { get; set; }
     public event Action<ITaskItem>? ProgressUpdated;

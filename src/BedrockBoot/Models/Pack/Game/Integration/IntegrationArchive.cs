@@ -79,9 +79,10 @@ internal sealed class IntegrationArchive
             if (!seen.Add(path) || (entry.ExternalAttributes & 0xF0000000) == 0xA0000000 ||
                 (entry.ExternalAttributes & (int)FileAttributes.ReparsePoint) != 0 || directory && entry.Length != 0)
                 throw Invalid(path);
-            if (--_entriesLeft < 0 || entry.Length < 0 || entry.Length > _bytesLeft)
+            // 多个模组各自解压独立 ZIP，但共用整合包的展开预算。
+            if (Interlocked.Decrement(ref _entriesLeft) < 0 || entry.Length < 0 ||
+                Interlocked.Add(ref _bytesLeft, -entry.Length) < 0)
                 throw new InvalidDataException(I18nManager.Instance["Integration.Limit"]);
-            _bytesLeft -= entry.Length;
             if (!directory) result.Add(path, entry);
         }
         return result;
@@ -116,7 +117,8 @@ internal sealed class IntegrationArchive
         return png?.ToArray() ?? throw new InvalidDataException(I18nManager.Instance["Integration.Image"]);
     }
 
-    internal static async Task ExtractAsync(ZipArchiveEntry entry, string file, CancellationToken token)
+    internal static async Task ExtractAsync(ZipArchiveEntry entry, string file, CancellationToken token,
+        Action<double>? progress = null)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         await using var output = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
@@ -131,17 +133,42 @@ internal sealed class IntegrationArchive
                 if (count > entry.Length - output.Position) throw Invalid(entry.FullName);
                 crc.Update(new ArraySegment<byte>(buffer, 0, count));
                 await output.WriteAsync(buffer.AsMemory(0, count), token);
+                progress?.Invoke((double)output.Position / entry.Length);
             }
             if (output.Position != entry.Length || crc.Value != entry.Crc32) throw Invalid(entry.FullName);
         }
         finally { ArrayPool<byte>.Shared.Return(buffer); }
     }
 
-    internal async Task ExtractZipAsync(string file, string directory, CancellationToken token)
+    internal static Action<double> Throttle(Action<double> report)
+    {
+        long next = 0;
+        return value =>
+        {
+            var now = Environment.TickCount64;
+            if (value < 1 && now < next) return;
+            next = now + 80;
+            report(value);
+        };
+    }
+
+    internal Task ExtractZipAsync(string file, string directory, CancellationToken token) =>
+        ExtractZipAsync(file, directory, token, null);
+
+    internal async Task ExtractZipAsync(string file, string directory, CancellationToken token, Action<double>? report)
     {
         using var archive = ZipFile.OpenRead(file);
-        foreach (var (name, entry) in Index(archive, token))
-            await ExtractAsync(entry, Path.Combine(directory, name), token);
+        var entries = Index(archive, token);
+        var total = Math.Max(1, entries.Values.Sum(e => e.Length));
+        long done = 0;
+        var update = report == null ? null : Throttle(report);
+        foreach (var (name, entry) in entries)
+        {
+            await ExtractAsync(entry, Path.Combine(directory, name), token,
+                update == null ? null : fraction => update((done + fraction * entry.Length) / total));
+            done += entry.Length;
+        }
+        update?.Invoke(1);
     }
 
     internal static int[]? Numbers(string? text)

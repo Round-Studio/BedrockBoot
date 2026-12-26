@@ -77,9 +77,16 @@ public partial class DesktopThumbnailWindow : Window
 
         _owner = owner;
         AttachOwner();
+
+        // 显示前先缓存 owner 句柄并同步矩形，避免以默认/0 尺寸创建渲染目标
+        var handle = owner.TryGetPlatformHandle();
+        if (handle != null)
+            _ownerHwnd = handle.Handle;
+
+        SyncPositionAndSize();
         Show();
 
-        // 窗口显示后立即执行一次位置/大小同步和 Z 序设定
+        // 窗口显示后立即再校一次位置/大小同步和 Z 序设定
         Dispatcher.UIThread.Post(() =>
         {
             SyncPositionAndSize();
@@ -136,6 +143,33 @@ public partial class DesktopThumbnailWindow : Window
 
             // Win10 / Win11 自适应圆角
             WindowHelper.ApplySystemCornerPreference(_myHwnd);
+        }
+
+        // 让 Avalonia 内部缓存的窗口位置/尺寸与原生矩形对齐，
+        // 防止 Avalonia 在后续状态变化时用旧缓存"反扑"重设窗口
+        SyncManagedState();
+    }
+
+    /// <summary>
+    /// 把原生矩形回写到 Avalonia 的 Window 状态，保持两侧一致。
+    /// </summary>
+    private void SyncManagedState()
+    {
+        if (_ownerHwnd == IntPtr.Zero || _myHwnd == IntPtr.Zero)
+            return;
+
+        if (!WindowHelper.GetWindowRect(_ownerHwnd, out var rect))
+            return;
+
+        try
+        {
+            Position = new PixelPoint(rect.Left, rect.Top);
+            Width = rect.Width;
+            Height = rect.Height;
+        }
+        catch
+        {
+            // 窗口尚未完全初始化时忽略，下一轮定时同步会再对齐
         }
     }
 

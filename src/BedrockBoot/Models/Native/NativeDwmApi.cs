@@ -47,6 +47,11 @@ public static class NativeDwmApi
         if (hwnd == IntPtr.Zero)
             return false;
 
+        // DWMWA_SYSTEMBACKDROP_TYPE 是 Win11 22H2 (build 22621) 起才有的属性，
+        // 旧系统上调了也只会静默失败，改走 SetWindowCompositionAttribute 路径
+        if (Environment.OSVersion.Version.Build < 22621)
+            return SetLegacyBackdrop(hwnd, backdropType);
+
         int value = (int)backdropType;
         int result = DwmSetWindowAttribute(
             hwnd,
@@ -55,6 +60,71 @@ public static class NativeDwmApi
             sizeof(int));
 
         return result == 0;
+    }
+
+    private const int ACCENT_DISABLED                   = 1;
+    private const int ACCENT_ENABLE_ACRYLICBLURBEHIND   = 4;
+    private const int ACCENT_ENABLE_TRANSPARENTGRADIENT = 6;
+    private const int WCA_ACCENT_POLICY                 = 19;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AccentPolicy
+    {
+        public int AccentState;
+        public int AccentFlags;
+        public uint GradientColor;
+        public int AnimationId;
+    }
+
+    [DllImport("user32.dll", PreserveSig = true)]
+    private static extern int SetWindowCompositionAttribute(
+        IntPtr hwnd,
+        ref WindowCompositionAttributeData data);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowCompositionAttributeData
+    {
+        public int Attribute;
+        public IntPtr Data;
+        public int SizeOfData;
+    }
+
+    /// <summary>
+    /// Win10 兼容的背景效果：Acrylic 走 SetWindowCompositionAttribute，
+    /// 其余（None/Auto）直接关掉 accent。
+    /// </summary>
+    private static bool SetLegacyBackdrop(IntPtr hwnd, DwmSystemBackdropType backdropType)
+    {
+        int accentState = backdropType switch
+        {
+            DwmSystemBackdropType.Acrylic => ACCENT_ENABLE_ACRYLICBLURBEHIND,
+            DwmSystemBackdropType.Auto => ACCENT_ENABLE_TRANSPARENTGRADIENT,
+            _ => ACCENT_DISABLED
+        };
+
+        var policy = new AccentPolicy
+        {
+            AccentState = accentState,
+            AccentFlags = 2,
+            GradientColor = 0x01000000  // A=1，亚克力底色近乎全透明
+        };
+
+        IntPtr ptr = Marshal.AllocHGlobal(Marshal.SizeOf<AccentPolicy>());
+        try
+        {
+            Marshal.StructureToPtr(policy, ptr, false);
+            var data = new WindowCompositionAttributeData
+            {
+                Attribute = WCA_ACCENT_POLICY,
+                Data = ptr,
+                SizeOfData = Marshal.SizeOf<AccentPolicy>()
+            };
+            return SetWindowCompositionAttribute(hwnd, ref data) != 0;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(ptr);
+        }
     }
 
     public static bool SetImmersiveDarkMode(IntPtr hwnd, bool isDarkMode)

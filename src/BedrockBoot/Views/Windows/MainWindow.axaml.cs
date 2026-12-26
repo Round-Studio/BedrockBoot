@@ -356,6 +356,17 @@ public partial class MainWindow : Window
                     if (!style.IsUseThemePack || style.SelectThemePackHash != packHash)
                         return;
 
+                    // 主题包只提供图片背景与主题色；用户选了非图片背景模式时，
+                    // 交给 UpdateBack 按当前 StyleType 处理，否则会永远被图片覆盖
+                    App.LoadColor(packConfig.ThemeColor, packConfig.ThemeType);
+
+                    if (style.StyleType is not (StyleType.Image or StyleType.Default))
+                    {
+                        ReSetBackground();
+                        UpdateBack();
+                        return;
+                    }
+
                     ReSetBackground();
                     BackgroundView.ApplyImageBackground(new StyleConfig
                     {
@@ -367,9 +378,6 @@ public partial class MainWindow : Window
                         StyleType = StyleType.Image
                     });
                     BackgroundView.IsVisible = true;
-
-                    App.LoadColor(packConfig.ThemeColor,
-                        packConfig.ThemeType);
                 });
             });
         }

@@ -38,7 +38,7 @@ public partial class TaskDownloadProtonItem : UserControl, ITaskItem
     private readonly ProtonInfo _info;
     private readonly InstallInfo _installInfo;
     
-    public Action? CallBack { get; set; }
+    public Action<bool>? CallBack { get; set; }
     private double _taskProgress;
     private string _taskStatusText = "";
     private string _taskTitle = "";
@@ -78,20 +78,35 @@ public partial class TaskDownloadProtonItem : UserControl, ITaskItem
     {
         Task.Run(async () =>
         {
-            await ProtonCore.InstallProton(_info, _installInfo, new Progress<DownloadProgress>(p =>
+            try
             {
-                ReportProgress(p.ProgressPercentage, $"{p.Message} ({p.ProgressPercentage:F2} %)");
-                Dispatcher.UIThread.InvokeAsync(() =>
+                await ProtonCore.InstallProton(_info, _installInfo, new Progress<DownloadProgress>(p =>
                 {
-                    ProgressText.Text = $"{p.Message} ({p.ProgressPercentage:F2} %)";
-                    ProgressBar.IsIndeterminate = false;
-                    if (p.Message == ProtonCore.DownloadStatus) ProgressBar.Update(p);
-                    else ProgressBar.Value = p.ProgressPercentage;
-                });
-            }));
+                    ReportProgress(p.ProgressPercentage, $"{p.Message} ({p.ProgressPercentage:F2} %)");
+                    Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        ProgressText.Text = $"{p.Message} ({p.ProgressPercentage:F2} %)";
+                        ProgressBar.IsIndeterminate = false;
+                        if (p.Message == ProtonCore.DownloadStatus) ProgressBar.Update(p);
+                        else ProgressBar.Value = p.ProgressPercentage;
+                    });
+                }));
 
-            ReportProgress(100, I18nManager.Instance["Task.Proton.Status.Completed"]);
-            Dispatcher.UIThread.Invoke(CallBack!);
+                ReportProgress(100, I18nManager.Instance["Task.Proton.Status.Completed"]);
+            }
+            catch (Exception ex)
+            {
+                Dispatcher.UIThread.Invoke(() =>
+                {
+                    CallBack?.Invoke(false);
+                    GlobalModel.MainWindow.Notice.AddNotice(new NoticeInfo
+                    {
+                        Title = Title, Message = ex.Message, NoticeType = NoticeType.Error
+                    });
+                });
+                return;
+            }
+            Dispatcher.UIThread.Invoke(() => CallBack?.Invoke(true));
         });
     }
 
@@ -112,9 +127,9 @@ public partial class TaskDownloadProtonItem : UserControl, ITaskItem
         var body = new TaskDownloadProtonItem(info, installInfo);
         var tuid = GlobalModel.TaskManager.AddTask(body);
 
-        body.CallBack = () =>
+        body.CallBack = succeeded =>
         {
-            GlobalModel.TaskManager.RemoveTask(tuid);
+            GlobalModel.TaskManager.RemoveTask(tuid, succeeded);
             GameProton.UpdateList?.Invoke();
         };
         body.Install();

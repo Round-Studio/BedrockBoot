@@ -106,7 +106,7 @@ public partial class TaskUpdateInstanceItem : UserControl, ITaskItem
         HasShareData = DetectShareData();
     }
 
-    public void Start(Action completed)
+    public void Start(Action<bool> completed)
     {
         CardTitle.Text = _taskTitle;
         HasShareData = DetectShareData();
@@ -159,7 +159,7 @@ public partial class TaskUpdateInstanceItem : UserControl, ITaskItem
                     ReportProgress(100, I18nManager.Instance["Task.InstanceUpdate.Status.Completed"]);
                 }
             });
-            completed?.Invoke();
+            completed?.Invoke(!_updateFailed);
         });
     }
 

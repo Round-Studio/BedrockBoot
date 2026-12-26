@@ -116,6 +116,7 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
         if (names.Count > 0)
             await File.WriteAllBytesAsync(Path.Combine(_ll, "config.json"),
                 JsonSerializer.SerializeToUtf8Bytes(new LeviLaminaLoaderConfig { IsEnable = settings.LeviEnabled ?? true }, Json), token);
+        tasks.MarkSucceeded();
 
         // 只有外层 ZIP 共用同一文件流；模组网络请求和各自发布包的解压均不占这个锁。
         async Task ExtractPackEntry(ZipArchiveEntry entry, string file, Action<double> report)
@@ -144,7 +145,7 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
                     tasks.Transfer(mod.File, "Shared.Action.Download", 1, 95));
             }
             if (new FileInfo(file).Length == 0) throw Missing(mod.File);
-            tasks.Report(mod.File, 100, "Task.LeviModInstall.Status.Completed");
+            tasks.Complete(mod.File);
         }
 
         async Task InstallLeviMod(PackLeviMod mod)
@@ -162,7 +163,7 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
             var manifest = Local(dir);
             if (mod.Info != null && ValidRepo(mod.Info.Source))
                 await LeviLaminaModsUpdater.WriteSourceJsonAsync(dir, manifest, new LeviModEntry { Id = mod.Info.Source, Name = manifest.Name });
-            tasks.Report(mod.Name, 100, "Task.LeviModInstall.Status.Completed");
+            tasks.Complete(mod.Name);
         }
 
         async Task ApplyFiles(PackLeviMod mod, bool overlay)
@@ -374,7 +375,7 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
         if (depth > 0)
         {
             await LeviLaminaModsUpdater.WriteSourceJsonAsync(to, local, detail);
-            _tasks.Report(display, 100, "Task.LeviModInstall.Status.Completed");
+            _tasks.Complete(display);
         }
     }
 }

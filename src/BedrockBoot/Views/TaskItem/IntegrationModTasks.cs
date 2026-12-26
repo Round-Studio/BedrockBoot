@@ -43,6 +43,9 @@ internal sealed class IntegrationModTasks(CancellationTokenSource cancellation, 
     private string? _id;
     private double _sum;
     private bool _closed;
+    private bool _succeeded;
+
+    public void MarkSucceeded() => _succeeded = true;
 
     internal async Task RegisterAsync(IEnumerable<string> names)
     {
@@ -75,7 +78,9 @@ internal sealed class IntegrationModTasks(CancellationTokenSource cancellation, 
         });
     }
 
-    internal void Report(string name, double percent, string key, DownloadProgress? transfer = null)
+    internal void Complete(string name) => Report(name, 100, "Task.LeviModInstall.Status.Completed", completed: true);
+
+    internal void Report(string name, double percent, string key, DownloadProgress? transfer = null, bool completed = false)
     {
         void Update()
         {
@@ -83,7 +88,8 @@ internal sealed class IntegrationModTasks(CancellationTokenSource cancellation, 
             if (row.Value >= 100 || percent < row.Value) return;
             _sum += percent - row.Value;
             row.Value = percent;
-            row.Percent.Text = $"{percent:F0}%";
+            if (completed) TaskSuccessCard.CompleteRow(row.Percent);
+            else row.Percent.Text = $"{percent:F0}%";
             var status = I18nManager.Instance[key];
             if (row.Status.Text != status)
             {
@@ -115,11 +121,11 @@ internal sealed class IntegrationModTasks(CancellationTokenSource cancellation, 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             _closed = true;
-            var success = !cancellation.IsCancellationRequested && _rows.Values.All(r => r.Value >= 100);
+            var success = _succeeded && !cancellation.IsCancellationRequested;
             var key = success ? "Task.LeviModInstall.Status.Completed" : cancellation.IsCancellationRequested
                 ? "Integration.Cancelled" : "Download.Mgr.Status.Failed";
             _card!.UpdatePackProgress(success ? 100 : _card.Progress, I18nManager.Instance[key], true);
-            GlobalModel.TaskManager.RemoveTask(_id);
+            GlobalModel.TaskManager.RemoveTask(_id, success);
         });
     }
 }

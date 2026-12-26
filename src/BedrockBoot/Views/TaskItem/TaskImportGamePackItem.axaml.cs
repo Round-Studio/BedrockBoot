@@ -44,6 +44,7 @@ public partial class TaskImportGamePackItem : UserControl, ITaskItem
     {
         PackFile = packFile;
         InstallName = installName;
+        _taskTitle = installName;
         InstallFolder = installFolder;
         GDKGameType = type;
         IsGDKUnknownBuildType = knowGameType;
@@ -79,7 +80,7 @@ public partial class TaskImportGamePackItem : UserControl, ITaskItem
         ProgressUpdated?.Invoke(this);
     }
 
-    public async Task Install(Action? installed = null)
+    public async Task<bool> Install(Action? installed = null)
     {
         var body = new PackInstaller(PackFile)
         {
@@ -115,8 +116,9 @@ public partial class TaskImportGamePackItem : UserControl, ITaskItem
         try
         {
             await body.Install(InstallFolder, InstallName, token);
-            if (!token.IsCancellationRequested)
-                _ = BedrockBoot.Models.Helper.StorageRefresh.InstalledAsync(InstallFolder, InstallName);
+            if (token.IsCancellationRequested) return false;
+            _ = BedrockBoot.Models.Helper.StorageRefresh.InstalledAsync(InstallFolder, InstallName);
+            return true;
         }
         catch (Exception e)
         {
@@ -139,6 +141,7 @@ public partial class TaskImportGamePackItem : UserControl, ITaskItem
                     CloseButtonText = I18nManager.Instance["MainWindow.Common.Confirm"]
                 });
             });
+            return false;
         }
     }
 
@@ -147,14 +150,15 @@ public partial class TaskImportGamePackItem : UserControl, ITaskItem
     {
         var body = new TaskImportGamePackItem(packFile, installFolder, installName, type, knowGameTypeCheckBox);
         var tuid = GlobalModel.TaskManager.AddTask(body);
+        var succeeded = false;
 
         try
         {
-            await body.Install();
+            succeeded = await body.Install();
         }
         finally
         {
-            GlobalModel.TaskManager.RemoveTask(tuid);
+            GlobalModel.TaskManager.RemoveTask(tuid, succeeded);
         }
     }
 

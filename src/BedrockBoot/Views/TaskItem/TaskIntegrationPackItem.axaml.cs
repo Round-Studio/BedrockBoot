@@ -73,6 +73,7 @@ public partial class TaskIntegrationPackItem : UserControl, ITaskItem
     {
         var manager = GlobalModel.TaskManager;
         var id = manager.AddTask(this);
+        var succeeded = false;
         try
         {
             ShowNotice(NoticeType.Info);
@@ -80,6 +81,8 @@ public partial class TaskIntegrationPackItem : UserControl, ITaskItem
             var progress = new Progress<IntegrationProgress>(UpdateProgress);
             var token = _cts.Token;
             await Task.Run(() => work(progress, token), token);
+            token.ThrowIfCancellationRequested();
+            succeeded = true;
 
             MainProgressBar.Value = Progress = 100;
             ProgressText.Text = StatusText = Localizer.Get(export ? "Instance.Pack.Export.Success" : "Task.IntegrationPack.Status.Completed");
@@ -111,7 +114,7 @@ public partial class TaskIntegrationPackItem : UserControl, ITaskItem
             CancelButton.IsEnabled = false;
             MainProgressBar.IsIndeterminate = IsIndeterminate = false;
             ProgressUpdated?.Invoke(this);
-            manager.RemoveTask(id);
+            manager.RemoveTask(id, succeeded);
             _cts.Dispose();
         }
 

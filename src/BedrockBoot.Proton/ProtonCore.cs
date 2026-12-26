@@ -90,7 +90,7 @@ public class ProtonCore
               new FileInfo(filePath).Length == info.ReleaseSize))
         {
             var downloader = new GithubFilesDownloader();
-            await downloader.DownloadAsync(url, filePath,
+            var downloaded = await downloader.DownloadAsync(url, filePath,
                 new Progress<DownloadProgress>(p => progress?.Report(new DownloadProgress()
                 {
                     BytesPerSecond = p.BytesPerSecond,
@@ -100,6 +100,7 @@ public class ProtonCore
                     Segments = p.Segments,
                     TotalBytes = p.TotalBytes
                 })));
+            if (!downloaded) throw new IOException(Path.GetFileName(filePath));
         }
 
         var unZipPath = Path.Combine(PathsList.TempPath,
@@ -166,7 +167,7 @@ public class ProtonCore
         if (allFiles.Length == 0)
         {
             progress?.Report(new DownloadProgress { Message = "没有找到需要复制的文件", TotalBytes = totalFiles });
-            return;
+            throw new InvalidDataException(sourcePath);
         }
     
         var sourceBasePath = sourcePath.TrimEnd(Path.DirectorySeparatorChar);
@@ -221,5 +222,6 @@ public class ProtonCore
             throw new Exception("无法启动 tar 进程。");
 
         process.WaitForExit();
+        if (process.ExitCode != 0) throw new InvalidDataException($"tar: {process.ExitCode}");
     }
 }

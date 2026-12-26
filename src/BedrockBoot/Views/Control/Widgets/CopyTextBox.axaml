@@ -13,7 +13,7 @@
                 Width="32" Height="32"
                 DockPanel.Dock="Right"
                 Click="CopyButton_Click">
-            <onePointControls:FontIcon Glyph="&#xE8C8;" />
+            <onePointControls:FontIcon x:Name="CopyIcon" Glyph="&#xE8C8;" />
         </Button>
         <TextBox x:Name="MainTextBox"
                  DockPanel.Dock="Left"

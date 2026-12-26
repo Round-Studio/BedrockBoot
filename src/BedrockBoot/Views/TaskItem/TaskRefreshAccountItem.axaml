@@ -15,7 +15,7 @@
     <items:BorderCard>
         <Grid ColumnDefinitions="Auto,*,Auto">
             <onePointControls:FontIcon Grid.Column="0"
-                                       Glyph="&#xE72C;"
+                                       Name="RefreshIcon" Glyph="&#xE72C;"
                                        VerticalAlignment="Top"
                                        Margin="4,4,0,0"
                                        FontSize="28">

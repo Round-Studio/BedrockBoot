@@ -38,6 +38,7 @@ using BedrockBoot.Views.Control.Items;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DialogContent.Install;
 using BedrockBoot.Views.DrawContent;
+using BedrockBoot.Views.Helper;
 using BedrockBoot.Views.TaskItem;
 using BedrockBoot.Standard.Core;
 using BedrockLauncher.Core;
@@ -61,16 +62,20 @@ public partial class MainManager : BedrockBootPage
 
     private string SearchKey = "";
 
-    public MainManager()
+    public MainManager() : this(null)
     {
         Instance = this;
-        InitializeComponent();
-
         UpdateUI();
 
 #if RELEASE
         ImportGameBtn.IsVisible = BedrockBoot.Models.Global.GlobalModel.FunctionOption.IsEnableImportGamePack;
 #endif
+    }
+
+    internal MainManager(IReadOnlyList<VersionConfig>? initialGames)
+    {
+        InitializeComponent();
+        if (initialGames != null) ShowGameList(initialGames, animate: false);
     }
 
     private static I18nManager i18n => I18nManager.Instance;
@@ -259,7 +264,9 @@ public partial class MainManager : BedrockBootPage
         }
     }
 
-    public void UpdateGameList(bool syncHomepage = true)
+    public void UpdateGameList(bool syncHomepage = true) => UpdateGameList(syncHomepage, animate: false);
+
+    private void UpdateGameList(bool syncHomepage, bool animate)
     {
         // 扫描放后台：搜索、筛选、目录切换、文件监视都汇聚到这条入口，
         // 同步全盘扫描会把 UI 线程卡到扫描结束（打字一个键卡一次）。
@@ -269,7 +276,7 @@ public partial class MainManager : BedrockBootPage
 
         if (configData.GameFolders.Count == 0)
         {
-            ShowNoGamesUI(true);
+            ShowGameList([], animate);
             return;
         }
 
@@ -320,12 +327,12 @@ public partial class MainManager : BedrockBootPage
                 else if (filter == GameFolderFilterType.PlayTimeDesc)
                     filteredConfigs.Sort((a, b) => -a.PlayerData.TotalPlayTime.CompareTo(b.PlayerData.TotalPlayTime));
 
-                Dispatcher.UIThread.Post(() => ApplyGameList(generation, filteredConfigs, syncHomepage));
+                Dispatcher.UIThread.Post(() => ApplyGameList(generation, filteredConfigs, syncHomepage, animate));
             }
             catch (Exception ex)
             {
                 Console.WriteLine($@"扫描实例列表失败: {ex.Message}");
-                Dispatcher.UIThread.Post(() => ApplyGameList(generation, null, syncHomepage));
+                Dispatcher.UIThread.Post(() => ApplyGameList(generation, null, syncHomepage, animate: false));
             }
         });
     }
@@ -335,7 +342,7 @@ public partial class MainManager : BedrockBootPage
     ///     代号不是最新的直接丢弃，避免旧结果盖回新结果。
     ///     <paramref name="syncHomepage" />：搜索/筛选只重排本页列表，不需要联动主页下拉。
     /// </summary>
-    private void ApplyGameList(int generation, List<VersionConfig>? filteredConfigs, bool syncHomepage = true)
+    private void ApplyGameList(int generation, List<VersionConfig>? filteredConfigs, bool syncHomepage, bool animate)
     {
         if (generation != _listGeneration) return; // 已被更新的刷新取代
 
@@ -349,32 +356,18 @@ public partial class MainManager : BedrockBootPage
             return;
         }
 
-        var gameItems = new List<Avalonia.Controls.Control>(filteredConfigs.Count);
-        foreach (var config in filteredConfigs)
-            gameItems.Add(new GameItem(config));
-
-        GameScro.ItemsSource = null;
-
-        if (gameItems.Count > 0)
-        {
-            GameScro.ItemsSource = gameItems;
-            GamesLoad.IsVisible = false;
-            GameScro.IsVisible = true;
-            GamesNull.IsVisible = false;
-        }
-        else
-        {
-            GamesLoad.IsVisible = false;
-            GameScro.IsVisible = false;
-            GamesNull.IsVisible = true;
-        }
+        ShowGameList(filteredConfigs, animate);
     }
 
-    private void ShowNoGamesUI(bool isNullBecauseNoFolder)
+    private void ShowGameList(IReadOnlyList<VersionConfig> games, bool animate)
     {
+        // 只传数据；由虚拟面板按视口创建、复用模板中的 GameItem。
+        GameScro.ItemsSource = games;
+        var hasGames = games.Count > 0;
         GamesLoad.IsVisible = false;
-        GameScro.IsVisible = false;
-        GamesNull.IsVisible = true;
+        GameScro.IsVisible = hasGames;
+        GamesNull.IsVisible = !hasGames;
+        if (animate) UiMotion.Enter(hasGames ? GameScro : GamesNull);
     }
 
     private void AddFolderBtn_OnClick(object? sender, RoutedEventArgs e)
@@ -413,14 +406,15 @@ public partial class MainManager : BedrockBootPage
             if (oldIndex >= 0 && oldIndex < GlobalModel.Config.Data.GameFolders.Count)
                 SaveFilterToFolder(GlobalModel.Config.Data.GameFolders[oldIndex]);
 
-            SearchBox.Text = "";
+            _searchDebounce?.Stop();
             SearchKey = "";
+            SearchBox.Text = "";
 
             GlobalModel.Config.Data.GameFolderSelIndex = FolderList.SelectedIndex;
             SyncFilterFromFolder();
             GlobalModel.Config.Save();
             InitializeConfigWatcher();
-            UpdateGameList();
+            UpdateGameList(syncHomepage: true, animate: true);
             PlatformCore.JumpList!.ConfigureJumpList();
         }
     }
@@ -494,7 +488,10 @@ public partial class MainManager : BedrockBootPage
 
     private void SearchBox_OnTextChanged(object? sender, TextChangedEventArgs e)
     {
-        SearchKey = SearchBox.Text?.Trim() ?? "";
+        // 切目录时程序清空搜索框，延迟送达的 TextChanged 不应覆盖该次刷新。
+        var key = SearchBox.Text?.Trim() ?? "";
+        if (key == SearchKey) return;
+        SearchKey = key;
 
         // 防抖：停顿 200ms 才真正扫描，避免每个按键都发起一次全盘读取
         if (_searchDebounce == null)
@@ -523,15 +520,20 @@ public partial class MainManager : BedrockBootPage
             if (configData.GameFolderSelIndex < 0 || configData.GameFolderSelIndex >= configData.GameFolders.Count)
                 return;
 
-            if (GameFilterSel?.SelectedItem is ComboBoxItem { Tag: { } tag } &&
-                Enum.TryParse<GameFolderFilterType>(tag.ToString(), out var parsed))
-                configData.GameFolders[configData.GameFolderSelIndex].GameFolderFilter = parsed;
+            var folder = configData.GameFolders[configData.GameFolderSelIndex];
+            if (GameFilterSel?.SelectedItem is not ComboBoxItem { Tag: { } tag } ||
+                !Enum.TryParse<GameFolderFilterType>(tag.ToString(), out var parsed) ||
+                folder.GameFolderFilter == parsed)
+                return; // 切目录同步已记忆的筛选器时不再重复扫描
+
+            folder.GameFolderFilter = parsed;
 
             // 过滤器是按目录记忆的，改动后必须落盘，否则重启/刷新就丢
             GlobalModel.Config.Save();
 
-            // 过滤只重排管理页列表，主页下拉展示全量实例，不必联动
-            UpdateGameList(syncHomepage: false);
+            // 本次扫描已包含当前搜索词，无需再由计时器发起第二次刷新。
+            _searchDebounce?.Stop();
+            UpdateGameList(syncHomepage: false, animate: true);
         }
     }
 

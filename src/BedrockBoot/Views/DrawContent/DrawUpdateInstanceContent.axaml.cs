@@ -158,7 +158,7 @@ public partial class DrawUpdateInstanceContent : UserControl
 
             var taskItem = new TaskUpdateInstanceItem(_versionConfig, _selectedBuildInfo!, selectedUrl);
             var tuid = GlobalModel.TaskManager.AddTask(taskItem);
-            taskItem.Start(() => GlobalModel.TaskManager.RemoveTask(tuid));
+            taskItem.Start(succeeded => GlobalModel.TaskManager.RemoveTask(tuid, succeeded));
         }
     }
 

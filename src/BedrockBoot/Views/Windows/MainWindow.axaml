@@ -46,11 +46,11 @@
                         <Grid.Transitions>
                             <Transitions>
                                 <EffectTransition Property="Effect"
-                                                  Duration="0:0:0.58"
-                                                  Easing="QuinticEaseOut" />
+                                                  Duration="0:0:0.26"
+                                                  Easing="CubicEaseOut" />
                                 <ThicknessTransition Property="Margin"
-                                                     Easing="ExponentialEaseOut"
-                                                     Duration="0:0:0.58" />
+                                                     Easing="CubicEaseOut"
+                                                     Duration="0:0:0.26" />
                             </Transitions>
                         </Grid.Transitions>
                         <view:AnimationBackground Name="AnimationBackground"
@@ -207,11 +207,11 @@
                         <Grid.Transitions>
                             <Transitions>
                                 <EffectTransition Property="Effect"
-                                                  Duration="0:0:0.58"
-                                                  Easing="QuinticEaseOut" />
+                                                  Duration="0:0:0.26"
+                                                  Easing="CubicEaseOut" />
                                 <ThicknessTransition Property="Margin"
-                                                     Easing="ExponentialEaseOut"
-                                                     Duration="0:0:0.58" />
+                                                     Easing="CubicEaseOut"
+                                                     Duration="0:0:0.26" />
                             </Transitions>
                         </Grid.Transitions>
 
@@ -472,8 +472,8 @@
                         <Grid.Transitions>
                             <Transitions>
                                 <DoubleTransition Property="Opacity"
-                                                  Easing="ExponentialEaseOut"
-                                                  Duration="0:0:0.58" />
+                                                  Easing="CubicEaseOut"
+                                                  Duration="0:0:0.26" />
                             </Transitions>
                         </Grid.Transitions>
                     </Grid>
@@ -556,19 +556,15 @@
                     </items:BorderCard>
 
                     <items:BorderCard Width="480"
-                                      Margin="500,10,-500,10"
+                                      Margin="10"
+                                      RenderTransform="translateX(28px)"
+                                      Opacity="0"
+                                      IsEnabled="False"
+                                      IsHitTestVisible="False"
                                       Name="TaskCard"
                                       Padding="0"
                                       VerticalAlignment="Stretch"
                                       HorizontalAlignment="Right">
-                        <items:BorderCard.Transitions>
-                            <Transitions>
-                                <ThicknessTransition Property="Margin"
-                                                     Easing="ExponentialEaseOut"
-                                                     Duration="0:0:0.58" />
-                            </Transitions>
-                        </items:BorderCard.Transitions>
-
                         <Grid RowDefinitions="Auto,*">
                             <Grid Grid.Row="0"
                                   MinHeight="58">
@@ -603,22 +599,7 @@
                             <ScrollViewer Grid.Row="1"
                                           Name="TaskViewer"
                                           IsVisible="False">
-                                <ListBox Name="TaskList"
-                                         Margin="15,0,15,5"
-                                         Background="Transparent"
-                                         Padding="0">
-                                    <ListBox.Styles>
-                                        <Style Selector="ListBoxItem">
-                                            <Setter Property="Margin" Value="0" />
-                                            <Setter Property="MinHeight" Value="0" />
-                                            <Setter Property="Template">
-                                                <ControlTemplate>
-                                                    <ContentPresenter Content="{TemplateBinding Content}" />
-                                                </ControlTemplate>
-                                            </Setter>
-                                        </Style>
-                                    </ListBox.Styles>
-                                </ListBox>
+                                <StackPanel Name="TaskList" Margin="15,0,15,5" />
                             </ScrollViewer>
                         </Grid>
                     </items:BorderCard>
@@ -649,18 +630,19 @@
                                         Spacing="8">
                                 <Button Classes="NoBorder"
                                         Height="32"
-                                        Padding="10,0"
+                                        Padding="8,0"
                                         Click="TaskBtn_OnClick"
                                         Name="TaskBtn">
                                     <StackPanel Orientation="Horizontal"
                                                 Spacing="8">
-                                        <onePointControls:FontIcon Glyph="&#xE7C4;"
-                                                                   FontSize="12"
-                                                                   HorizontalAlignment="Center"
-                                                                   VerticalAlignment="Center" />
-                                        <TextBlock Text="{DynamicResource MainWindow.Task.CountInfo}"
-                                                   IsVisible="False"
-                                                   Name="TaskInfoText" />
+                                        <Grid Width="16" Height="16">
+                                            <onePointControls:FontIcon Name="TaskIcon" Glyph="&#xE7C4;" FontSize="12"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <onePointControls:FontIcon Name="TaskCheck" Glyph="&#xE73E;" FontSize="16"
+                                                                       IsVisible="False" Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Grid>
+                                        <TextBlock IsVisible="False" Name="TaskInfoText" />
                                     </StackPanel>
                                 </Button>
                                 <Button Classes="NoBorder"

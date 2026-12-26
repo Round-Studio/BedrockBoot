@@ -48,6 +48,7 @@ using BedrockBoot.Standard.Enum;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Standard.Helper;
 using BedrockBoot.Entity;
+using BedrockBoot.Localization;
 using BedrockBoot.Models;
 using BedrockBoot.Models.Account.Microsoft;
 using BedrockBoot.Models.Global;
@@ -67,6 +68,8 @@ using BedrockBoot.Style.Controls;
 using BedrockBoot.Views.Control.Widgets;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DrawContent;
+using BedrockBoot.Views.Helper;
+using BedrockBoot.Views.TaskItem;
 using BedrockBoot.Views.Pages;
 using BedrockBoot.Views.Pages.DownloadPage;
 using BedrockBoot.Views.Pages.DownloadPage.ResultSubPage;
@@ -186,7 +189,9 @@ public partial class MainWindow : Window
             Loaded += (_, _) => MainFrame.NavigateTo(new SetupRoot());
         InitializeWindowBounds();
 
-        GlobalModel.TaskManager.OnChanged = () => Dispatcher.UIThread.Invoke(UpdateTaskUI);
+        _taskItems = new TaskPanelItems(GlobalModel.TaskManager, TaskList, () => IsTaskCardOpen,
+            UpdateTaskUI, ShowTaskCheck);
+        LocalizationContext.Current.Changed += OnTaskLanguageChanged;
         ILauncher.LaunchedBehavior = () => Dispatcher.UIThread.Invoke(RunBehavior);
 
         // SMTC 后台监视：启动时检测外部音乐播放并静音启动器音频，运行期间切歌时弹胶囊通知
@@ -204,7 +209,6 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DropEvent, OnDrop);
 
         InitializeTaskbarProgress();
-        InitRefreshTaskItemTask();
 
         MediaManager.Instance.Volume = (float)Math.Clamp(Core.Global.GlobalModel.Config.Data.MediaVolume, 0.0, 1.0);
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
@@ -225,6 +229,9 @@ public partial class MainWindow : Window
 
         Closed += (_, _) =>
         {
+            LocalizationContext.Current.Changed -= OnTaskLanguageChanged;
+            _taskItems.Dispose();
+            _taskCheckTimer?.Dispose();
             Core.Global.GlobalModel.Config.AfterSave -= OnConfigAfterSave;
             PropertyChanged -= OnSelfPropertyChanged;
         };
@@ -392,46 +399,36 @@ public partial class MainWindow : Window
         }
     }
 
-    public void InitRefreshTaskItemTask()
+    private readonly TaskPanelItems _taskItems;
+    private IDisposable? _taskCheckTimer;
+
+    private void ShowTaskCheck()
     {
-        Task.Run(() =>
+        _taskCheckTimer?.Dispose();
+        TaskIcon.IsVisible = false;
+        TaskCheck.IsVisible = true;
+        UiMotion.Check(TaskCheck);
+        _taskCheckTimer = DispatcherTimer.RunOnce(() =>
         {
-            while (true)
-            {
-                Dispatcher.UIThread.Invoke(UpdateTaskUI);
-                Thread.Sleep(30000);
-            }
-        });
+            TaskCheck.IsVisible = false;
+            TaskIcon.IsVisible = true;
+            _taskCheckTimer = null;
+        }, TimeSpan.FromSeconds(1));
     }
 
-    public void UpdateTaskUI()
+    private void OnTaskLanguageChanged(object? sender, LocalizationChangedEventArgs e) =>
+        Dispatcher.UIThread.Post(UpdateTaskUI);
+
+    private void UpdateTaskUI()
     {
-        TaskList.ItemsSource = null;
-        var tasks = GlobalModel.TaskManager.Tasks;
-
-        if (tasks.Count == 0)
-        {
-            TaskViewer.IsVisible = false;
-            NoneBox.IsVisible = true;
-            TaskInfoText.IsVisible = false;
-        }
-        else
-        {
-            TaskViewer.IsVisible = true;
-            NoneBox.IsVisible = false;
-            TaskInfoText.IsVisible = true;
-            TaskInfoText.Text = string.Format(I18n["MainWindow.Task.CountInfo"], tasks.Count);
-
-            var visible = new List<Avalonia.Controls.Control>(tasks.Count);
-            foreach (var task in tasks)
-            {
-                if (task.Item == null) continue;
-                task.Item.Margin = new Thickness(5);
-                visible.Add(task.Item);
-            }
-
-            TaskList.ItemsSource = visible;
-        }
+        var empty = TaskList.Children.Count == 0;
+        TaskViewer.IsVisible = !empty;
+        var showEmpty = empty && !NoneBox.IsVisible && IsTaskCardOpen;
+        NoneBox.IsVisible = empty;
+        if (showEmpty) UiMotion.Enter(NoneBox);
+        var count = GlobalModel.TaskManager.Tasks.Count;
+        TaskInfoText.IsVisible = count > 0;
+        if (count > 0) TaskInfoText.Text = string.Format(I18n["MainWindow.Task.CountInfo"], count);
     }
 
     public void SetReboot()
@@ -707,12 +704,20 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SetTaskCardOpen(bool open)
+    {
+        if (open == IsTaskCardOpen) return;
+        IsTaskCardOpen = open;
+        SetBlurState(open);
+        BlackView.IsVisible = open;
+        UiMotion.SlideDrawer(TaskCard, open, UiMotion.Enabled);
+        if (open) _taskItems.OnOpened();
+    }
+
     public async void OpenTaskCard()
     {
-        SetBlurState(true);
-        TaskCard.Margin = new Thickness(10);
-        IsTaskCardOpen = true;
-        BlackView.IsVisible = true;
+        SetTaskCardOpen(true);
+        if (!DropBox.IsVisible) return;
 
         DropBox.Opacity = 0;
         await Task.Delay(360);
@@ -724,13 +729,7 @@ public partial class MainWindow : Window
         CloseTaskCard();
     }
 
-    public void CloseTaskCard()
-    {
-        SetBlurState(false);
-        TaskCard.Margin = new Thickness(500, 10, -500, 10);
-        IsTaskCardOpen = false;
-        BlackView.IsVisible = false;
-    }
+    public void CloseTaskCard() => SetTaskCardOpen(false);
 
     public async Task<MsUserConfig?> ChooseAccount()
     {
@@ -904,25 +903,24 @@ public partial class MainWindow : Window
         {
             _windowHandle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
 
-            GlobalModel.TaskManager.AddOverallProgressCallback(progress =>
-            {
-                if (DateTime.Now - _lastUpdateTime < _minInterval &&
-                    Math.Abs(progress - _lastReportedProgress) < MinProgressDelta)
-                    return;
-
-                _lastReportedProgress = progress;
-                _lastUpdateTime = DateTime.Now;
-
-                var hasRunningTasks = GlobalModel.TaskManager.Tasks
-                    .Any(t => t.TaskItem is { IsCompleted: false });
-
-                Dispatcher.UIThread.Post(() =>
-                {
-                    BedrockBoot.Windows.Models.TaskbarProgress.SetProgress(
-                        _windowHandle, (int)progress, hasRunningTasks);
-                });
-            });
+            GlobalModel.TaskManager.AddOverallProgressCallback(UpdateTaskbarProgress);
         };
+        Closed += (_, _) => GlobalModel.TaskManager.RemoveOverallProgressCallback(UpdateTaskbarProgress);
+    }
+
+    private bool _lastHasRunningTasks;
+
+    private void UpdateTaskbarProgress(double progress)
+    {
+        var running = GlobalModel.TaskManager.HasRunningTasks;
+        if (running == _lastHasRunningTasks && DateTime.Now - _lastUpdateTime < _minInterval &&
+            Math.Abs(progress - _lastReportedProgress) < MinProgressDelta) return;
+
+        _lastHasRunningTasks = running;
+        _lastReportedProgress = progress;
+        _lastUpdateTime = DateTime.Now;
+        Dispatcher.UIThread.Post(() => BedrockBoot.Windows.Models.TaskbarProgress.SetProgress(
+            _windowHandle, (int)progress, running));
     }
 #else
     private void InitializeTaskbarProgress()

@@ -47,7 +47,7 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
 
     private readonly MsUserConfig _account;
     private bool _forLaunch;
-    private Action _removeCallBack = () => { };
+    private Action<bool> _removeCallBack = _ => { };
     private CancellationTokenSource? _cts;
     private TaskCompletionSource<MsUserConfig?>? _tcs;
     private double _taskProgress;
@@ -92,7 +92,7 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
         _taskTitle = I18nManager.Instance["Task.AccountRefresh.Title"];
     }
 
-    public void Update(Action removeCallBack)
+    public void Update(Action<bool> removeCallBack)
     {
         _removeCallBack = removeCallBack;
         CardTitle.Text = _taskTitle;
@@ -105,6 +105,7 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
             try
             {
                 // 凭证字段落盘是密文、内存是明文：刷新直接走 MsAccountManager，落盘同样由它加密
+                var refreshedSuccessfully = false;
                 await RefreshGate.WaitAsync(token);
                 try
                 {
@@ -112,7 +113,13 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
                     {
                         // 上次刷新还在阈值内：没有网络动作也要让用户看到结果再移除
                         ReportProgress(100, I18nManager.Instance["Task.AccountRefresh.Skipped"]);
-                        _tcs?.TrySetResult(_account);
+                        if (_tcs?.TrySetResult(_account) == true)
+                            Dispatcher.UIThread.Post(() =>
+                            {
+                                if (token.IsCancellationRequested) return;
+                                ProgressBar.IsVisible = false;
+                                TaskSuccessCard.ShowStatusCheck(RefreshIcon);
+                            });
                     }
                     else
                     {
@@ -123,7 +130,7 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
                         if (refreshed != null)
                         {
                             ReportProgress(100, I18nManager.Instance["Task.AccountRefresh.Done"]);
-                            _tcs?.TrySetResult(refreshed);
+                            refreshedSuccessfully = _tcs?.TrySetResult(refreshed) == true;
                         }
                         else
                         {
@@ -137,9 +144,8 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
                     RefreshGate.Release();
                 }
 
-                // 让用户看到完成状态再移除任务项
-                await Task.Delay(1500, CancellationToken.None);
-                _removeCallBack.Invoke();
+                if (!refreshedSuccessfully) await Task.Delay(1500, CancellationToken.None);
+                _removeCallBack(refreshedSuccessfully && !token.IsCancellationRequested);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -250,7 +256,7 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
             item._tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
             var taskId = GlobalModel.TaskManager.AddTask(item);
 
-            item.Update(() => GlobalModel.TaskManager.RemoveTask(taskId));
+            item.Update(succeeded => GlobalModel.TaskManager.RemoveTask(taskId, succeeded));
             return item;
         }).GetTask();
 
@@ -267,7 +273,7 @@ public partial class TaskRefreshAccountItem : UserControl, ITaskItem
         if (_cts == null || _cts.IsCancellationRequested) return false;
         _cts.Cancel();
         _tcs?.TrySetResult(null);
-        _removeCallBack?.Invoke();
+        _removeCallBack(false);
         return true;
     }
 }

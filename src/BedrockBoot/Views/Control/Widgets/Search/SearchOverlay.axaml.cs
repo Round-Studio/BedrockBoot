@@ -31,6 +31,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using BedrockBoot.Models.Search;
 using BedrockBoot.Service;
+using BedrockBoot.Views.Helper;
 
 namespace BedrockBoot.Views.Control.Widgets.Search;
 
@@ -141,11 +142,15 @@ public partial class SearchOverlay : UserControl
 
         if (token.IsCancellationRequested) return;
 
+        if (UpdateResults(query, results) is { } entering) UiMotion.Enter(entering);
+    }
+
+    /// <summary>更新结果，仅在列表与空态互换时返回新显示的控件。</summary>
+    internal Avalonia.Controls.Control? UpdateResults(string query, List<SearchResult> results)
+    {
         var isEmpty = results.Count == 0;
         ResultList.ItemsSource = results;
         ResultList.IsEnabled = true;
-        ResultList.IsVisible = !isEmpty;
-        EmptyBox.IsVisible = isEmpty;
 
         if (string.IsNullOrEmpty(query))
         {
@@ -158,7 +163,12 @@ public partial class SearchOverlay : UserControl
             EmptyMessage.Text = i18n["Search.Empty.Message"];
         }
 
-        if (results.Count > 0) ResultList.SelectedIndex = 0;
+        if (!isEmpty) ResultList.SelectedIndex = 0;
+        if (EmptyBox.IsVisible == isEmpty) return null;
+
+        ResultList.IsVisible = !isEmpty;
+        EmptyBox.IsVisible = isEmpty;
+        return isEmpty ? EmptyBox : ResultList;
     }
 
     private async void Overlay_OnKeyDown(object? sender, KeyEventArgs e)

@@ -16,13 +16,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using System;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
-using OnePointUI.Avalonia.Styling.Controls.OnePointControls;
+using Avalonia.Threading;
+using BedrockBoot.Views.Helper;
 
 namespace BedrockBoot.Views.Control.Widgets;
 
@@ -37,9 +39,14 @@ public partial class CopyTextBox : UserControl
     public static readonly StyledProperty<string> WatermarkProperty =
         AvaloniaProperty.Register<CopyTextBox, string>(nameof(Watermark));
 
+    private readonly string _copyGlyph;
+    private IDisposable? _feedbackTimer;
+    private int _copyVersion;
+
     public CopyTextBox()
     {
         InitializeComponent();
+        _copyGlyph = CopyIcon.Glyph;
 
         // 初始化时同步属性
         UpdateTextBoxProperties();
@@ -101,32 +108,50 @@ public partial class CopyTextBox : UserControl
 
     private async void CopyButton_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrEmpty(Text)) return;
-
-        // 获取剪贴板
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard != null)
-        {
-            await clipboard.SetTextAsync(Text);
-            await ShowCopyFeedback();
-        }
+        await CopyAsync(clipboard is null ? null : clipboard.SetTextAsync);
     }
 
-    private async Task ShowCopyFeedback()
+    internal async Task CopyAsync(Func<string, Task>? writeText)
     {
-        if (CopyButton == null) return;
-
-        var originalContent = CopyButton.Content;
-
-        // 临时显示成功图标
-        CopyButton.Content = new FontIcon
+        var version = ++_copyVersion;
+        var text = Text;
+        if (writeText == null || string.IsNullOrEmpty(text))
         {
-            Glyph = "\uE73E"
-        };
+            ResetCopyFeedback();
+            return;
+        }
 
-        await Task.Delay(1000);
+        try
+        {
+            await writeText(text);
+        }
+        catch (Exception ex)
+        {
+            if (version == _copyVersion) ResetCopyFeedback();
+            Console.WriteLine($@"写入剪贴板失败: {ex.Message}");
+            return;
+        }
 
-        // 恢复原始图标
-        CopyButton.Content = originalContent;
+        // 剪贴板写入无法取消，忽略后续点击或卸载前发起的旧请求。
+        if (version != _copyVersion) return;
+        _feedbackTimer?.Dispose();
+        CopyIcon.Glyph = "\uE73E";
+        UiMotion.Check(CopyIcon);
+        _feedbackTimer = DispatcherTimer.RunOnce(ResetCopyFeedback, TimeSpan.FromSeconds(1));
+    }
+
+    private void ResetCopyFeedback()
+    {
+        _feedbackTimer?.Dispose();
+        _feedbackTimer = null;
+        CopyIcon.Glyph = _copyGlyph;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _copyVersion++;
+        ResetCopyFeedback();
+        base.OnDetachedFromVisualTree(e);
     }
 }

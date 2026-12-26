@@ -294,7 +294,8 @@ public class LeviLamina : IModsLoader
         Func<string, string, CancellationToken, Task>? Download = null);
 
     internal static async Task<bool> InstallVersionCoreAsync(VersionConfig instance, string version,
-        Action<string, DownloadProgress>? onFileProgress, CancellationToken token, PackInstall? pack)
+        Action<string, DownloadProgress>? onFileProgress, CancellationToken token, PackInstall? pack,
+        Action<string>? onFileInstalled = null)
     {
         token.ThrowIfCancellationRequested();
         var tooth = pack?.Manifest != null ? await pack.Manifest(version).WaitAsync(token)
@@ -342,6 +343,7 @@ public class LeviLamina : IModsLoader
                 };
                 await pack.Extract(file.SavePath, destination, token);
             }
+            onFileInstalled?.Invoke(file.Name);
         }
         return IsInstallModLoader(instance.VersionPath!);
     }

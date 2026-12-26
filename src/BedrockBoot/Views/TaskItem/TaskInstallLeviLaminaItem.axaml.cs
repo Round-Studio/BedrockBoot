@@ -100,12 +100,14 @@ public partial class TaskInstallLeviLaminaItem : UserControl, ITaskItem
             item._cts = linked;
             var manager = GlobalModel.TaskManager;
             var id = manager.AddTask(item);
+            var succeeded = false;
             try
             {
                 var ok = await Task.Run(() => LeviLamina.InstallVersionCoreAsync(instance, version,
-                    item.ReportFile, linked.Token, pack), linked.Token);
+                    item.ReportFile, linked.Token, pack, item.FileInstalled), linked.Token);
                 linked.Token.ThrowIfCancellationRequested();
                 if (!ok) throw new IOException(I18nManager.Instance["Task.LeviLamina.Notice.Failed"]);
+                succeeded = true;
                 item.Progress = item.OverallBar.Value = 100;
                 item.StatusText = I18nManager.Instance["Task.LeviLamina.Status.Completed"];
             }
@@ -127,7 +129,7 @@ public partial class TaskInstallLeviLaminaItem : UserControl, ITaskItem
                 item.CardTitle.Text = item.StatusText;
                 item._cts = null;
                 item.ProgressUpdated?.Invoke(item);
-                manager.RemoveTask(id);
+                manager.RemoveTask(id, succeeded);
             }
         });
     }
@@ -146,6 +148,12 @@ public partial class TaskInstallLeviLaminaItem : UserControl, ITaskItem
     }
 
     // 所有进度字典和控件都由 UI 线程维护。忽略任务结束后迟到的下载回调。
+    private void FileInstalled(string name) => Dispatcher.UIThread.Post(() =>
+    {
+        if (!IsCompleted && _cts?.IsCancellationRequested == false && _rows.TryGetValue(name, out var row))
+            TaskSuccessCard.CompleteRow(row.Percent);
+    });
+
     private void ReportFile(string name, DownloadProgress transfer) => Dispatcher.UIThread.Post(() =>
     {
         if (IsCompleted || _cts?.IsCancellationRequested != false) return;

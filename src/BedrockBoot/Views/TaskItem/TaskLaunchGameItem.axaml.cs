@@ -44,6 +44,7 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
 {
     private readonly CancellationTokenSource _cancellationTokenSource;
     public bool IsCancel;
+    private bool _exitedNormally;
     public Action LaunchCompleted;
     private Process MinecraftProcess;
     private double _taskProgress;
@@ -222,6 +223,12 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                 {
                     Dispatcher.UIThread.Invoke(() =>
                     {
+                        if (!IsCancel && MinecraftProcess != null)
+                        {
+                            try { _exitedNormally = MinecraftProcess.HasExited && MinecraftProcess.ExitCode == 0; }
+                            catch (InvalidOperationException) { }
+                            catch (System.ComponentModel.Win32Exception) { }
+                        }
                         LaunchCompleted?.Invoke();
                         if (MinecraftProcess != null && !IsCancel && !GlobalModel.MainWindow.IsWindowActive)
                             PlatformCore.Notice!.SentNotice(I18nManager.Instance["Task.Launch.GameExited.Title"], string.Format(I18nManager.Instance["Task.Launch.GameExited.Message"], VersionInfo.Info.VersionName));
@@ -231,6 +238,11 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                 lc.Launched = process =>
                 {
                     MinecraftProcess = process;
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (IsCancel || process == null || MinecraftProcess != process) return;
+                        TaskSuccessCard.ShowStatusCheck(LaunchIcon);
+                    });
                 };
 
                 await lc.LaunchGame();
@@ -301,7 +313,7 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
         var body = new TaskLaunchGameItem(GameInfoHelper.GetVersionConfig(gameInfo.VersionPath));
         var tuid = GlobalModel.TaskManager.AddTask(body);
 
-        body.Launch(() => { GlobalModel.TaskManager.RemoveTask(tuid); });
+        body.Launch(() => { GlobalModel.TaskManager.RemoveTask(tuid, body._exitedNormally && !body.IsCancel); });
     }
 
     private void CancelBtn_OnClick(object? sender, RoutedEventArgs e)

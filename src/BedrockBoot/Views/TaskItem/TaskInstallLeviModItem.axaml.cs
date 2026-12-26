@@ -125,7 +125,7 @@ public partial class TaskInstallLeviModItem : UserControl, ITaskItem
 
         body.Install(() => Dispatcher.UIThread.Post(() =>
         {
-            GlobalModel.TaskManager.RemoveTask(tuid);
+            GlobalModel.TaskManager.RemoveTask(tuid, !body._failed);
 
             GlobalModel.MainWindow?.Notice?.AddNotice(new NoticeInfo
             {

@@ -19,7 +19,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Task;
 
 namespace BedrockBoot.Models;
@@ -27,31 +29,22 @@ namespace BedrockBoot.Models;
 public class TaskManager
 {
     public List<TaskEntry> Tasks { get; } = new();
-    public Action OnChanged { get; set; }
+    public Action? OnChanged { get; set; }
+    internal event Action<TaskEntry>? TaskAdded;
+    internal event Action<TaskEntry, bool>? TaskRemoved;
 
     public double OverallProgress { get; private set; }
+    public bool HasRunningTasks { get; private set; }
 
-    private readonly List<Action<double>> _overallProgressCallbacks = new();
-    private readonly object _lock = new();
+    private int _pendingProgress;
+    private event Action<double>? OverallProgressChanged;
 
-    public void AddOverallProgressCallback(Action<double> callback)
-    {
-        lock (_lock)
-        {
-            _overallProgressCallbacks.Add(callback);
-        }
-    }
-
-    public void RemoveOverallProgressCallback(Action<double> callback)
-    {
-        lock (_lock)
-        {
-            _overallProgressCallbacks.Remove(callback);
-        }
-    }
+    public void AddOverallProgressCallback(Action<double> callback) => OverallProgressChanged += callback;
+    public void RemoveOverallProgressCallback(Action<double> callback) => OverallProgressChanged -= callback;
 
     public string AddTask(Control item)
     {
+        if (!Dispatcher.UIThread.CheckAccess()) return Dispatcher.UIThread.Invoke(() => AddTask(item));
         var entry = new TaskEntry
         {
             Item = item
@@ -61,57 +54,65 @@ public class TaskManager
             taskItem.ProgressUpdated += OnTaskProgressUpdated;
 
         Tasks.Add(entry);
-
+        TaskAdded?.Invoke(entry);
         OnChanged?.Invoke();
         RecalculateOverallProgress();
 
         return entry.TUID;
     }
 
-    public void RemoveTask(string tuid)
+    // Only the final business result is authoritative; several stages can report 100%.
+    public void RemoveTask(string tuid, bool succeeded = false)
     {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Invoke(() => RemoveTask(tuid, succeeded));
+            return;
+        }
+
         var entry = Tasks.FirstOrDefault(x => x.TUID == tuid);
-        if (entry?.TaskItem is { } taskItem)
+        if (entry == null) return;
+        if (entry.TaskItem is { } taskItem)
             taskItem.ProgressUpdated -= OnTaskProgressUpdated;
 
-        Tasks.RemoveAll(x => x.TUID == tuid);
+        Tasks.Remove(entry);
+        TaskRemoved?.Invoke(entry, succeeded);
         OnChanged?.Invoke();
         RecalculateOverallProgress();
     }
 
     private void OnTaskProgressUpdated(ITaskItem taskItem)
     {
-        RecalculateOverallProgress();
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            RecalculateOverallProgress();
+            return;
+        }
+
+        // Coalesce worker reports. Only the UI thread reads the live control list.
+        if (Interlocked.Exchange(ref _pendingProgress, 1) != 0) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            Interlocked.Exchange(ref _pendingProgress, 0);
+            RecalculateOverallProgress();
+        });
     }
 
     private void RecalculateOverallProgress()
     {
-        var tasks = Tasks.Select(t => t.TaskItem).Where(t => t != null).Cast<ITaskItem>().ToList();
-        if (tasks.Count == 0)
+        var count = 0;
+        var total = 0d;
+        HasRunningTasks = false;
+        foreach (var entry in Tasks)
         {
-            OverallProgress = 0;
-        }
-        else
-        {
-            var running = tasks.Where(t => !t.IsCompleted).ToList();
-            var completed = tasks.Count - running.Count;
-
-            if (running.Count == 0)
-            {
-                OverallProgress = 100;
-            }
-            else
-            {
-                var runningProgress = running.Sum(t => t.Progress);
-                var total = completed * 100.0 + runningProgress;
-                OverallProgress = total / tasks.Count;
-            }
+            if (entry.TaskItem is not { } task) continue;
+            var completed = task.IsCompleted;
+            HasRunningTasks |= !completed;
+            total += completed ? 100 : task.Progress;
+            count++;
         }
 
-        lock (_lock)
-        {
-            foreach (var callback in _overallProgressCallbacks)
-                callback(OverallProgress);
-        }
+        OverallProgress = count == 0 ? 0 : total / count;
+        OverallProgressChanged?.Invoke(OverallProgress);
     }
 }

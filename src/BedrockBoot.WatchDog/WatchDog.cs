@@ -21,7 +21,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net.NetworkInformation;
-using System.Runtime;
 using System.Threading;
 using System.Threading.Tasks;
 using BedrockBoot.WatchDog.Entity;
@@ -34,7 +33,7 @@ public class WatchDog : IDisposable
     private readonly CancellationTokenSource _cancellationTokenSource;
     private bool _isRunning;
     private readonly object _lockObject = new();
-    private DateTime _lastGCTime = DateTime.MinValue;
+    private DateTime _lastMemoryCheck = DateTime.MinValue;
     private readonly ConcurrentQueue<WatchSnapshot> _snapshotBuffer = new();
     private const int MaxSnapshots = 60;
     private readonly Func<Task<bool>>? _uiThreadCheck;
@@ -127,7 +126,7 @@ public class WatchDog : IDisposable
 
     private async Task MonitorMemoryAsync(CancellationToken cancellationToken)
     {
-        var process = Process.GetCurrentProcess();
+        using var process = Process.GetCurrentProcess();
 
         while (!cancellationToken.IsCancellationRequested)
         {
@@ -135,43 +134,30 @@ public class WatchDog : IDisposable
             {
                 process.Refresh();
                 var workingSetMB = process.WorkingSet64 / (1024 * 1024);
-                var privateMemoryMB = process.PrivateMemorySize64 / (1024 * 1024);
-                var managedMemoryMB = GC.GetTotalMemory(false) / (1024 * 1024);
                 var threshold = _config.MemoryThresholdMB;
 
                 if (workingSetMB >= threshold)
                 {
-                    if ((DateTime.Now - _lastGCTime).TotalMilliseconds >= _config.MinGCIntervalMs)
+                    if ((DateTime.UtcNow - _lastMemoryCheck).TotalMilliseconds >= _config.MinGCIntervalMs)
                     {
-                        var beforeManaged = GC.GetTotalMemory(false);
-                        var beforeWorkingSet = workingSetMB;
+                        // Graphics and native buffers also contribute to the working set.
+                        // Leave collection timing to the runtime unless explicitly requested.
+                        if (_config.EnableForcedGC)
+                        {
+                            var before = GC.GetTotalMemory(false);
+                            GC.Collect();
+                            process.Refresh();
+                            workingSetMB = process.WorkingSet64 / (1024 * 1024);
+                            if (_config.AlwaysLogGC)
+                                Console.WriteLine($"GC executed. Managed: {before / 1048576}MB -> {GC.GetTotalMemory(false) / 1048576}MB, WorkingSet: {workingSetMB}MB");
+                        }
 
-                        GC.Collect();
-                        GC.WaitForPendingFinalizers();
-                        GC.Collect();
-
-                        if (GCSettings.IsServerGC)
-                            GC.Collect(2, GCCollectionMode.Forced, true, true);
-
-                        var afterManaged = GC.GetTotalMemory(true);
-                        process.Refresh();
-                        var afterWorkingSet = process.WorkingSet64 / (1024 * 1024);
-
-                        var freedManaged = beforeManaged - afterManaged;
-                        var freedWorkingSet = beforeWorkingSet - afterWorkingSet;
-
-                        if (_config.AlwaysLogGC)
-                            Console.WriteLine(
-                                $"GC executed. Managed: {beforeManaged}MB -> {afterManaged}MB (freed: {freedManaged}MB), " +
-                                $"WorkingSet: {beforeWorkingSet}MB -> {afterWorkingSet}MB (freed: {freedWorkingSet}MB), " +
-                                $"Private: {privateMemoryMB}MB");
-
-                        if (afterWorkingSet >= threshold)
+                        if (workingSetMB >= threshold)
                             RaiseAlert(WatchMetricType.Memory, WatchAlertLevel.Warning,
-                                $"Memory still high after GC: {afterWorkingSet}MB (threshold: {threshold}MB)",
-                                afterWorkingSet, threshold);
+                                $"High working set: {workingSetMB}MB (threshold: {threshold}MB)",
+                                workingSetMB, threshold);
 
-                        _lastGCTime = DateTime.Now;
+                        _lastMemoryCheck = DateTime.UtcNow;
                     }
 
                     await Task.Delay(_config.GCTestingTimeMs, cancellationToken);

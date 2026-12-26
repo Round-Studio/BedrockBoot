@@ -30,6 +30,8 @@ public class WatchConfig
 
     public int MinGCIntervalMs { get; set; } = 5000;
 
+    public bool EnableForcedGC { get; set; } = false;
+
     public bool AlwaysLogGC { get; set; } = false;
 
     public bool EnableVerboseLogging { get; set; } = false;

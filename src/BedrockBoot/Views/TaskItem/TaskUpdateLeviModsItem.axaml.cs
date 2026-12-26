@@ -42,7 +42,6 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
     // 每个模组一行的 UI 引用：更新线程只写行内进度，不直接碰控件
     private DownloadBar[] _modBars = Array.Empty<DownloadBar>();
     private TextBlock[] _modPercents = Array.Empty<TextBlock>();
-    private TextBlock[] _modNames = Array.Empty<TextBlock>();
 
     public TaskUpdateLeviModsItem()
     {
@@ -53,7 +52,7 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
     {
         _instance = instance;
         _mods = mods;
-        CardTitle.Text = string.Format(I18nManager.Instance["Task.LeviModUpdate.Title.Format"], mods.Count);
+        CardTitle.Text = Title = string.Format(I18nManager.Instance["Task.LeviModUpdate.Title.Format"], mods.Count);
         BuildModRows();
     }
 
@@ -66,7 +65,6 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
         var count = _mods.Count;
         _modBars = new DownloadBar[count];
         _modPercents = new TextBlock[count];
-        _modNames = new TextBlock[count];
 
         for (var i = 0; i < count; i++)
         {
@@ -95,7 +93,6 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
                 Opacity = 0.7
             };
 
-            _modNames[i] = name;
             _modBars[i] = bar;
             _modPercents[i] = percent;
 
@@ -125,47 +122,31 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
     ///     并行启动所有模组更新：每个模组独立 LipClient 管线 + 独立进度条；
     ///     总进度 = 各模组进度的平均值（每个模组恒只贡献 0~100，不存在越界）。
     /// </summary>
-    public void Install(Action? onCompleted = null)
+    public void Install(Action<bool>? onCompleted = null)
     {
         var total = Math.Max(1, _mods.Count);
         var innerProgress = new double[total];
-        var finished = 0;
         var failed = 0;
-        var lockObj = new object();
+        var sum = 0d;
 
-        void ReportOverall()
+        void ReportMod(int index, double value, BedrockBoot.Standard.Entity.Progress.DownloadProgress? transfer,
+            bool installed = false)
         {
-            double overall;
-            lock (lockObj)
-            {
-                overall = innerProgress.Average();
-            }
-
-            Progress = overall;
-            Title = string.Format(I18nManager.Instance["Task.LeviModUpdate.Title.Format"], _mods.Count);
-
             Dispatcher.UIThread.Post(() =>
             {
-                OverallBar.IsIndeterminate = false;
-                OverallBar.Value = overall;
-            });
-        }
-
-        void ReportMod(int index, BedrockBoot.Standard.Entity.Progress.DownloadProgress? transfer)
-        {
-            var value = 0d;
-            lock (lockObj)
-                value = innerProgress[index];
-
-            var bar = _modBars[index];
-            var percent = _modPercents[index];
-
-            Dispatcher.UIThread.Post(() =>
-            {
+                var percent = _modPercents[index];
+                if (IsCompleted || percent.Parent == null) return;
+                sum += value - innerProgress[index];
+                innerProgress[index] = value;
+                var bar = _modBars[index];
                 bar.IsIndeterminate = false;
                 if (transfer != null) bar.Update(transfer);
                 else bar.Value = value;
-                percent.Text = $"{value:F0}%";
+                if (installed) TaskSuccessCard.CompleteRow(percent);
+                else percent.Text = $"{value:F0}%";
+                OverallBar.IsIndeterminate = false;
+                Progress = OverallBar.Value = sum / total;
+                ProgressUpdated?.Invoke(this);
             });
         }
 
@@ -175,13 +156,7 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
             {
                 // 更新走与安装页一致的 LipClient 管线：安装串不带 #label，由 LipClient 自选 client 变体
                 var client = new LipClient(_instance.VersionPath!);
-                client.ProgressWithTransfer += (p, transfer) =>
-                {
-                    lock (lockObj)
-                        innerProgress[index] = Math.Clamp(p, 0, 100);
-                    ReportMod(index, transfer);
-                    ReportOverall();
-                };
+                client.ProgressWithTransfer += (p, transfer) => ReportMod(index, Math.Clamp(p, 0, 100), transfer);
 
                 var targetVersion = string.IsNullOrEmpty(info.RemoteVersion)
                     ? info.LocalVersion
@@ -192,17 +167,12 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
                 // 成功后记录新版本号，并做安装收尾（刷新 source.json 版本记录 + 拉取图标）
                 info.LocalVersion = targetVersion;
                 await LeviModInstallFinalizer.FinalizeAsync(_instance.VersionPath!, info.Matched?.Id ?? "", targetVersion);
+                ReportMod(index, 100, null, installed: true);
             }
             catch (Exception ex)
             {
                 Interlocked.Increment(ref failed);
                 Console.WriteLine($@"更新模组 {info.LocalName} 失败: {ex.Message}");
-            }
-            finally
-            {
-                // 只标记完成；进度值由 LipClient 的回调自己推到 100，避免双重计数
-                Interlocked.Increment(ref finished);
-                ReportOverall();
             }
         })).ToArray();
 
@@ -217,7 +187,7 @@ public partial class TaskUpdateLeviModsItem : UserControl, ITaskItem
                 : I18nManager.Instance["Task.LeviModUpdate.Status.Completed"];
             IsCompleted = true;
 
-            onCompleted?.Invoke();
+            onCompleted?.Invoke(completed.IsCompletedSuccessfully && _mods.Count > 0 && failed == 0);
         }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 

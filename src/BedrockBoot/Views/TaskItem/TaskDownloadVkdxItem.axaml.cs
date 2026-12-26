@@ -56,7 +56,7 @@ public partial class TaskDownloadVkdxItem : UserControl, ITaskItem
     private static readonly SemaphoreSlim DownloadGate = new(1, 1);
 
     private readonly string _tagName;
-    private Action _removeCallBack = () => { };
+    private Action<bool> _removeCallBack = _ => { };
     private CancellationTokenSource? _cts;
     private TaskCompletionSource<bool>? _tcs;
     private double _taskProgress;
@@ -93,7 +93,7 @@ public partial class TaskDownloadVkdxItem : UserControl, ITaskItem
         _taskTitle = string.Format(I18nManager.Instance["Task.Vkdx.Title.Format"], tagName);
     }
 
-    public void Update(Action removeCallBack)
+    public void Update(Action<bool> removeCallBack)
     {
         _removeCallBack = removeCallBack;
         CardTitle.Text = _taskTitle;
@@ -137,7 +137,9 @@ public partial class TaskDownloadVkdxItem : UserControl, ITaskItem
                         // 归档约 5.7MB：小于该阈值的落盘结果视为镜像返回的错误页，不接受
                         MinimumFileSize = 1024 * 1024
                     };
-                    await downloader.DownloadAsync(assetUrl, archivePath, progressHandler, token);
+                    var downloaded = await downloader.DownloadAsync(assetUrl, archivePath, progressHandler, token);
+                    token.ThrowIfCancellationRequested();
+                    if (!downloaded) throw new IOException(I18nManager.Instance["Download.Mgr.Status.Failed"]);
 
                     ReportProgress(0, I18nManager.Instance["Task.Vkdx.Status.Extracting"], true);
                     await InstallFromArchiveAsync(archivePath, token);
@@ -161,9 +163,7 @@ public partial class TaskDownloadVkdxItem : UserControl, ITaskItem
                     DownloadGate.Release();
                 }
 
-                // 让用户看到完成状态再移除任务项
-                await Task.Delay(1500, CancellationToken.None);
-                _removeCallBack.Invoke();
+                _removeCallBack(!token.IsCancellationRequested);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -299,7 +299,7 @@ public partial class TaskDownloadVkdxItem : UserControl, ITaskItem
             body._tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
             var taskId = GlobalModel.TaskManager.AddTask(body);
 
-            body.Update(() => GlobalModel.TaskManager.RemoveTask(taskId));
+            body.Update(succeeded => GlobalModel.TaskManager.RemoveTask(taskId, succeeded));
             return body._tcs!.Task;
         });
     }
@@ -372,7 +372,7 @@ public partial class TaskDownloadVkdxItem : UserControl, ITaskItem
     {
         if (_cts == null || _cts.IsCancellationRequested) return false;
         _cts.Cancel();
-        _removeCallBack?.Invoke();
+        _removeCallBack(false);
         return true;
     }
 }

@@ -9,7 +9,7 @@
     <items:BorderCard>
         <Grid ColumnDefinitions="Auto,*,Auto">
             <onePointControls:FontIcon Grid.Column="0"
-                                       Glyph="&#xE768;"
+                                       Name="LaunchIcon" Glyph="&#xE768;"
                                        Width="28"
                                        Height="28"
                                        VerticalAlignment="Top"

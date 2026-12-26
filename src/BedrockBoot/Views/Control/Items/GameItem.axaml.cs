@@ -18,12 +18,9 @@
 
 using System;
 using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform;
 using Avalonia.Threading;
 using BedrockBoot.Localization;
 using BedrockBoot.Standard.Entity.Game;
@@ -39,11 +36,17 @@ namespace BedrockBoot.Views.Control.Items;
 
 public partial class GameItem : UserControl
 {
-    private ImageLoader _imageLoader = new ImageLoader();
+    private int _iconGeneration;
 
     public GameItem()
     {
         InitializeComponent();
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is not VersionConfig info) return;
+            VersionInfo = info;
+            _ = Update();
+        };
 
         // 版本类型、游玩时长都是普通字符串属性（不是 {DynamicResource}），
         // 卡片创建后不会自己变，键表一变（切语言 / 调试预览换文件）就要重建一次。
@@ -58,7 +61,6 @@ public partial class GameItem : UserControl
     {
         base.OnUnloaded(e);
         LocalizationContext.Current.Changed -= OnTableChanged;
-        _imageLoader.Dispose();
     }
 
     private void OnTableChanged(object? sender, LocalizationChangedEventArgs e)
@@ -72,10 +74,7 @@ public partial class GameItem : UserControl
             Dispatcher.UIThread.Post(RefreshLabels);
     }
 
-    /// <summary>
-    ///     只重建文字标签，不重跑 <see cref="Update" />：那条路径会重新加载图标，
-    ///     而图标加载器在卡片卸载时已经释放，切语言时代不一定还能用。
-    /// </summary>
+    /// <summary>切换语言只重建文字标签，避免重新加载图标。</summary>
     private void RefreshLabels()
     {
         UpdateHeaderLabels();
@@ -84,30 +83,22 @@ public partial class GameItem : UserControl
 
     public GameItem(VersionConfig info) : this()
     {
-        VersionInfo = info;
-
-        Update();
+        DataContext = info;
     }
 
-    public VersionConfig VersionInfo { get; set; }
+    public VersionConfig VersionInfo { get; set; } = null!;
 
     public async Task Update()
     {
+        var generation = ++_iconGeneration;
         VersionName.Text = VersionInfo.Info.VersionName;
-
+        EditModule.IsVisible = VersionInfo.Config.IsEditModel;
         RefreshLabels();
 
-        if (VersionInfo.Config.IsEditModel)
-            EditModule.IsVisible = true;
-
-        // 图标只显示 32x32，按 64 宽解码
-        Card.ImageIcon = await IconHelper.LoadGameIconAsync(_imageLoader, Card, IconHelper.GetGameIconUrl(VersionInfo), 64);
-        if (LeviLamina.IsInstallModLoader(VersionInfo.VersionPath!))
-            HeaderLabelsPanel.Children.Add(new LabelBox()
-            {
-                VerticalAlignment = VerticalAlignment.Center,
-                Text = "LeviLamina"
-            });
+        // 滚动时模板会复用卡片；共享加载器不随卸载释放，旧请求也不能覆盖新实例。
+        Card.ImageIcon = null;
+        var icon = await IconHelper.LoadGameIconAsync(ImageLoader.Shared, Card, IconHelper.GetGameIconUrl(VersionInfo), 64);
+        if (generation == _iconGeneration) Card.ImageIcon = icon;
     }
 
     /// <summary>
@@ -131,6 +122,13 @@ public partial class GameItem : UserControl
             Text = VersionInfo.Info.BuildType.ToString(),
             Classes = { "VersionMetadata" }
         });
+
+        if (VersionInfo.VersionPath is { Length: > 0 } path && LeviLamina.IsInstallModLoader(path))
+            HeaderLabelsPanel.Children.Add(new LabelBox
+            {
+                VerticalAlignment = VerticalAlignment.Center,
+                Text = "LeviLamina"
+            });
 
         HeaderLabelsPanel.IsVisible = true;
     }

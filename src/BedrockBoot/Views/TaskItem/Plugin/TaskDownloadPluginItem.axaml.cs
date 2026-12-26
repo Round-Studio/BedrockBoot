@@ -161,6 +161,6 @@ public partial class TaskDownloadPluginItem : UserControl, ITaskItem
         var body = new TaskDownloadPluginItem(release, pluginInfo);
         var tuid = GlobalModel.TaskManager.AddTask(body);
 
-        body.Install(() => { GlobalModel.TaskManager.RemoveTask(tuid); });
+        body.Install(() => { GlobalModel.TaskManager.RemoveTask(tuid, body.IsCompleted); });
     }
 }

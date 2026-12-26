@@ -293,6 +293,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
         _downloader.RequireNewInstance = true;
         var manager = GlobalModel.TaskManager;
         var id = manager.AddTask(this);
+        var succeeded = false;
         void Report(ITaskItem item) => progress.Report(new(Math.Min(99, item.Progress), item.StatusText));
         ProgressUpdated += Report;
         try
@@ -310,12 +311,13 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
                     DialogHost.Show(CreateDownloadErrorDialog(Title, error.Message, changeSource));
                 throw error;
             }
+            succeeded = true;
             return _installedInstance;
         }
         finally
         {
             ProgressUpdated -= Report;
-            manager.RemoveTask(id);
+            manager.RemoveTask(id, succeeded);
             _cancellationTokenSource?.Dispose();
         }
     }
@@ -489,7 +491,7 @@ public partial class TaskDownloadGameItem : UserControl, ITaskItem
 
         body.Install(() => Dispatcher.UIThread.Post(() =>
         {
-            GlobalModel.TaskManager.RemoveTask(tuid);
+            GlobalModel.TaskManager.RemoveTask(tuid, body.IsInstallSucceeded);
 
             if (body.IsInstallSucceeded)
             {

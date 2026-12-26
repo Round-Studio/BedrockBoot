@@ -59,13 +59,14 @@ public partial class TaskCleanSharedAssetsItem : UserControl, ITaskItem
         item.RootPath.Text = preview.Root;
         var manager = GlobalModel.TaskManager;
         var id = manager.AddTask(item);
+        var succeeded = false;
         try
         {
-            await item.RunAsync(preview);
+            succeeded = await item.RunAsync(preview);
         }
         finally
         {
-            manager.RemoveTask(id);
+            manager.RemoveTask(id, succeeded);
             item._stop.Dispose();
             Active.Remove(preview.Root);
             await BedrockBoot.Models.Helper.StorageRefresh.AssetsAsync(preview.Root);
@@ -79,7 +80,7 @@ public partial class TaskCleanSharedAssetsItem : UserControl, ITaskItem
         _stop.Cancel();
     }
 
-    private async Task RunAsync(SharedAssetStorage.Preview preview)
+    private async Task<bool> RunAsync(SharedAssetStorage.Preview preview)
     {
         var type = NoticeType.Success;
         try
@@ -123,5 +124,6 @@ public partial class TaskCleanSharedAssetsItem : UserControl, ITaskItem
             Message = StatusText,
             NoticeType = type
         });
+        return type == NoticeType.Success;
     }
 }

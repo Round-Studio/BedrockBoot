@@ -199,8 +199,11 @@ public class InstanceUpdater
                 });
             };
 
+            var installed = false;
+            Exception? failure = null;
             downloader.Completed = (config) =>
             {
+                installed = true;
                 Progress?.Report(new()
                 {
                     Step = InstanceUpdateStep.UpdateFinish,
@@ -212,6 +215,7 @@ public class InstanceUpdater
 
             downloader.ErrorOccurred = (title, message, ex) =>
             {
+                failure = ex ?? new IOException(message);
                 Progress?.Report(new()
                 {
                     Step = InstanceUpdateStep.Download,
@@ -224,6 +228,8 @@ public class InstanceUpdater
             var urls = await PlatformCore.GetPackageUrls(buildInfo);
             var url = ChooseDownloadUrl.Invoke(urls);
             await downloader.InstallAsync(url, default, true);
+            if (failure != null) throw failure;
+            if (!installed) throw new IOException(I18nManager.Instance["Task.InstanceUpdate.Error.Title"]);
         });
 
         await Task.WhenAll(deleteTask, installTask);

@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:items="using:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Items"
+             xmlns:controls="using:OnePointUI.Avalonia.Styling.Controls.OnePointControls"
+             x:Class="BedrockBoot.Views.TaskItem.TaskSuccessCard"
+             IsHitTestVisible="False">
+    <items:BorderCard>
+        <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="40">
+            <controls:FontIcon Name="CheckIcon" Glyph="&#xE73E;" FontSize="26"
+                               RenderTransformOrigin="50%,50%" Margin="5,0,16,0"
+                               VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
+            <TextBlock Grid.Column="1" Name="TaskTitle" FontSize="16" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="2" Margin="12,0,8,0" VerticalAlignment="Center"
+                       Text="{DynamicResource Setup.Step.Completed}" />
+        </Grid>
+    </items:BorderCard>
+</UserControl>

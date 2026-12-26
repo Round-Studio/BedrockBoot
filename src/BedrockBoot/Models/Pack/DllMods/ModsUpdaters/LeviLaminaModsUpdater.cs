@@ -685,9 +685,9 @@ public class LeviLaminaModsUpdater : IModsUpdater
         var taskItem = new global::BedrockBoot.Views.TaskItem.TaskUpdateLeviModsItem(GameInstance, confirmed);
         var tuid = Models.Global.GlobalModel.TaskManager.AddTask(taskItem);
 
-        taskItem.Install(() =>
+        taskItem.Install(succeeded =>
         {
-            Models.Global.GlobalModel.TaskManager.RemoveTask(tuid);
+            Models.Global.GlobalModel.TaskManager.RemoveTask(tuid, succeeded);
             ModsManager.OnRefresh?.Invoke();
         });
     }

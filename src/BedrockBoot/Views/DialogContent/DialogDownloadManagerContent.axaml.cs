@@ -156,7 +156,7 @@ public partial class DialogDownloadManagerContent : UserControl
         rowPanel.Children.Add(progressBar);
         rowPanel.Children.Add(progressText);
 
-        Dispatcher.UIThread.Invoke(() => { _mainPanel.Children.Add(rowPanel); });
+        _mainPanel.Children.Add(rowPanel);
 
         _progressBars[taskName] = progressBar;
         _progressTexts[taskName] = progressText;
@@ -166,6 +166,7 @@ public partial class DialogDownloadManagerContent : UserControl
     {
         Dispatcher.UIThread.Invoke(() =>
         {
+            if (!_progressTexts.TryGetValue(taskName, out var text)) return;
             if (_progressBars.TryGetValue(taskName, out var bar))
             {
                 bar.IsIndeterminate = false;
@@ -173,17 +174,7 @@ public partial class DialogDownloadManagerContent : UserControl
                 else bar.Value = percentage;
             }
 
-            if (_progressTexts.TryGetValue(taskName, out var text))
-            {
-                if (status != null)
-                {
-                    text.Text = status;
-                }
-                else
-                {
-                    text.Text = $"{percentage:F1}%";
-                }
-            }
+            text.Text = status ?? $"{percentage:F1}%";
         });
     }
 
@@ -197,10 +188,8 @@ public partial class DialogDownloadManagerContent : UserControl
                 bar.Value = 100;
             }
 
-            if (_progressTexts.TryGetValue(taskName, out var text))
-            {
-                text.Text = I18nManager.Instance["Download.Mgr.Status.Finished"];
-            }
+            if (!_progressTexts.Remove(taskName, out var text)) return;
+            TaskSuccessCard.CompleteRow(text);
 
             _downloadedFiles.Add(filePath);
             _completedTasks++;
@@ -213,11 +202,9 @@ public partial class DialogDownloadManagerContent : UserControl
         error ??= I18nManager.Instance["Download.Mgr.Status.Failed"];
         Dispatcher.UIThread.Invoke(() =>
         {
-            if (_progressTexts.TryGetValue(taskName, out var text))
-            {
-                text.Text = error;
-                text.Foreground = Avalonia.Media.Brushes.Red;
-            }
+            if (!_progressTexts.Remove(taskName, out var text)) return;
+            text.Text = error;
+            text.Foreground = Avalonia.Media.Brushes.Red;
 
             if (_progressBars.TryGetValue(taskName, out var bar))
             {
@@ -269,13 +256,9 @@ public partial class DialogDownloadManagerContent : UserControl
         _downloadedFiles.Clear();
         _failedFiles.Clear();
 
-        foreach (var file in filesToDownload)
-        {
-            AddTaskUI(file.Name);
-        }
-
         Dispatcher.UIThread.Invoke(() =>
         {
+            foreach (var file in filesToDownload) AddTaskUI(file.Name);
             _mainProgressBar.IsIndeterminate = false;
             _mainProgressBar.Value = 0;
             _mainProgressText.Text = string.Format(I18nManager.Instance["Download.Mgr.TaskCount"], _totalTasks);
@@ -309,8 +292,8 @@ public partial class DialogDownloadManagerContent : UserControl
 
                         if (success)
                         {
-                            SetTaskComplete(file.Name, file.SavePath);
                             file.OnComplete?.Invoke(file.SavePath);
+                            SetTaskComplete(file.Name, file.SavePath);
                         }
                         else
                         {

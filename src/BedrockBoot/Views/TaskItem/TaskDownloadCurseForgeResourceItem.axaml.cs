@@ -137,6 +137,7 @@ public partial class TaskDownloadCurseForgeResourceItem : UserControl, ITaskItem
                 }
                 ResourceNotice.Installed(ModFile.DisplayName);
             }
+            token.ThrowIfCancellationRequested();
             _taskIsCompleted = true;
             ReportProgress(100, I18nManager.Instance[version == null ? "Resource.Notice.Downloaded" : "Resource.Notice.Installed"]);
         }
@@ -164,7 +165,7 @@ public partial class TaskDownloadCurseForgeResourceItem : UserControl, ITaskItem
         var body = new TaskDownloadCurseForgeResourceItem(modFile);
         var tuid = GlobalModel.TaskManager.AddTask(body);
 
-        body.CallBack = () => GlobalModel.TaskManager.RemoveTask(tuid);
+        body.CallBack = () => GlobalModel.TaskManager.RemoveTask(tuid, body.IsCompleted);
         _ = body.Download(savePath, version); // 使用丢弃符号明确表示异步调用
     }
 

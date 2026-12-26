@@ -66,7 +66,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
     /// <summary>PreLoad 下载/替换共用同一落盘路径与目标 DLL，重叠任务必须串行执行</summary>
     private static readonly SemaphoreSlim DownloadGate = new(1, 1);
 
-    private Action _removeCallBack = () => { };
+    private Action<bool> _removeCallBack = _ => { };
     private CancellationTokenSource? _cts;
     private TaskCompletionSource<bool>? _tcs;
     private double _taskProgress;
@@ -119,7 +119,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
         _taskTitle = I18nManager.Instance["Task.PreLoad.Update.Title"];
     }
 
-    public void Update(Action removeCallBack)
+    public void Update(Action<bool> removeCallBack)
     {
         _removeCallBack = removeCallBack;
         CardTitle.Text = _taskTitle;
@@ -152,6 +152,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
                 await DownloadGate.WaitAsync(token);
                 try
                 {
+                    bool downloaded;
                     if (_directUrl != null)
                     {
                         // 直链是普通网页地址，不需要也不应该先取令牌——令牌刷新失败（网络抖动等）
@@ -163,13 +164,13 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
                             {
                                 MinimumFileSize = 1024 * 1024
                             };
-                            await directDownload.DownloadAsync(_directUrl, downloadPath, progressHandler, token);
+                            downloaded = await directDownload.DownloadAsync(_directUrl, downloadPath, progressHandler, token);
                         }
                         else
                         {
                             using var directDownloader = new MultiThreadDownloader(
                                 BedrockBoot.Core.Global.GlobalModel.Config.Data.DownloadChunkCount, 256 * 1024);
-                            await directDownloader.DownloadAsync(_directUrl, downloadPath, progressHandler, token);
+                            downloaded = await directDownloader.DownloadAsync(_directUrl, downloadPath, progressHandler, token);
                         }
                     }
                     else
@@ -194,7 +195,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
                                 MinimumFileSize = 1024 * 1024,
                                 ExpectedFileSize = _asset!.Size > 0 ? _asset.Size : null
                             };
-                            await download.DownloadAsync(_asset.BrowserDownloadUrl, downloadPath, progressHandler, token);
+                            downloaded = await download.DownloadAsync(_asset.BrowserDownloadUrl, downloadPath, progressHandler, token);
                         }
                         else
                         {
@@ -208,10 +209,12 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
                                 { "Accept", "application/octet-stream" }
                             };
 
-                            await downloader.DownloadAsync(_asset!.Url, downloadPath, progressHandler, token);
+                            downloaded = await downloader.DownloadAsync(_asset!.Url, downloadPath, progressHandler, token);
                         }
                     }
 
+                    token.ThrowIfCancellationRequested();
+                    if (!downloaded) throw new IOException(I18nManager.Instance["Download.Mgr.Status.Failed"]);
                     await Task.Delay(100, token);
 
                     PreLoadDllStore.ReplaceDll(await File.ReadAllBytesAsync(downloadPath));
@@ -235,9 +238,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
                     DownloadGate.Release();
                 }
 
-                // 让用户看到完成状态再移除任务项
-                await Task.Delay(1500, CancellationToken.None);
-                _removeCallBack.Invoke();
+                _removeCallBack(!token.IsCancellationRequested);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -332,7 +333,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
             body._tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
             var taskId = GlobalModel.TaskManager.AddTask(body);
 
-            body.Update(() => GlobalModel.TaskManager.RemoveTask(taskId));
+            body.Update(succeeded => GlobalModel.TaskManager.RemoveTask(taskId, succeeded));
             return body._tcs!.Task;
         });
     }
@@ -346,7 +347,7 @@ public partial class TaskDownloadPreLoadItem : UserControl, ITaskItem
     {
         if (_cts == null || _cts.IsCancellationRequested) return false;
         _cts.Cancel();
-        _removeCallBack?.Invoke();
+        _removeCallBack(false);
         return true;
     }
 }

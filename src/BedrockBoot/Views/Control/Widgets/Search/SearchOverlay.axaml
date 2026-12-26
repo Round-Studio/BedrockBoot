@@ -82,6 +82,7 @@
                         <ListBox Grid.Row="2"
                                  Name="ResultList"
                                  x:FieldModifier="public"
+                                 IsVisible="False"
                                  Background="Transparent"
                                  BorderThickness="0"
                                  Padding="6,6,6,8"

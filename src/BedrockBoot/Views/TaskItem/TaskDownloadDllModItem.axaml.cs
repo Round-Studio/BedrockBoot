@@ -43,7 +43,7 @@ public partial class TaskDownloadDllModItem : UserControl, ITaskItem
     {
         _instance = instance;
         _modFile = modFile;
-        CardTitle.Text = string.Format(I18nManager.Instance["Task.DllMod.Title.Format"], modFile.FileName);
+        CardTitle.Text = Title = string.Format(I18nManager.Instance["Task.DllMod.Title.Format"], modFile.FileName);
     }
 
     public async void Install(Action? onCompleted = null)
@@ -55,7 +55,6 @@ public partial class TaskDownloadDllModItem : UserControl, ITaskItem
             ProgressBar.Update(progress);
             ProgressText.Text = $"{progress.ProgressPercentage:F2} %";
             Progress = progress.ProgressPercentage;
-            Title = string.Format(I18nManager.Instance["Task.DllMod.Title.Format"], _modFile.FileName);
         });
 
         try
@@ -89,7 +88,7 @@ public partial class TaskDownloadDllModItem : UserControl, ITaskItem
         var body = new TaskDownloadDllModItem(instance, modFile);
         var tuid = GlobalModel.TaskManager.AddTask(body);
 
-        body.Install(() => { GlobalModel.TaskManager.RemoveTask(tuid); });
+        body.Install(() => { GlobalModel.TaskManager.RemoveTask(tuid, body.IsCompleted); });
     }
 
     public double Progress { get; set; }

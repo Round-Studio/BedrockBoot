@@ -25,6 +25,13 @@
                            FontSize="14"
                            Text="{DynamicResource Tools.Group.Help}" />
 
+                <onePointControls:SettingCard Header="{DynamicResource Tools.Diagnostics.Title}"
+                                              Description="{DynamicResource Tools.Diagnostics.Description}"
+                                              Glyph="&#xE9D9;"
+                                              IsClickable="True"
+                                              Name="DiagnosticsBtn"
+                                              Click="DiagnosticsBtn_OnClick" />
+
                 <onePointControls:SettingCard Header="{DynamicResource Tools.McFramework.Title}"
                                               Description="{DynamicResource Tools.McFramework.Description}"
                                               Glyph="&#xECAA;"

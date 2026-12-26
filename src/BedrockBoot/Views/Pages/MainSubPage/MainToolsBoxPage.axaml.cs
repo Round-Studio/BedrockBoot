@@ -31,6 +31,7 @@ using BedrockBoot.Models;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DialogContent.Chunker;
+using BedrockBoot.Views.DrawContent;
 using BedrockBoot.Views.Windows.SubWindows;
 using BedrockBoot.Standard.Core;
 using BedrockLauncher.Core;
@@ -274,5 +275,13 @@ public partial class MainToolsBoxPage : BedrockBootPage
     private void CheckSDK_OnClick(object? sender, RoutedEventArgs e)
     {
         _ = CoreInitialize.GetSdkInstalledMode();
+    }
+
+    private void DiagnosticsBtn_OnClick(object? sender, RoutedEventArgs e)
+    {
+        GlobalModel.MainWindow.OpenDraw(
+            new DrawEnvironmentDiagnosticsContent(),
+            i18n["Tools.Diagnostics.Title"],
+            "\uE9D9");
     }
 }

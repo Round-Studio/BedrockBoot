@@ -246,6 +246,11 @@ public class SearchEngine
         if (OperatingSystem.IsWindows())
             AddI18n("MainPage.Nav.Tools", "工具 工具箱 tools box", "\uE90F", "Search.Category.Page",
                 () => MainPage.Instance?.SelectTagPage("main:toolsBox"));
+        AddI18n("Tools.Diagnostics.Title", "体检 诊断 排错 环境 自检 报告 diagnostics health check", "\uE9D9",
+            "Search.Category.Page", () => UiGlobal.MainWindow?.OpenDraw(
+                new Views.DrawContent.DrawEnvironmentDiagnosticsContent(),
+                I18nManager.Instance["Tools.Diagnostics.Title"], "\uE9D9"),
+            "Tools.Diagnostics.Description");
         AddI18n("MainPage.Nav.Multiplayer", "联机 多人 multiplayer gravitycone", "\uF0B9",
             "Search.Category.Page", () => MainPage.Instance?.SelectTagPage("main:multiplayer"));
         AddI18n("MainPage.Nav.Setting", "设置 setting options", "\uE713", "Search.Category.Page",

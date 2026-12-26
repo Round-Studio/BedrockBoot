@@ -18,229 +18,178 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Pack.DllMods.Loaders;
 using BedrockBoot.Standard.Entity.Game;
+using BedrockBoot.Standard.Entity.Progress;
 using BedrockBoot.Standard.Entity.Task;
-using BedrockBoot.Models.Global;
 using OnePointUI.Avalonia.Base.Entry;
-using OnePointUI.Avalonia.Base.Enum;
 
 namespace BedrockBoot.Views.TaskItem;
 
-/// <summary>
-///     LeviLamina 安装任务项：清单竞速 + 三件套（本体/PreLoader/运行时）并行下载解压。
-///     进度全部呈现在任务列表卡片里，不再占用 DialogHost。
-/// </summary>
 public partial class TaskInstallLeviLaminaItem : UserControl, ITaskItem
 {
-    private readonly VersionConfig _instance;
-    private readonly string _version;
-
-    // 每个下载文件一行的 UI 引用：下载线程只写行内进度，不直接碰控件
-    private readonly Dictionary<string, DownloadBar> _fileBars = new();
-    private readonly Dictionary<string, TextBlock> _filePercents = new();
-
-    // 三件套权重均分；单文件进度按权重折算进总进度
+    private readonly Dictionary<string, (DownloadBar Bar, TextBlock Percent)> _rows = new();
     private readonly Dictionary<string, double> _fileProgress = new();
-    private readonly object _lock = new();
+    private CancellationTokenSource? _cts;
 
-    public TaskInstallLeviLaminaItem()
-    {
-        InitializeComponent();
-    }
+    public TaskInstallLeviLaminaItem() => InitializeComponent();
 
-    public TaskInstallLeviLaminaItem(VersionConfig instance, string version) : this()
+    private TaskInstallLeviLaminaItem(string version) : this()
     {
-        _instance = instance;
-        _version = version;
         Title = string.Format(I18nManager.Instance["Task.LeviLamina.Title.Version.Format"], version);
         CardTitle.Text = Title;
     }
 
-    /// <summary>
-    ///     静态入口：入队安装任务并启动。游戏安装接力与手动安装共用。
-    /// </summary>
-    public static void Install(VersionConfig instance, string version)
-    {
-        GlobalModel.MainWindow?.Notice?.AddNotice(new NoticeInfo
-        {
-            Title = I18nManager.Instance["Task.LeviLamina.Notice.Title"],
-            Message = I18nManager.Instance["Task.LeviLamina.Notice.Added"],
-            NoticeType = NoticeType.Info
-        });
+    public double Progress { get; private set; }
+    public string StatusText { get; private set; } = I18nManager.Instance["Task.LeviLamina.Step.Manifest"];
+    public string Title { get; } = "LeviLamina";
+    public bool IsCompleted { get; private set; }
+    public bool IsIndeterminate { get; private set; } = true;
+    public event Action<ITaskItem>? ProgressUpdated;
 
-        var body = new TaskInstallLeviLaminaItem(instance, version);
-        var tuid = GlobalModel.TaskManager.AddTask(body);
+    public static void Install(VersionConfig instance, string version) => _ = InstallStandaloneAsync(instance, version);
 
-        body.Install(() => Dispatcher.UIThread.Post(() =>
-        {
-            GlobalModel.TaskManager.RemoveTask(tuid);
-
-            GlobalModel.MainWindow?.Notice?.AddNotice(new NoticeInfo
-            {
-                Title = I18nManager.Instance["Task.LeviLamina.Notice.Title"],
-                Message = body._failed
-                    ? I18nManager.Instance["Task.LeviLamina.Notice.Failed"]
-                    : I18nManager.Instance["Task.LeviLamina.Notice.Success"],
-                NoticeType = body._failed ? NoticeType.Error : NoticeType.Success
-            });
-        }));
-    }
-
-    private bool _failed;
-
-    public async void Install(Action? onCompleted = null)
+    private static async Task InstallStandaloneAsync(VersionConfig instance, string version)
     {
         try
         {
-            // 清单竞速 + 三件套并行下载解压，进度经回调上报；总进度 = 各文件进度的平均值
-            _failed = !await LeviLamina.InstallVersionCoreAsync(_instance, _version, (name, transfer) =>
-            {
-                var percent = transfer.ProgressPercentage;
-                EnsureFileRow(name);
-                lock (_lock) _fileProgress[name] = percent;
-                ReportFile(name, transfer);
-                ReportOverall();
-            });
+            Notify("Task.LeviLamina.Notice.Added", NoticeType.Info);
+            await EnqueueAsync(instance, version, null, CancellationToken.None);
+            _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(instance.VersionPath);
+            Notify("Task.LeviLamina.Notice.Success", NoticeType.Success);
+        }
+        catch (OperationCanceledException ex) when (ex.CancellationToken.IsCancellationRequested)
+        {
+            Notify("Integration.Cancelled", NoticeType.Info);
         }
         catch (Exception ex)
         {
-            _failed = true;
-            Console.WriteLine($@"LeviLamina 安装失败: {ex.Message}");
+            Console.WriteLine($@"LeviLamina 安装失败: {ex}");
+            Notify("Task.LeviLamina.Notice.Failed", NoticeType.Error);
         }
+    }
 
-        Dispatcher.UIThread.Post(() =>
+    private static void Notify(string key, NoticeType type) => GlobalModel.MainWindow?.Notice?.AddNotice(new NoticeInfo
+    {
+        Title = I18nManager.Instance["Task.LeviLamina.Notice.Title"],
+        Message = I18nManager.Instance[key], NoticeType = type
+    });
+
+    // 整合包会在暂存目录中继续安装模组，最终通知、实例刷新和存储统计由父任务负责。
+    internal static Task InstallForPackAsync(VersionConfig instance, string version, LeviLamina.PackInstall pack,
+        CancellationToken token) => EnqueueAsync(instance, version, pack, token);
+
+    private static async Task EnqueueAsync(VersionConfig instance, string version, LeviLamina.PackInstall? pack,
+        CancellationToken token)
+    {
+        await Dispatcher.UIThread.InvokeAsync(async () =>
         {
-            if (!_failed) _ = BedrockBoot.Models.Helper.StorageRefresh.InstanceAsync(_instance.VersionPath);
-            CardTitle.Text = _failed
-                ? I18nManager.Instance["Task.LeviLamina.Notice.Failed"]
-                : I18nManager.Instance["Task.LeviLamina.Status.Completed"];
-            IsCompleted = true;
+            token.ThrowIfCancellationRequested();
+            var item = new TaskInstallLeviLaminaItem(version);
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(token);
+            item._cts = linked;
+            var manager = GlobalModel.TaskManager;
+            var id = manager.AddTask(item);
+            try
+            {
+                var ok = await Task.Run(() => LeviLamina.InstallVersionCoreAsync(instance, version,
+                    item.ReportFile, linked.Token, pack), linked.Token);
+                linked.Token.ThrowIfCancellationRequested();
+                if (!ok) throw new IOException(I18nManager.Instance["Task.LeviLamina.Notice.Failed"]);
+                item.Progress = item.OverallBar.Value = 100;
+                item.StatusText = I18nManager.Instance["Task.LeviLamina.Status.Completed"];
+            }
+            catch (Exception ex) when (linked.IsCancellationRequested)
+            {
+                item.StatusText = I18nManager.Instance["Integration.Cancelled"];
+                throw new OperationCanceledException(item.StatusText, ex, linked.Token);
+            }
+            catch
+            {
+                item.StatusText = I18nManager.Instance["Task.LeviLamina.Notice.Failed"];
+                throw;
+            }
+            finally
+            {
+                item.IsCompleted = true;
+                item.IsIndeterminate = item.OverallBar.IsIndeterminate = false;
+                item.CancelButton.IsEnabled = false;
+                item.CardTitle.Text = item.StatusText;
+                item._cts = null;
+                item.ProgressUpdated?.Invoke(item);
+                manager.RemoveTask(id);
+            }
         });
-
-        onCompleted?.Invoke();
     }
 
-    // 按需建行（首个进度回调时），布局与 TaskUpdateLeviModsItem 一致：上行名字+百分比、下行进度条。
-    // 控件必须整体在 UI 线程创建——Avalonia 控件构造即绑定所属线程，
-    // 下载线程 new 出来后再 Post 挂树会在 InheritanceParent 赋值时炸线程校验
-    private void EnsureFileRow(string name)
-    {
-        if (Dispatcher.UIThread.CheckAccess())
-        {
-            BuildFileRow(name);
-            return;
-        }
+    private void Cancel_OnClick(object? sender, RoutedEventArgs e) => TryCancel();
 
-        Dispatcher.UIThread.Invoke(() => BuildFileRow(name));
+    public bool TryCancel()
+    {
+        if (!Dispatcher.UIThread.CheckAccess()) return Dispatcher.UIThread.Invoke(TryCancel);
+        if (_cts == null || _cts.IsCancellationRequested || IsCompleted) return false;
+        CancelButton.IsEnabled = false;
+        CardTitle.Text = StatusText = I18nManager.Instance["Task.Game.Status.Cancelling"];
+        _cts.Cancel();
+        ProgressUpdated?.Invoke(this);
+        return true;
     }
 
-    private void BuildFileRow(string name)
+    // 所有进度字典和控件都由 UI 线程维护。忽略任务结束后迟到的下载回调。
+    private void ReportFile(string name, DownloadProgress transfer) => Dispatcher.UIThread.Post(() =>
     {
-        // 字典登记（快，持锁）与控件创建/挂树（UI 线程）分开，
-        // 避免持锁跨线程 Invoke：锁被下载线程占着等 UI、UI 又等锁时互卡
-        lock (_lock)
+        if (IsCompleted || _cts?.IsCancellationRequested != false) return;
+        if (!_rows.TryGetValue(name, out var row))
         {
-            if (_fileBars.ContainsKey(name)) return;
-            _fileBars[name] = null!; // 占位防并发重复建行
-            _filePercents[name] = null!;
+            row = BuildFileRow(name);
+            _rows.Add(name, row);
         }
+        var percent = transfer.ProgressPercentage;
+        if (percent < _fileProgress.GetValueOrDefault(name)) return;
+        _fileProgress[name] = percent;
+        row.Bar.Update(transfer);
+        row.Percent.Text = $"{percent:F0}%";
+        StatusText = name;
+        IsIndeterminate = OverallBar.IsIndeterminate = false;
+        Progress = OverallBar.Value = _fileProgress.Values.Average();
+        ProgressUpdated?.Invoke(this);
+    });
 
+    private (DownloadBar, TextBlock) BuildFileRow(string name)
+    {
         var nameText = new TextBlock
         {
-            Text = name,
-            FontSize = 12,
+            Text = name, FontSize = 12,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
             TextTrimming = TextTrimming.CharacterEllipsis
         };
-
-        var bar = new DownloadBar
-        {
-            IsIndeterminate = true
-        };
-
+        var bar = new DownloadBar { IsIndeterminate = true };
         var percent = new TextBlock
         {
-            Text = "",
-            FontSize = 12,
-            TextAlignment = TextAlignment.Right,
+            FontSize = 12, TextAlignment = TextAlignment.Right,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
             Opacity = 0.7
         };
-
-        var row = new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Vertical,
-            Margin = new Avalonia.Thickness(0, 0, 0, 6)
-        };
-
+        Grid.SetColumn(percent, 1);
+        var row = new StackPanel { Margin = new Avalonia.Thickness(0, 0, 0, 6) };
         row.Children.Add(new Grid
         {
             ColumnDefinitions = new ColumnDefinitions("*,Auto"),
             Children = { nameText, percent }
         });
-        Grid.SetColumn(percent, 1);
         row.Children.Add(bar);
-
-        _fileBars[name] = bar;
-        _filePercents[name] = percent;
-
         FileProgressList.Children.Add(row);
+        return (bar, percent);
     }
-
-    private void ReportFile(string name, BedrockBoot.Standard.Entity.Progress.DownloadProgress transfer)
-    {
-        var text = $"{transfer.ProgressPercentage:F0}%";
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (_fileBars.TryGetValue(name, out var bar) && bar != null)
-            {
-                bar.Update(transfer);
-            }
-
-            if (_filePercents.TryGetValue(name, out var percent) && percent != null) percent.Text = text;
-        });
-    }
-
-    private void SetFileFailed(string name)
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (_filePercents.TryGetValue(name, out var percent) && percent != null)
-            {
-                percent.Text = I18nManager.Instance["Download.Mgr.Status.Failed"];
-                percent.Foreground = Brushes.Red;
-            }
-        });
-    }
-
-    private void ReportOverall()
-    {
-        double overall;
-        lock (_lock)
-        {
-            if (_fileProgress.Count == 0) return;
-            overall = _fileProgress.Values.Average();
-        }
-
-        Progress = overall;
-        Dispatcher.UIThread.Post(() =>
-        {
-            OverallBar.IsIndeterminate = false;
-            OverallBar.Value = overall;
-        });
-    }
-
-    public double Progress { get; set; }
-    public string StatusText { get; set; }
-    public string Title { get; set; }
-    public bool IsCompleted { get; set; }
-    public bool IsIndeterminate { get; set; }
-    public event Action<ITaskItem>? ProgressUpdated;
 }

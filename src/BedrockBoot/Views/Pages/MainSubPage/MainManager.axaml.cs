@@ -31,9 +31,12 @@ using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Models.Helper;
+using BedrockBoot.Models.Pack.Game.Integration;
+using BedrockBoot.Service.Download;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Views.Control.Items;
 using BedrockBoot.Views.DialogContent;
+using BedrockBoot.Views.DialogContent.Install;
 using BedrockBoot.Views.DrawContent;
 using BedrockBoot.Views.TaskItem;
 using BedrockBoot.Standard.Core;
@@ -530,43 +533,56 @@ public partial class MainManager : BedrockBootPage
 
     private async void ImportIntegrationPackBtn_OnClick(object? sender, RoutedEventArgs e)
     {
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel == null) return;
-
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        if (!DownloadPrerequisites.RequireGameDirectory() || TopLevel.GetTopLevel(this) is not { } top) return;
+        try
         {
-            Title = i18n["MainPage.Manager.Integration.Picker.Title"],
-            AllowMultiple = false,
-            FileTypeFilter = new[]
+            var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                new FilePickerFileType(i18n["MainPage.Manager.Integration.Picker.Type"])
+                Title = i18n["MainPage.Manager.Integration.Picker.Title"], AllowMultiple = false,
+                FileTypeFilter = [new FilePickerFileType(i18n["MainPage.Manager.Integration.Picker.Type"]) { Patterns = ["*.mcpint"] }]
+            });
+            if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path) return;
+            var preview = await Task.Run(() => IntegrationArchive.Preview(path));
+            await ShowPackInstallAsync(path, preview);
+        }
+        catch (Exception ex) { ShowErrorNotice(ex.Message); }
+    }
+
+    private async Task ShowPackInstallAsync(string path, IntegrationPreview preview, IntegrationInstall? retry = null)
+    {
+        DialogGameInstallInfoContent? dialog = null;
+        try
+        {
+            var pack = new DialogAddGameInstanceConfigContent(preview);
+            if (retry != null) pack.Restore(retry);
+            dialog = new DialogGameInstallInfoContent();
+            dialog.SetPackOptionsLoading(pack);
+            DialogHost.Show(new DialogInfo
+            {
+                Title = i18n["Task.IntegrationPack.Notice.Title"], Content = dialog,
+                CloseButtonText = i18n["MainPage.Manager.Integration.Dialog.Action"],
+                SecondaryButtonText = i18n["MainWindow.Common.Cancel"],
+                AccountButton = DialogButtons.CloseButton,
+                CloseAction = () =>
                 {
-                    Patterns = new[] { "*.mcpint" }
+                    if (pack.CreateRequest(path) is not { } request) return;
+                    var url = dialog.SelectedSource?.Url ?? "";
+                    var useCache = dialog.UsePack;
+                    if (!useCache && url.Length == 0) return;
+                    var build = dialog.BuildInfo;
+                    TaskIntegrationPackItem.Install(request, build, url, useCache,
+                        () => _ = ShowPackInstallAsync(path, preview, request));
                 }
-            }
-        });
-
-        if (files is { Count: >= 1 })
+            });
+            var info = await Task.Run(() => IntegrationInstaller.Resolve(VersionHelper.GetVersions(),
+                preview.Info.VersionInfo, preview.Settings.GameChannel));
+            dialog.SetPackBuild(info, retry != null);
+            await dialog.LoadSourcesAsync(() => PlatformCore.GetPackageUrls(info));
+        }
+        catch (Exception ex)
         {
-            var filePath = files[0].Path.LocalPath;
-            if (File.Exists(filePath))
-            {
-                var body = new DialogAddGameInstanceConfigContent(filePath);
-                DialogHost.Show(new DialogInfo
-                {
-                    Title = i18n["MainPage.Manager.Integration.Dialog.Title"],
-                    Content = body,
-                    CloseButtonText = i18n["MainPage.Manager.Integration.Dialog.Action"],
-                    SecondaryButtonText = i18n["MainWindow.Common.Cancel"],
-                    CloseAction = () =>
-                    {
-                        if (string.IsNullOrEmpty(body.GameInstallFolder) || string.IsNullOrEmpty(body.GameInstallName))
-                            return;
-
-                        TaskImportIntegrationPackItem.Install(filePath, body.GameInstallFolder, body.GameInstallName);
-                    }
-                });
-            }
+            if (dialog == null) ShowErrorNotice(ex.Message);
+            else dialog.ShowSourceError(ex.Message);
         }
     }
 

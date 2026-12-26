@@ -25,4 +25,7 @@ public class PackEnableConfig
     public bool IsEnableSkinPack { get; set; } = true;
     public bool IsEnableArchive { get; set; } = true;
     public bool IsEnableDllFile { get; set; } = true;
+    public bool IsEnableLeviLamina { get; set; } = true;
+    public bool IsEnableCapes { get; set; } = true;
+    public bool IsEnableConfig { get; set; } = true;
 }

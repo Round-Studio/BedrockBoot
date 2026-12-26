@@ -52,6 +52,7 @@ public partial class DialogGameInstallInfoContent : UserControl
     {
         InitializeComponent();
         SourceSelBox.SelectionChanged += (_, _) => UpdateInstallButton();
+        InstallName.TextChanged += (_, _) => ValidateInstallTarget();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -62,10 +63,13 @@ public partial class DialogGameInstallInfoContent : UserControl
         // OnePointUI 的弹窗默认在外层接管滚轮。此处由左右两列独立滚动。
         this.FindAncestorOfType<ScrollViewer>()?.SetCurrentValue(
             ScrollViewer.VerticalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
+        ValidateInstallTarget();
         UpdateInstallButton();
     }
 
     private DialogAddGameInstanceConfigContent? _pack;
+    private bool _validateTarget;
+    private bool _hasTargetError;
 
     // 整合包只替换右侧实例选项；选源、测速和缓存沿用普通安装流程。
     internal void SetPackOptionsLoading(DialogAddGameInstanceConfigContent pack)
@@ -98,7 +102,8 @@ public partial class DialogGameInstallInfoContent : UserControl
         // InstanceInstaller 将“安装”放在 OnePointUI 的 CloseBtn 槽位。
         var install = this.FindAncestorOfType<HostDialog>()?.FindControl<Button>("CloseBtn");
         if (install != null)
-            install.IsEnabled = (UsePack || !string.IsNullOrWhiteSpace(SelectedSource?.Url)) && (_pack?.CanInstall ?? true);
+            install.IsEnabled = (UsePack || !string.IsNullOrWhiteSpace(SelectedSource?.Url)) &&
+                                (_pack?.CanInstall ?? !_hasTargetError);
     }
 
     private readonly string? _preferredLeviLaminaVersion;
@@ -132,6 +137,7 @@ public partial class DialogGameInstallInfoContent : UserControl
 
     public void UpdateUI()
     {
+        _validateTarget = true;
         InstallFolder.Items.Clear();
         var folders = GlobalModel.Config.Data.GameFolders;
         if (folders is { Count: > 0 })
@@ -143,17 +149,60 @@ public partial class DialogGameInstallInfoContent : UserControl
 
         InstallName.Text = BuildInfo.Key;
         CheckPack();
+        ValidateInstallTarget();
         _ = LoadSourcesAsync(() => PlatformCore.GetPackageUrls(BuildInfo));
         _ = PopulateLoadersAsync();
     }
 
     internal void RestoreDownloadSettings(string gameName, string installFolder)
     {
+        _validateTarget = true;
         InstallName.Text = gameName;
         var index = GlobalModel.Config.Data.GameFolders.FindIndex(f => f.GameFolderPath == installFolder);
         if (index >= 0) InstallFolder.SelectedIndex = index;
         // 更换下载源时先展示线路，即使本地有上一次下载的缓存包。
         IsUsePackIns.IsChecked = false;
+        ValidateInstallTarget();
+    }
+
+    internal bool ValidateInstallTarget()
+    {
+        if (_pack != null || !_validateTarget)
+        {
+            _hasTargetError = false;
+            TargetErrorText.IsVisible = false;
+            TargetErrorText.Text = string.Empty;
+            return true;
+        }
+
+        string? errorKey = null;
+        var folder = GlobalModel.Config.Data.GameFolders?.ElementAtOrDefault(InstallFolder.SelectedIndex)?.GameFolderPath;
+        var name = InstallName.Text?.Trim() ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(folder) || GameInfoHelper.GetExistingGameDirectory(folder) == null ||
+            !GamePackageInstaller.IsValidInstanceName(name))
+        {
+            errorKey = "Integration.Conflict";
+        }
+        else
+        {
+            try
+            {
+                var targetPath = Path.Combine(GameInfoHelper.GetVersionsPath(folder), name);
+                if (Path.Exists(targetPath))
+                    errorKey = "Dialog.GameInstallInfo.DirectoryExists";
+            }
+            catch (Exception ex) when (CacheFiles.IsFileError(ex))
+            {
+                errorKey = "Integration.Conflict";
+            }
+        }
+
+        _hasTargetError = errorKey != null;
+        TargetErrorText.IsVisible = _hasTargetError;
+        TargetErrorText.Text = errorKey == null ? string.Empty : i18n[errorKey];
+        UpdateInstallButton();
+        return !_hasTargetError;
     }
 
     internal async Task LoadSourcesAsync(Func<Task<List<GameDownloadUrlInfo>>> fetch)
@@ -282,6 +331,14 @@ public partial class DialogGameInstallInfoContent : UserControl
             }
         }
 
+        if (_pack == null && !ValidateInstallTarget())
+        {
+            ShowErrorDialogAsync(string.IsNullOrEmpty(TargetErrorText.Text)
+                ? i18n["Integration.Conflict"]
+                : TargetErrorText.Text);
+            return;
+        }
+
         if (InstallFolder.SelectedIndex < 0 || InstallFolder.SelectedIndex >= InstallFolder.Items.Count)
         {
             ShowErrorDialogAsync(I18nManager.Instance["UI.Dialog.Install.NoValidFolder"]);
@@ -319,7 +376,7 @@ public partial class DialogGameInstallInfoContent : UserControl
             SelectedSource?.Url,
             usePack,
             targetPath,
-            InstallName.Text,
+            InstallName.Text?.Trim() ?? string.Empty,
             installedCallBack: null,
             installLeviLaminaVersion: SelectedLoaderKey == "levilamina"
                 ? SelectedLeviLaminaVersion
@@ -349,7 +406,11 @@ public partial class DialogGameInstallInfoContent : UserControl
 
     private void InstallFolder_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (InstallFolder.SelectedIndex < 0) return;
+        if (InstallFolder.SelectedIndex < 0)
+        {
+            ValidateInstallTarget();
+            return;
+        }
 
         try
         {
@@ -358,6 +419,8 @@ public partial class DialogGameInstallInfoContent : UserControl
         catch
         {
         }
+
+        ValidateInstallTarget();
     }
 
     private bool HasAnyCachedPack()

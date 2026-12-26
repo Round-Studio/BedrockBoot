@@ -16,12 +16,37 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
 namespace BedrockBoot.Standard.Entity.Game.Pack.Integration;
 
+public class PackMods
+{
+    [JsonPropertyName("dll.mods")] public Dictionary<string, PackModInfo> Dll { get; } = new(StringComparer.OrdinalIgnoreCase);
+    [JsonPropertyName("ll.mods")] public Dictionary<string, PackLeviMod> Levi { get; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
 public class PackModInfo
 {
-    [JsonPropertyName("isPreLoad")] public bool IsPreLoad { get; set; } = false;
-    [JsonPropertyName("delay")] public int Delay { get; set; } = 0;
+    [JsonPropertyName("file")] public required string File { get; set; }
+    [JsonPropertyName("type")] public required string Type { get; set; }
+    [JsonPropertyName("delay")] public int Delay { get; set; }
+    [JsonPropertyName("info")] public PackModSource? Info { get; set; }
+}
+
+public class PackLeviMod
+{
+    [JsonPropertyName("name")] public required string Name { get; set; }
+    [JsonPropertyName("minLeviLaminaVersion")] public int[]? MinLeviLaminaVersion { get; set; }
+    [JsonPropertyName("info")] public PackModSource? Info { get; set; }
+}
+
+public class PackModSource
+{
+    [JsonPropertyName("source")] public required string Source { get; set; }
+    [JsonPropertyName("releaseTag")] public string? ReleaseTag { get; set; }
+    [JsonPropertyName("version")] public int[]? Version { get; set; }
+    [JsonPropertyName("name"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Name { get; set; }
+    [JsonPropertyName("manifest"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Manifest { get; set; }
 }

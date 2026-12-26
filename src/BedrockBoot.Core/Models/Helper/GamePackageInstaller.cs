@@ -26,6 +26,22 @@ namespace BedrockBoot.Core.Models.Helper;
 public static class GamePackageInstaller
 {
     private const string ManifestName = "AppxManifest.xml";
+    private static readonly object InstanceGate = new();
+
+    public static string GetInstallDirectory(string folder, string name, bool requireNew)
+    {
+        var versions = GameInfoHelper.GetVersionsPath(folder);
+        var target = Path.Combine(versions, name);
+        if (!requireNew) return target;
+        lock (InstanceGate)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name is "." or ".." || Path.GetFileName(name) != name ||
+                !CacheFiles.IsPlainDirectory(versions) || !CacheFiles.IsKnownMissing(target))
+                throw new IOException(BedrockBoot.Localization.Localizer.Get("Integration.Conflict"));
+            CacheFiles.EnsurePlainDirectory(target);
+        }
+        return target;
+    }
 
     public static Task InstallAsync(LocalGamePackageOptions options)
     {

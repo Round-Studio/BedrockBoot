@@ -16,20 +16,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-using BedrockBoot.Standard.Enum;
-
 namespace BedrockBoot.Standard.Entity.Progress;
 
-public class IntegrationProgress
-{
-    public double Progress { get; set; }
-    public string Message { get; set; } = string.Empty;
-}
-
-public class InstallIntegrationProgress
-{
-    public double Progress { get; set; }
-    public string Message { get; set; } = string.Empty;
-    public InstallIntegrationProgressType Status { get; set; }
-    public bool IsUwpPackageConflict { get; set; }
-}
+public sealed record IntegrationProgress(double Progress, string Message);

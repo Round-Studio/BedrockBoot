@@ -65,12 +65,40 @@ public partial class DialogGameInstallInfoContent : UserControl
         UpdateInstallButton();
     }
 
+    private DialogAddGameInstanceConfigContent? _pack;
+
+    // 整合包只替换右侧实例选项；选源、测速和缓存沿用普通安装流程。
+    internal void SetPackOptionsLoading(DialogAddGameInstanceConfigContent pack)
+    {
+        _pack = pack;
+        InstanceOptions.Children.Clear();
+        InstanceOptions.Children.Add(pack);
+        pack.OptionsChanged += UpdateInstallButton;
+        pack.FolderChanged += () => { if (BuildInfo != null) CheckPack(); };
+        UpdateInstallButton();
+    }
+
+    internal void SetPackBuild(BuildInfo info, bool changeSource = false)
+    {
+        BuildInfo = info;
+        CheckPack();
+        if (changeSource) IsUsePackIns.IsChecked = false;
+        UpdateInstallButton();
+    }
+
+    internal void ShowSourceError(string message)
+    {
+        LoadRing.IsVisible = false;
+        NoSourcesText.Text = message;
+        NoSourcesText.IsVisible = true;
+    }
+
     private void UpdateInstallButton()
     {
         // InstanceInstaller 将“安装”放在 OnePointUI 的 CloseBtn 槽位。
         var install = this.FindAncestorOfType<HostDialog>()?.FindControl<Button>("CloseBtn");
         if (install != null)
-            install.IsEnabled = UsePack || !string.IsNullOrWhiteSpace(SelectedSource?.Url);
+            install.IsEnabled = (UsePack || !string.IsNullOrWhiteSpace(SelectedSource?.Url)) && (_pack?.CanInstall ?? true);
     }
 
     private readonly string? _preferredLeviLaminaVersion;
@@ -90,7 +118,7 @@ public partial class DialogGameInstallInfoContent : UserControl
     public List<GameDownloadUrlInfo>? Sources { get; set; }
     public BuildInfo BuildInfo { get; set; } = null!;
 
-    private GameDownloadUrlInfo? SelectedSource => GameDownloadSourceItem.GetSelectedSource(SourceSelBox);
+    internal GameDownloadUrlInfo? SelectedSource => GameDownloadSourceItem.GetSelectedSource(SourceSelBox);
 
     public string InstanceName => InstallName.Text;
 
@@ -334,11 +362,11 @@ public partial class DialogGameInstallInfoContent : UserControl
 
     private bool HasAnyCachedPack()
     {
-        var selectedFolder = GlobalModel.Config.Data.GameFolders
-            .ElementAtOrDefault(InstallFolder.SelectedIndex);
-        if (selectedFolder == null) return false;
+        var folder = _pack != null ? _pack.Folder : GlobalModel.Config.Data.GameFolders
+            .ElementAtOrDefault(InstallFolder.SelectedIndex)?.GameFolderPath;
+        if (string.IsNullOrWhiteSpace(folder)) return false;
 
-        var packagePath = Path.Combine(GameInfoHelper.ResolveGamePath(selectedFolder.GameFolderPath),
+        var packagePath = Path.Combine(GameInfoHelper.ResolveGamePath(folder),
             "version_save", $"{BuildInfo.ID}.insPack");
         if (File.Exists(packagePath)) return true;
 
@@ -348,16 +376,6 @@ public partial class DialogGameInstallInfoContent : UserControl
 
     private bool CheckPack()
     {
-        var selectedFolder = GlobalModel.Config.Data.GameFolders
-            .ElementAtOrDefault(InstallFolder.SelectedIndex);
-
-        if (selectedFolder == null)
-        {
-            IsUsePackIns.IsChecked = false;
-            IsUsePackIns.IsVisible = false;
-            return false;
-        }
-
         var hasPack = HasAnyCachedPack();
         IsUsePackIns.IsChecked = hasPack;
         IsUsePackIns.IsVisible = hasPack;

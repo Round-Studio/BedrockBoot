@@ -26,6 +26,8 @@ using Avalonia.Platform.Storage;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Models.Pack.Game.Integration;
+using BedrockBoot.Views.TaskItem;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.DrawContent;
@@ -213,45 +215,45 @@ public partial class InstanceControls : ISetting
     /// </summary>
     private void MakePack_OnClick(object? sender, RoutedEventArgs e)
     {
-        var dialog = new DialogMakeIntegrationPackConfigContent();
-
-        DialogHost.Show(new DialogInfo
+        if (TopLevel.GetTopLevel(this) is not { } top) return;
+        var instance = VersionInfo;
+        try
         {
-            Content = dialog,
-            Title = i18n["Instance.Control.Pack.Dialog.Title"],
-            CloseButtonText = i18n["MainWindow.Common.Confirm"],
-            SecondaryButtonText = i18n["MainWindow.Common.Cancel"],
-            AccountButton = DialogButtons.CloseButton,
-            CloseAction = async () =>
+            var dialog = new DialogMakeIntegrationPackConfigContent(instance);
+            DialogHost.Show(new DialogInfo
             {
-                var config = dialog.PackConfig;
-                var topLevel = TopLevel.GetTopLevel(this);
-                if (topLevel == null) return;
+                Content = dialog,
+                Title = i18n["Instance.Control.Pack.Dialog.Title"],
+                CloseButtonText = i18n["Instance.Controls.ExportPack.Title"],
+                SecondaryButtonText = i18n["MainWindow.Common.Cancel"],
+                AccountButton = DialogButtons.CloseButton,
+                CloseAction = () => _ = ExportAsync(dialog)
+            });
+        }
+        catch (Exception ex) { ShowError(ex); }
 
-                var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        async System.Threading.Tasks.Task ExportAsync(DialogMakeIntegrationPackConfigContent dialog)
+        {
+            try
+            {
+                var request = dialog.CreateRequest(instance);
+                var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
                 {
-                    Title = i18n["Instance.Control.Pack.Save.Title"],
-                    DefaultExtension = "mcpint",
-                    FileTypeChoices = new[]
-                    {
-                        new FilePickerFileType(i18n["Instance.Control.Pack.FileType"])
-                        {
-                            Patterns = new[] { "*.mcpint" }
-                        }
-                    }
+                    Title = i18n["Instance.Control.Pack.Save.Title"], DefaultExtension = "mcpint",
+                    SuggestedFileName = IntegrationArchive.IsName(request.Info.Name) ? request.Info.Name + ".mcpint" : "pack.mcpint",
+                    ShowOverwritePrompt = true,
+                    FileTypeChoices = [new FilePickerFileType(i18n["Instance.Control.Pack.FileType"]) { Patterns = ["*.mcpint"] }]
                 });
-
-                if (file != null)
-                {
-                    config.PackSavePath = file.TryGetLocalPath();
-                    config.VersionConfig = VersionInfo;
-                    DialogHost.Show(new DialogInfo
-                    {
-                        Title = i18n["Instance.Control.Pack.Progress.Title"],
-                        Content = new DialogMakeIntegrationPackContent(config)
-                    });
-                }
+                if (file?.TryGetLocalPath() is not { } path) return;
+                TaskIntegrationPackItem.Start(true, request.Info.Name, (progress, token) =>
+                    new IntegrationPackager(instance).ExportAsync(request, path, progress, token));
             }
+            catch (Exception ex) { ShowError(ex); }
+        }
+
+        void ShowError(Exception ex) => GlobalModel.MainWindow?.Notice?.AddNotice(new NoticeInfo
+        {
+            Title = i18n["Instance.Controls.ExportPack.Title"], Message = ex.Message, NoticeType = NoticeType.Error
         });
     }
 

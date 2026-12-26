@@ -223,21 +223,20 @@ public class IsolationCore
         }
     }
 
+    // 只解析路径，不创建目录；导出和安装预检不能修改玩家目录。
+    internal static string GetMojangFolder(VersionConfig versionConfig, string user) => versionConfig.Info.BuildType switch
+    {
+        MinecraftBuildTypeVersion.UWP => Path.Combine(GetRealPath(versionConfig), "LocalState", "games", "com.mojang"),
+        MinecraftBuildTypeVersion.GDK => Path.Combine(GetUsersRoot(versionConfig), user, "games", "com.mojang"),
+        _ => throw new NotSupportedException(string.Format(I18nManager.Instance["Pack.Isolation.UnsupportedBuildType"], versionConfig.Info.BuildType))
+    };
+
     private static string GetInstanceFolderPath(VersionConfig versionConfig, string folder, string user = "Shared")
     {
-        Console.WriteLine("获取目标实例的文件夹路径，folder: {0}, user: {1}", folder, user);
-        if (versionConfig.Info.BuildType == MinecraftBuildTypeVersion.UWP)
-            return Path.Combine(GetRealPath(versionConfig), @"LocalState", "games", "com.mojang", folder);
-
-        if (versionConfig.Info.BuildType == MinecraftBuildTypeVersion.GDK)
-        {
-            var dir = Path.Combine(GetUsersRoot(versionConfig), user, "games", "com.mojang", folder);
-            if (!Directory.Exists(dir))
-                Directory.CreateDirectory(dir);
-            return dir;
-        }
-
-        throw new NotSupportedException(string.Format(I18nManager.Instance["Pack.Isolation.UnsupportedBuildType"], versionConfig.Info.BuildType));
+        var dir = Path.Combine(GetMojangFolder(versionConfig, user), folder);
+        if (versionConfig.Info.BuildType == MinecraftBuildTypeVersion.GDK && !Directory.Exists(dir))
+            Directory.CreateDirectory(dir);
+        return dir;
     }
 
     #endregion

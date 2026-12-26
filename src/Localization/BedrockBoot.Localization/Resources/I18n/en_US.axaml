@@ -125,6 +125,10 @@
     <x:String x:Key="MainWindow.Common.Add">Add</x:String>
 
     <x:String x:Key="Home.Title">Hello, Welcome Back</x:String>
+    <x:String x:Key="MainPage.LaunchMenu.Launch">Launch Game</x:String>
+    <x:String x:Key="MainPage.LaunchMenu.Settings">Instance Settings</x:String>
+    <x:String x:Key="MainPage.LaunchMenu.OpenFolder">Open Instance Folder</x:String>
+    <x:String x:Key="MainPage.LaunchMenu.OpenDataFolder">Open Data Folder</x:String>
     <x:String x:Key="Home.ContextMenu.PersonalizationHome">Home Page Settings</x:String>
 
     <x:String x:Key="MainPage.Nav.Home">Home</x:String>

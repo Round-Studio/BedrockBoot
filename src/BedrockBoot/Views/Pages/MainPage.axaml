@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -15,6 +15,17 @@
              x:Class="BedrockBoot.Views.Pages.MainPage">
     <UserControl.Resources>
         <converters:WidthConverter x:Key="WidthConverter" />
+        <ContextMenu x:Key="LaunchContextMenu">
+            <MenuItem Header="{DynamicResource MainPage.LaunchMenu.Launch}"
+                      Click="LaunchMenuLaunch_OnClick" />
+            <Separator />
+            <MenuItem Header="{DynamicResource MainPage.LaunchMenu.Settings}"
+                      Click="LaunchMenuSettings_OnClick" />
+            <MenuItem Header="{DynamicResource MainPage.LaunchMenu.OpenFolder}"
+                      Click="LaunchMenuOpenFolder_OnClick" />
+            <MenuItem Header="{DynamicResource MainPage.LaunchMenu.OpenDataFolder}"
+                      Click="LaunchMenuOpenDataFolder_OnClick" />
+        </ContextMenu>
     </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="Border#VersionChooseCard">
@@ -152,6 +163,7 @@
                     HorizontalAlignment="Left"
                     VerticalAlignment="Bottom"
                     Click="GameLaunchBtn_OnClick"
+                    PointerPressed="GameLaunchBtn_OnPointerPressed"
                     Background="{DynamicResource AccentBackgroundBrush}"
                     Name="GameLaunchBtn">
                 <Button.Transitions>

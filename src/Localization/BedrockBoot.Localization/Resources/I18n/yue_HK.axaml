@@ -48,6 +48,10 @@
     <x:String x:Key="MainWindow.Common.Add">新增</x:String>
 
     <x:String x:Key="Home.Title">你好，歡迎返嚟</x:String>
+    <x:String x:Key="MainPage.LaunchMenu.Launch">啟動遊戲</x:String>
+    <x:String x:Key="MainPage.LaunchMenu.Settings">實例設定</x:String>
+    <x:String x:Key="MainPage.LaunchMenu.OpenFolder">打開實例目錄</x:String>
+    <x:String x:Key="MainPage.LaunchMenu.OpenDataFolder">打開資料目錄</x:String>
     <x:String x:Key="Home.ContextMenu.PersonalizationHome">主頁設定</x:String>
 
     <x:String x:Key="MainPage.Nav.Home">主頁</x:String>

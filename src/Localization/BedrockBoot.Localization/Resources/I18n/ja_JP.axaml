@@ -48,6 +48,10 @@
     <x:String x:Key="MainWindow.Common.Add">追加</x:String>
 
     <x:String x:Key="Home.Title">こんにちは、お帰りなさい</x:String>
+    <x:String x:Key="MainPage.LaunchMenu.Launch">ゲームを起動</x:String>
+    <x:String x:Key="MainPage.LaunchMenu.Settings">インスタンス設定</x:String>
+    <x:String x:Key="MainPage.LaunchMenu.OpenFolder">インスタンスフォルダーを開く</x:String>
+    <x:String x:Key="MainPage.LaunchMenu.OpenDataFolder">データフォルダーを開く</x:String>
     <x:String x:Key="Home.ContextMenu.PersonalizationHome">ホーム設定</x:String>
 
     <x:String x:Key="MainPage.Nav.Home">ホーム</x:String>

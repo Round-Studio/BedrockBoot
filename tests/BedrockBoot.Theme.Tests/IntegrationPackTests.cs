@@ -3,6 +3,10 @@ using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using BedrockBoot.Models.Pack.Game.Integration;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina;
+using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
+using BedrockBoot.Models.Pack.DllMods.Loaders;
+using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Entity.Game.Pack.Integration;
 using BedrockBoot.Standard.Entity.Game.Pack.Mods;
@@ -86,7 +90,14 @@ public sealed class IntegrationPackTests : IDisposable
         Put(ll + "ll.mods/LeviLamina/LeviLamina.dll", "stub");
         Put(ll + "ll.mods/Example/manifest.json", "{\"name\":\"Example\",\"version\":\"1.1.0\"}");
         Put(ll + "ll.mods/Example/.bb/source.json", "{\"id\":\"github.com/Author/Example\"}");
-        await new IntegrationPackager(Instance()).ExportAsync(Export(true), Package, _progress, TestContext.Current.CancellationToken);
+        Put(ll + "ll.mods/Example/Example.dll", "stub");
+        var offline = new IntegrationLeviCatalog
+        {
+            Index = () => Task.FromException<LeviModsIndexResponse>(new IOException("offline")),
+            Detail = _ => Task.FromException<LeviModDetail>(new IOException("offline")),
+            LoaderVersions = () => Task.FromException<LeviLaminaVersionDb?>(new IOException("offline"))
+        };
+        await new IntegrationPackager(Instance(), offline).ExportAsync(Export(true), Package, _progress, TestContext.Current.CancellationToken);
         Assert.True(_progress.Values.SequenceEqual(_progress.Values.Order()));
         var request = Request();
         Assert.True(request.Preview.HasMods && request.Preview.HasWorlds);
@@ -126,8 +137,248 @@ public sealed class IntegrationPackTests : IDisposable
         Assert.True(dll.IsPreLoad);
         Assert.Equal(300, dll.InjectDelay);
         Assert.True(File.Exists(dll.File));
-        Assert.Contains("github.com/Author/Example", File.ReadAllText(Path.Combine(result, "levilamina/ll.mods/Example/.bb/source.json")));
+        Assert.Equal("stub", File.ReadAllText(Path.Combine(result, "levilamina/ll.mods/Example/Example.dll")));
         Assert.Contains("false", File.ReadAllText(Path.Combine(result, "levilamina/config.json")));
+    }
+
+    [Fact]
+    public async Task InheritsInstanceIconAsPngUnlessOverridden()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var instance = Instance();
+        var packager = new IntegrationPackager(instance);
+        instance.Info.GameIconType = GameIconType.Worktable;
+        await packager.ExportAsync(Export(), Package, _progress, token);
+        Assert.NotNull(Request().Preview.Icon);
+
+        using var bitmap = new SKBitmap(24, 24);
+        bitmap.Erase(SKColors.Red);
+        using var jpeg = bitmap.Encode(SKEncodedImageFormat.Jpeg, 95);
+        instance.Info.GameIconType = GameIconType.Customization;
+        instance.Info.GameIconPath = PathIn("custom.jpg");
+        File.WriteAllBytes(instance.Info.GameIconPath, jpeg.ToArray());
+        await packager.ExportAsync(Export(), Package, _progress, token);
+        using var inherited = SKBitmap.Decode(Request().Preview.Icon);
+        Assert.Equal(24, inherited.Width);
+        Assert.True(inherited.GetPixel(0, 0).Red > 240);
+
+        bitmap.Erase(SKColors.Blue);
+        using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        var path = PathIn("override.png");
+        File.WriteAllBytes(path, png.ToArray());
+        await packager.ExportAsync(Export() with { Icon = path }, Package, _progress, token);
+        Assert.Equal(png.ToArray(), Request().Preview.Icon);
+    }
+
+    [Theory]
+    [InlineData("client", "android-arm64", "1.2.3", false)]
+    [InlineData("server", "win-x64", "1.2.3", false)]
+    [InlineData("client", "win-x64", "1.2.4", false)]
+    [InlineData("client", "win-x64", "1.2.3-rc.1", false)]
+    [InlineData("client", "win-x64", "v1.2.3.0", true)]
+    public void MatchesOnlyRestorableClientVersions(string side, string platform, string version, bool found)
+    {
+        var detail = new LeviModDetail
+        {
+            Versions = [new LeviModVersion
+            {
+                Version = version, ManifestUrl = "https://github.com/Author/Example/blob/v1.2.3/lip.toml",
+                Variants = new() { [""] = [new() { Side = side, Platform = platform }] }
+            }]
+        };
+        Assert.Equal(found, IntegrationLeviCatalog.FindRelease(detail, "1.2.3") != null);
+    }
+
+    [AvaloniaFact]
+    public async Task RemoteLeviFilesAreRestoredBeforeLocalSettingsWithoutBundlingDlls()
+    {
+        const string config = "src/config/BedrockBoot2/";
+        const string root = config + "levilamina/";
+        const string mods = root + "ll.mods/";
+        const string remote = "github.com/Author/Example";
+        var token = TestContext.Current.CancellationToken;
+        Put(config + "mods/native.dll", "native");
+        Put(root + "preloader/bin/PreLoader.dll", "old loader");
+        Put(root + "bedrock_runtime_data", "old data");
+        foreach (var name in new[] { "LeviLamina", "Example", "Private" })
+        {
+            Put(mods + name + "/manifest.json", JsonSerializer.Serialize(new { name, entry = name + ".dll", version = "1.2.3" }));
+            Put(mods + name + "/" + name + ".dll", "local binary");
+            Put(mods + name + "/bin/other.DLL", "local dependency");
+            Put(mods + name + "/settings/local.json", "user settings");
+            Put(mods + name + "/settings/Cache/drop.txt", "cached");
+            Put(mods + name + "/LOGS/file.txt", "log");
+            Put(mods + name + "/temp/test", "tmp");
+            Put(mods + name + "/settings/cache-options.json", "keep");
+        }
+        Put(mods + "Private/.bb/source.json", "{\"id\":\"github.com/Author/Private\"}");
+        var indexReads = 0;
+        var catalog = new IntegrationLeviCatalog
+        {
+            Index = () =>
+            {
+                indexReads++;
+                return Task.FromResult(new LeviModsIndexResponse { Mods = [new() { Name = "Example", Id = remote },
+                    new() { Name = "Private", Id = "github.com/Author/Private" }] });
+            },
+            Detail = id => Task.FromResult(new LeviModDetail
+            {
+                Id = id, Name = "Example", Versions = [new()
+                {
+                    Version = id == remote ? "1.2.3" : "1.2.4", ManifestUrl = "https://github.com/Author/Example/blob/v1.2.3/tooth.json",
+                    Variants = new() { ["client"] = [new() { Side = "client", Platform = "win-x64" }] }
+                }]
+            }),
+            LoaderVersions = () => Task.FromResult<LeviLaminaVersionDb?>(new() { Versions = new() { ["1.26.60.02"] = ["1.2.3"] } }),
+            LoaderManifest = LoaderManifestAsync
+        };
+        await new IntegrationPackager(Instance(), catalog).ExportAsync(Export(), Package, _progress, token);
+        Assert.Equal(1, indexReads);
+        using var zip = ZipFile.OpenRead(Package);
+        var archive = new IntegrationArchive();
+        var entries = archive.Index(zip, token);
+        var manifest = IntegrationArchive.ParseMods(IntegrationArchive.Text(entries["mods/manifest.json"]));
+        Assert.Equal("v1.2.3", manifest.Levi["Author/Example"].Info?.ReleaseTag);
+        Assert.Equal(LeviModsSource.LeviLaminaModId, manifest.Levi["LiteLDev/LeviLamina"].Info?.Source);
+        Assert.Null(manifest.Levi.Values.Single(m => m.Name == "Private").Info);
+        Assert.DoesNotContain(entries.Keys, p => p.Contains("/Cache/") || p.Contains("/LOGS/") || p.Contains("/temp/") || p.Contains("/.bb/"));
+        Assert.DoesNotContain(entries.Keys, p => p.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) && !p.Contains("/Private/") && !p.EndsWith("native.dll"));
+        Assert.DoesNotContain(entries.Keys, p => p.EndsWith("bedrock_runtime_data"));
+        Assert.Contains("mods/ll.mods/Private/bin/other.DLL", entries.Keys);
+        Assert.Contains("mods/dll.mods/native.dll", entries.Keys);
+
+        var temp = Directory.CreateDirectory(PathIn("restore")).FullName;
+        var destination = Path.Combine(temp, "payload/config/BedrockBoot2");
+        var installer = new IntegrationMods(archive, temp, destination, token, catalog, Download);
+        await installer.RestoreAsync(entries, manifest, new PortableSettings(), PathIn("installed"), Export().Info.VersionInfo);
+        foreach (var name in new[] { "LeviLamina", "Example", "Private" })
+        {
+            var dir = Path.Combine(destination, "levilamina/ll.mods", name);
+            Assert.Equal(name == "Private" ? "local binary" : "server binary", File.ReadAllText(Path.Combine(dir, name + ".dll")));
+            Assert.Equal("user settings", File.ReadAllText(Path.Combine(dir, "settings/local.json")));
+            Assert.Equal("keep", File.ReadAllText(Path.Combine(dir, "settings/cache-options.json")));
+        }
+        Assert.Contains(remote, File.ReadAllText(Path.Combine(destination, "levilamina/ll.mods/Example/.bb/source.json")));
+        Assert.True(File.Exists(Path.Combine(destination, "levilamina/ll.mods/Example/resource_packs/Example/manifest.json")));
+
+        Task Download(string url, string file, CancellationToken ct)
+        {
+            if (url.EndsWith("tooth.json"))
+                return File.WriteAllTextAsync(file, """
+                    {"variants":[{"label":"client","platform":"win-x64","assets":[{"urls":["https://github.com/Author/Example/releases/download/v1.2.3/test.zip"]}]}]}
+                    """, ct);
+            using var release = ZipFile.Open(file, ZipArchiveMode.Create);
+            void Add(string path, string data)
+            {
+                using var writer = new StreamWriter(release.CreateEntry(path).Open());
+                writer.Write(data);
+            }
+            if (url.Contains("/PreLoader/")) Add("bin/PreLoader.dll", "pre");
+            else if (url.Contains("/bedrock-runtime-data/")) Add("bedrock_runtime_data", "data");
+            else
+            {
+                var name = url.Contains("/LeviLamina/") ? "LeviLamina" : "Example";
+                Add(name + "/manifest.json", JsonSerializer.Serialize(new { name, entry = name + ".dll", version = "1.2.3" }));
+                if (name == "Example") Add("Example/resource_packs/Example/manifest.json", "{\"header\":{},\"modules\":[]}");
+                Add(name + "/" + name + ".dll", "server binary");
+                Add(name + "/settings/local.json", "default");
+            }
+            return Task.CompletedTask;
+        }
+    }
+
+    private static Task<ToothJson?> LoaderManifestAsync(string version) => Task.FromResult<ToothJson?>(new ToothJson
+    {
+        Version = version, Variants = [new ToothVariant { Side = "client", Platform = "win-x64", Dependencies = new()
+        {
+            ["github.com/LiteLDev/PreLoader"] = "1.0.0", ["github.com/LiteLDev/bedrock-runtime-data"] = "1.0.0"
+        } }]
+    });
+
+    [AvaloniaFact]
+    public async Task LoaderTaskWaitsForAllDownloadsAndPropagatesCancellationInBothDirections()
+    {
+        var manager = Models.Global.GlobalModel.TaskManager;
+        foreach (var fromParent in new[] { true, false })
+        {
+            using var parent = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var count = 0;
+            var finished = 0;
+            var options = new LeviLamina.PackInstall(_root.FullName, false,
+                (_, _, _) => throw new InvalidOperationException("Cancelled files must not be extracted"),
+                LoaderManifestAsync, async (_, _, ct) =>
+                {
+                    if (Interlocked.Increment(ref count) == 3) started.SetResult();
+                    try { await Task.Delay(Timeout.Infinite, ct); }
+                    finally { Interlocked.Increment(ref finished); }
+                });
+            var install = TaskInstallLeviLaminaItem.InstallForPackAsync(Instance(), "26.60.14", options, parent.Token);
+            try
+            {
+                await started.Task.WaitAsync(TimeSpan.FromSeconds(5), parent.Token);
+                var item = Assert.IsType<TaskInstallLeviLaminaItem>(manager.Tasks.Single().Item);
+                Assert.False(item.IsCompleted);
+                Assert.Contains("26.60.14", item.Title);
+                if (fromParent) parent.Cancel();
+                else Assert.True(item.TryCancel());
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => install);
+                Assert.Equal(3, finished);
+                Assert.True(item.IsCompleted);
+                Assert.Empty(manager.Tasks);
+            }
+            finally { parent.Cancel(); }
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task LoaderFailureStopsBeforeExtractionAndRemovesTask()
+    {
+        var options = new LeviLamina.PackInstall(_root.FullName, false,
+            (_, _, _) => throw new InvalidOperationException("Unexpected extraction"), LoaderManifestAsync,
+            (url, _, _) => url.Contains("/PreLoader/") ? Task.FromException(new IOException("PreLoader failed")) : Task.CompletedTask);
+        var error = await Assert.ThrowsAsync<IOException>(() => TaskInstallLeviLaminaItem.InstallForPackAsync(
+            Instance(), "26.60.14", options, TestContext.Current.CancellationToken));
+        Assert.Equal("PreLoader failed", error.Message);
+        Assert.Empty(Models.Global.GlobalModel.TaskManager.Tasks);
+    }
+
+    [Fact]
+    public void ClientPlacementDisambiguatesModsAndCannotSelectAnExternalDirectory()
+    {
+        foreach (var folder in new[] { "client/Test", "alternate/Test" })
+        {
+            Put($"unpacked/{folder}/manifest.json", """{"name":"Test","entry":"Test.dll"}""");
+            Put($"unpacked/{folder}/Test.dll", "stub");
+        }
+        var asset = new Asset { Placements = [new Placement { Type = "dir", Src = "./client/Test/", Dest = "mods/Test/" }] };
+        var token = TestContext.Current.CancellationToken;
+        var selected = IntegrationMods.ResolveModRoot(PathIn("unpacked"), asset, "Test", token);
+        Assert.Equal(Path.GetFullPath(PathIn("unpacked/client/Test")), selected.Folder);
+        asset.Placements[0].Src = "../client/Test/";
+        Assert.Throws<InvalidDataException>(() => IntegrationMods.ResolveModRoot(PathIn("unpacked"), asset, "Test", token));
+    }
+
+    [Fact]
+    public async Task WinningManifestCancelsOtherRequestAndIgnoresItsLateFailure()
+    {
+        var late = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken other = default;
+        var result = await LeviLamina.RaceManifestsAsync((file, token) =>
+        {
+            if (file == "lip.toml") return Task.FromResult("""{"version":"26.60.14","variants":[{"label":"client"}]}""");
+            other = token;
+            return late.Task;
+        }, TestContext.Current.CancellationToken);
+        Assert.Equal("26.60.14", result?.Version);
+        Assert.True(other.IsCancellationRequested);
+        late.SetException(new HttpRequestException("HTTP 404"));
+        var fallback = await LeviLamina.RaceManifestsAsync((file, _) => file == "lip.toml"
+            ? Task.FromException<string>(new HttpRequestException("HTTP 404"))
+            : Task.FromResult("""{"version":"1.9.0","variants":[{"label":"client"}]}"""), TestContext.Current.CancellationToken);
+        Assert.Equal("1.9.0", fallback?.Version);
+        Assert.Null(await LeviLamina.RaceManifestsAsync((_, _) => Task.FromException<string>(new IOException("offline")),
+            TestContext.Current.CancellationToken));
     }
 
     [Fact]

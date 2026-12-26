@@ -19,9 +19,10 @@
             <TextBox Name="PackAuthorName" PlaceholderText="{DynamicResource Dialog.MakePack.Label.AuthorName}" />
             <TextBox Name="PackAuthorLink" Grid.Column="1" PlaceholderText="https://example.com" />
         </Grid>
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-            <TextBox Name="IconFile" PlaceholderText="{DynamicResource Integration.Icon}" />
-            <Button Grid.Column="1" Content="{DynamicResource Integration.Choose}" Click="PickIcon_OnClick" />
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <Image Name="IconPreview" Width="32" Height="32" />
+            <TextBox Grid.Column="1" Name="IconFile" PlaceholderText="{DynamicResource Integration.Icon}" />
+            <Button Grid.Column="2" Content="{DynamicResource Integration.Choose}" Click="PickIcon_OnClick" />
         </Grid>
         <TextBlock Text="{DynamicResource Dialog.MakePack.Group.Contents}" FontWeight="Bold" FontSize="17" Margin="0,6,0,0" />
         <TextBlock Text="{DynamicResource Integration.Contents}" TextWrapping="Wrap" Opacity="0.8" />

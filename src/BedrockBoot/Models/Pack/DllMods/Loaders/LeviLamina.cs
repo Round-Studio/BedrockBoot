@@ -276,47 +276,79 @@ public class LeviLamina : IModsLoader
     ///     无 UI 安装：清单竞速（lip.toml/tooth.json）+ 三件套并行下载解压，
     ///     进度经 onFileProgress(name, transfer) 回调上报。任务项路径用，不碰 DialogHost。
     /// </summary>
-    public static async Task<bool> InstallVersionCoreAsync(
-        VersionConfig instance, string version,
+    public static async Task<bool> InstallVersionCoreAsync(VersionConfig instance, string version,
         Action<string, DownloadProgress>? onFileProgress = null)
     {
-        var tooth = await InstallManifestAsync(version);
+        try { return await InstallVersionCoreAsync(instance, version, onFileProgress, CancellationToken.None, null); }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"LeviLamina 安装失败: {ex.Message}");
+            return false;
+        }
+    }
+
+    // 整合包下载到本次独占的暂存目录，解压沿用整合包的路径校验与总大小限制。
+    internal sealed record PackInstall(string Temp, bool HasCore,
+        Func<string, string, CancellationToken, Task> Extract,
+        Func<string, Task<ToothJson?>>? Manifest = null,
+        Func<string, string, CancellationToken, Task>? Download = null);
+
+    internal static async Task<bool> InstallVersionCoreAsync(VersionConfig instance, string version,
+        Action<string, DownloadProgress>? onFileProgress, CancellationToken token, PackInstall? pack)
+    {
+        token.ThrowIfCancellationRequested();
+        var tooth = pack?.Manifest != null ? await pack.Manifest(version).WaitAsync(token)
+            : await FetchToothJsonAsync(version, token);
+        token.ThrowIfCancellationRequested();
         if (tooth == null) return false;
 
         var files = BuildInstallFiles(instance, version, tooth);
+        if (pack?.HasCore == true) files.RemoveAll(file => file.Name == "LeviLamina");
         var downloader = new GithubFilesDownloader();
-        var anyFailed = false;
-
-        var tasks = files.Select(file => Task.Run(async () =>
+        foreach (var file in files)
         {
-            try
+            if (pack != null) file.SavePath = Path.Combine(pack.Temp, Path.GetRandomFileName());
+            onFileProgress?.Invoke(file.Name, new DownloadProgress());
+        }
+
+        var downloads = files.Select(async file =>
+        {
+            var progress = new Progress<DownloadProgress>(p => onFileProgress?.Invoke(file.Name, p));
+            Directory.CreateDirectory(Path.GetDirectoryName(file.SavePath)!);
+            if (pack?.Download != null) await pack.Download(file.Url, file.SavePath, token);
+            else if (!await downloader.DownloadAsync(file.Url, file.SavePath, progress, token))
             {
-                var progress = new Progress<DownloadProgress>(p =>
-                    onFileProgress?.Invoke(file.Name, p));
-
-                var dir = Path.GetDirectoryName(file.SavePath);
-                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-                    Directory.CreateDirectory(dir);
-
-                var ok = await downloader.DownloadAsync(file.Url, file.SavePath, progress);
-                if (!ok) throw new Exception(I18nManager.Instance["Download.Mgr.DownloadFailed"]);
-
-                file.OnComplete?.Invoke(file.SavePath);
+                token.ThrowIfCancellationRequested();
+                throw new IOException($"{file.Name}: {I18nManager.Instance["Download.Mgr.DownloadFailed"]}");
             }
-            catch (Exception ex)
+            token.ThrowIfCancellationRequested();
+            onFileProgress?.Invoke(file.Name, new DownloadProgress { TotalBytes = 1, DownloadedBytes = 1 });
+        });
+        // 所有下载都停止后才能清理暂存区；串行解压，避免多个文件并发写同一目录和展开预算。
+        await Task.WhenAll(downloads);
+        foreach (var file in files)
+        {
+            token.ThrowIfCancellationRequested();
+            if (pack == null) file.OnComplete?.Invoke(file.SavePath);
+            else
             {
-                anyFailed = true;
-                Console.WriteLine($@"下载 {file.Name} 失败: {ex.Message}");
+                var root = Path.Combine(instance.VersionPath!, "config", "BedrockBoot2", "levilamina");
+                var destination = file.Name switch
+                {
+                    "LeviLamina" => Path.Combine(root, "ll.mods"),
+                    "PreLoader" => Path.Combine(root, "preloader"),
+                    "BedrockRuntime" => root,
+                    _ => throw new InvalidDataException(file.Name)
+                };
+                await pack.Extract(file.SavePath, destination, token);
             }
-        })).ToArray();
-
-        await Task.WhenAll(tasks);
-        return !anyFailed;
+        }
+        return IsInstallModLoader(instance.VersionPath!);
     }
 
     // 清单竞速：lip.toml（新格式）与 tooth.json（旧格式）并行，先成功者胜出；全失败返回 null。
     // 纯数据获取，无任何 UI（对话框路径与任务项路径共用）
-    private static async Task<ToothJson> InstallManifestAsync(string version)
+    private static async Task<ToothJson?> InstallManifestAsync(string version)
     {
         return await FetchToothJsonAsync(version);
     }
@@ -399,62 +431,63 @@ public class LeviLamina : IModsLoader
 
     // 拉取 LeviLamina 清单并解析：lip.toml（新格式）与 tooth.json（旧格式）并行竞速，先成功者胜出。
     // 下载统一走 GithubFilesDownloader（SourceList 加速源竞速），不使用 jsdelivr 直链
-    internal static async Task<ToothJson> FetchToothJsonAsync(string version)
+    internal static Task<ToothJson?> FetchToothJsonAsync(string version) => FetchToothJsonAsync(version, CancellationToken.None);
+
+    private static Task<ToothJson?> FetchToothJsonAsync(string version, CancellationToken parent)
     {
-        try
+        var downloader = new GithubFilesDownloader();
+        return RaceManifestsAsync((fileName, token) => FetchManifestTextAsync(downloader, version, fileName, token), parent);
+    }
+
+    internal static async Task<ToothJson?> RaceManifestsAsync(Func<string, CancellationToken, Task<string>> fetch,
+        CancellationToken parent = default)
+    {
+        using var race = CancellationTokenSource.CreateLinkedTokenSource(parent);
+        var pending = new[] { "lip.toml", "tooth.json" }.Select(file => TryReadAsync(file, race.Token)).ToList();
+        while (pending.Count > 0)
         {
-            var downloader = new GithubFilesDownloader();
-
-            var fetchTasks = new[] { "lip.toml", "tooth.json" }
-                .Select(fileName => FetchManifestTextAsync(downloader, version, fileName))
-                .ToList();
-
-            // 竞速：任一候选成功即用；全失败则返回 null
-            while (fetchTasks.Count > 0)
-            {
-                var completed = await Task.WhenAny(fetchTasks);
-
-                try
-                {
-                    var text = await completed;
-                    if (string.IsNullOrWhiteSpace(text)) throw new Exception("清单内容为空");
-
-                    // lip.toml（新）解析失败（含 JSON 文本）就地回落 tooth.json（旧）反序列化
-                    var tooth = ToToothJson(LipToml.Parse(text))
-                                ?? JsonSerializer.Deserialize<ToothJson>(text, new JsonSerializerOptions
-                                {
-                                    PropertyNameCaseInsensitive = true
-                                });
-
-                    if (tooth?.Variants is { Length: > 0 }) return tooth;
-
-                    throw new Exception("清单解析失败或无可用变体");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($@"清单候选失败，等待其余候选: {ex.Message}");
-                    fetchTasks.Remove(completed);
-                }
-            }
-
-            return null;
+            var completed = await Task.WhenAny(pending);
+            pending.Remove(completed);
+            var result = await completed;
+            if (result == null) continue;
+            race.Cancel();
+            return result;
         }
-        catch
+        return null;
+
+        // 每个候选自己观察下载异常，即使另一个清单已经胜出，迟到的 404 也不会变成未观察异常。
+        async Task<ToothJson?> TryReadAsync(string file, CancellationToken token)
         {
-            return null;
+            try
+            {
+                var text = await fetch(file, token);
+                var tooth = ToToothJson(LipToml.Parse(text)) ?? JsonSerializer.Deserialize<ToothJson>(text,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                if (tooth?.Variants is { Length: > 0 }) return tooth;
+                throw new InvalidDataException("清单没有可用变体");
+            }
+            catch (Exception ex)
+            {
+                if (!token.IsCancellationRequested) Console.WriteLine($@"[LeviLamina] {file}: {ex.Message}");
+                return null;
+            }
         }
     }
 
     // 下载单个清单文件内容（临时文件即取即删）
     private static async Task<string> FetchManifestTextAsync(
-        GithubFilesDownloader downloader, string version, string fileName)
+        GithubFilesDownloader downloader, string version, string fileName, CancellationToken token)
     {
         var tempFile = Path.Combine(PathsList.TempPath, $"levilamina-manifest-{Guid.NewGuid():N}-{fileName}");
         try
         {
             var url = $"https://github.com/LiteLDev/LeviLamina/raw/v{version}/{fileName}";
-            await downloader.DownloadAsync(url, tempFile, null, CancellationToken.None);
-            return await File.ReadAllTextAsync(tempFile);
+            if (!await downloader.DownloadAsync(url, tempFile, null, token))
+            {
+                token.ThrowIfCancellationRequested();
+                throw new IOException($"{fileName} 下载失败");
+            }
+            return await File.ReadAllTextAsync(tempFile, token);
         }
         finally
         {
@@ -469,7 +502,7 @@ public class LeviLamina : IModsLoader
     }
 
     // LipToml.Parse 产出 LeviConfig，这里转成本文件使用的 ToothJson 模型
-    private static ToothJson ToToothJson(LeviConfig config)
+    private static ToothJson? ToToothJson(LeviConfig? config)
     {
         if (config == null) return null;
 

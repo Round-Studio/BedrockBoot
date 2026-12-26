@@ -83,15 +83,19 @@ internal sealed class IntegrationArchive
 
     internal static string Text(ZipArchiveEntry entry) => new UTF8Encoding(false, true).GetString(Read(entry)).TrimStart('\uFEFF');
 
-    internal static void ValidateIcon(byte[] icon)
+    internal static byte[] ValidateIcon(byte[] icon, bool convertInstanceIcon = false)
     {
         using var data = SKData.CreateCopy(icon);
         using var codec = SKCodec.Create(data);
-        if (codec?.EncodedFormat != SKEncodedImageFormat.Png || codec.Info.Width > 4096 || codec.Info.Height > 4096)
+        if (codec == null || codec.Info.Width > 4096 || codec.Info.Height > 4096 ||
+            !convertInstanceIcon && codec.EncodedFormat != SKEncodedImageFormat.Png)
             throw new InvalidDataException(I18nManager.Instance["Integration.Image"]);
         using var bitmap = new SKBitmap(codec.Info);
         if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success)
             throw new InvalidDataException(I18nManager.Instance["Integration.Image"]);
+        if (codec.EncodedFormat == SKEncodedImageFormat.Png) return icon;
+        using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        return png?.ToArray() ?? throw new InvalidDataException(I18nManager.Instance["Integration.Image"]);
     }
 
     internal static async Task ExtractAsync(ZipArchiveEntry entry, string file, CancellationToken token)

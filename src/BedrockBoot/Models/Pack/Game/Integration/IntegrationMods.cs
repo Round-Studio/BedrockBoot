@@ -16,12 +16,15 @@ using BedrockBoot.Models.Pack.DllMods.ModsUpdaters;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Entity.Game.Pack.Integration;
 using BedrockBoot.Standard.Entity.Game.Pack.Mods;
+using BedrockBoot.Views.TaskItem;
 using static BedrockBoot.Models.Pack.Game.Integration.IntegrationArchive;
 
 namespace BedrockBoot.Models.Pack.Game.Integration;
 
-internal sealed class IntegrationMods(IntegrationArchive archive, string temp, string config, CancellationToken token)
+internal sealed class IntegrationMods(IntegrationArchive archive, string temp, string config, CancellationToken token,
+    IntegrationLeviCatalog? catalog = null, Func<string, string, CancellationToken, Task>? downloadFile = null)
 {
+    private readonly IntegrationLeviCatalog _catalog = catalog ?? new();
     private readonly string _ll = Path.Combine(config, "levilamina");
     private readonly GithubFilesDownloader _downloader = new();
     private readonly HashSet<string> _resolved = new(StringComparer.OrdinalIgnoreCase);
@@ -36,8 +39,8 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
             token.ThrowIfCancellationRequested();
             var file = Path.Combine(dllFolder, mod.File);
             if (File.Exists(file)) throw Invalid(mod.File);
-            if (entries.TryGetValue("mods/dll.mods/" + mod.File, out var embedded))
-                await ExtractAsync(embedded, file, token);
+            if (entries.TryGetValue("mods/dll.mods/" + mod.File, out var dll))
+                await ExtractAsync(dll, file, token);
             else
             {
                 if (mod.Info == null || !ValidRepo(mod.Info.Source) || !ValidTag(mod.Info.ReleaseTag)) throw Missing(mod.File);
@@ -58,6 +61,12 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
         var names = mods.Levi.Values.ToDictionary(m => m.Name, StringComparer.OrdinalIgnoreCase);
         var dllNames = mods.Dll.Values.Select(x => x.File).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var llMods = Path.Combine(_ll, "ll.mods");
+        // 旧包可能同时携带来源和完整 DLL。仅有 manifest.json 或本地配置不能视为已安装。
+        var embedded = entries.Keys.Select(p => p.Split('/'))
+            .Where(p => p.Length >= 4 && p[0].Equals("mods", StringComparison.OrdinalIgnoreCase) &&
+                p[1].Equals("ll.mods", StringComparison.OrdinalIgnoreCase) && p[^1].EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            .Select(p => p[2]).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var overlays = new List<(ZipArchiveEntry Entry, string File)>();
         foreach (var (name, entry) in entries)
         {
             var path = name.Split('/');
@@ -66,7 +75,9 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
             if (path.Length < 4 || !path[1].Equals("ll.mods", StringComparison.OrdinalIgnoreCase) || !names.TryGetValue(path[2], out var mod))
                 throw Invalid(name);
             if (path[3].Equals(".bb", StringComparison.OrdinalIgnoreCase)) continue;
-            await ExtractAsync(entry, Path.Combine(llMods, mod.Name, string.Join('/', path.Skip(3))), token);
+            var file = Path.Combine(llMods, mod.Name, string.Join('/', path.Skip(3)));
+            if (mod.Info != null && !embedded.Contains(mod.Name)) overlays.Add((entry, file));
+            else await ExtractAsync(entry, file, token);
         }
         if (names.Count == 0) return;
         var version = await PrepareLoader(entries, names, game);
@@ -80,6 +91,19 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
                 if (mod.Info == null || !ValidRepo(mod.Info.Source)) throw Missing(mod.Name);
                 await RestoreSource(mod.Info, mod.Name, llMods, version);
             }
+        }
+        // 先还原发布包，再覆盖本地配置。仅替换本次临时目录内的文件，不对已有实例写入。
+        foreach (var (entry, file) in overlays)
+        {
+            token.ThrowIfCancellationRequested();
+            var staged = Path.Combine(temp, Path.GetRandomFileName());
+            await ExtractAsync(entry, staged, token);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.Move(staged, file, true);
+        }
+        foreach (var mod in names.Values)
+        {
+            var dir = Path.Combine(llMods, mod.Name);
             var manifest = Local(dir);
             if (mod.Info != null && ValidRepo(mod.Info.Source))
                 await LeviLaminaModsUpdater.WriteSourceJsonAsync(dir, manifest, new LeviModEntry { Id = mod.Info.Source, Name = manifest.Name });
@@ -98,7 +122,7 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
             version = SourceVersion(info);
         if (string.IsNullOrEmpty(version))
         {
-            var db = await LeviLaminaVersionDb.FetchAsync().WaitAsync(token);
+            var db = await _catalog.LoaderVersions().WaitAsync(token);
             version = db?.GetLatestLeviLaminaVersion(game.VersionStr);
         }
         if (!ValidTag(version) || Numbers(version!.Split('-', '+')[0]) == null) throw Missing("LeviLamina");
@@ -112,21 +136,8 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
         }
         else
         {
-            var tooth = await LeviLamina.FetchToothJsonAsync(version).WaitAsync(token) ?? throw Missing("LeviLamina");
-            foreach (var item in LeviLamina.BuildInstallFiles(instance, version, tooth))
-            {
-                if (embedded && item.Name == "LeviLamina") continue;
-                var file = Path.Combine(temp, Path.GetRandomFileName());
-                await Download(item.Url, file);
-                var destination = item.Name switch
-                {
-                    "LeviLamina" => Path.Combine(_ll, "ll.mods"),
-                    "PreLoader" => Path.Combine(_ll, "preloader"),
-                    "BedrockRuntime" => _ll,
-                    _ => throw Invalid(item.Name)
-                };
-                await archive.ExtractZipAsync(file, destination, token);
-            }
+            var install = new LeviLamina.PackInstall(temp, embedded, archive.ExtractZipAsync, catalog?.LoaderManifest, downloadFile);
+            await TaskInstallLeviLaminaItem.InstallForPackAsync(instance, version, install, token);
         }
         if (!LeviLamina.IsInstallModLoader(instance.VersionPath)) throw Missing("LeviLamina");
         return version;
@@ -148,16 +159,68 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
         return local;
     }
 
-    private static bool ValidRepo(string? source) => source != null && Regex.IsMatch(source, @"\Agithub\.com/[a-zA-Z0-9_-]+/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\z");
-    private static bool ValidTag(string? tag) => IsName(tag) && Regex.IsMatch(tag!, @"\A[a-zA-Z0-9_+.-]+\z");
+    internal static (string Folder, LocalManifest Manifest) ResolveModRoot(string extracted, Asset asset,
+        string expectedName, CancellationToken token)
+    {
+        // 只用客户端 placement.src 在已验证的解压目录中匹配，绝不按远端 dest 写文件。
+        var sources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var rule in asset.Placements ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(rule.Src)) continue;
+            var src = rule.Src.Replace('\\', '/').TrimEnd('*').TrimEnd('/');
+            if (src.StartsWith("./")) src = src[2..];
+            if (rule.Type == "file" && src.EndsWith("/manifest.json", StringComparison.OrdinalIgnoreCase))
+                src = src[..^"/manifest.json".Length];
+            sources.Add(src.Length == 0 ? "." : src);
+        }
+
+        var candidates = new List<(string Folder, LocalManifest Manifest)>();
+        foreach (var path in Directory.EnumerateFiles(extracted, "manifest.json", SearchOption.AllDirectories))
+        {
+            token.ThrowIfCancellationRequested();
+            var folder = Path.GetDirectoryName(path)!;
+            var relative = Path.GetRelativePath(extracted, folder).Replace('\\', '/');
+            // 模组可以内置同名资源包，例如 Advancements/resource_packs/Advancements。
+            if (relative.Split('/').Any(s => s.ToLowerInvariant() is "resource_packs" or "behavior_packs" or "skin_packs")) continue;
+            LocalManifest manifest;
+            try { manifest = Local(folder); }
+            catch (Exception ex) when (ex is JsonException or InvalidDataException) { continue; }
+            if (string.Equals(manifest.Platform, "server", StringComparison.OrdinalIgnoreCase)) continue;
+            candidates.Add((relative, manifest));
+        }
+
+        var placed = candidates.Where(c => sources.Contains(c.Folder)).ToList();
+        if (placed.Count > 0) candidates = placed;
+        if (candidates.Count > 1)
+            candidates = candidates.Where(c => string.Equals(c.Manifest.Name, expectedName, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(Path.GetFileName(c.Folder), expectedName, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (candidates.Count != 1)
+        {
+            Console.WriteLine($"[Integration] {expectedName}: {string.Join(", ", candidates.Select(c => c.Folder))}");
+            throw Missing(expectedName);
+        }
+        var selected = candidates[0];
+        return (Path.GetFullPath(selected.Folder, extracted), selected.Manifest);
+    }
+
+    internal static bool ValidRepo(string? source) => source != null && Regex.IsMatch(source, @"\Agithub\.com/[a-zA-Z0-9_-]+/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\z");
+    internal static bool ValidTag(string? tag) => IsName(tag) && Regex.IsMatch(tag!, @"\A[a-zA-Z0-9_+.-]+\z");
     private static InvalidDataException Missing(string name) => new(string.Format(I18nManager.Instance["Integration.MissingMod"], name));
     private static string SourceVersion(PackModSource info) => !string.IsNullOrWhiteSpace(info.ReleaseTag)
         ? info.ReleaseTag.TrimStart('v') : string.Join('.', info.Version ?? []);
 
+    internal static bool IsDownloadUrl(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+        uri.Scheme == "https" && uri.IsDefaultPort && uri.UserInfo.Length == 0 &&
+        uri.Host is "github.com" or "raw.githubusercontent.com";
+
     private async Task Download(string url, string file)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.IsDefaultPort ||
-            uri.UserInfo.Length != 0 || uri.Host is not ("github.com" or "raw.githubusercontent.com")) throw Invalid(url);
+        if (!IsDownloadUrl(url)) throw Invalid(url);
+        if (downloadFile != null)
+        {
+            await downloadFile(url, file, token);
+            return;
+        }
         var success = await _downloader.DownloadAsync(url, file, cancellationToken: token);
         token.ThrowIfCancellationRequested();
         if (!success) throw Missing(url);
@@ -171,19 +234,17 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
         if (!ValidRepo(id) || !ValidTag(version) || depth > 12 || _resolved.Count > 100) throw Missing(id);
         if (!_resolved.Add(id + "@" + version)) return;
         if (info.Manifest != null && info.Manifest != $"https://levimc.org/api/v4/mods/{id}/index.json") throw Invalid(id);
-        var detail = await LeviModsSource.GetModDetailAsync(id).WaitAsync(token);
-        var release = detail?.Versions?.FirstOrDefault(v => v.Version.TrimStart('v') == version) ??
-                      detail?.Versions?.FirstOrDefault(v => LeviLaminaVersionDb.CompareVersions(v.Version.TrimStart('v'), version) == 0)
-                      ?? throw Missing(id);
-        version = release.Version.TrimStart('v');
-        if (!ValidTag(version) || string.IsNullOrWhiteSpace(release.ManifestUrl)) throw Missing(id);
-        var label = LeviModsSource.SelectClientVariantLabel(release);
+        var detail = await _catalog.Detail(id).WaitAsync(token);
+        var release = IntegrationLeviCatalog.FindRelease(detail, version) ?? throw Missing(id);
+        version = release.Version.TrimStart('v', 'V');
+        if (!ValidTag(version)) throw Missing(id);
+        var label = IntegrationLeviCatalog.ClientLabel(release);
         var file = Path.Combine(temp, Path.GetRandomFileName());
         await Download(release.ManifestUrl.Replace("/blob/", "/raw/"), file);
         if (new FileInfo(file).Length > TextLimit) throw Invalid(id);
         var text = await File.ReadAllTextAsync(file, token);
         var config = LipToml.Parse(text) ?? JsonSerializer.Deserialize<LeviConfig>(text, Json);
-        var variant = config?.Variants.FirstOrDefault(x => (x.Label == label || label == null) &&
+        var variant = config?.Variants.FirstOrDefault(x => (x.Label ?? "") == label &&
             x.Side != "server" && x.Platform is "win-x64" or "windows-x64" or null or "") ?? throw Missing(id);
         foreach (var (key, spec) in variant.Dependencies ?? [])
         {
@@ -195,8 +256,10 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
                 continue;
             }
             if (!ValidRepo(dep)) throw Invalid(key);
-            var dependency = await LeviModsSource.GetModDetailAsync(dep).WaitAsync(token);
-            var selected = LeviVersionSpec.SelectBest(dependency.Versions.Select(v => v.Version), spec) ?? throw Missing(dep);
+            var dependency = await _catalog.Detail(dep).WaitAsync(token);
+            var selected = LeviVersionSpec.SelectBest(dependency.Versions
+                .Where(v => IntegrationLeviCatalog.ClientLabel(v) != null && IsDownloadUrl(v.ManifestUrl))
+                .Select(v => v.Version), spec) ?? throw Missing(dep);
             await RestoreSource(new PackModSource { Source = dep, ReleaseTag = selected }, null, llMods, loader, depth + 1);
         }
         var asset = variant.Assets?.FirstOrDefault(a => a.Urls?.Count > 0) ?? throw Missing(id);
@@ -205,9 +268,7 @@ internal sealed class IntegrationMods(IntegrationArchive archive, string temp, s
         await Download(url, zip);
         var extracted = Path.Combine(temp, Path.GetRandomFileName());
         await archive.ExtractZipAsync(zip, extracted, token);
-        var roots = Directory.EnumerateFiles(extracted, "manifest.json", SearchOption.AllDirectories).Select(p => Path.GetDirectoryName(p)!).ToArray();
-        var source = roots.Length == 1 ? roots[0] : roots.SingleOrDefault(p => Path.GetFileName(p) == name) ?? throw Missing(id);
-        var local = Local(source);
+        var (source, local) = ResolveModRoot(extracted, asset, name ?? detail.Name, token);
         name ??= local.Name;
         if (!IsName(name)) throw Invalid(name);
         var to = Path.Combine(llMods, name);

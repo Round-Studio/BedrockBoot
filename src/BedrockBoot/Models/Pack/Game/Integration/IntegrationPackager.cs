@@ -7,7 +7,9 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Platform;
 using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
 using BedrockBoot.Models.Pack.DllMods.Loaders;
 using BedrockBoot.Models.Pack.DllMods.ModsManagers;
@@ -37,8 +39,12 @@ internal sealed class PortableSettings
     public string? GameChannel { get; set; }
 }
 
-internal sealed class IntegrationPackager(VersionConfig instance)
+internal sealed class IntegrationPackager(VersionConfig instance, IntegrationLeviCatalog? catalog = null)
 {
+    private static readonly HashSet<string> IgnoredModDirectories = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".bb", ".git", "cache", "caches", ".cache", "__pycache__", "log", "logs", "tmp", "temp", "crashlogs", "crash-reports", "dumps"
+    };
     internal const string SettingsFile = "config/bedrockboot2/config.json";
     internal const string LeviPath = "config/bedrockboot2/levilamina/";
     private readonly string _config = Path.Combine(instance.VersionPath!, "config", "BedrockBoot2");
@@ -121,13 +127,8 @@ internal sealed class IntegrationPackager(VersionConfig instance)
         AddBytes("pack.json", JsonSerializer.SerializeToUtf8Bytes(request.Info, Json));
         if (request.Readme.Length > 0) AddBytes("README.md", Encoding.UTF8.GetBytes(request.Readme));
         if (request.Licence.Length > 0) AddBytes("LICENCE", Encoding.UTF8.GetBytes(request.Licence));
-        if (!string.IsNullOrWhiteSpace(request.Icon))
-        {
-            if (new FileInfo(request.Icon).Length > IconLimit) throw Invalid("pack_icon.png");
-            var bytes = await File.ReadAllBytesAsync(request.Icon, token);
-            ValidateIcon(bytes);
-            AddBytes("pack_icon.png", bytes, IconLimit);
-        }
+        var icon = await ReadIconAsync(request.Icon, token);
+        if (icon != null) AddBytes("pack_icon.png", icon, IconLimit);
 
         if (include.IsEnableResourcePack || include.IsEnableBehaviorPack || include.IsEnableSkinPack || include.IsEnableArchive)
         {
@@ -147,7 +148,7 @@ internal sealed class IntegrationPackager(VersionConfig instance)
         if (include.IsEnableCapes) AddPacks(Path.Combine(_config, "capes"), "packs/cape_packs", ".mccapes");
         var mods = new PackMods();
         if (include.IsEnableDllFile) AddDlls(mods, settings, AddFile, token);
-        if (include.IsEnableLeviLamina) AddLevi(mods, settings, AddFile, token);
+        if (include.IsEnableLeviLamina) await AddLeviAsync(mods, settings, AddFile, progress, token);
         AddBytes("mods/manifest.json", JsonSerializer.SerializeToUtf8Bytes(mods, Json));
         if (include.IsEnableConfig || settings.DisabledDlls.Length > 0 || settings.LeviEnabled.HasValue)
             AddBytes(SettingsFile, JsonSerializer.SerializeToUtf8Bytes(settings, Json));
@@ -172,6 +173,28 @@ internal sealed class IntegrationPackager(VersionConfig instance)
         finally { File.Delete(temp); }
     }
 
+    private async Task<byte[]?> ReadIconAsync(string? selected, CancellationToken token)
+    {
+        var inherit = string.IsNullOrWhiteSpace(selected);
+        var path = inherit ? IconHelper.GetGameIconUrl(instance) : selected!;
+        if (inherit && path.StartsWith("avares://", StringComparison.OrdinalIgnoreCase))
+        {
+            using var stream = new StandardAssetLoader().Open(new Uri(path));
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer, token);
+            return ValidateIcon(buffer.ToArray());
+        }
+        if (inherit)
+        {
+            if (!File.Exists(path)) path = Uri.UnescapeDataString(path);
+            if (!Path.IsPathRooted(path)) path = Path.Combine(instance.VersionPath!, path);
+            if (!File.Exists(path)) path = Path.Combine(_config, "pack_icon.png");
+            if (!File.Exists(path)) return null;
+        }
+        if (new FileInfo(path).Length > IconLimit) throw Invalid("pack_icon.png");
+        return ValidateIcon(await File.ReadAllBytesAsync(path, token), inherit);
+    }
+
     private void AddDlls(PackMods mods, PortableSettings settings, Action<string, string> add, CancellationToken token)
     {
         var folder = Path.Combine(_config, "mods");
@@ -190,37 +213,44 @@ internal sealed class IntegrationPackager(VersionConfig instance)
         settings.DisabledDlls = disabled.ToArray();
     }
 
-    private void AddLevi(PackMods mods, PortableSettings settings, Action<string, string> add, CancellationToken token)
+    private async Task AddLeviAsync(PackMods mods, PortableSettings settings, Action<string, string> add,
+        IProgress<IntegrationProgress> progress, CancellationToken token)
     {
         var root = Path.Combine(_config, "levilamina");
         var folder = Path.Combine(root, "ll.mods");
-        var directories = Folders(folder).ToList();
+        var directories = Folders(folder, true).ToList();
         if (directories.Count == 0) return;
         var core = ReadLocal<LocalManifest>(Path.Combine(folder, "LeviLamina", "manifest.json"));
-        var version = Numbers(core?.Version?.TrimStart('v').Split('-', '+')[0]);
+        var version = Numbers(core?.Version?.TrimStart('v', 'V').Split('-', '+')[0]);
         if (version == null || !LeviLamina.IsInstallModLoader(instance.VersionPath!)) throw Invalid("LeviLamina");
         settings.LeviEnabled = ReadLocal<LeviLaminaLoaderConfig>(Path.Combine(root, "config.json"))?.IsEnable ?? true;
-        add(LeviPath + "preloader/bin/PreLoader.dll", Path.Combine(root, "preloader", "bin", "PreLoader.dll"));
-        add(LeviPath + "bedrock_runtime_data", Path.Combine(root, "bedrock_runtime_data"));
+        var sources = catalog ?? new IntegrationLeviCatalog();
+        var game = GameVersion(instance.Info.Version);
+        var done = 0;
         foreach (var dir in directories)
         {
-            var manifest = ReadLocal<LocalManifest>(Path.Combine(dir, "manifest.json")) ?? throw Invalid(Path.GetFileName(dir));
+            token.ThrowIfCancellationRequested();
             var name = Path.GetFileName(dir);
+            progress.Report(new(2 + 3d * done++ / directories.Count, $"{I18nManager.Instance["Integration.Mods"]} · {name}"));
+            var manifest = ReadLocal<LocalManifest>(Path.Combine(dir, "manifest.json")) ?? throw Invalid(name);
             var isCore = name.Equals("LeviLamina", StringComparison.OrdinalIgnoreCase);
-            var id = isCore ? LeviModsSource.LeviLaminaModId : ReadLocal<ModSourceInfo>(Path.Combine(dir, ".bb", "source.json"))?.Id;
-            var local = manifest.Version?.TrimStart('v');
-            var source = id?.StartsWith("github.com/", StringComparison.OrdinalIgnoreCase) == true ? new PackModSource
+            string? savedId = null;
+            try { savedId = ReadLocal<ModSourceInfo>(Path.Combine(dir, ".bb", "source.json"))?.Id; }
+            catch (JsonException ex) { Console.WriteLine($"[Integration] {name}: {ex.Message}"); }
+            var source = await sources.FindAsync(manifest, savedId, isCore, game, token);
+            if (isCore && source == null)
             {
-                Source = id, Manifest = $"https://levimc.org/api/v4/mods/{id}/index.json",
-                Version = Numbers(local?.Split('-', '+')[0]), ReleaseTag = string.IsNullOrEmpty(local) ? null : "v" + local
-            } : null;
+                add(LeviPath + "preloader/bin/PreLoader.dll", Path.Combine(root, "preloader", "bin", "PreLoader.dll"));
+                add(LeviPath + "bedrock_runtime_data", Path.Combine(root, "bedrock_runtime_data"));
+            }
             var key = source?.Source[11..] ?? $"{manifest.Author}/{name}";
             if (mods.Levi.ContainsKey(key)) key += "/" + name;
             mods.Levi.Add(key, new() { Name = name, MinLeviLaminaVersion = isCore ? null : version, Info = source });
-            foreach (var file in Files(dir, token))
+            foreach (var file in Files(dir, token, true))
             {
+                if (source != null && file.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) continue;
                 var relative = Path.GetRelativePath(dir, file).Replace('\\', '/');
-                if (!relative.StartsWith(".bb/", StringComparison.OrdinalIgnoreCase)) add($"mods/ll.mods/{name}/{relative}", file);
+                add($"mods/ll.mods/{name}/{relative}", file);
             }
         }
     }
@@ -232,26 +262,28 @@ internal sealed class IntegrationPackager(VersionConfig instance)
         return JsonSerializer.Deserialize<T>(File.ReadAllText(file), Json);
     }
 
-    private static IEnumerable<string> Folders(string root)
+    private static IEnumerable<string> Folders(string root, bool mod = false)
     {
         if (!Directory.Exists(root)) yield break;
         if (!CacheFiles.IsPlainDirectory(root)) throw Invalid(root);
         foreach (var child in Directory.EnumerateDirectories(root))
         {
+            if (mod && IgnoredModDirectories.Contains(Path.GetFileName(child))) continue;
             if (!CacheFiles.IsPlainDirectory(child)) throw Invalid(child);
             yield return child;
         }
     }
 
-    private static IEnumerable<string> Files(string root, CancellationToken token)
+    private static IEnumerable<string> Files(string root, CancellationToken token, bool mod = false)
     {
         foreach (var file in Directory.EnumerateFiles(root))
         {
             token.ThrowIfCancellationRequested();
+            if (mod && Path.GetExtension(file).ToLowerInvariant() is ".log" or ".tmp" or ".dmp" or ".pdb") continue;
             yield return file;
         }
-        foreach (var dir in Folders(root))
-            foreach (var file in Files(dir, token)) yield return file;
+        foreach (var dir in Folders(root, mod))
+            foreach (var file in Files(dir, token, mod)) yield return file;
     }
 
     private static async Task CopyAsync(string source, ZipArchiveEntry entry, CancellationToken token)

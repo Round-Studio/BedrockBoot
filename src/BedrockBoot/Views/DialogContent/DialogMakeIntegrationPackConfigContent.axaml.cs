@@ -30,6 +30,9 @@ public partial class DialogMakeIntegrationPackConfigContent : UserControl
     internal DialogMakeIntegrationPackConfigContent(VersionConfig instance) : this()
     {
         PackName.Text = instance.Info.VersionName;
+        var instanceIcon = IconHelper.GetGameIconUrl(instance);
+        IconFile.TextChanged += (_, _) => _ = UpdateIconAsync(instanceIcon);
+        _ = UpdateIconAsync(instanceIcon);
         if (instance.Info.BuildType != MinecraftBuildTypeVersion.GDK) return;
         var users = IsolationCore.GetInstanceUsers(instance).Where(u => u != "Shared");
         var items = GdkUserFolderHelper.GetItems(instance, users);
@@ -38,6 +41,19 @@ public partial class DialogMakeIntegrationPackConfigContent : UserControl
         SourceUser.Items.Add(I18nManager.Instance["Integration.AllUsers"]);
         foreach (var item in items) SourceUser.Items.Add(item);
         SourceUser.SelectedIndex = 1;
+    }
+
+    private async System.Threading.Tasks.Task UpdateIconAsync(string fallback)
+    {
+        var path = IconFile.Text?.Trim();
+        var icon = string.IsNullOrWhiteSpace(path) ? fallback : path;
+        if (!icon.StartsWith("avares://", StringComparison.OrdinalIgnoreCase) && !File.Exists(icon))
+        {
+            IconPreview.Source = null;
+            return;
+        }
+        var image = await IconHelper.LoadGameIconAsync(ImageLoader.Shared, IconPreview, icon, 64);
+        if (IconFile.Text?.Trim() == path) IconPreview.Source = image;
     }
 
     private bool Validate()

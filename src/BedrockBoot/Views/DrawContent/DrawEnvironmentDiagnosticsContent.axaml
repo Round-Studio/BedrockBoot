@@ -1,0 +1,142 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             xmlns:notice="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Notice;assembly=OnePointUI.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="680" d:DesignHeight="600"
+             x:Class="BedrockBoot.Views.DrawContent.DrawEnvironmentDiagnosticsContent">
+    <Grid RowDefinitions="Auto,Auto,*"
+          Margin="20,16,20,16"
+          RowSpacing="12">
+        <!-- 顶部操作栏 -->
+        <WrapPanel Grid.Row="0"
+                   Orientation="Horizontal"
+                   ItemSpacing="8"
+                   LineSpacing="8"
+                   VerticalAlignment="Center">
+            <Button Name="RunStopBtn"
+                    Classes="AccentFill NoBorder"
+                    Background="{DynamicResource AccentBackgroundBrush}"
+                    Height="34"
+                    Padding="16,0"
+                    Click="RunStopBtn_OnClick">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <onePointControls:FontIcon Name="RunStopIcon"
+                                               Glyph="&#xE768;"
+                                               FontSize="13"
+                                               VerticalAlignment="Center" />
+                    <TextBlock Name="RunStopText"
+                               Text="{DynamicResource Diagnostics.Action.Start}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <Button Name="FixAllBtn"
+                    Height="34"
+                    Padding="12,0"
+                    IsVisible="False"
+                    IsEnabled="False"
+                    Click="FixAllBtn_OnClick">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <onePointControls:FontIcon Glyph="&#xE90F;"
+                                               FontSize="13"
+                                               VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource Diagnostics.Action.FixAll}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <ToggleButton Name="IssuesOnlyToggle"
+                          Height="34"
+                          Padding="12,0"
+                          IsEnabled="False"
+                          IsCheckedChanged="IssuesOnlyToggle_OnIsCheckedChanged">
+                <TextBlock Text="{DynamicResource Diagnostics.Filter.IssuesOnly}"
+                           VerticalAlignment="Center" />
+            </ToggleButton>
+
+            <Button Name="CopyReportBtn"
+                    Height="34"
+                    Padding="12,0"
+                    IsEnabled="False"
+                    Click="CopyReportBtn_OnClick">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <onePointControls:FontIcon Glyph="&#xE8C8;"
+                                               FontSize="13"
+                                               VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource Diagnostics.Action.CopyReport}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <Button Name="ExportReportBtn"
+                    Height="34"
+                    Padding="12,0"
+                    IsEnabled="False"
+                    Click="ExportReportBtn_OnClick">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <onePointControls:FontIcon Glyph="&#xEDE1;"
+                                               FontSize="13"
+                                               VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource Diagnostics.Action.ExportReport}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </WrapPanel>
+
+        <!-- 进度与统计条 -->
+        <StackPanel Grid.Row="1"
+                    Name="SummaryPanel"
+                    Spacing="6"
+                    IsVisible="False">
+            <ProgressBar Name="ScanProgressBar"
+                         Minimum="0"
+                         Maximum="100"
+                         Value="0"
+                         HorizontalAlignment="Stretch" />
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0"
+                            Orientation="Horizontal"
+                            Spacing="14">
+                    <TextBlock Name="PassCountText"
+                               FontSize="12"
+                               Foreground="#4CC38A" />
+                    <TextBlock Name="WarnCountText"
+                               FontSize="12"
+                               Foreground="#E5A93C" />
+                    <TextBlock Name="ErrorCountText"
+                               FontSize="12"
+                               Foreground="#E56B6F" />
+                </StackPanel>
+                <TextBlock Grid.Column="1"
+                           Name="ProgressLabelText"
+                           FontSize="12"
+                           Opacity="0.7" />
+            </Grid>
+        </StackPanel>
+
+        <!-- 主体区域：引导卡片 / 结果列表 -->
+        <Grid Grid.Row="2">
+            <notice:InfoCard Name="IdleInfoCard"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             BigTitle="{DynamicResource Diagnostics.Idle.Title}"
+                             Message="{DynamicResource Diagnostics.Idle.Message}" />
+
+            <ScrollViewer Name="ResultsScrollViewer"
+                          IsVisible="False">
+                <StackPanel Name="ResultsHost"
+                            Spacing="12"
+                            Margin="0,0,4,8" />
+            </ScrollViewer>
+
+            <notice:InfoCard Name="AllCleanInfoCard"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             IsVisible="False"
+                             BigTitle="{DynamicResource Diagnostics.Filter.NoIssues.Title}"
+                             Message="{DynamicResource Diagnostics.Filter.NoIssues.Message}" />
+        </Grid>
+    </Grid>
+</UserControl>

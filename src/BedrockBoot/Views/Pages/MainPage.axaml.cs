@@ -68,6 +68,7 @@ public partial class MainPage : UserControl
     private int _updateGeneration;
 
     private List<string> _gameTags;
+    private bool _isLaunchingFeedback;
     private static I18nManager i18n => I18nManager.Instance;
 
     private DispatcherTimer? _tagTimer;
@@ -412,6 +413,7 @@ public partial class MainPage : UserControl
 
     private void TagTimer_Tick(object? sender, EventArgs e)
     {
+        if (_isLaunchingFeedback) return;
         if (_gameTags == null || _gameTags.Count == 0) return;
         if (!InstanceDesc.IsVisible) return;
 
@@ -676,12 +678,79 @@ public partial class MainPage : UserControl
             $"{version.Info.VersionName} - {version.Info.Version}", "\uE7FC");
     }
 
-    private void GameLaunchBtn_OnClick(object? sender, RoutedEventArgs e)
+    private async void GameLaunchBtn_OnClick(object? sender, RoutedEventArgs e)
     {
+        if (_isLaunchingFeedback) return;
         var version = ResolveSelectedVersion();
         if (version == null) return;
 
-        TaskLaunchGameItem.Launch(version);
+        _isLaunchingFeedback = true;
+        var previousDesc = InstanceDesc.Text;
+        GameLaunchBtn.IsEnabled = false;
+        InstanceDesc.Text = i18n["Task.Launch.Title"];
+
+        try
+        {
+            TaskLaunchGameItem.Launch(version);
+            await Task.Delay(2500);
+        }
+        finally
+        {
+            _isLaunchingFeedback = false;
+            GameLaunchBtn.IsEnabled = true;
+            if (ReferenceEquals(ResolveSelectedVersion(), version))
+                InstanceDesc.Text = previousDesc;
+        }
+    }
+
+    private void GameLaunchBtn_OnPointerPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(GameLaunchBtn).Properties.IsRightButtonPressed) return;
+        if (ResolveSelectedVersion() == null) return;
+        if (Resources.TryGetResource("LaunchContextMenu", ActualThemeVariant, out var res) &&
+            res is ContextMenu menu)
+        {
+            menu.Open(this);
+            e.Handled = true;
+        }
+    }
+
+    private void LaunchMenuLaunch_OnClick(object? sender, RoutedEventArgs e)
+        => GameLaunchBtn_OnClick(sender, e);
+
+    private void LaunchMenuSettings_OnClick(object? sender, RoutedEventArgs e)
+        => GameSettingBtn_OnClick(sender, e);
+
+    private void LaunchMenuOpenFolder_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var version = ResolveSelectedVersion();
+        if (version == null || string.IsNullOrWhiteSpace(version.VersionPath)) return;
+        OpenDirectorySafe(version.VersionPath);
+    }
+
+    private void LaunchMenuOpenDataFolder_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var version = ResolveSelectedVersion();
+        if (version == null) return;
+        var dataPath = BedrockBoot.Models.Pack.Game.Isolation.IsolationCore.GetRealPath(version);
+        if (!string.IsNullOrWhiteSpace(dataPath)) OpenDirectorySafe(dataPath);
+    }
+
+    private static void OpenDirectorySafe(string path)
+    {
+        try
+        {
+            if (!System.IO.Directory.Exists(path)) return;
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = path,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"打开目录失败：{ex.Message}");
+        }
     }
 
     /// <summary>

@@ -22,7 +22,8 @@
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
             <Image Name="IconPreview" Width="32" Height="32" />
             <TextBox Grid.Column="1" Name="IconFile" PlaceholderText="{DynamicResource Integration.Icon}" />
-            <Button Grid.Column="2" Content="{DynamicResource Integration.Choose}" Click="PickIcon_OnClick" />
+            <Button Grid.Column="2" Height="32" Padding="12,0"
+                    Content="{DynamicResource Integration.Choose}" Click="PickIcon_OnClick" />
         </Grid>
         <TextBlock Text="{DynamicResource Dialog.MakePack.Group.Contents}" FontWeight="Bold" FontSize="17" Margin="0,6,0,0" />
         <TextBlock Text="{DynamicResource Integration.Contents}" TextWrapping="Wrap" Opacity="0.8" />
@@ -45,8 +46,10 @@
             <TextBlock Text="{DynamicResource Integration.SourceUser}" />
             <ComboBox Name="SourceUser" HorizontalAlignment="Stretch" />
         </StackPanel>
-        <TextBox Name="Readme" PlaceholderText="README.md" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="100" />
-        <TextBox Name="Licence" PlaceholderText="LICENCE" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="100" />
+        <TextBox Name="Readme" PlaceholderText="README.md" Height="100" AcceptsReturn="True" TextWrapping="Wrap"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+        <TextBox Name="Licence" PlaceholderText="LICENCE" Height="100" AcceptsReturn="True" TextWrapping="Wrap"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" />
         <CheckBox Name="RequireLicence" Content="{DynamicResource Integration.Require}" />
         <TextBlock Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
     </StackPanel>

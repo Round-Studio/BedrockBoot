@@ -20,6 +20,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using BedrockBoot.Models.Pack.Game.Integration;
 using BedrockBoot.Models.Pack.DllMods.LeviLamina;
 using BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer;
@@ -732,6 +733,38 @@ public sealed class IntegrationPackTests : IDisposable
         var root = PathIn("new/config/BedrockBoot2/isolation/Users/Shared/games/com.mojang");
         Assert.True(File.Exists(Path.Combine(root, "resource_packs/resources/manifest.json")));
         Assert.True(File.Exists(Path.Combine(root, "behavior_packs/data/manifest.json")));
+    }
+
+    [AvaloniaFact]
+    public void ExportDocumentsWrapAndScrollInsideTheirEditors()
+    {
+        var page = new DialogMakeIntegrationPackConfigContent();
+        var host = new DialogContent(new DialogInfo { Content = page, CloseButtonText = "Export" });
+        var window = new Window { Content = host, Width = 522, Height = 540 };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var icon = page.FindControl<TextBox>("IconFile")!;
+            var picker = Assert.IsType<Grid>(icon.Parent).Children.OfType<Button>().Single();
+            Assert.Equal(icon.Bounds.Height, picker.Bounds.Height);
+            Assert.Equal(12, picker.Padding.Left);
+            Assert.Equal(picker.Padding.Left, picker.Padding.Right);
+            foreach (var name in new[] { "Readme", "Licence" })
+            {
+                var editor = page.FindControl<TextBox>(name)!;
+                Assert.Equal(100, editor.Bounds.Height);
+                editor.Text = new string('W', 2000);
+                window.UpdateLayout();
+                var scroll = editor.GetVisualDescendants().OfType<ScrollViewer>().First();
+                Assert.Equal(100, editor.Bounds.Height);
+                Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+                Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1);
+                scroll.Offset = new Avalonia.Vector(0, 40);
+                Assert.True(scroll.Offset.Y > 0);
+            }
+        }
+        finally { window.Close(); }
     }
 
     [AvaloniaFact]

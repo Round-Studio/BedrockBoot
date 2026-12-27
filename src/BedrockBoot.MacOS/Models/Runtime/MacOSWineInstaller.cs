@@ -53,7 +53,6 @@ public static class MacOSWineInstaller
         Path.Combine(WineDir, "Wine Staging.app", "Contents", "Resources", "wine", "bin", "wine");
 
     public static string DxvkConfPath => Path.Combine(AppDataRoot, "DXVK", "dxvk-custom.conf");
-    public static string GnutlsCfgPath => Path.Combine(MacrockPaths.RootDir, "gnutls-no-tls13.cfg");
     public static string Sys32Dir => Path.Combine(MacrockPaths.PrefixDir, "drive_c", "windows", "system32");
 
     private static readonly byte[] GdkGsVerOriginal = [0x81, 0xfb, 0x67, 0x18, 0x00, 0x00, 0x76, 0xca];
@@ -80,7 +79,7 @@ public static class MacOSWineInstaller
             File.Exists(Path.Combine(Sys32Dir, "xgameruntime.dll")) &&
             File.Exists(Path.Combine(Sys32Dir, "xgameruntime.dll.threading"));
 
-        var configReady = File.Exists(DxvkConfPath) && File.Exists(GnutlsCfgPath);
+        var configReady = File.Exists(DxvkConfPath);
 
         return new MacOSEnvStatus(
             wineBin != null,
@@ -253,10 +252,12 @@ public static class MacOSWineInstaller
             }
         }
 
-        await File.WriteAllTextAsync(
-            GnutlsCfgPath,
-            "[priorities]\nSYSTEM = NORMAL:-VERS-TLS1.3:%COMPAT\n",
-            token);
+        var legacyGnutlsCfg = Path.Combine(MacrockPaths.RootDir, "gnutls-no-tls13.cfg");
+        if (File.Exists(legacyGnutlsCfg))
+        {
+            try { File.Delete(legacyGnutlsCfg); }
+            catch { /* ignore */ }
+        }
 
         await File.WriteAllTextAsync(
             DxvkConfPath,
@@ -315,14 +316,14 @@ public static class MacOSWineInstaller
         [HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Internet Settings\WinHttp]
         "DefaultSecureProtocols"=dword:00000a00
 
-        [HKEY_LOCAL_MACHINE\Software\Microsoft\SchannelTLS\Protocols\TLS 1.3\Client]
-        "DisabledByDefault"=dword:00000001
-
         [HKEY_LOCAL_MACHINE\Software\Microsoft\GamingServices]
         "IgnoreVersionMismatch"=dword:00000001
 
         [HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\GameInputRedistService]
         "Start"=dword:00000004
+
+        [HKEY_CURRENT_USER\Software\Wine\Mac Driver]
+        "RetinaMode"="Y"
 
         [HKEY_CURRENT_USER\Software\Wine\DllOverrides]
         "amd_ags_x64"=""

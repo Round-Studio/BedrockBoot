@@ -314,7 +314,7 @@ public static class GameInfoHelper
         data.GameTags = new()
         {
             $"Minecraft {data.Info.Version}",
-            $"Win{data.Info.BuildType}",
+            OperatingSystem.IsMacOS() ? $"Wine{data.Info.BuildType}" : $"Win{data.Info.BuildType}",
             $"{data.Info.VersionType} Version"
         };
         if (IsInstallModLoader(gamePath))

@@ -17,7 +17,11 @@
  */
 
 using System.Diagnostics;
+using BedrockBoot.MacOS.Models.Pack.GDK;
+using BedrockBoot.MacOS.Models.Pack.Xbox;
 using BedrockBoot.MacOS.Models.Runtime;
+using BedrockBoot.Models.Global;
+using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Interface.Platform.Game;
 
@@ -125,14 +129,15 @@ public class EasyLauncher : ILauncher
         DeleteLinkOrEmpty(driveLink);
         Directory.CreateSymbolicLink(driveLink, overlayDir);
 
-        var gnutlsCfg = Path.Combine(MacrockPaths.RootDir, "gnutls-no-tls13.cfg");
-        if (!File.Exists(gnutlsCfg))
-        {
-            File.WriteAllText(gnutlsCfg, "[priorities]\nSYSTEM = NORMAL:-VERS-TLS1.3:%COMPAT\n");
-        }
+        // Do NOT disable TLS 1.3 via GNUTLS_SYSTEM_PRIORITY_FILE on macOS Wine Staging 11.23 (GnuTLS 3.8.7):
+        // forcing NORMAL:-VERS-TLS1.3:%COMPAT causes schan_DecryptMessage TLS fatal alerts (0x80090304 / 0x80072F78)
+        // on login.live.com, discovery, playfab, and signals endpoints.
 
         var logFile = Path.Combine(MacrockPaths.LogsDir, $"minecraft-wine-{DateTime.Now:yyyyMMdd-HHmmss}.log");
         const string winExe = @"G:\Minecraft.Windows.exe";
+
+        var preauthDevicePath = await TryPrepareXboxPreauthAsync(wineBinary);
+        GdkFixups.BumpStackReserve(Path.Combine(overlayDir, "Minecraft.Windows.exe"));
 
         var dxvkDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -162,7 +167,6 @@ public class EasyLauncher : ILauncher
         psi.Environment["WINEARCH"] = "win64";
         psi.Environment["WINEDEBUG"] = "-all";
         psi.Environment["LC_ALL"] = "en_US.UTF-8";
-        psi.Environment["GNUTLS_SYSTEM_PRIORITY_FILE"] = gnutlsCfg;
         psi.Environment["MVK_CONFIG_USE_MTLHEAP"] = "0";
         psi.Environment["MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS"] = "0";
         psi.Environment["MVK_CONFIG_FULL_IMAGE_VIEW_SWIZZLE"] = "1";
@@ -170,6 +174,10 @@ public class EasyLauncher : ILauncher
         psi.Environment["DXVK_LOG_LEVEL"] = "warn";
         psi.Environment["DXVK_CONFIG_FILE"] = dxvkConf;
         psi.Environment["WINEDLLOVERRIDES"] = "mscoree,mshtml=,amd_ags_x64=;xgameruntime=n,b;d3d10core,d3d11=n,b;dxgi=b";
+        if (!string.IsNullOrEmpty(preauthDevicePath))
+        {
+            psi.Environment["WINEGDK_PREAUTH_DEVICE"] = preauthDevicePath;
+        }
 
         UpdateProgressText?.Invoke($"正在使用系统 Wine + DXVK 启动 Minecraft.Windows.exe...");
         Console.WriteLine($@"[wine] 启动命令: {wineBinary} {winExe} (overlay: {overlayDir}, log: {logFile})");
@@ -265,6 +273,103 @@ public class EasyLauncher : ILauncher
             try { Directory.Delete(path); }
             catch { /* ignore */ }
         }
+    }
+
+    private async Task<string?> TryPrepareXboxPreauthAsync(string wineBinary)
+    {
+        try
+        {
+            if (PlatformCore.GetMsAccountConfig == null || PlatformCore.OnRefreshAccount == null)
+            {
+                Console.WriteLine("[wine] 未注册微软账户回调，将以离线模式启动。");
+                return null;
+            }
+
+            UpdateProgressText?.Invoke("正在刷新微软/Xbox 账号凭证...");
+            var accountOld = PlatformCore.GetMsAccountConfig.Invoke();
+            if (accountOld == null)
+            {
+                Console.WriteLine("[wine] 当前未登录微软账号，将以离线模式启动。");
+                return null;
+            }
+
+            var account = await PlatformCore.OnRefreshAccount.Invoke(accountOld);
+            if (account?.AuthResult == null || string.IsNullOrWhiteSpace(account.AuthResult.AccessToken))
+            {
+                Console.WriteLine("[wine] 微软账号凭证刷新失败，将以离线模式启动。");
+                return null;
+            }
+
+            UpdateProgressText?.Invoke("正在执行 Xbox Live 预认证...");
+            var xbl = new XblAuth();
+            if (!xbl.RunPreauth(account.AuthResult.AccessToken))
+            {
+                Console.WriteLine("[wine] Xbox Live 预认证失败，将以离线模式启动。");
+                return null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(account.AuthResult.RefreshToken))
+            {
+                await SetWineGdkRefreshTokenAsync(wineBinary, account.AuthResult.RefreshToken);
+            }
+
+            return "Z:" + PathsList.DeviceJsonPath.Replace("/", "\\");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] Xbox 预认证跳过（将离线启动）: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static async Task SetWineGdkRefreshTokenAsync(string wineBinary, string refreshToken)
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = wineBinary,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        psi.ArgumentList.Add("reg");
+        psi.ArgumentList.Add("add");
+        psi.ArgumentList.Add($@"HKLM\{PathsList.WinegdkReg}");
+        psi.ArgumentList.Add("/v");
+        psi.ArgumentList.Add("RefreshToken");
+        psi.ArgumentList.Add("/t");
+        psi.ArgumentList.Add("REG_SZ");
+        psi.ArgumentList.Add("/d");
+        psi.ArgumentList.Add(refreshToken);
+        psi.ArgumentList.Add("/f");
+        psi.ArgumentList.Add("/reg:64");
+        psi.Environment["WINEPREFIX"] = MacrockPaths.PrefixDir;
+        psi.Environment["WINEARCH"] = "win64";
+        psi.Environment["WINEDEBUG"] = "-all";
+
+        using var proc = Process.Start(psi);
+        if (proc != null)
+        {
+            await proc.WaitForExitAsync();
+        }
+
+        var wineserver = Path.Combine(Path.GetDirectoryName(wineBinary)!, "wineserver");
+        if (File.Exists(wineserver))
+        {
+            var wsPsi = new ProcessStartInfo
+            {
+                FileName = wineserver,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            wsPsi.ArgumentList.Add("-w");
+            wsPsi.Environment["WINEPREFIX"] = MacrockPaths.PrefixDir;
+            using var ws = Process.Start(wsPsi);
+            if (ws != null)
+                await ws.WaitForExitAsync();
+        }
+
+        Console.WriteLine("[wine] RefreshToken 已写入 Wine 注册表。");
     }
 
     private static string SanitizeName(string name)

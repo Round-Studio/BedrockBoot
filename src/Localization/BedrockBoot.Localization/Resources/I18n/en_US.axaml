@@ -1204,6 +1204,13 @@
     <x:String x:Key="Settings.Universal.LaunchBehavior.None">None</x:String>
     <x:String x:Key="Settings.Universal.LaunchBehavior.Minimize">Minimize launcher after launch</x:String>
     <x:String x:Key="Settings.Universal.LaunchBehavior.Exit">Exit launcher after launch</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.MinimizeAndRestore">Minimize on launch, restore on exit</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.HideAndRestore">Hide to tray on launch, restore on exit</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.Hide">Hide to tray on launch (no auto-restore)</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.RestoreAll.Title">Restore only after all games exit</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.RestoreAll.Desc">When multiple game instances are running, wait until the last one closes before restoring; otherwise restore when any game exits</x:String>
+    <x:String x:Key="Tray.Action.Show">Show BedrockBoot</x:String>
+    <x:String x:Key="Tray.Action.Exit">Exit</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Title">Hardware Decoding</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">Set whether to enable hardware decoding when installing game (GDK). Enabling it improves installation speed. Some CPU models do not support this feature.</x:String>
     <x:String x:Key="Settings.Universal.DeveloperModeCheck.Title">Check Windows Developer Mode on startup</x:String>

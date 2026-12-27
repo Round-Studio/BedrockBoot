@@ -151,6 +151,9 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("launchBehavior")]
         public LaunchBehaviorEnum LaunchBehavior { get; set; } = LaunchBehaviorEnum.Normal;
 
+        [JsonPropertyName("restoreWhenAllGamesExited")]
+        public bool RestoreWhenAllGamesExited { get; set; } = true;
+
         [JsonPropertyName("mediaVolume")] public double MediaVolume { get; set; } = 0.2;
         [JsonPropertyName("pubOptionsConfig")] public PublicOptionsConfig? PublicOptionsConfig { get; set; } = null;
 

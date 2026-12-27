@@ -979,6 +979,13 @@
     <x:String x:Key="Settings.Universal.LaunchBehavior.None">Нет</x:String>
     <x:String x:Key="Settings.Universal.LaunchBehavior.Minimize">Свернуть лаунчер после запуска</x:String>
     <x:String x:Key="Settings.Universal.LaunchBehavior.Exit">Выход из лаунчера после запуска</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.MinimizeAndRestore">Свернуть при запуске, восстановить при выходе</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.HideAndRestore">Скрыть в трей при запуске, восстановить при выходе</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.Hide">Скрыть в трей (без автовосстановления)</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.RestoreAll.Title">Восстанавливать после закрытия всех игр</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.RestoreAll.Desc">При запуске нескольких экземпляров ждать закрытия последнего перед восстановлением окна</x:String>
+    <x:String x:Key="Tray.Action.Show">Показать BedrockBoot</x:String>
+    <x:String x:Key="Tray.Action.Exit">Выход</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Title">Аппаратное декодирование</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">Установите, включать ли аппаратное декодирование при установке игры (GDK). Включение этой опции увеличивает скорость установки. Некоторые модели ЦП не поддерживают эту функцию.</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Title">Бета-функции</x:String>

@@ -1,4 +1,4 @@
-﻿/*
+/*
  * BedrockBoot - A launcher for Minecraft Bedrock Edition.
  * Copyright (C) 2025-2026 Round-Studio
  *
@@ -52,6 +52,8 @@ public partial class SettingUniversal : ISettingPage
         GatInfo.IsChecked = GlobalModel.Config.Data.GatherInfo;
         // LanguageChoose.SelectedIndex = (int)GlobalModel.Config.Data.Language;
         LaunchBehaviorChoose.SelectedIndex = (int)GlobalModel.Config.Data.LaunchBehavior;
+        RestoreWhenAllGamesExitedToggle.IsChecked = GlobalModel.Config.Data.RestoreWhenAllGamesExited;
+        UpdateRestoreOptionVisibility();
         UseHardwareDecode.IsChecked = GlobalModel.Config.Data.IsUseHardwareDecode;
         CheckDeveloperModeAtStartup.IsChecked = GlobalModel.Config.Data.IsCheckDeveloperModeAtStartup;
         UseBetaUI.IsChecked = GlobalModel.Config.Data.IsUseBeta;
@@ -124,7 +126,25 @@ public partial class SettingUniversal : ISettingPage
         {
             GlobalModel.Config.Data.LaunchBehavior = (LaunchBehaviorEnum)LaunchBehaviorChoose.SelectedIndex;
             GlobalModel.Config.Save();
+            UpdateRestoreOptionVisibility();
         }
+    }
+
+    private void RestoreWhenAllGamesExitedToggle_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (IsEdit)
+        {
+            GlobalModel.Config.Data.RestoreWhenAllGamesExited = RestoreWhenAllGamesExitedToggle.IsChecked ?? true;
+            GlobalModel.Config.Save();
+        }
+    }
+
+    private void UpdateRestoreOptionVisibility()
+    {
+        var behavior = (LaunchBehaviorEnum)LaunchBehaviorChoose.SelectedIndex;
+        RestoreWhenAllGamesExitedCard.IsVisible = behavior is
+            LaunchBehaviorEnum.MinimizeAndRestore or
+            LaunchBehaviorEnum.HideAndRestore;
     }
 
     private void UseHardwareDecode_OnIsCheckedChanged(object? sender, RoutedEventArgs e)

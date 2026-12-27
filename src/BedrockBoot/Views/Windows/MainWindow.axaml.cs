@@ -193,6 +193,9 @@ public partial class MainWindow : Window
             UpdateTaskUI, ShowTaskCheck);
         LocalizationContext.Current.Changed += OnTaskLanguageChanged;
         ILauncher.LaunchedBehavior = () => Dispatcher.UIThread.Invoke(RunBehavior);
+        ILauncher.OnGameLaunched += _ => System.Threading.Interlocked.Increment(ref _activeGameCount);
+        ILauncher.OnGameExited += _ => HandleGameExited();
+        Closed += (_, _) => DisposeTrayIcon();
 
         // SMTC 后台监视：启动时检测外部音乐播放并静音启动器音频，运行期间切歌时弹胶囊通知
         MediaMonitor.Instance.ExternalPlaybackStarted += ShowStartupMediaCapsule;
@@ -1182,17 +1185,294 @@ public partial class MainWindow : Window
         });
     }
 
+    private int _activeGameCount;
+    private bool _hiddenByLaunchBehavior;
+    private bool _minimizedByLaunchBehavior;
+    private WindowState _preLaunchWindowState = WindowState.Normal;
+    private TrayIcon? _launchTrayIcon;
+    private CancellationTokenSource? _launchBehaviorCts;
+
     private void RunBehavior()
     {
-        switch (Core.Global.GlobalModel.Config.Data.LaunchBehavior)
+        var behavior = Core.Global.GlobalModel.Config.Data.LaunchBehavior;
+        if (behavior == LaunchBehaviorEnum.Normal) return;
+
+        if (behavior == LaunchBehaviorEnum.Exit)
+        {
+            Environment.Exit(0);
+            return;
+        }
+
+        _launchBehaviorCts?.Cancel();
+        _launchBehaviorCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _launchBehaviorCts = cts;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await WaitForGameWindowAsync(cts.Token);
+                if (cts.IsCancellationRequested) return;
+
+                Dispatcher.UIThread.Invoke(() =>
+                {
+                    if (cts.IsCancellationRequested) return;
+                    ApplyLaunchBehavior(behavior);
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                // Game exited or behavior superseded before window appeared.
+            }
+        }, cts.Token);
+    }
+
+    private async Task WaitForGameWindowAsync(CancellationToken ct)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var sw = Stopwatch.StartNew();
+            var maxWait = TimeSpan.FromSeconds(15);
+            while (sw.Elapsed < maxWait && !ct.IsCancellationRequested)
+            {
+                try
+                {
+                    var procs = Process.GetProcessesByName("Minecraft.Windows");
+                    var hasWindow = procs.Any(p =>
+                    {
+                        try
+                        {
+                            return !p.HasExited && p.MainWindowHandle != IntPtr.Zero;
+                        }
+                        catch
+                        {
+                            return false;
+                        }
+                        finally
+                        {
+                            p.Dispose();
+                        }
+                    });
+                    if (hasWindow)
+                    {
+                        await Task.Delay(300, ct);
+                        return;
+                    }
+                }
+                catch
+                {
+                    // Ignore transient process inspection failures.
+                }
+
+                await Task.Delay(200, ct);
+            }
+        }
+        else
+        {
+            await Task.Delay(2000, ct);
+        }
+    }
+
+    private void ApplyLaunchBehavior(LaunchBehaviorEnum behavior)
+    {
+        switch (behavior)
         {
             case LaunchBehaviorEnum.Minimize:
                 WindowState = WindowState.Minimized;
                 break;
-            case LaunchBehaviorEnum.Exit:
-                Environment.Exit(0);
+            case LaunchBehaviorEnum.MinimizeAndRestore:
+                _preLaunchWindowState = WindowState == WindowState.Minimized ? WindowState.Normal : WindowState;
+                _minimizedByLaunchBehavior = true;
+                WindowState = WindowState.Minimized;
+                StartFastWindowExitWatcher();
+                break;
+            case LaunchBehaviorEnum.HideAndRestore:
+                HideToTray(trackForRestore: true);
+                StartFastWindowExitWatcher();
+                break;
+            case LaunchBehaviorEnum.Hide:
+                HideToTray(trackForRestore: false);
                 break;
         }
+    }
+
+    private CancellationTokenSource? _windowCloseWatchCts;
+
+    /// <summary>
+    ///     Windows 下关闭游戏窗口后，Minecraft.Windows.exe 往往还需 3~5 秒才会彻底结束进程。
+    ///     这里轻量轮询游戏主窗口是否已消失，窗口一关就立刻恢复启动器。
+    /// </summary>
+    private void StartFastWindowExitWatcher()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        _windowCloseWatchCts?.Cancel();
+        _windowCloseWatchCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _windowCloseWatchCts = cts;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (!cts.IsCancellationRequested)
+                {
+                    await Task.Delay(250, cts.Token);
+
+                    if (!_hiddenByLaunchBehavior && !_minimizedByLaunchBehavior)
+                        return;
+
+                    var visibleGameWindowCount = CountVisibleMinecraftWindows();
+                    var shouldRestore = Core.Global.GlobalModel.Config.Data.RestoreWhenAllGamesExited
+                        ? visibleGameWindowCount == 0
+                        : visibleGameWindowCount < Math.Max(1, _activeGameCount);
+
+                    if (shouldRestore)
+                    {
+                        Dispatcher.UIThread.Invoke(() =>
+                        {
+                            if (_hiddenByLaunchBehavior || _minimizedByLaunchBehavior)
+                                RestoreFromLaunchBehavior();
+                        });
+                        return;
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Stopped normally on restore/exit.
+            }
+        }, cts.Token);
+    }
+
+    private static int CountVisibleMinecraftWindows()
+    {
+        var count = 0;
+        try
+        {
+            var procs = Process.GetProcessesByName("Minecraft.Windows");
+            foreach (var p in procs)
+            {
+                try
+                {
+                    if (!p.HasExited && p.MainWindowHandle != IntPtr.Zero)
+                        count++;
+                }
+                catch
+                {
+                    // Ignore transient access/exit errors.
+                }
+                finally
+                {
+                    p.Dispose();
+                }
+            }
+        }
+        catch
+        {
+            // Ignore transient process enumeration errors.
+        }
+        return count;
+    }
+
+    private void HideToTray(bool trackForRestore)
+    {
+        _preLaunchWindowState = WindowState == WindowState.Minimized ? WindowState.Normal : WindowState;
+        _hiddenByLaunchBehavior = trackForRestore;
+        EnsureTrayIcon();
+        ShowInTaskbar = false;
+        Hide();
+    }
+
+    private void HandleGameExited()
+    {
+        var remaining = System.Threading.Interlocked.Decrement(ref _activeGameCount);
+        if (remaining < 0)
+        {
+            System.Threading.Interlocked.Exchange(ref _activeGameCount, 0);
+            remaining = 0;
+        }
+
+        if (Core.Global.GlobalModel.Config.Data.RestoreWhenAllGamesExited && remaining > 0)
+            return;
+
+        _launchBehaviorCts?.Cancel();
+        Dispatcher.UIThread.Invoke(() =>
+        {
+            if (_hiddenByLaunchBehavior || _minimizedByLaunchBehavior)
+                RestoreFromLaunchBehavior();
+        });
+    }
+
+    private void RestoreFromLaunchBehavior()
+    {
+        _windowCloseWatchCts?.Cancel();
+        var wasHidden = _hiddenByLaunchBehavior || !ShowInTaskbar || !IsVisible;
+        _hiddenByLaunchBehavior = false;
+        _minimizedByLaunchBehavior = false;
+
+        if (wasHidden)
+        {
+            ShowInTaskbar = true;
+            Show();
+        }
+
+        WindowState = _preLaunchWindowState;
+        Activate();
+        DisposeTrayIcon();
+    }
+
+    private void EnsureTrayIcon()
+    {
+        if (_launchTrayIcon != null)
+        {
+            _launchTrayIcon.IsVisible = true;
+            return;
+        }
+
+        WindowIcon? icon = null;
+        try
+        {
+            using var stream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://BedrockBoot/Assets/Icon/BedrockBoot.Icon.256x.png"));
+            icon = new WindowIcon(stream);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"加载托盘图标失败：{ex.Message}");
+        }
+
+        var showItem = new NativeMenuItem(I18nManager.Instance["Tray.Action.Show"]);
+        showItem.Click += (_, _) => Dispatcher.UIThread.Invoke(RestoreFromLaunchBehavior);
+
+        var exitItem = new NativeMenuItem(I18nManager.Instance["Tray.Action.Exit"]);
+        exitItem.Click += (_, _) =>
+        {
+            DisposeTrayIcon();
+            Environment.Exit(0);
+        };
+
+        var menu = new NativeMenu();
+        menu.Items.Add(showItem);
+        menu.Items.Add(new NativeMenuItemSeparator());
+        menu.Items.Add(exitItem);
+
+        _launchTrayIcon = new TrayIcon
+        {
+            ToolTipText = "BedrockBoot",
+            Icon = icon,
+            Menu = menu,
+            IsVisible = true
+        };
+        _launchTrayIcon.Clicked += (_, _) => Dispatcher.UIThread.Invoke(RestoreFromLaunchBehavior);
+    }
+
+    private void DisposeTrayIcon()
+    {
+        if (_launchTrayIcon == null) return;
+        _launchTrayIcon.IsVisible = false;
+        _launchTrayIcon.Dispose();
+        _launchTrayIcon = null;
     }
 
     private void TaskBtn_OnClick(object? sender, RoutedEventArgs e)

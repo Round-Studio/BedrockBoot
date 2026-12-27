@@ -250,6 +250,34 @@ public class CoreInitialize
             });
         }
 #endif
+
+#if OSX
+        var macEnvStatus = BedrockBoot.MacOS.Models.Runtime.MacOSWineInstaller.CheckStatus();
+        if (!macEnvStatus.IsReady)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                DialogHost.Show(new DialogInfo()
+                {
+                    Title = "配置 macOS Wine 运行环境",
+                    Content = "未检测到完整的 macOS Wine / DXVK / GDK 运行环境。是否立即一键下载并自动配置？（约需 2~3 GB 磁盘空间）",
+                    CloseButtonText = "一键配置",
+                    PrimaryButtonText = "稍后再说",
+                    AccountButton = DialogButtons.CloseButton,
+                    CloseAction = () =>
+                    {
+                        var dialog = new BedrockBoot.Views.DialogContent.MacOS.DialogSetupMacOSEnvContent();
+                        DialogHost.Show(new DialogInfo()
+                        {
+                            Content = dialog,
+                            Title = "一键配置 macOS Wine 环境"
+                        });
+                        dialog.StartSetup();
+                    }
+                });
+            });
+        }
+#endif
     }
 
     /// <summary>装配平台框架：账户回调接线 + PlatformCore.InstallAsync + 解码/启动开关。

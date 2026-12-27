@@ -181,4 +181,33 @@ public class App : Application
 
     public static void LoadColor(string colorCode, ThemeModelEnum theme) =>
         AccentTheme.SetThemePack(colorCode, theme);
+
+    private void AboutMenuItem_OnClick(object? sender, EventArgs e)
+    {
+#if OSX
+        Dispatcher.UIThread.Post(() =>
+        {
+            byte[]? iconBytes = null;
+            try
+            {
+                using var stream = Avalonia.Platform.AssetLoader.Open(
+                    new Uri("avares://BedrockBoot/Assets/Icon/BedrockBoot.Icon.128x.png"));
+                using var ms = new MemoryStream();
+                stream.CopyTo(ms);
+                iconBytes = ms.ToArray();
+            }
+            catch
+            {
+                // optional icon
+            }
+
+            BedrockBoot.MacOS.Models.Helper.MacOSAboutPanel.Show(
+                "BedrockBoot",
+                Models.Global.GlobalModel.BodyVersion,
+                "Minecraft Bedrock Edition 跨平台启动器",
+                "Copyright © 2025-2026 Round-Studio",
+                iconBytes);
+        });
+#endif
+    }
 }

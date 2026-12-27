@@ -1,0 +1,459 @@
+/*
+ * BedrockBoot - A launcher for Minecraft Bedrock Edition.
+ * Copyright (C) 2025-2026 Round-Studio
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+using System.Diagnostics;
+
+namespace BedrockBoot.MacOS.Models.Runtime;
+
+public sealed record MacOSEnvStatus(
+    bool WineInstalled,
+    string? WineBinaryPath,
+    bool PrefixReady,
+    bool DxvkInstalled,
+    bool XGameRuntimeInstalled,
+    bool ConfigReady)
+{
+    public bool IsReady =>
+        WineInstalled && PrefixReady && DxvkInstalled && XGameRuntimeInstalled && ConfigReady;
+}
+
+public static class MacOSWineInstaller
+{
+    public const string WineStagingUrl =
+        "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.23/wine-staging-11.23-macos-x64.tar.xz";
+
+    public const string DxvkMacOsUrl =
+        "https://github.com/Gcenx/DXVK-macOS/releases/download/v1.10.3-20230507/dxvk-macOS-async-v1.10.3-20230507.tar.gz";
+
+    public const string ProtonGdkXUserUrl =
+        "https://github.com/RoundMCDev/ProtonGDK-Release/releases/download/Release10-32/GDK-Proton-xuser.tar.gz";
+
+    public static string AppDataRoot => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "RoundStudio", "BedrockBoot2");
+
+    public static string WineDir => Path.Combine(AppDataRoot, "Wine");
+
+    public static string BundledWineBinary =>
+        Path.Combine(WineDir, "Wine Staging.app", "Contents", "Resources", "wine", "bin", "wine");
+
+    public static string DxvkConfPath => Path.Combine(AppDataRoot, "DXVK", "dxvk-custom.conf");
+    public static string GnutlsCfgPath => Path.Combine(MacrockPaths.RootDir, "gnutls-no-tls13.cfg");
+    public static string Sys32Dir => Path.Combine(MacrockPaths.PrefixDir, "drive_c", "windows", "system32");
+
+    private static readonly byte[] GdkGsVerOriginal = [0x81, 0xfb, 0x67, 0x18, 0x00, 0x00, 0x76, 0xca];
+    private static readonly byte[] GdkGsVerPatched = [0x81, 0xfb, 0xff, 0x7f, 0x00, 0x00, 0x76, 0xca];
+    private static readonly byte[] GdkGsVerTargetBytes = [0xff, 0x7f, 0x00, 0x00];
+    private const int GdkGsVerCheckOffset = 0x38c1;
+    private const int GdkGsVerImmOffset = 0x38c3;
+
+    public static MacOSEnvStatus CheckStatus()
+    {
+        var wineBin = MacrockPaths.FindSystemWineBinary();
+        var prefixReady =
+            File.Exists(Path.Combine(MacrockPaths.PrefixDir, "system.reg")) &&
+            File.Exists(Path.Combine(MacrockPaths.PrefixDir, "user.reg"));
+
+        var d3d11 = Path.Combine(Sys32Dir, "d3d11.dll");
+        var d3d10core = Path.Combine(Sys32Dir, "d3d10core.dll");
+        var dxvkInstalled =
+            File.Exists(d3d11) &&
+            File.Exists(d3d10core) &&
+            new FileInfo(d3d11).Length > 500_000;
+
+        var xgrInstalled =
+            File.Exists(Path.Combine(Sys32Dir, "xgameruntime.dll")) &&
+            File.Exists(Path.Combine(Sys32Dir, "xgameruntime.dll.threading"));
+
+        var configReady = File.Exists(DxvkConfPath) && File.Exists(GnutlsCfgPath);
+
+        return new MacOSEnvStatus(
+            wineBin != null,
+            wineBin,
+            prefixReady,
+            dxvkInstalled,
+            xgrInstalled,
+            configReady);
+    }
+
+    public static async Task SetupAllAsync(
+        Action<string, double, string>? onProgress = null,
+        bool forceReinstall = false,
+        CancellationToken token = default)
+    {
+        var status = CheckStatus();
+
+        // 1. Wine Staging 11.23
+        if (forceReinstall || !status.WineInstalled)
+        {
+            onProgress?.Invoke("wine", 10, "正在下载并解压 Wine Staging 11.23（流式解压）...");
+            Directory.CreateDirectory(WineDir);
+            var appPath = Path.Combine(WineDir, "Wine Staging.app");
+            if (forceReinstall && Directory.Exists(appPath))
+                Directory.Delete(appPath, recursive: true);
+
+            var wineCmd =
+                $"curl -fSL {ShellQuote(WineStagingUrl)} | tar -xJf - -C {ShellQuote(WineDir)}";
+            await RunProcessAsync("/bin/sh", ["-c", wineCmd], token);
+
+            if (Directory.Exists(appPath))
+            {
+                try
+                {
+                    await RunProcessAsync("/usr/bin/xattr", ["-dr", "com.apple.quarantine", appPath], token,
+                        ignoreExitCode: true);
+                }
+                catch
+                {
+                    // best effort
+                }
+            }
+
+            if (MacrockPaths.FindSystemWineBinary() == null)
+                throw new FileNotFoundException($"解压后未找到 Wine 可执行文件：{BundledWineBinary}");
+
+            onProgress?.Invoke("wine", 100, "已完成");
+        }
+        else
+        {
+            onProgress?.Invoke("wine", 100, "已就绪");
+        }
+
+        var wineBin = MacrockPaths.FindSystemWineBinary()
+            ?? throw new InvalidOperationException("未找到可用的 Wine 可执行文件。");
+        var wineserverBin = Path.Combine(Path.GetDirectoryName(wineBin)!, "wineserver");
+
+        // 2. Wine Prefix (win64)
+        status = CheckStatus();
+        if (forceReinstall || !status.PrefixReady)
+        {
+            onProgress?.Invoke("prefix", 20, "正在初始化 64 位 Wine Prefix...");
+            Directory.CreateDirectory(MacrockPaths.PrefixDir);
+            await RunWineAsync(wineBin, wineserverBin, ["wineboot", "-u"], token);
+            onProgress?.Invoke("prefix", 100, "已完成");
+        }
+        else
+        {
+            onProgress?.Invoke("prefix", 100, "已就绪");
+        }
+
+        Directory.CreateDirectory(Sys32Dir);
+
+        // 3. DXVK-macOS (d3d11 + d3d10core only, keep Wine builtin dxgi)
+        status = CheckStatus();
+        if (forceReinstall || !status.DxvkInstalled)
+        {
+            onProgress?.Invoke("dxvk", 20, "正在下载并安装 DXVK-macOS...");
+            var tmpDxvk = Path.Combine(MacrockPaths.RootDir, "tmp_dxvk");
+            try
+            {
+                if (Directory.Exists(tmpDxvk)) Directory.Delete(tmpDxvk, recursive: true);
+                Directory.CreateDirectory(tmpDxvk);
+
+                var dxvkCmd =
+                    $"curl -fSL {ShellQuote(DxvkMacOsUrl)} | tar -xzf - -C {ShellQuote(tmpDxvk)}";
+                await RunProcessAsync("/bin/sh", ["-c", dxvkCmd], token);
+
+                var d3d11Src = FindFileInSubdir(tmpDxvk, "x64", "d3d11.dll")
+                    ?? throw new FileNotFoundException("DXVK 压缩包中未找到 x64/d3d11.dll");
+                var d3d10Src = FindFileInSubdir(tmpDxvk, "x64", "d3d10core.dll")
+                    ?? throw new FileNotFoundException("DXVK 压缩包中未找到 x64/d3d10core.dll");
+
+                File.Copy(d3d11Src, Path.Combine(Sys32Dir, "d3d11.dll"), overwrite: true);
+                File.Copy(d3d10Src, Path.Combine(Sys32Dir, "d3d10core.dll"), overwrite: true);
+            }
+            finally
+            {
+                TryDeleteDirectory(tmpDxvk);
+            }
+
+            onProgress?.Invoke("dxvk", 100, "已完成");
+        }
+        else
+        {
+            onProgress?.Invoke("dxvk", 100, "已就绪");
+        }
+
+        // 4. WineGDK Runtime (xgameruntime.dll + xgameruntime.dll.threading)
+        status = CheckStatus();
+        if (forceReinstall || !status.XGameRuntimeInstalled)
+        {
+            onProgress?.Invoke("xgameruntime", 10, "正在流式提取 WineGDK 运行时（约 822 MB 网络流量，不落盘整包）...");
+            var tmpXgr = Path.Combine(MacrockPaths.RootDir, "tmp_xgr");
+            try
+            {
+                if (Directory.Exists(tmpXgr)) Directory.Delete(tmpXgr, recursive: true);
+                Directory.CreateDirectory(tmpXgr);
+
+                var xgrCmd =
+                    $"curl -fSL {ShellQuote(ProtonGdkXUserUrl)} | tar -xzf - -C {ShellQuote(tmpXgr)} '*xgameruntime*'";
+                await RunProcessAsync("/bin/sh", ["-c", xgrCmd], token);
+
+                var xgrDllSrc = FindFileInSubdir(tmpXgr, "x86_64-windows", "xgameruntime.dll")
+                    ?? throw new FileNotFoundException("GDK-Proton-xuser 中未找到 x86_64-windows/xgameruntime.dll");
+                var xgrThrSrc = FindFileInSubdir(tmpXgr, "x86_64-windows", "xgameruntime.dll.threading")
+                    ?? throw new FileNotFoundException("GDK-Proton-xuser 中未找到 x86_64-windows/xgameruntime.dll.threading");
+
+                var xgrDst = Path.Combine(Sys32Dir, "xgameruntime.dll");
+                var xgrThrDst = Path.Combine(Sys32Dir, "xgameruntime.dll.threading");
+                File.Copy(xgrDllSrc, xgrDst, overwrite: true);
+                File.Copy(xgrThrSrc, xgrThrDst, overwrite: true);
+
+                onProgress?.Invoke("xgameruntime", 85, "正在应用 GamingServices 版本兼容补丁...");
+                PatchXGameRuntimeGsVersion(xgrDst);
+            }
+            finally
+            {
+                TryDeleteDirectory(tmpXgr);
+            }
+
+            onProgress?.Invoke("xgameruntime", 100, "已完成");
+        }
+        else
+        {
+            // Ensure existing xgameruntime.dll has the version check patch applied if it matches the known stock bytes.
+            var xgrDst = Path.Combine(Sys32Dir, "xgameruntime.dll");
+            TryPatchXGameRuntimeGsVersionIfMatched(xgrDst);
+            onProgress?.Invoke("xgameruntime", 100, "已就绪");
+        }
+
+        // 5. Registry, GnuTLS and DXVK config (always ensure)
+        onProgress?.Invoke("config", 30, "正在写入注册表与图形配置...");
+        Directory.CreateDirectory(MacrockPaths.RootDir);
+        Directory.CreateDirectory(Path.GetDirectoryName(DxvkConfPath)!);
+
+        var tempRegPath = Path.Combine(MacrockPaths.RootDir, "macos-env-setup.reg");
+        try
+        {
+            await File.WriteAllTextAsync(tempRegPath, BuildRegistryContent(), token);
+            var winRegPath = "Z:" + tempRegPath.Replace('/', '\\');
+            await RunWineAsync(wineBin, wineserverBin, ["reg", "import", winRegPath], token);
+        }
+        finally
+        {
+            if (File.Exists(tempRegPath))
+            {
+                try { File.Delete(tempRegPath); }
+                catch { /* ignore */ }
+            }
+        }
+
+        await File.WriteAllTextAsync(
+            GnutlsCfgPath,
+            "[priorities]\nSYSTEM = NORMAL:-VERS-TLS1.3:%COMPAT\n",
+            token);
+
+        await File.WriteAllTextAsync(
+            DxvkConfPath,
+            "dxgi.syncInterval = 1\n" +
+            "d3d11.maxFrameLatency = 1\n" +
+            "dxvk.enableAsync = False\n" +
+            "d3d11.constantBufferRangeCheck = True\n" +
+            "d3d11.invariantPosition = True\n",
+            token);
+
+        onProgress?.Invoke("config", 100, "已完成");
+    }
+
+    private static string BuildRegistryContent() =>
+        """
+        Windows Registry Editor Version 5.00
+
+        [HKEY_LOCAL_MACHINE\Software\Microsoft\WindowsRuntime\ActivatableClassId\Microsoft.Windows.Storage.Pickers.FileOpenPicker]
+        "DllPath"="G:\\Microsoft.WindowsAppRuntime.dll"
+        "ActivationType"=dword:00000000
+        "Threading"=dword:00000000
+
+        [HKEY_LOCAL_MACHINE\Software\Microsoft\WindowsRuntime\ActivatableClassId\Microsoft.Windows.Storage.Pickers.FileSavePicker]
+        "DllPath"="G:\\Microsoft.WindowsAppRuntime.dll"
+        "ActivationType"=dword:00000000
+        "Threading"=dword:00000000
+
+        [HKEY_LOCAL_MACHINE\Software\Microsoft\WindowsRuntime\ActivatableClassId\Microsoft.Windows.Storage.Pickers.FolderPicker]
+        "DllPath"="G:\\Microsoft.WindowsAppRuntime.dll"
+        "ActivationType"=dword:00000000
+        "Threading"=dword:00000000
+
+        [HKEY_LOCAL_MACHINE\Software\Microsoft\WindowsRuntime\ActivatableClassId\Microsoft.Windows.ApplicationModel.Resources.ResourceManager]
+        "DllPath"="G:\\Microsoft.Windows.ApplicationModel.Resources.dll"
+        "ActivationType"=dword:00000000
+        "Threading"=dword:00000000
+
+        [HKEY_LOCAL_MACHINE\Software\Microsoft\WindowsRuntime\ActivatableClassId\Microsoft.Windows.ApplicationModel.Resources.ResourceLoader]
+        "DllPath"="G:\\Microsoft.Windows.ApplicationModel.Resources.dll"
+        "ActivationType"=dword:00000000
+        "Threading"=dword:00000000
+
+        [HKEY_LOCAL_MACHINE\Software\Microsoft\WindowsRuntime\ActivatableClassId\Microsoft.Windows.ApplicationModel.Resources.ResourceCandidate]
+        "DllPath"="G:\\Microsoft.Windows.ApplicationModel.Resources.dll"
+        "ActivationType"=dword:00000000
+        "Threading"=dword:00000000
+
+        [HKEY_LOCAL_MACHINE\Software\Microsoft\WindowsRuntime\ActivatableClassId\Microsoft.Windows.ApplicationModel.Resources.KnownResourceQualifierName]
+        "DllPath"="G:\\Microsoft.Windows.ApplicationModel.Resources.dll"
+        "ActivationType"=dword:00000000
+        "Threading"=dword:00000000
+
+        [HKEY_LOCAL_MACHINE\Software\Microsoft\Windows NT\CurrentVersion\OEM]
+        "ConsoleMode"=dword:00000008
+
+        [HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Internet Settings\WinHttp]
+        "DefaultSecureProtocols"=dword:00000a00
+
+        [HKEY_LOCAL_MACHINE\Software\Microsoft\SchannelTLS\Protocols\TLS 1.3\Client]
+        "DisabledByDefault"=dword:00000001
+
+        [HKEY_LOCAL_MACHINE\Software\Microsoft\GamingServices]
+        "IgnoreVersionMismatch"=dword:00000001
+
+        [HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\GameInputRedistService]
+        "Start"=dword:00000004
+
+        [HKEY_CURRENT_USER\Software\Wine\DllOverrides]
+        "amd_ags_x64"=""
+
+        [HKEY_CURRENT_USER\Environment]
+        "MICROSOFT_WINDOWSAPPRUNTIME_BOOTSTRAP_INITIALIZE_SHOWUI"="0"
+        "MICROSOFT_WINDOWSAPPRUNTIME_BOOTSTRAP_INITIALIZE_FAILFAST"="0"
+        "MICROSOFT_WINDOWSAPPRUNTIME_DEPLOYMENT_INITIALIZE_ONERRORSHOWUI"="0"
+        """;
+
+    private static void PatchXGameRuntimeGsVersion(string dllPath)
+    {
+        var data = File.ReadAllBytes(dllPath);
+        if (data.Length < GdkGsVerCheckOffset + GdkGsVerOriginal.Length)
+            throw new InvalidDataException("xgameruntime.dll 文件长度异常，无法应用版本兼容补丁。");
+
+        var slice = data.AsSpan(GdkGsVerCheckOffset, GdkGsVerOriginal.Length);
+        if (slice.SequenceEqual(GdkGsVerPatched))
+            return;
+
+        if (!slice.SequenceEqual(GdkGsVerOriginal))
+            throw new InvalidDataException(
+                $"xgameruntime.dll 偏移 0x{GdkGsVerCheckOffset:x} 字节不匹配：{Convert.ToHexString(slice)}");
+
+        GdkGsVerTargetBytes.CopyTo(data.AsSpan(GdkGsVerImmOffset, GdkGsVerTargetBytes.Length));
+        File.WriteAllBytes(dllPath, data);
+    }
+
+    private static void TryPatchXGameRuntimeGsVersionIfMatched(string dllPath)
+    {
+        if (!File.Exists(dllPath)) return;
+        try
+        {
+            var data = File.ReadAllBytes(dllPath);
+            if (data.Length < GdkGsVerCheckOffset + GdkGsVerOriginal.Length) return;
+            var slice = data.AsSpan(GdkGsVerCheckOffset, GdkGsVerOriginal.Length);
+            if (!slice.SequenceEqual(GdkGsVerOriginal)) return;
+            GdkGsVerTargetBytes.CopyTo(data.AsSpan(GdkGsVerImmOffset, GdkGsVerTargetBytes.Length));
+            File.WriteAllBytes(dllPath, data);
+        }
+        catch
+        {
+            // ignore if read-only or unexpected
+        }
+    }
+
+    private static string? FindFileInSubdir(string rootDir, string parentDirName, string fileName)
+    {
+        foreach (var path in Directory.EnumerateFiles(rootDir, fileName, SearchOption.AllDirectories))
+        {
+            var parent = Path.GetFileName(Path.GetDirectoryName(path));
+            if (string.Equals(parent, parentDirName, StringComparison.OrdinalIgnoreCase))
+                return path;
+        }
+        return null;
+    }
+
+    private static string ShellQuote(string value) =>
+        "'" + value.Replace("'", "'\\''") + "'";
+
+    private static void TryDeleteDirectory(string path)
+    {
+        if (!Directory.Exists(path)) return;
+        try { Directory.Delete(path, recursive: true); }
+        catch { /* ignore */ }
+    }
+
+    private static async Task RunWineAsync(
+        string wineBin,
+        string wineserverBin,
+        string[] args,
+        CancellationToken token)
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = wineBin,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        foreach (var arg in args) psi.ArgumentList.Add(arg);
+        psi.Environment["WINEPREFIX"] = MacrockPaths.PrefixDir;
+        psi.Environment["WINEARCH"] = "win64";
+        psi.Environment["WINEDEBUG"] = "-all";
+        psi.Environment["LC_ALL"] = "en_US.UTF-8";
+        psi.Environment["WINEDLLOVERRIDES"] = "mscoree,mshtml=";
+
+        using var proc = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 wine 进程。");
+        var outTask = proc.StandardOutput.ReadToEndAsync(token);
+        var errTask = proc.StandardError.ReadToEndAsync(token);
+        await proc.WaitForExitAsync(token);
+        var err = await errTask;
+        _ = await outTask;
+
+        if (proc.ExitCode != 0)
+            throw new InvalidOperationException($"wine {string.Join(' ', args)} 失败 (exit {proc.ExitCode}): {err}");
+
+        if (File.Exists(wineserverBin))
+        {
+            await RunProcessAsync(wineserverBin, ["-w"], token, env =>
+            {
+                env["WINEPREFIX"] = MacrockPaths.PrefixDir;
+            }, ignoreExitCode: true);
+        }
+    }
+
+    private static async Task RunProcessAsync(
+        string fileName,
+        string[] args,
+        CancellationToken token,
+        Action<IDictionary<string, string?>>? configureEnv = null,
+        bool ignoreExitCode = false)
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = fileName,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        foreach (var arg in args) psi.ArgumentList.Add(arg);
+        configureEnv?.Invoke(psi.Environment);
+
+        using var proc = Process.Start(psi) ?? throw new InvalidOperationException($"无法启动 {fileName}");
+        var outTask = proc.StandardOutput.ReadToEndAsync(token);
+        var errTask = proc.StandardError.ReadToEndAsync(token);
+        await proc.WaitForExitAsync(token);
+        var err = await errTask;
+        _ = await outTask;
+
+        if (!ignoreExitCode && proc.ExitCode != 0)
+            throw new InvalidOperationException($"{fileName} 退出码 {proc.ExitCode}: {err.Trim()}");
+    }
+}

@@ -47,7 +47,7 @@ public class EasyLauncher : ILauncher
             }
 
             throw new InvalidOperationException(
-                "尚未安装 macrock-engine 运行时，也未检测到系统 Wine (Wine Stable / CrossOver / Homebrew wine)。");
+                "尚未安装 macOS Wine 运行环境。请前往「设置 → 游戏 → macOS Wine 运行环境」一键安装并配置。");
         }
 
         var exePath = Path.Combine(gameDir, "Minecraft.Windows.exe");

@@ -473,7 +473,24 @@ public class CoreInitialize
     public static async Task GetSdkInstalledMode()
     {
 #if WINDOWS
-        if (!AppSdkChecker.GetInstalled())
+        bool installed;
+        try
+        {
+            installed = await Task.Run(AppSdkChecker.GetInstalled);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Windows App Runtime 1.8 check failed: {ex}");
+            DialogHost.Show(new()
+            {
+                Title = I18n["CoreInit.Sdk.CheckFailed.Title"],
+                Content = I18n["CoreInit.Sdk.CheckFailed.Content"],
+                CloseButtonText = I18n["Shared.Action.Confirm"]
+            });
+            return;
+        }
+
+        if (!installed)
         {
             var dialogInfo = new DialogInfo
             {

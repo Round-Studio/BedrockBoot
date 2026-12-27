@@ -117,27 +117,62 @@ public class EasyLauncher : ILauncher
 
         Directory.CreateDirectory(MacrockPaths.PrefixDir);
         Directory.CreateDirectory(MacrockPaths.LogsDir);
+
+        var overlayDir = PrepareWritableOverlay(gameDir);
+        var dosDevicesDir = Path.Combine(MacrockPaths.PrefixDir, "dosdevices");
+        Directory.CreateDirectory(dosDevicesDir);
+        var driveLink = Path.Combine(dosDevicesDir, "g:");
+        DeleteLinkOrEmpty(driveLink);
+        Directory.CreateSymbolicLink(driveLink, overlayDir);
+
+        var gnutlsCfg = Path.Combine(MacrockPaths.RootDir, "gnutls-no-tls13.cfg");
+        if (!File.Exists(gnutlsCfg))
+        {
+            File.WriteAllText(gnutlsCfg, "[priorities]\nSYSTEM = NORMAL:-VERS-TLS1.3:%COMPAT\n");
+        }
+
         var logFile = Path.Combine(MacrockPaths.LogsDir, $"minecraft-wine-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+        const string winExe = @"G:\Minecraft.Windows.exe";
+
+        var dxvkDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "RoundStudio", "BedrockBoot2", "DXVK");
+        Directory.CreateDirectory(dxvkDir);
+        var dxvkConf = Path.Combine(dxvkDir, "dxvk-custom.conf");
+        if (!File.Exists(dxvkConf))
+        {
+            File.WriteAllText(dxvkConf,
+                "dxgi.syncInterval = 1\n" +
+                "d3d11.maxFrameLatency = 1\n" +
+                "dxvk.enableAsync = False\n" +
+                "d3d11.constantBufferRangeCheck = True\n" +
+                "d3d11.invariantPosition = True\n");
+        }
 
         var psi = new ProcessStartInfo
         {
             FileName = wineBinary,
-            WorkingDirectory = gameDir,
+            WorkingDirectory = overlayDir,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        psi.ArgumentList.Add(exePath);
+        psi.ArgumentList.Add(winExe);
         psi.Environment["WINEPREFIX"] = MacrockPaths.PrefixDir;
         psi.Environment["WINEARCH"] = "win64";
         psi.Environment["WINEDEBUG"] = "-all";
         psi.Environment["LC_ALL"] = "en_US.UTF-8";
+        psi.Environment["GNUTLS_SYSTEM_PRIORITY_FILE"] = gnutlsCfg;
         psi.Environment["MVK_CONFIG_USE_MTLHEAP"] = "0";
-        psi.Environment["WINEDLLOVERRIDES"] = "mscoree,mshtml=;xgameruntime=n";
-        psi.Environment["XGAMERUNTIME_LOG_LEVEL"] = "fixme";
+        psi.Environment["MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS"] = "0";
+        psi.Environment["MVK_CONFIG_FULL_IMAGE_VIEW_SWIZZLE"] = "1";
+        psi.Environment["DXVK_ASYNC"] = "0";
+        psi.Environment["DXVK_LOG_LEVEL"] = "warn";
+        psi.Environment["DXVK_CONFIG_FILE"] = dxvkConf;
+        psi.Environment["WINEDLLOVERRIDES"] = "mscoree,mshtml=,amd_ags_x64=;xgameruntime=n,b;d3d10core,d3d11=n,b;dxgi=b";
 
-        UpdateProgressText?.Invoke($"正在使用系统 Wine 启动 Minecraft.Windows.exe...");
-        Console.WriteLine($@"[wine] 启动命令: {wineBinary} {exePath} (log: {logFile})");
+        UpdateProgressText?.Invoke($"正在使用系统 Wine + DXVK 启动 Minecraft.Windows.exe...");
+        Console.WriteLine($@"[wine] 启动命令: {wineBinary} {winExe} (overlay: {overlayDir}, log: {logFile})");
 
         var process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Wine 进程。");
         MinecraftProcess = process;
@@ -161,5 +196,82 @@ public class EasyLauncher : ILauncher
 
         OnGameExited?.Invoke(VersionInfo);
         LaunchCompleted?.Invoke();
+    }
+
+    // 1,536-byte PE32+ x86-64 no-op DLL exporting DllMain (mov eax, 1; ret) to avoid
+    // PreLoad.NET.dll deadlocking Wine's ntdll loader_section on macOS.
+    private const string PreLoadNoOpStubBase64 =
+        "TVoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQRQAAZIYCAAAAAAAAAAAAAAAAAPAAIiALAg4AAAIAAAACAAAAAAAAABAAAAAQAAAAAACAAQAAAAAQAAAAAgAABgAAAAAAAAAGAAAAAAAAAAAwAAAAAgAAAAAAAAMAYAEAABAAAAAAAAAQAAAAAAAAAAAQAAAAAAAAEAAAAAAAAAAAAAAQAAAAACAAAFoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAudGV4dAAAAAYAAAAAEAAAAAIAAAACAAAAAAAAAAAAAAAAAAAgAABgLnJkYXRhAABaAAAAACAAAAACAAAABAAAAAAAAAAAAAAAAAAAQAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC4AQAAAMMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADogAAABAAAAAQAAAAEAAAAoIAAALCAAADAgAAAAEAAASiAAAAAAAAAAAAAAAABQcmVMb2FkLk5FVC5kbGwARGxsTWFpbgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+    private static string PrepareWritableOverlay(string gameDir)
+    {
+        var rawName = Path.GetFileName(gameDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        var overlayDir = Path.Combine(MacrockPaths.RootDir, $"game_overlay_{SanitizeName(rawName)}");
+        Directory.CreateDirectory(overlayDir);
+
+        foreach (var entry in Directory.EnumerateFileSystemEntries(gameDir))
+        {
+            var name = Path.GetFileName(entry);
+            var dest = Path.Combine(overlayDir, name);
+            var isDir = Directory.Exists(entry);
+
+            if (string.Equals(name, "PreLoad.NET.dll", StringComparison.OrdinalIgnoreCase))
+            {
+                var stubBytes = Convert.FromBase64String(PreLoadNoOpStubBase64);
+                var existing = new FileInfo(dest);
+                if (existing.LinkTarget != null)
+                {
+                    File.Delete(dest);
+                    File.WriteAllBytes(dest, stubBytes);
+                }
+                else if (!existing.Exists || existing.Length != stubBytes.Length)
+                {
+                    File.WriteAllBytes(dest, stubBytes);
+                }
+                continue;
+            }
+
+            FileSystemInfo destInfo = isDir ? new DirectoryInfo(dest) : new FileInfo(dest);
+            if (destInfo.Exists && destInfo.LinkTarget == null)
+                continue;
+
+            if (destInfo.LinkTarget != null)
+            {
+                if (string.Equals(destInfo.LinkTarget, entry, StringComparison.Ordinal))
+                    continue;
+                DeleteLinkOrEmpty(dest);
+            }
+
+            if (isDir)
+                Directory.CreateSymbolicLink(dest, entry);
+            else
+                File.CreateSymbolicLink(dest, entry);
+        }
+
+        return overlayDir;
+    }
+
+    private static void DeleteLinkOrEmpty(string path)
+    {
+        var fi = new FileInfo(path);
+        var di = new DirectoryInfo(path);
+        if (fi.LinkTarget != null || fi.Exists)
+        {
+            try { File.Delete(path); }
+            catch { /* ignore */ }
+        }
+        else if (di.LinkTarget != null || di.Exists)
+        {
+            try { Directory.Delete(path); }
+            catch { /* ignore */ }
+        }
+    }
+
+    private static string SanitizeName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "default";
+        var invalid = Path.GetInvalidFileNameChars();
+        var chars = name.Select(c => invalid.Contains(c) || char.IsWhiteSpace(c) ? '_' : c).ToArray();
+        return new string(chars);
     }
 }

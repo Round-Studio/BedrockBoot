@@ -63,6 +63,9 @@ using BedrockBoot.Linux;
 using BedrockBoot.Proton;
 using BedrockBoot.Views.DialogContent.Linux;
 #endif
+#if OSX
+using BedrockBoot.MacOS;
+#endif
 
 namespace BedrockBoot.Models;
 
@@ -313,6 +316,17 @@ public class CoreInitialize
             var mouseLockerType = typeof(BedrockBoot.Linux.Models.Helper.ProcessMouseLocker);
             Func<BuildInfo, Task<List<GameDownloadUrlInfo>>> packageUrlsProvider =
                 BedrockBoot.Linux.Models.Game.EasyDownload.GetPackageUrls;
+#elif OSX
+            var coreInitUnit = new MacOSCoreInit();
+            var launcherType = typeof(BedrockBoot.MacOS.Models.Game.EasyLauncher);
+            var downloaderType = typeof(BedrockBoot.MacOS.Models.Game.EasyDownload);
+            var noticeType = typeof(BedrockBoot.MacOS.Models.Helper.Notice.NoticeHelper);
+            var openFolderType = typeof(BedrockBoot.MacOS.Models.Helper.OpenFolderHelper);
+            var jumpListType = typeof(BedrockBoot.MacOS.Models.JumpListManager);
+            var trayType = typeof(BedrockBoot.MacOS.Models.Helper.Tray.TrayHelper);
+            var mouseLockerType = typeof(BedrockBoot.MacOS.Models.Helper.ProcessMouseLocker);
+            Func<BuildInfo, Task<List<GameDownloadUrlInfo>>> packageUrlsProvider =
+                BedrockBoot.MacOS.Models.Game.EasyDownload.GetPackageUrls;
 #endif
             await PlatformCore.InstallAsync(new PlatformInitFrame()
             {

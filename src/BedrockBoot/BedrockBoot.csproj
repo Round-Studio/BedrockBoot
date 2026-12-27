@@ -23,6 +23,11 @@
         <DefineConstants>LINUX</DefineConstants>
     </PropertyGroup>
 
+    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+        <TargetFramework>net10.0</TargetFramework>
+        <DefineConstants>OSX</DefineConstants>
+    </PropertyGroup>
+
     <PropertyGroup>
         <PublishTrimmed>true</PublishTrimmed>
         <TrimMode>full</TrimMode>
@@ -54,6 +59,10 @@
 
     <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
         <TrimmerRootAssembly Include="BedrockBoot.Linux" />
+    </ItemGroup>
+
+    <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+        <TrimmerRootAssembly Include="BedrockBoot.MacOS" />
     </ItemGroup>
 
     <PropertyGroup>
@@ -129,6 +138,9 @@
 
         <ProjectReference Include="..\BedrockBoot.Linux\BedrockBoot.Linux.csproj"
                           Condition="$([MSBuild]::IsOSPlatform('Linux'))"/>
+
+        <ProjectReference Include="..\BedrockBoot.MacOS\BedrockBoot.MacOS.csproj"
+                          Condition="$([MSBuild]::IsOSPlatform('OSX'))"/>
     </ItemGroup>
 
     <Target Name="ExcludePdbFromPublish" AfterTargets="ComputeFilesToPublish">

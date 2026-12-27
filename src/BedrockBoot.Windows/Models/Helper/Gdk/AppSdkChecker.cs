@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using Windows.ApplicationModel;
 using Windows.Management.Deployment;
 using Windows.System;
 using Avalonia.Threading;
@@ -31,12 +32,19 @@ public class AppSdkChecker
     // 游戏和工具箱下载的安装器均为 x64。Singleton 可跨版本更新，不能用它的版本判断框架是否已安装。
     private const string FrameworkFamily = "Microsoft.WindowsAppRuntime.1.8_8wekyb3d8bbwe";
 
+    // Minecraft GDK 1.26.71.1 的 MicrosoftGame.Config 和 AppxManifest.xml 声明的 MinVersion。
+    public static Version MinimumVersion { get; } = new(8000, 770, 947, 0);
+
+    public static bool MeetsMinimumVersion(PackageVersion version) =>
+        new Version(version.Major, version.Minor, version.Build, version.Revision) >= MinimumVersion;
+
     public static bool GetInstalled()
     {
         var manager = new PackageManager();
         return manager.FindPackagesForUser(string.Empty, FrameworkFamily)
             .Any(package => package.IsFramework &&
                             package.Id.Architecture == ProcessorArchitecture.X64 &&
+                            MeetsMinimumVersion(package.Id.Version) &&
                             package.Status.VerifyIsOK());
     }
 
@@ -49,7 +57,7 @@ public class AppSdkChecker
             var dialogInfo = new DialogInfo
             {
                 Title = Localizer.Get("CoreInit.Sdk.Missing.Title"),
-                Content = Localizer.Get("CoreInit.Sdk.Missing.Content"),
+                Content = string.Format(Localizer.Get("CoreInit.Sdk.Missing.Content"), MinimumVersion),
                 CloseButtonText = Localizer.Get("CoreInit.Sdk.Install"),
                 PrimaryButtonText = Localizer.Get("CoreInit.Sdk.Ignore"),
                 AccountButton = DialogButtons.CloseButton,

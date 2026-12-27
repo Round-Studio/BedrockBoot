@@ -2410,7 +2410,7 @@
     <x:String x:Key="CrashReport.Drawer.OpenFailed">退出码 0x{0:X8}，错误追踪界面打开失败：{1}</x:String>
     <x:String x:Key="CoreInit.NoAccount.Content">当前未登录微软账户，请前往账户管理页面登录账户以启动游戏</x:String>
     <x:String x:Key="CoreInit.Sdk.Missing.Title">未检测到可用的 SDK 1.8 运行时</x:String>
-    <x:String x:Key="CoreInit.Sdk.Missing.Content">当前用户没有可用的 Windows App Runtime 1.8（x64）框架包。是否立即安装？</x:String>
+    <x:String x:Key="CoreInit.Sdk.Missing.Content">未检测到可用的 Windows App Runtime 1.8（x64）框架包，或版本低于 {0}。是否立即安装或更新？</x:String>
     <x:String x:Key="CoreInit.Sdk.CheckFailed.Title">无法检测 SDK 1.8</x:String>
     <x:String x:Key="CoreInit.Sdk.CheckFailed.Content">无法读取当前用户的 Windows 应用包信息。请稍后重试或查看日志。</x:String>
     <x:String x:Key="CoreInit.Sdk.Install">立即安装</x:String>

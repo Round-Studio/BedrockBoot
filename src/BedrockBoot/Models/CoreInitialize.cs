@@ -495,7 +495,7 @@ public class CoreInitialize
             var dialogInfo = new DialogInfo
             {
                 Title = I18nManager.Instance["CoreInit.Sdk.Missing.Title"],
-                Content = I18nManager.Instance["CoreInit.Sdk.Missing.Content"],
+                Content = string.Format(I18n["CoreInit.Sdk.Missing.Content"], AppSdkChecker.MinimumVersion),
                 CloseButtonText = I18nManager.Instance["CoreInit.Sdk.Install"],
                 PrimaryButtonText = I18nManager.Instance["CoreInit.Sdk.Ignore"],
                 AccountButton = DialogButtons.CloseButton,

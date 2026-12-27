@@ -2408,7 +2408,7 @@
     <x:String x:Key="CrashReport.Drawer.OpenFailed">Exit code 0x{0:X8}. Failed to open the error tracker: {1}</x:String>
     <x:String x:Key="CoreInit.NoAccount.Content">No Microsoft account is logged in. Please go to the Accounts page and log in to launch the game.</x:String>
     <x:String x:Key="CoreInit.Sdk.Missing.Title">SDK 1.8 Runtime Unavailable</x:String>
-    <x:String x:Key="CoreInit.Sdk.Missing.Content">No usable Windows App Runtime 1.8 (x64) framework package was found for the current user. Install it now?</x:String>
+    <x:String x:Key="CoreInit.Sdk.Missing.Content">Windows App Runtime 1.8 (x64) is unavailable or older than {0}. Install or update it now?</x:String>
     <x:String x:Key="CoreInit.Sdk.CheckFailed.Title">Unable to Check SDK 1.8</x:String>
     <x:String x:Key="CoreInit.Sdk.CheckFailed.Content">Could not read Windows package information for the current user. Try again later or check the logs.</x:String>
     <x:String x:Key="CoreInit.Sdk.Install">Install Now</x:String>

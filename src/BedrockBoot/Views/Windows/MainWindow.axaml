@@ -196,7 +196,8 @@
                         </items:BorderCard>
                     </Grid>
 
-                    <Grid HorizontalAlignment="Stretch"
+                    <Grid Name="DragBar"
+                          HorizontalAlignment="Stretch"
                           VerticalAlignment="Top"
                           Height="76"
                           Background="#01000000"
@@ -604,7 +605,8 @@
                         </Grid>
                     </items:BorderCard>
 
-                    <Grid HorizontalAlignment="Right"
+                    <Grid Name="RightControlBar"
+                          HorizontalAlignment="Right"
                           VerticalAlignment="Top"
                           Height="76">
                         <Grid Background="{DynamicResource PrimaryBackgroundBrush}"

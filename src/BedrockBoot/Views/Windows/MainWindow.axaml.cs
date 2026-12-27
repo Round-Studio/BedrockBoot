@@ -598,6 +598,20 @@ public partial class MainWindow : Window
 
     public void UpdateWindowBorder()
     {
+#if OSX
+        var useSysWin = Core.Global.GlobalModel.Config.Data.IsUseSystemWindow;
+        MaxBtn.IsVisible = false;
+        MinBtn.IsVisible = false;
+        CloseBtn.IsVisible = false;
+        WindowDecorations = WindowDecorations.Full;
+        ExtendClientAreaToDecorationsHint = !useSysWin;
+        ExtendClientAreaTitleBarHeightHint = useSysWin ? -1 : 38;
+        var topOffset = useSysWin ? 0 : 26;
+        ContentView.Margin = new Thickness(0, topOffset, 0, 0);
+        RightControlBar.Margin = new Thickness(0, topOffset, 0, 0);
+        DragBar.Height = 76 + topOffset;
+        TaskCard.Margin = new Thickness(10, 10 + topOffset, 10, 10);
+#else
         MaxBtn.IsVisible = !Core.Global.GlobalModel.Config.Data.IsUseSystemWindow;
         MinBtn.IsVisible = !Core.Global.GlobalModel.Config.Data.IsUseSystemWindow;
         CloseBtn.IsVisible = !Core.Global.GlobalModel.Config.Data.IsUseSystemWindow;
@@ -610,6 +624,7 @@ public partial class MainWindow : Window
 #endif
         ExtendClientAreaToDecorationsHint = !Core.Global.GlobalModel.Config.Data.IsUseSystemWindow;
         ExtendClientAreaTitleBarHeightHint = -1;
+#endif
     }
 
     public void CloseDraw()
@@ -979,11 +994,24 @@ public partial class MainWindow : Window
         if (useSystemWindow != _lastUseSystemWindow)
         {
             _lastUseSystemWindow = useSystemWindow;
+#if OSX
+            MaxBtn.IsVisible = false;
+            MinBtn.IsVisible = false;
+            CloseBtn.IsVisible = false;
+            ExtendClientAreaToDecorationsHint = !useSystemWindow;
+            ExtendClientAreaTitleBarHeightHint = useSystemWindow ? -1 : 38;
+            var topOffset = useSystemWindow ? 0 : 26;
+            ContentView.Margin = new Thickness(0, topOffset, 0, 0);
+            RightControlBar.Margin = new Thickness(0, topOffset, 0, 0);
+            DragBar.Height = 76 + topOffset;
+            TaskCard.Margin = new Thickness(10, 10 + topOffset, 10, 10);
+#else
             MaxBtn.IsVisible = !useSystemWindow;
             MinBtn.IsVisible = !useSystemWindow;
             CloseBtn.IsVisible = !useSystemWindow;
             ExtendClientAreaToDecorationsHint = !useSystemWindow;
             ExtendClientAreaTitleBarHeightHint = -1;
+#endif
         }
 
         if (currentState != _lastWindowState)

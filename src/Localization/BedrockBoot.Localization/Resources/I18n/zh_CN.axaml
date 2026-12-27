@@ -1220,6 +1220,13 @@
     <x:String x:Key="Settings.Universal.LaunchBehavior.None">无</x:String>
     <x:String x:Key="Settings.Universal.LaunchBehavior.Minimize">启动后最小化启动器</x:String>
     <x:String x:Key="Settings.Universal.LaunchBehavior.Exit">启动后退出启动器</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.MinimizeAndRestore">启动后最小化，关闭后恢复</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.HideAndRestore">启动后隐藏到托盘，关闭后恢复</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.Hide">启动后隐藏到托盘（不自动恢复）</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.RestoreAll.Title">仅在所有游戏退出后恢复</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.RestoreAll.Desc">同时运行多个游戏实例时，等待最后一个游戏关闭后再恢复启动器窗口；关闭则任意游戏退出时恢复</x:String>
+    <x:String x:Key="Tray.Action.Show">显示启动器</x:String>
+    <x:String x:Key="Tray.Action.Exit">退出启动器</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Title">硬件解码</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">设置安装游戏 (GDK) 时是否启用硬件解码，启用后可以提升安装速度，部分型号的 CPU 不支持此功能</x:String>
     <x:String x:Key="Settings.Universal.DeveloperModeCheck.Title">启动启动器时检查 Windows 开发人员模式</x:String>

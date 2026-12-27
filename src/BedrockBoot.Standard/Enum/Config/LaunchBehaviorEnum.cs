@@ -22,5 +22,8 @@ public enum LaunchBehaviorEnum
 {
     Normal,
     Minimize,
-    Exit
+    Exit,
+    MinimizeAndRestore,
+    HideAndRestore,
+    Hide
 }

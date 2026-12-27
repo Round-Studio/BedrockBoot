@@ -56,6 +56,11 @@ public partial class SettingUniversal : ISettingPage
         UpdateRestoreOptionVisibility();
         UseHardwareDecode.IsChecked = GlobalModel.Config.Data.IsUseHardwareDecode;
         CheckDeveloperModeAtStartup.IsChecked = GlobalModel.Config.Data.IsCheckDeveloperModeAtStartup;
+#if WINDOWS
+        CheckAppSdkAtStartup.IsChecked = GlobalModel.Config.Data.IsCheckAppSdkAtStartup;
+#else
+        AppSdkCheckCard.IsVisible = false;
+#endif
         UseBetaUI.IsChecked = GlobalModel.Config.Data.IsUseBeta;
 
 #if LINUX
@@ -164,6 +169,13 @@ public partial class SettingUniversal : ISettingPage
             GlobalModel.Config.Data.IsCheckDeveloperModeAtStartup = CheckDeveloperModeAtStartup.IsChecked ?? false;
             GlobalModel.Config.Save();
         }
+    }
+
+    private void CheckAppSdkAtStartup_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (!IsEdit) return;
+        GlobalModel.Config.Data.IsCheckAppSdkAtStartup = CheckAppSdkAtStartup.IsChecked ?? false;
+        GlobalModel.Config.Save();
     }
 
     private void UseBetaUI_OnIsCheckedChanged(object? sender, RoutedEventArgs e)

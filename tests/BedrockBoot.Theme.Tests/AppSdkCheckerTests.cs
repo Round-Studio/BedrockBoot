@@ -18,13 +18,52 @@
 
 #if WINDOWS
 using Windows.ApplicationModel;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using BedrockBoot.Core.Global;
+using BedrockBoot.Standard.Entity;
+using BedrockBoot.Views.Pages.SettingSubPage;
 using BedrockBoot.Windows.Models.Helper.Gdk;
+using Round.SDK.Entity;
 using Xunit;
 
 namespace BedrockBoot.Theme.Tests;
 
+[CollectionDefinition("App SDK settings", DisableParallelization = true)]
+public sealed class AppSdkSettingsCollection { }
+
+[Collection("App SDK settings")]
 public class AppSdkCheckerTests
 {
+    [AvaloniaFact]
+    public void StartupCheckDefaultsOnAndPersistsIndependentlyOfDeveloperMode()
+    {
+        var path = Path.GetTempFileName();
+        var previous = GlobalModel.Config;
+        try
+        {
+            File.WriteAllText(path, """{"isCheckDeveloperModeAtStartup":false}""");
+            GlobalModel.Config = new ConfigEntity<ConfigEntry>(path);
+            var page = new SettingUniversal();
+            var sdk = page.FindControl<ToggleSwitch>("CheckAppSdkAtStartup")!;
+            var developer = page.FindControl<ToggleSwitch>("CheckDeveloperModeAtStartup")!;
+            Assert.True(sdk.IsChecked);
+            Assert.False(developer.IsChecked);
+
+            sdk.IsChecked = false;
+            developer.IsChecked = true;
+            GlobalModel.Config = new ConfigEntity<ConfigEntry>(path);
+            var reopened = new SettingUniversal();
+            Assert.False(reopened.FindControl<ToggleSwitch>("CheckAppSdkAtStartup")!.IsChecked);
+            Assert.True(reopened.FindControl<ToggleSwitch>("CheckDeveloperModeAtStartup")!.IsChecked);
+        }
+        finally
+        {
+            GlobalModel.Config = previous;
+            File.Delete(path);
+        }
+    }
+
     [Theory]
     [InlineData(7999, 9999, 9999, 0, false)]
     [InlineData(8000, 769, 9999, 0, false)]

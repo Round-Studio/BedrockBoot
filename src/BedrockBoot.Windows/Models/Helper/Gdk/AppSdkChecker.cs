@@ -50,22 +50,19 @@ public class AppSdkChecker
 
     public static async Task<bool> ShowNotice()
     {
-        var tcs = new TaskCompletionSource<bool>();
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             var dialogInfo = new DialogInfo
             {
                 Title = Localizer.Get("CoreInit.Sdk.Missing.Title"),
-                Content = string.Format(Localizer.Get("CoreInit.Sdk.Missing.Content"), MinimumVersion),
+                Content = Localizer.Get("CoreInit.Sdk.Missing.Content", MinimumVersion),
                 CloseButtonText = Localizer.Get("CoreInit.Sdk.Install"),
                 PrimaryButtonText = Localizer.Get("CoreInit.Sdk.Ignore"),
                 AccountButton = DialogButtons.CloseButton,
-                
-                CloseAction = () =>
-                {
-                    tcs.TrySetResult(true);
-                },
+                CloseAction = () => tcs.TrySetResult(true),
+                PrimaryAction = () => tcs.TrySetResult(false)
             };
             DialogHost.Show(dialogInfo);
         });

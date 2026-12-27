@@ -1215,6 +1215,8 @@
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">Set whether to enable hardware decoding when installing game (GDK). Enabling it improves installation speed. Some CPU models do not support this feature.</x:String>
     <x:String x:Key="Settings.Universal.DeveloperModeCheck.Title">Check Windows Developer Mode on startup</x:String>
     <x:String x:Key="Settings.Universal.DeveloperModeCheck.Desc">Check Windows Developer Mode status when BedrockBoot starts. Without Developer Mode enabled, UWP builds of Minecraft cannot be installed or launched</x:String>
+    <x:String x:Key="Settings.Universal.AppSdkCheck.Title">Check the SDK 1.8 runtime on startup</x:String>
+    <x:String x:Key="Settings.Universal.AppSdkCheck.Desc">Prompt to install or update Windows App Runtime 1.8 (x64) if it is missing or outdated when BedrockBoot starts.</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Title">Beta Features</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Desc">Enable or disable BedrockBoot Beta features</x:String>
     <x:String x:Key="Settings.Universal.UrlProtocol.Title">BedrockBoot Protocol</x:String>

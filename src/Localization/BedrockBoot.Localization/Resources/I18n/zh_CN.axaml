@@ -1231,6 +1231,8 @@
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">设置安装游戏 (GDK) 时是否启用硬件解码，启用后可以提升安装速度，部分型号的 CPU 不支持此功能</x:String>
     <x:String x:Key="Settings.Universal.DeveloperModeCheck.Title">启动启动器时检查 Windows 开发人员模式</x:String>
     <x:String x:Key="Settings.Universal.DeveloperModeCheck.Desc">启动 BedrockBoot 时检查 Windows 开发人员模式状态，未开启 Windows 开发人员模式无法安装或启动 UWP 类型构建的 Minecraft</x:String>
+    <x:String x:Key="Settings.Universal.AppSdkCheck.Title">启动启动器时检测 SDK 1.8 运行时</x:String>
+    <x:String x:Key="Settings.Universal.AppSdkCheck.Desc">启动 BedrockBoot 时检查 Windows App Runtime 1.8（x64），缺失或版本过低时提示安装或更新。</x:String>
     <x:String x:Key="Settings.Universal.UrlProtocol.Title">BedrockBoot 协议</x:String>
     <x:String x:Key="Settings.Universal.UrlProtocol.Desc">启用 bedrockboot:// 链接协议，可通过浏览器或外部应用一键安装模组等资源；关闭后将从系统中卸载该协议</x:String>
     <x:String x:Key="Settings.Universal.UrlProtocol.Entry.Title">URL 协议</x:String>

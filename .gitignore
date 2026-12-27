@@ -9,3 +9,5 @@ riderModule.iml
 /Debug
 /src/PreloadCpp/x64/Release
 Release-publish/
+/artifacts/
+.DS_Store

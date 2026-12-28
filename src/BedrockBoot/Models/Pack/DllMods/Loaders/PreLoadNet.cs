@@ -37,14 +37,7 @@ public class PreLoadNet : IModsLoader
     public Action? OnUpdate { get; set; }
     public IModsManager? ModsManager { get; set; }
     public IModsUpdater? ModUpdater { get; set; }
-    public bool GetIsEnabled()
-    {
-#if OSX
-        return false;
-#else
-        return true;
-#endif
-    }
+    public bool GetIsEnabled() => true;
 
     public void SetIsEnabled(bool isEnabled)
     {
@@ -99,14 +92,7 @@ public class PreLoadNet : IModsLoader
     {
     }
 
-    public async Task<bool> ApplicableInstance()
-    {
-#if OSX
-        return false;
-#else
-        return true;
-#endif
-    }
+    public async Task<bool> ApplicableInstance() => true;
 
     public string GetInstalledVersion()
     {
@@ -125,14 +111,7 @@ public class PreLoadNet : IModsLoader
         return GetAllInstalledVersion();
     }
 
-    public bool IsInstalled()
-    {
-#if OSX
-        return false;
-#else
-        return true;
-#endif
-    }
+    public bool IsInstalled() => true;
 
     public void Install()
     {

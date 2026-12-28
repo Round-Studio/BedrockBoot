@@ -325,6 +325,11 @@ public static class MacOSWineInstaller
         [HKEY_CURRENT_USER\Software\Wine\Mac Driver]
         "RetinaMode"="Y"
 
+        [HKEY_LOCAL_MACHINE\Software\Microsoft\Windows NT\CurrentVersion\FontSubstitutes]
+        "Microsoft YaHei UI"="STHeiti"
+        "Microsoft YaHei"="STHeiti"
+        "Segoe UI"="STHeiti"
+
         [HKEY_CURRENT_USER\Software\Wine\DllOverrides]
         "amd_ags_x64"=""
 

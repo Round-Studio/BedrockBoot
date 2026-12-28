@@ -17,6 +17,7 @@
  */
 
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using BedrockBoot.MacOS.Models.Pack.GDK;
 using BedrockBoot.MacOS.Models.Pack.Xbox;
 using BedrockBoot.MacOS.Models.Runtime;
@@ -24,6 +25,8 @@ using BedrockBoot.Models.Global;
 using BedrockBoot.Standard.Core;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Interface.Platform.Game;
+using PeNet;
+using Round.SDK.Plugin.BedrockBoot.Register;
 
 namespace BedrockBoot.MacOS.Models.Game;
 
@@ -123,6 +126,16 @@ public class EasyLauncher : ILauncher
         Directory.CreateDirectory(MacrockPaths.LogsDir);
 
         var overlayDir = PrepareWritableOverlay(gameDir);
+        TriggerLaunchingEvents(overlayDir);
+
+        var bbVersionFile = Path.Combine(overlayDir, "config", "BedrockBoot2", ".bb.version");
+        if (!File.Exists(bbVersionFile))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(bbVersionFile)!);
+            File.WriteAllText(bbVersionFile,
+                typeof(EasyLauncher).Assembly.GetName().Version?.ToString() ?? "macOS");
+        }
+
         var dosDevicesDir = Path.Combine(MacrockPaths.PrefixDir, "dosdevices");
         Directory.CreateDirectory(dosDevicesDir);
         var driveLink = Path.Combine(dosDevicesDir, "g:");
@@ -206,16 +219,15 @@ public class EasyLauncher : ILauncher
         LaunchCompleted?.Invoke();
     }
 
-    // 1,536-byte PE32+ x86-64 no-op DLL exporting DllMain (mov eax, 1; ret) to avoid
-    // PreLoad.NET.dll deadlocking Wine's ntdll loader_section on macOS.
-    private const string PreLoadNoOpStubBase64 =
-        "TVoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQRQAAZIYCAAAAAAAAAAAAAAAAAPAAIiALAg4AAAIAAAACAAAAAAAAABAAAAAQAAAAAACAAQAAAAAQAAAAAgAABgAAAAAAAAAGAAAAAAAAAAAwAAAAAgAAAAAAAAMAYAEAABAAAAAAAAAQAAAAAAAAAAAQAAAAAAAAEAAAAAAAAAAAAAAQAAAAACAAAFoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAudGV4dAAAAAYAAAAAEAAAAAIAAAACAAAAAAAAAAAAAAAAAAAgAABgLnJkYXRhAABaAAAAACAAAAACAAAABAAAAAAAAAAAAAAAAAAAQAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC4AQAAAMMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADogAAABAAAAAQAAAAEAAAAoIAAALCAAADAgAAAAEAAASiAAAAAAAAAAAAAAAABQcmVMb2FkLk5FVC5kbGwARGxsTWFpbgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-
     private static string PrepareWritableOverlay(string gameDir)
     {
         var rawName = Path.GetFileName(gameDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         var overlayDir = Path.Combine(MacrockPaths.RootDir, $"game_overlay_{SanitizeName(rawName)}");
         Directory.CreateDirectory(overlayDir);
+
+        var cachedPreload = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "RoundStudio", "BedrockBoot2", "BedrockBoot.PreLoad", "PreLoad.NET.dll");
 
         foreach (var entry in Directory.EnumerateFileSystemEntries(gameDir))
         {
@@ -223,19 +235,13 @@ public class EasyLauncher : ILauncher
             var dest = Path.Combine(overlayDir, name);
             var isDir = Directory.Exists(entry);
 
-            if (string.Equals(name, "PreLoad.NET.dll", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(name, "PreLoad.NET.dll", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(name, "config", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (string.Equals(name, "Minecraft.Windows.exe", StringComparison.OrdinalIgnoreCase))
             {
-                var stubBytes = Convert.FromBase64String(PreLoadNoOpStubBase64);
-                var existing = new FileInfo(dest);
-                if (existing.LinkTarget != null)
-                {
-                    File.Delete(dest);
-                    File.WriteAllBytes(dest, stubBytes);
-                }
-                else if (!existing.Exists || existing.Length != stubBytes.Length)
-                {
-                    File.WriteAllBytes(dest, stubBytes);
-                }
+                CopyWritableIfNewer(entry, dest, checkLength: false);
                 continue;
             }
 
@@ -256,7 +262,124 @@ public class EasyLauncher : ILauncher
                 File.CreateSymbolicLink(dest, entry);
         }
 
+        // Always sync the Wine-compatible PreLoad.NET.dll into the writable overlay (even for clean versions like 26.71)
+        var overlayPreload = Path.Combine(overlayDir, "PreLoad.NET.dll");
+        var gamePreload = Path.Combine(gameDir, "PreLoad.NET.dll");
+        var preloadSource = File.Exists(cachedPreload) ? cachedPreload : (File.Exists(gamePreload) ? gamePreload : null);
+        if (preloadSource != null)
+        {
+            CopyWritableIfNewer(preloadSource, overlayPreload);
+        }
+
+        // Ensure writable config/ and .launcher.info exist for PreLoad.NET.dll
+        var overlayConfigDir = Path.Combine(overlayDir, "config");
+        var overlayBbConfigDir = Path.Combine(overlayConfigDir, "BedrockBoot2");
+        Directory.CreateDirectory(overlayBbConfigDir);
+        var launcherInfoPath = Path.Combine(overlayConfigDir, ".launcher.info");
+        if (!File.Exists(launcherInfoPath))
+            File.WriteAllText(launcherInfoPath, "BedrockBoot");
+
+        var gameBbConfig = Path.Combine(gameDir, "config", "BedrockBoot2", "config.json");
+        var overlayBbConfig = Path.Combine(overlayBbConfigDir, "config.json");
+        if (!File.Exists(overlayBbConfig) && File.Exists(gameBbConfig))
+            File.Copy(gameBbConfig, overlayBbConfig, overwrite: false);
+
+        EnsureIsolationFolderConfig(overlayBbConfig, overlayBbConfigDir);
+
+        // Patch the overlay copy of Minecraft.Windows.exe to import PreLoad.NET.dll (never modifies the original exe)
+        var overlayExe = Path.Combine(overlayDir, "Minecraft.Windows.exe");
+        if (File.Exists(overlayPreload) && File.Exists(overlayExe))
+        {
+            EnsurePreLoadImport(overlayExe);
+        }
+
         return overlayDir;
+    }
+
+    private static void EnsureIsolationFolderConfig(string configPath, string overlayBbConfigDir)
+    {
+        Directory.CreateDirectory(Path.Combine(overlayBbConfigDir, "isolation"));
+        if (!File.Exists(configPath))
+            return;
+
+        try
+        {
+            var root = JsonNode.Parse(File.ReadAllText(configPath));
+            if (root?["config"] is not JsonObject cfg)
+                return;
+
+            if (cfg["isVersionIsolated"]?.GetValue<bool>() != true)
+                return;
+
+            if (cfg["isolatedConfig"] is not JsonObject iso)
+            {
+                iso = new JsonObject();
+                cfg["isolatedConfig"] = iso;
+            }
+
+            if (string.IsNullOrWhiteSpace(iso["isolatedFolderStr"]?.GetValue<string>()))
+            {
+                iso["isolatedFolderStr"] = @"G:\config\BedrockBoot2\isolation";
+                File.WriteAllText(configPath, root.ToJsonString(new System.Text.Json.JsonSerializerOptions
+                {
+                    WriteIndented = true
+                }));
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] 更新 isolation 配置失败: {ex.Message}");
+        }
+    }
+
+    private static void TriggerLaunchingEvents(string targetDir)
+    {
+        foreach (var action in RegisterService.API.LaunchingEvent)
+        {
+            try
+            {
+                action.Invoke(targetDir);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[wine] 执行启动前事件失败: {ex.Message}");
+            }
+        }
+    }
+
+    private static void CopyWritableIfNewer(string source, string dest, bool checkLength = true)
+    {
+        var existing = new FileInfo(dest);
+        if (existing.LinkTarget != null)
+            File.Delete(dest);
+
+        if (!File.Exists(dest) ||
+            (checkLength && new FileInfo(dest).Length != new FileInfo(source).Length) ||
+            File.GetLastWriteTimeUtc(dest) < File.GetLastWriteTimeUtc(source))
+        {
+            File.Copy(source, dest, overwrite: true);
+        }
+    }
+
+    private static void EnsurePreLoadImport(string exePath)
+    {
+        try
+        {
+            using var fs = new FileStream(exePath, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+            using var peFile = new PeFile(fs);
+            var alreadyImported = peFile.ImportedFunctions?.Any(f =>
+                string.Equals(f.DLL, "PreLoad.NET.dll", StringComparison.OrdinalIgnoreCase)) == true;
+            if (alreadyImported)
+                return;
+
+            peFile.AddImport("PreLoad.NET.dll", "DllMain");
+            peFile.Flush();
+            Console.WriteLine($"[wine] 已向 Overlay 副本注入 PreLoad.NET.dll 导入项: {exePath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] 注入 PreLoad.NET.dll 导入项失败: {ex.Message}");
+        }
     }
 
     private static void DeleteLinkOrEmpty(string path)
@@ -312,6 +435,8 @@ public class EasyLauncher : ILauncher
             {
                 await SetWineGdkRefreshTokenAsync(wineBinary, account.AuthResult.RefreshToken);
             }
+
+            await SetOverlayGamertagAsync(wineBinary, PathsList.DeviceJsonPath);
 
             return "Z:" + PathsList.DeviceJsonPath.Replace("/", "\\");
         }
@@ -370,6 +495,53 @@ public class EasyLauncher : ILauncher
         }
 
         Console.WriteLine("[wine] RefreshToken 已写入 Wine 注册表。");
+    }
+
+    private static async Task SetOverlayGamertagAsync(string wineBinary, string deviceJsonPath)
+    {
+        try
+        {
+            if (!File.Exists(deviceJsonPath))
+                return;
+
+            var root = JsonNode.Parse(await File.ReadAllTextAsync(deviceJsonPath));
+            var gamertag = root?["xbl_gamertag"]?.GetValue<string>()?.Trim();
+            if (string.IsNullOrWhiteSpace(gamertag))
+                return;
+
+            foreach (var keyPath in new[] { @"HKCU\Software\Microsoft\XboxLive", @"HKCU\Software\Microsoft\Xbox\Identity" })
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = wineBinary,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                psi.ArgumentList.Add("reg");
+                psi.ArgumentList.Add("add");
+                psi.ArgumentList.Add(keyPath);
+                psi.ArgumentList.Add("/v");
+                psi.ArgumentList.Add("Gamertag");
+                psi.ArgumentList.Add("/t");
+                psi.ArgumentList.Add("REG_SZ");
+                psi.ArgumentList.Add("/d");
+                psi.ArgumentList.Add(gamertag);
+                psi.ArgumentList.Add("/f");
+                psi.Environment["WINEPREFIX"] = MacrockPaths.PrefixDir;
+                psi.Environment["WINEARCH"] = "win64";
+                psi.Environment["WINEDEBUG"] = "-all";
+                using var proc = Process.Start(psi);
+                if (proc != null)
+                    await proc.WaitForExitAsync();
+            }
+
+            Console.WriteLine($"[wine] Gamertag ({gamertag}) 已写入 Wine 注册表。");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] 写入 Gamertag 到注册表失败: {ex.Message}");
+        }
     }
 
     private static string SanitizeName(string name)

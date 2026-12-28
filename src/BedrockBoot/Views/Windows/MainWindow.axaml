@@ -429,12 +429,13 @@
                                                                        FontSize="12" />
                                         </Button>
 
-                                        <StackPanel Orientation="Horizontal"
-                                                    Grid.Row="0"
-                                                    HorizontalAlignment="Left"
-                                                    VerticalAlignment="Top"
-                                                    Spacing="12"
-                                                    Margin="18,18,12,12">
+                        <StackPanel Orientation="Horizontal"
+                                    Grid.Row="0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top"
+                                    Spacing="12"
+                                    Margin="18,18,12,12"
+                                    Name="DrawHeaderPanel">
                                             <onePointControls:FontIcon Name="BorderIcon"
                                                                        FontSize="20"
                                                                        Foreground="{DynamicResource AccentTextBrush}"

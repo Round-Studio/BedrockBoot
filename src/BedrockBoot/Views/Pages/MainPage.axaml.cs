@@ -91,6 +91,9 @@ public partial class MainPage : UserControl
     public MainPage() : this(TaskDownloadGameItem.InstallAndRefreshAsync, TaskLaunchGameItem.Launch)
     {
         UpdateLaunchLayout();
+#if OSX
+        UpdateMacOSHeaderInset();
+#endif
 
         #region 注册导航项
 
@@ -476,6 +479,16 @@ public partial class MainPage : UserControl
         }
         finally { _isUpdatingGameList = updating; }
     }
+
+#if OSX
+    /// <summary>macOS 自绘标题栏时，页头导航行右移给红绿灯让位
+    /// （100 = 红绿灯右缘 84 + 16pt 间距，随 MainWindow.MacTrafficLightOriginX 同步调整）。</summary>
+    internal void UpdateMacOSHeaderInset()
+    {
+        var inset = GlobalModel.Config.Data.IsUseSystemWindow ? 20 : 100;
+        HeaderContent.Margin = new Thickness(inset, 12, 0, 0);
+    }
+#endif
 
     public void UpdateLaunchLayout()
     {

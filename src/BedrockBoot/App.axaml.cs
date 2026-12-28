@@ -173,11 +173,36 @@ public class App : Application
 
             desktop.MainWindow = window;
 
+#if OSX
+            SetMacOSDockIcon();
+#endif
+
             BedrockbootUrlProtocol.ExecutePendingRequest();
         }
 
         base.OnFrameworkInitializationCompleted();
     }
+
+#if OSX
+    /// <summary>
+    /// dotnet run / 裸可执行文件运行时没有 .app Bundle 的 .icns，需要手动把图标喂给 Dock。
+    /// </summary>
+    private static void SetMacOSDockIcon()
+    {
+        try
+        {
+            using var stream = Avalonia.Platform.AssetLoader.Open(
+                new Uri("avares://BedrockBoot/Assets/Icon/BedrockBoot.Icon.512x.png"));
+            using var ms = new MemoryStream();
+            stream.CopyTo(ms);
+            BedrockBoot.MacOS.Models.Helper.MacOSDockIcon.Set(ms.ToArray());
+        }
+        catch
+        {
+            // optional icon
+        }
+    }
+#endif
 
     public static void LoadColor(string colorCode, ThemeModelEnum theme) =>
         AccentTheme.SetThemePack(colorCode, theme);

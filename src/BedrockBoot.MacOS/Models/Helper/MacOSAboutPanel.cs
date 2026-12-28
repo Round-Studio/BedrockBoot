@@ -123,7 +123,7 @@ public static partial class MacOSAboutPanel
             : IntPtr.Zero;
     }
 
-    private static IntPtr CreateNSImage(byte[] pngBytes)
+    internal static IntPtr CreateNSImage(byte[] pngBytes)
     {
         var handle = GCHandle.Alloc(pngBytes, GCHandleType.Pinned);
         try

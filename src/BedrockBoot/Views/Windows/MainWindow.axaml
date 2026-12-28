@@ -376,7 +376,7 @@
 
                         <Grid Name="BorderGrid"
                               IsVisible="False">
-                            <Grid Background="{DynamicResource PrimaryForegroundBrush}"
+                            <Grid Background="#000000"
                                   Opacity="0"
                                   Name="BorderBackground">
                                 <Grid.Transitions>

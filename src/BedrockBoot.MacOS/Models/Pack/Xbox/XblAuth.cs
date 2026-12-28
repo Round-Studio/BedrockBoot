@@ -238,10 +238,11 @@ public class XblAuth
             }
         }
 
-        (string? Token, string? Expiry, string? Uhs, string? Rp, string? Xuid, string? Gamertag, string? AgeGroup) DoSisu(
+        (string? Token, string? Expiry, string? Uhs, string? Rp, string? Xuid, string? Gamertag, string? AgeGroup,
+            string? ModernGamertag, string? ModernGamertagSuffix, string? UniqueModernGamertag, string? Privileges) DoSisu(
             string rp, string label)
         {
-            if (string.IsNullOrEmpty(msaAccessToken)) return (null, null, null, null, null, null, null);
+            if (string.IsNullOrEmpty(msaAccessToken)) return (null, null, null, null, null, null, null, null, null, null, null);
             var r = PostJson("https://sisu.xboxlive.com/authorize", new
             {
                 AccessToken = "t=" + msaAccessToken,
@@ -258,7 +259,7 @@ public class XblAuth
             if (r == null)
             {
                 Console.WriteLine($"SISU {label} failed");
-                return (null, null, null, null, null, null, null);
+                return (null, null, null, null, null, null, null, null, null, null, null);
             }
 
             Console.WriteLine($"SISU {label} OK");
@@ -267,7 +268,7 @@ public class XblAuth
                 var auth = r.RootElement.GetProperty("AuthorizationToken");
                 var token = auth.GetProperty("Token").GetString()!;
                 var expiry = auth.TryGetProperty("NotAfter", out var ne) ? ne.GetString() ?? "" : "";
-                string? uhs = "", xuid = null, gtg = null, agg = null;
+                string? uhs = "", xuid = null, gtg = null, agg = null, mgt = null, mgs = null, umg = null, prv = null;
                 try
                 {
                     var xui = auth.GetProperty("DisplayClaims").GetProperty("xui")[0];
@@ -275,31 +276,42 @@ public class XblAuth
                     xuid = xui.TryGetProperty("xid", out var xidEl) ? xidEl.GetString() : null;
                     gtg = xui.TryGetProperty("gtg", out var gtgEl) ? gtgEl.GetString() : null;
                     agg = xui.TryGetProperty("agg", out var aggEl) ? aggEl.GetString() : null;
+                    mgt = xui.TryGetProperty("mgt", out var mgtEl) ? mgtEl.GetString() : null;
+                    mgs = xui.TryGetProperty("mgs", out var mgsEl) ? mgsEl.GetString() : null;
+                    umg = xui.TryGetProperty("umg", out var umgEl) ? umgEl.GetString() : null;
+                    prv = xui.TryGetProperty("prv", out var prvEl) ? prvEl.GetString() : null;
                 }
                 catch
                 {
                     // ignore
                 }
 
-                return (token, expiry, uhs, rp, xuid, gtg, agg);
+                return (token, expiry, uhs, rp, xuid, gtg, agg, mgt, mgs, umg, prv);
             }
             catch
             {
-                return (null, null, null, null, null, null, null);
+                return (null, null, null, null, null, null, null, null, null, null, null);
             }
         }
 
-        var (xblToken, xblExpiry, xblUhs, _, xblXuid, xblGamertag, xblAgeGroup) =
+        static long ParseExpiryEpoch(string? iso)
+        {
+            if (string.IsNullOrWhiteSpace(iso))
+                return 0;
+            return DateTimeOffset.TryParse(iso, out var dto) ? dto.ToUnixTimeSeconds() : 0;
+        }
+
+        var (xblToken, xblExpiry, xblUhs, _, xblXuid, xblGamertag, xblAgeGroup, xblMgt, xblMgs, xblUmg, xblPrv) =
             DoSisu("http://xboxlive.com", "profile");
         if (string.IsNullOrWhiteSpace(xblToken)) return false;
 
-        var (sisuToken, sisuExpiry, sisuUhs, sisuRp, _, _, _) =
+        var (sisuToken, sisuExpiry, sisuUhs, sisuRp, _, _, _, _, _, _, _) =
             DoSisu("https://b980a380.minecraft.playfabapi.com/", "playfab");
-        var (mpToken, mpExpiry, mpUhs, mpRp, _, _, _) =
+        var (mpToken, mpExpiry, mpUhs, mpRp, _, _, _, _, _, _, _) =
             DoSisu("https://multiplayer.minecraft.net/", "multiplayer");
-        var (realmsToken, realmsExpiry, realmsUhs, realmsRp, _, _, _) =
+        var (realmsToken, realmsExpiry, realmsUhs, realmsRp, _, _, _, _, _, _, _) =
             DoSisu("https://pocket.realms.minecraft.net/", "realms");
-        var (licToken, licExpiry, licUhs, licRp, _, _, _) =
+        var (licToken, licExpiry, licUhs, licRp, _, _, _, _, _, _, _) =
             DoSisu("http://licensing.xboxlive.com", "licensing");
 
         var eccBlob = DeviceIdentity.ExportBcryptBlob(key);
@@ -313,31 +325,42 @@ public class XblAuth
             ["device_token_expiry"] = deviceTokenExpiry,
             ["user_token"] = userToken,
             ["user_token_expiry"] = userTokenExpiry,
+            ["user_token_expiry_epoch"] = ParseExpiryEpoch(userTokenExpiry),
             ["xbl_token"] = xblToken,
             ["xbl_token_expiry"] = xblExpiry,
+            ["xbl_token_expiry_epoch"] = ParseExpiryEpoch(xblExpiry),
             ["xbl_xuid"] = xblXuid,
             ["xbl_gamertag"] = xblGamertag,
+            ["xbl_modern_gamertag"] = xblMgt,
+            ["xbl_modern_gamertag_suffix"] = xblMgs,
+            ["xbl_unique_modern_gamertag"] = xblUmg,
             ["xbl_age_group"] = xblAgeGroup,
             ["xbl_uhs"] = xblUhs,
+            ["xbl_privileges"] = xblPrv,
             ["sisu_token"] = sisuToken,
             ["sisu_rp"] = sisuRp,
             ["sisu_uhs"] = sisuUhs,
             ["sisu_expiry"] = sisuExpiry,
+            ["sisu_expiry_epoch"] = ParseExpiryEpoch(sisuExpiry),
             ["mp_token"] = mpToken,
             ["mp_rp"] = mpRp,
             ["mp_uhs"] = mpUhs,
             ["mp_expiry"] = mpExpiry,
+            ["mp_expiry_epoch"] = ParseExpiryEpoch(mpExpiry),
             ["realms_token"] = realmsToken,
             ["realms_rp"] = realmsRp,
             ["realms_uhs"] = realmsUhs,
             ["realms_expiry"] = realmsExpiry,
+            ["realms_expiry_epoch"] = ParseExpiryEpoch(realmsExpiry),
             ["lic_token"] = licToken,
             ["lic_rp"] = licRp,
             ["lic_uhs"] = licUhs,
             ["lic_expiry"] = licExpiry,
+            ["lic_expiry_epoch"] = ParseExpiryEpoch(licExpiry),
             ["achievements_token"] = achievementsToken,
             ["achievements_uhs"] = achievementsUhs,
             ["achievements_expiry"] = achievementsExpiry,
+            ["achievements_expiry_epoch"] = ParseExpiryEpoch(achievementsExpiry),
             ["obtained"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds()
         };
 

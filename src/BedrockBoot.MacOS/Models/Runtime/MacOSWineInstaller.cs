@@ -262,7 +262,8 @@ public static class MacOSWineInstaller
         await File.WriteAllTextAsync(
             DxvkConfPath,
             "dxgi.syncInterval = 1\n" +
-            "d3d11.maxFrameLatency = 1\n" +
+            "dxgi.numBackBuffers = 3\n" +
+            "d3d11.maxFrameLatency = 2\n" +
             "dxvk.enableAsync = False\n" +
             "d3d11.constantBufferRangeCheck = True\n" +
             "d3d11.invariantPosition = True\n",

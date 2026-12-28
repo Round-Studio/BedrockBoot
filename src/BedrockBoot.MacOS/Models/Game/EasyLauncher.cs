@@ -161,7 +161,8 @@ public class EasyLauncher : ILauncher
         {
             File.WriteAllText(dxvkConf,
                 "dxgi.syncInterval = 1\n" +
-                "d3d11.maxFrameLatency = 1\n" +
+                "dxgi.numBackBuffers = 3\n" +
+                "d3d11.maxFrameLatency = 2\n" +
                 "dxvk.enableAsync = False\n" +
                 "d3d11.constantBufferRangeCheck = True\n" +
                 "d3d11.invariantPosition = True\n");
@@ -183,6 +184,9 @@ public class EasyLauncher : ILauncher
         psi.Environment["MVK_CONFIG_USE_MTLHEAP"] = "0";
         psi.Environment["MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS"] = "0";
         psi.Environment["MVK_CONFIG_FULL_IMAGE_VIEW_SWIZZLE"] = "1";
+        // Stabilize CAMetalLayer swapchain recreation during live window resize on macOS
+        psi.Environment["MVK_CONFIG_SYNCHRONOUS_QUEUE_SUBMITS"] = "1";
+        psi.Environment["MVK_CONFIG_RESUME_LOST_DEVICE"] = "1";
         psi.Environment["DXVK_ASYNC"] = "0";
         psi.Environment["DXVK_LOG_LEVEL"] = "warn";
         psi.Environment["DXVK_CONFIG_FILE"] = dxvkConf;
@@ -197,6 +201,8 @@ public class EasyLauncher : ILauncher
 
         var process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Wine 进程。");
         MinecraftProcess = process;
+        SetProgressIndeterminate?.Invoke(false);
+        UpdateProgressText?.Invoke($"游戏 {VersionInfo.Info.VersionName} 运行中...");
         Launched?.Invoke(process);
         OnGameLaunched?.Invoke(VersionInfo);
 
@@ -285,6 +291,7 @@ public class EasyLauncher : ILauncher
             File.Copy(gameBbConfig, overlayBbConfig, overwrite: false);
 
         EnsureIsolationFolderConfig(overlayBbConfig, overlayBbConfigDir);
+        SyncPreLoadMods(overlayDir, overlayBbConfigDir, gameDir);
 
         // Patch the overlay copy of Minecraft.Windows.exe to import PreLoad.NET.dll (never modifies the original exe)
         var overlayExe = Path.Combine(overlayDir, "Minecraft.Windows.exe");
@@ -329,6 +336,63 @@ public class EasyLauncher : ILauncher
         catch (Exception ex)
         {
             Console.WriteLine($"[wine] 更新 isolation 配置失败: {ex.Message}");
+        }
+    }
+
+    private static void SyncPreLoadMods(string overlayDir, string overlayBbConfigDir, string gameDir)
+    {
+        try
+        {
+            var modsJsonPath = Path.Combine(overlayBbConfigDir, "mods.json");
+            if (!File.Exists(modsJsonPath))
+                modsJsonPath = Path.Combine(gameDir, "config", "BedrockBoot2", "mods.json");
+
+            if (!File.Exists(modsJsonPath))
+                return;
+
+            var array = JsonNode.Parse(File.ReadAllText(modsJsonPath)) as JsonArray;
+            if (array == null)
+                return;
+
+            var preloadDir = Path.Combine(overlayDir, "preload");
+            var preloadDirInfo = new DirectoryInfo(preloadDir);
+            if (preloadDirInfo.LinkTarget != null)
+                Directory.Delete(preloadDir);
+            Directory.CreateDirectory(preloadDir);
+
+            // Clear stale DLLs so disabled or removed mods no longer load
+            foreach (var oldFile in Directory.EnumerateFiles(preloadDir, "*.dll", SearchOption.TopDirectoryOnly))
+            {
+                try { File.Delete(oldFile); }
+                catch { /* ignore */ }
+            }
+
+            var synced = 0;
+            foreach (var item in array)
+            {
+                if (item is not JsonObject obj) continue;
+                var isEnabled = obj["isEnabled"]?.GetValue<bool>() ?? true;
+                var isPreLoad = obj["isPreLoad"]?.GetValue<bool>() ?? false;
+                var rawPath = obj["file"]?.GetValue<string>();
+                if (!isEnabled || !isPreLoad || string.IsNullOrWhiteSpace(rawPath))
+                    continue;
+
+                var fileName = Path.GetFileName(rawPath);
+                var source = File.Exists(rawPath)
+                    ? rawPath
+                    : Path.Combine(gameDir, "config", "BedrockBoot2", "mods", fileName);
+                if (!File.Exists(source))
+                    continue;
+
+                File.Copy(source, Path.Combine(preloadDir, fileName), overwrite: true);
+                synced++;
+            }
+
+            Console.WriteLine($"[wine] 已同步 {synced} 个 PreLoad 模组到 {preloadDir}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] 同步 PreLoad 模组失败: {ex.Message}");
         }
     }
 

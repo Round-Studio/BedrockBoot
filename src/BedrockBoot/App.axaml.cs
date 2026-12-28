@@ -191,8 +191,9 @@ public class App : Application
     {
         try
         {
+            // Dock 图标需按 Apple 规范四周留白，使用 macOS 专用图标
             using var stream = Avalonia.Platform.AssetLoader.Open(
-                new Uri("avares://BedrockBoot/Assets/Icon/BedrockBoot.Icon.512x.png"));
+                new Uri("avares://BedrockBoot/Assets/Icon/macOS/BedrockBoot.Icon.macOS.512.png"));
             using var ms = new MemoryStream();
             stream.CopyTo(ms);
             BedrockBoot.MacOS.Models.Helper.MacOSDockIcon.Set(ms.ToArray());
@@ -216,7 +217,7 @@ public class App : Application
             try
             {
                 using var stream = Avalonia.Platform.AssetLoader.Open(
-                    new Uri("avares://BedrockBoot/Assets/Icon/BedrockBoot.Icon.128x.png"));
+                    new Uri("avares://BedrockBoot/Assets/Icon/macOS/BedrockBoot.Icon.macOS.128.png"));
                 using var ms = new MemoryStream();
                 stream.CopyTo(ms);
                 iconBytes = ms.ToArray();

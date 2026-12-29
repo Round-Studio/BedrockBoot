@@ -657,7 +657,6 @@ public partial class MainWindow : Window
         RightControlBar.Margin = new Thickness(0, topOffset, 0, 0);
         DragBar.Height = 76 + topOffset;
         TaskCard.Margin = new Thickness(10, 10 + topOffset, 10, 10);
-        DrawHeaderPanel.Margin = new Thickness(18 + (useSysWin ? 0 : MacTrafficLightLeftInset), 18, 12, 12);
         ApplyMacOSTrafficLights(useSysWin);
 #else
         MaxBtn.IsVisible = !Core.Global.GlobalModel.Config.Data.IsUseSystemWindow;
@@ -1054,7 +1053,6 @@ public partial class MainWindow : Window
             RightControlBar.Margin = new Thickness(0, topOffset, 0, 0);
             DragBar.Height = 76 + topOffset;
             TaskCard.Margin = new Thickness(10, 10 + topOffset, 10, 10);
-            DrawHeaderPanel.Margin = new Thickness(18 + (useSystemWindow ? 0 : MacTrafficLightLeftInset), 18, 12, 12);
             ApplyMacOSTrafficLights(useSystemWindow);
 #else
             MaxBtn.IsVisible = !useSystemWindow;

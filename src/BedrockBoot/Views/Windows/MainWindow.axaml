@@ -434,8 +434,7 @@
                                     HorizontalAlignment="Left"
                                     VerticalAlignment="Top"
                                     Spacing="12"
-                                    Margin="18,18,12,12"
-                                    Name="DrawHeaderPanel">
+                                    Margin="18,18,12,12">
                                             <onePointControls:FontIcon Name="BorderIcon"
                                                                        FontSize="20"
                                                                        Foreground="{DynamicResource AccentTextBrush}"

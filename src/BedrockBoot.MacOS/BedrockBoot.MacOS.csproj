@@ -16,6 +16,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="BedrockBoot.Theme.Tests" />
         <ProjectReference Include="..\BedrockBoot.Standard\BedrockBoot.Standard.csproj" />
         <ProjectReference Include="..\BedrockBoot.Core\BedrockBoot.Core.csproj" />
     </ItemGroup>

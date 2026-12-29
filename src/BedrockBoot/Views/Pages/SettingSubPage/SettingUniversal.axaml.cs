@@ -23,6 +23,7 @@ using BedrockBoot.Standard.Enum;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Models;
 using BedrockBoot.Standard.Core;
+using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Enum.Config;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.Pages.MainSubPage;
@@ -52,6 +53,7 @@ public partial class SettingUniversal : ISettingPage
         GatInfo.IsChecked = GlobalModel.Config.Data.GatherInfo;
         // LanguageChoose.SelectedIndex = (int)GlobalModel.Config.Data.Language;
         LaunchBehaviorChoose.SelectedIndex = (int)GlobalModel.Config.Data.LaunchBehavior;
+        UseHardwareDecode.IsEnabled = ConfigEntry.SupportsHardwareDecode;
         UseHardwareDecode.IsChecked = GlobalModel.Config.Data.IsUseHardwareDecode;
         CheckDeveloperModeAtStartup.IsChecked = GlobalModel.Config.Data.IsCheckDeveloperModeAtStartup;
         UseBetaUI.IsChecked = GlobalModel.Config.Data.IsUseBeta;

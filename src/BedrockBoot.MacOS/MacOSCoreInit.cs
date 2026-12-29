@@ -32,7 +32,6 @@ public class MacOSCoreInit : ICoreInit
 
     public void UpdateUseHardwareDecode(bool isUse)
     {
-        Console.WriteLine($@"macOS 暂不支持硬件解码配置：{isUse}");
         IsUseHardwareDecode = isUse;
     }
 

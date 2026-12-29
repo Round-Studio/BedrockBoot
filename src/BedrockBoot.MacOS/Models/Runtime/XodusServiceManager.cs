@@ -21,6 +21,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace BedrockBoot.MacOS.Models.Runtime;
 
@@ -29,7 +30,10 @@ public static class XodusServiceManager
     private const uint XmlMagic = 0x58445358; // "XDSX"
     private const ushort MsgTypePing = 1;
     private const ushort MsgTypePong = 2;
+    private const ushort MsgTypeMsaTokenRequest = 3;
     private static readonly byte[] PingPayload = Encoding.UTF8.GetBytes("bedrockboot");
+    private static readonly Regex ClientIdSanitizer =
+        new(@"<ClientId>([0-9a-fA-F]{16})[^<]*</ClientId>", RegexOptions.Compiled);
 
     private static readonly object SyncLock = new();
     private static Process? _serviceProcess;
@@ -262,7 +266,7 @@ public static class XodusServiceManager
                         await using var tcpStream = client.GetStream();
                         await using var unixStream = new NetworkStream(unixSocket, ownsSocket: false);
 
-                        var toUnix = PumpAndHalfCloseAsync(tcpStream, unixStream, unixSocket, token);
+                        var toUnix = PumpWineToXodusAsync(tcpStream, unixStream, unixSocket, token);
                         var toTcp = PumpAndHalfCloseAsync(unixStream, tcpStream, client.Client, token);
                         await Task.WhenAll(toUnix, toTcp);
                     }
@@ -272,6 +276,93 @@ public static class XodusServiceManager
                     }
                 }
             }, CancellationToken.None);
+        }
+    }
+
+    private static async Task PumpWineToXodusAsync(Stream src, Stream dst, Socket dstSocket, CancellationToken token)
+    {
+        var recvBuf = new byte[65536];
+        using var pending = new MemoryStream();
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                var read = await src.ReadAsync(recvBuf, token);
+                if (read <= 0)
+                    break;
+
+                pending.Write(recvBuf, 0, read);
+
+                var data = pending.GetBuffer();
+                var total = (int)pending.Length;
+                var offset = 0;
+
+                while (total - offset >= 8)
+                {
+                    var magic = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(offset, 4));
+                    if (magic != XmlMagic)
+                    {
+                        await dst.WriteAsync(data.AsMemory(offset, total - offset), token);
+                        offset = total;
+                        break;
+                    }
+
+                    var type = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(offset + 4, 2));
+                    var len = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(offset + 6, 2));
+                    var frameLen = 8 + len;
+                    if (total - offset < frameLen)
+                        break;
+
+                    if (type == MsgTypeMsaTokenRequest && len > 0)
+                    {
+                        var rawPayload = data.AsSpan(offset + 8, len).TrimEnd((byte)0);
+                        var xml = Encoding.UTF8.GetString(rawPayload);
+                        var fixedXml = ClientIdSanitizer.Replace(xml, "<ClientId>$1</ClientId>");
+                        var fixedBytes = Encoding.UTF8.GetBytes(fixedXml);
+
+                        var outFrame = new byte[8 + fixedBytes.Length];
+                        BinaryPrimitives.WriteUInt32LittleEndian(outFrame.AsSpan(0, 4), magic);
+                        BinaryPrimitives.WriteUInt16LittleEndian(outFrame.AsSpan(4, 2), type);
+                        BinaryPrimitives.WriteUInt16LittleEndian(outFrame.AsSpan(6, 2), (ushort)fixedBytes.Length);
+                        fixedBytes.CopyTo(outFrame.AsSpan(8));
+                        await dst.WriteAsync(outFrame, token);
+                    }
+                    else
+                    {
+                        await dst.WriteAsync(data.AsMemory(offset, frameLen), token);
+                    }
+
+                    offset += frameLen;
+                }
+
+                if (offset > 0)
+                {
+                    var remaining = total - offset;
+                    if (remaining > 0)
+                        Buffer.BlockCopy(data, offset, data, 0, remaining);
+                    pending.SetLength(remaining);
+                }
+            }
+
+            if (pending.Length > 0)
+                await dst.WriteAsync(pending.GetBuffer().AsMemory(0, (int)pending.Length), token);
+
+            await dst.FlushAsync(token);
+        }
+        catch
+        {
+            // ignore disconnect errors
+        }
+        finally
+        {
+            try
+            {
+                dstSocket.Shutdown(SocketShutdown.Send);
+            }
+            catch
+            {
+                // ignore if already closed
+            }
         }
     }
 

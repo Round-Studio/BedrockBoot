@@ -70,6 +70,22 @@ jobs:
           assert inc_target in s, "missing #include <afunix.h>"
           s = s.replace(inc_target, "#include <afunix.h>\n#include <ws2tcpip.h>", 1)
 
+          # Wait for ConnectSocket to complete before SendFrame runs (fixes startup race returning 0xd000020d)
+          sock_decl = "static SOCKET sockfd = INVALID_SOCKET;"
+          assert sock_decl in s, "missing sockfd declaration"
+          s = s.replace(sock_decl, "static SOCKET sockfd = INVALID_SOCKET;\nstatic std::atomic<bool> g_xodus_connected{false};", 1)
+
+          send_anchor = '        TRACE( "frame %p\\n", frame );'
+          assert send_anchor in s, "missing SendFrame anchor"
+          wait_code = "\n".join([
+              '        TRACE( "frame %p\\n", frame );',
+              '        for ( int wait_ms = 0; !g_xodus_connected.load() && wait_ms < 10000; wait_ms += 20 )',
+              '            Sleep( 20 );',
+              '        if ( sockfd == INVALID_SOCKET )',
+              '            return STATUS_CONNECTION_RESET;',
+          ])
+          s = s.replace(send_anchor, wait_code, 1)
+
           branch_target = "\n".join([
               '        if ( SUCCEEDED( xgameruntime_get_env( "XODUS_SOCKET", configured, sizeof( configured ) ) ) && configured[0] )',
               '        {',
@@ -120,6 +136,7 @@ jobs:
               '                    sockfd = INVALID_SOCKET;',
               '                    return STATUS_CONNECTION_REFUSED;',
               '                }',
+              '                g_xodus_connected.store( true );',
               '                TRACE( "connected to tcp xodus endpoint %s:%d\\n", host_buf, port );',
               '                return STATUS_SUCCESS;',
               '            }',

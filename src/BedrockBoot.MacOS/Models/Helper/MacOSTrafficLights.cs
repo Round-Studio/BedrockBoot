@@ -70,9 +70,22 @@ public static class MacOSTrafficLights
     [DllImport(ObjCLib, EntryPoint = "objc_msgSend")]
     private static extern void SendVoid_Ptr_Rect(IntPtr receiver, IntPtr selector, NSRect rect);
 
-    // NSRect 返回值在 x86_64 上必须走 objc_msgSend_stret（arm64 上是同一入口的别名）
+    [DllImport(ObjCLib, EntryPoint = "objc_msgSend")]
+    private static extern NSRect SendRect(IntPtr receiver, IntPtr selector);
+
     [DllImport(ObjCLib, EntryPoint = "objc_msgSend_stret")]
     private static extern void SendStret_Rect(out NSRect rect, IntPtr receiver, IntPtr selector);
+
+    private static NSRect GetFrame(IntPtr view)
+    {
+        var selector = SelRegisterName("frame");
+        // arm64 通过 objc_msgSend 直接返回 NSRect，不提供 x86_64 所需的 objc_msgSend_stret。
+        if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
+            return SendRect(view, selector);
+
+        SendStret_Rect(out var frame, view, selector);
+        return frame;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NSPoint
@@ -129,7 +142,7 @@ public static class MacOSTrafficLights
 
         var targetHeight = centerY * 2;
 
-        SendStret_Rect(out var cf, container, SelRegisterName("frame"));
+        var cf = GetFrame(container);
         if (cf.Height != targetHeight)
         {
             // 顶边不动、向下伸展到内容区上方
@@ -142,7 +155,7 @@ public static class MacOSTrafficLights
         SendVoid_Ptr_Byte(container, SelRegisterName("setClipsToBounds:"), 0);
         SendVoid_Ptr_Byte(titlebarView, SelRegisterName("setClipsToBounds:"), 0);
 
-        SendStret_Rect(out var tf, titlebarView, SelRegisterName("frame"));
+        var tf = GetFrame(titlebarView);
         if (tf.Height != targetHeight)
             SendVoid_Ptr_Rect(titlebarView, SelRegisterName("setFrame:"),
                 new NSRect(tf.X, tf.Y, tf.Width, targetHeight));
@@ -159,8 +172,7 @@ public static class MacOSTrafficLights
                 var button = FindButton(window, types[i]);
                 if (button == IntPtr.Zero) continue;
 
-                SendStret_Rect(out var of, button, SelRegisterName("frame"));
-                _originalX[i] = of.X;
+                _originalX[i] = GetFrame(button).X;
             }
         }
 
@@ -169,7 +181,7 @@ public static class MacOSTrafficLights
             var button = FindButton(window, types[i]);
             if (button == IntPtr.Zero) continue;
 
-            SendStret_Rect(out var bf, button, SelRegisterName("frame"));
+            var bf = GetFrame(button);
             var targetX = originX + i * spacing;
             if (bf.Y != buttonY || bf.X != targetX)
                 SendVoid_Ptr_Point(button, SelRegisterName("setFrameOrigin:"), new NSPoint(targetX, buttonY));
@@ -192,12 +204,12 @@ public static class MacOSTrafficLights
         var container = SendPtr(titlebarView, SelRegisterName("superview"));
         if (titlebarView == IntPtr.Zero || container == IntPtr.Zero) return;
 
-        SendStret_Rect(out var cf, container, SelRegisterName("frame"));
+        var cf = GetFrame(container);
         if (cf.Height != StandardTitleBarHeight)
             SendVoid_Ptr_Rect(container, SelRegisterName("setFrame:"),
                 new NSRect(cf.X, cf.Y + cf.Height - StandardTitleBarHeight, cf.Width, StandardTitleBarHeight));
 
-        SendStret_Rect(out var tf, titlebarView, SelRegisterName("frame"));
+        var tf = GetFrame(titlebarView);
         if (tf.Height != StandardTitleBarHeight)
             SendVoid_Ptr_Rect(titlebarView, SelRegisterName("setFrame:"),
                 new NSRect(tf.X, tf.Y, tf.Width, StandardTitleBarHeight));
@@ -209,7 +221,7 @@ public static class MacOSTrafficLights
             var button = FindButton(window, types[i]);
             if (button == IntPtr.Zero) continue;
 
-            SendStret_Rect(out var bf, button, SelRegisterName("frame"));
+            var bf = GetFrame(button);
             var x = _originalX?[i] ?? bf.X;
             SendVoid_Ptr_Point(button, SelRegisterName("setFrameOrigin:"), new NSPoint(x, buttonY));
         }

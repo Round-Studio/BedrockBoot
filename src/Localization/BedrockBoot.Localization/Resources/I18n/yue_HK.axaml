@@ -1376,6 +1376,8 @@
     <x:String x:Key="GameFolder.Notice.BoundDirectory">已綁定目錄 [{0}]</x:String>
     <x:String x:Key="GameFolder.Notice.DetectedGames">搵到 {0} 個遊戲</x:String>
     <x:String x:Key="GameFolder.Notice.Duplicate">呢個目錄已經加咗，唔可以再加</x:String>
+    <x:String x:Key="GameFolder.Scan.MacAccessDenied">冇權限讀取遊戲目錄。請喺「系統設定 → 私隱與保安 → 檔案與資料夾」允許 BedrockBoot 取用。</x:String>
+    <x:String x:Key="GameFolder.Scan.Missing">搵唔到遊戲目錄，請檢查路徑或者重新加入目錄。</x:String>
     <x:String x:Key="GameFolder.Notice.BoundScanFailed">已綁定目錄 [{0}]，不過讀唔到遊戲實例</x:String>
     <x:String x:Key="Setup.Import.Current.Header">用啟動器所在嘅目錄</x:String>
     <x:String x:Key="Setup.Import.Current.Description">將啟動器所在嘅資料夾綁定做實例目錄。</x:String>

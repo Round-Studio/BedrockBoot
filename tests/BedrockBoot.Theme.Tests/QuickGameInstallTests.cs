@@ -21,6 +21,7 @@ using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using BedrockBoot.Core.Models.Helper;
+using BedrockBoot.Models.Helper;
 using BedrockBoot.Service.Download;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Game;
@@ -160,6 +161,21 @@ public sealed class QuickGameInstallTests
         Assert.True(button.IsEnabled);
     }
 
+    [Fact]
+    public void FailedScanDoesNotInviteInstallationAndOnlySuggestsMacPermissionsForDeniedAccess()
+    {
+        var denied = GameFolderHelper.ScanFailure(new UnauthorizedAccessException());
+        var missing = GameFolderHelper.ScanFailure(new DirectoryNotFoundException());
+        var other = GameFolderHelper.ScanFailure(new IOException());
+
+        Assert.Null(denied.Games);
+        Assert.Null(missing.Games);
+        Assert.Null(other.Games);
+        Assert.Equal(OperatingSystem.IsMacOS() ? "GameFolder.Scan.MacAccessDenied" : null, denied.ErrorKey);
+        Assert.Equal("GameFolder.Scan.Missing", missing.ErrorKey);
+        Assert.Null(other.ErrorKey);
+    }
+
     [AvaloniaFact]
     public async Task NoFolderUnreadableFolderConflictAndCancelledInstallNeverLaunch()
     {
@@ -179,6 +195,9 @@ public sealed class QuickGameInstallTests
         folder.GameFolderPath = Path.Combine(folder.GameFolderPath, "not-found");
         await page.UpdateUIAsync();
         Assert.False(button.IsEnabled);
+        Assert.True(page.FindControl<TextBlock>("UnavailableFolderHint")!.IsVisible);
+        Assert.False(page.FindControl<TextBlock>("NoGameTitle")!.IsVisible);
+        Assert.False(page.FindControl<TextBlock>("EmptyInstallHint")!.IsVisible);
         await page.LaunchSelectedAsync();
         config.GameFolders.Clear();
         await page.UpdateUIAsync();

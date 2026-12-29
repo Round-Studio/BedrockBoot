@@ -1348,6 +1348,8 @@
     <x:String x:Key="GameFolder.Notice.BoundDirectory">Подключённая папка: [{0}]</x:String>
     <x:String x:Key="GameFolder.Notice.DetectedGames">Найдено игр: {0}</x:String>
     <x:String x:Key="GameFolder.Notice.Duplicate">Эта папка уже добавлена.</x:String>
+    <x:String x:Key="GameFolder.Scan.MacAccessDenied">Откройте для BedrockBoot доступ в «Системные настройки → Конфиденциальность и безопасность → Файлы и папки».</x:String>
+    <x:String x:Key="GameFolder.Scan.Missing">Папка игры не найдена. Проверьте путь или добавьте её заново.</x:String>
     <x:String x:Key="GameFolder.Notice.BoundScanFailed">Папка [{0}] подключена, но игры в ней не удалось прочитать.</x:String>
     <x:String x:Key="Setup.Import.Current.Header">Использовать папку лаунчера</x:String>
     <x:String x:Key="Setup.Import.Current.Description">Использовать папку BedrockBoot для игровых экземпляров.</x:String>

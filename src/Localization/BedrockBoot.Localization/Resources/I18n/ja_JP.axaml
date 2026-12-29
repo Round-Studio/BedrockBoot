@@ -1342,6 +1342,8 @@
     <x:String x:Key="GameFolder.Notice.BoundDirectory">登録したフォルダー: [{0}]</x:String>
     <x:String x:Key="GameFolder.Notice.DetectedGames">ゲームが {0} 件見つかりました</x:String>
     <x:String x:Key="GameFolder.Notice.Duplicate">このフォルダーはすでに追加されています。</x:String>
+    <x:String x:Key="GameFolder.Scan.MacAccessDenied">「システム設定 → プライバシーとセキュリティ → ファイルとフォルダ」で BedrockBoot のアクセスを許可してください。</x:String>
+    <x:String x:Key="GameFolder.Scan.Missing">ゲームフォルダが見つかりません。パスを確認するか、再登録してください。</x:String>
     <x:String x:Key="GameFolder.Notice.BoundScanFailed">フォルダー [{0}] を登録しましたが、ゲームを読み込めませんでした。</x:String>
     <x:String x:Key="Setup.Import.Current.Header">ランチャーのフォルダーを使う</x:String>
     <x:String x:Key="Setup.Import.Current.Description">BedrockBoot があるフォルダーをインスタンス用に登録します。</x:String>

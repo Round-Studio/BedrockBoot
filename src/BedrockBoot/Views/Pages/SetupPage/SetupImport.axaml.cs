@@ -134,7 +134,8 @@ public partial class SetupImport : UserControl
     private static async Task LoadInstancesAsync(GameFolderInfo folder, StackPanel instances, LabelBox count,
         bool showBindingNotice)
     {
-        var games = await GameFolderHelper.ScanAsync(folder);
+        var scan = await GameFolderHelper.ScanAsync(folder);
+        var games = scan.Games;
         if (games != null)
         {
             count.Text = games.Count == 0
@@ -152,14 +153,14 @@ public partial class SetupImport : UserControl
         }
         else
         {
-            var key = games == null ? "Setup.Import.Preview.ScanFailed" : "Setup.Import.Preview.NoGames";
+            var key = games == null ? scan.ErrorKey ?? "Setup.Import.Preview.ScanFailed" : "Setup.Import.Preview.NoGames";
             var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.65 };
             status.Bind(TextBlock.TextProperty, status.GetResourceObservable(key));
             instances.Children.Add(status);
         }
 
         if (showBindingNotice)
-            GameFolderHelper.ShowBound(folder, games?.Count);
+            GameFolderHelper.ShowBound(folder, scan);
     }
 
     private void UseLauncherDirectory_OnClick(object? sender, RoutedEventArgs e) =>

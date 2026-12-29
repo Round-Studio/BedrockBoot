@@ -68,16 +68,22 @@ internal static class GameFolderHelper
 
     internal static async Task ShowBoundAsync(GameFolderInfo folder)
     {
-        var games = await ScanAsync(folder);
-        ShowBound(folder, games?.Count);
+        ShowBound(folder, await ScanAsync(folder));
     }
 
-    internal static void ShowBound(GameFolderInfo folder, int? count)
+    internal static void ShowBound(GameFolderInfo folder, ScanResult scan)
     {
         if (!CoreGlobalModel.Config.Data.GameFolders.Contains(folder)) return;
 
-        if (count is int gameCount)
-            GlobalModel.MainWindow?.Notice.AddNotice(CreateBoundNotice(folder, gameCount));
+        if (scan.Games is { } games)
+            GlobalModel.MainWindow?.Notice.AddNotice(CreateBoundNotice(folder, games.Count));
+        else if (scan.ErrorKey != null)
+            GlobalModel.MainWindow?.Notice.AddNotice(new NoticeInfo
+            {
+                Title = Localizer.Get("GameFolder.Notice.BoundDirectory", GetDisplayName(folder)),
+                Message = Localizer.Get(scan.ErrorKey),
+                NoticeType = NoticeType.Warning
+            });
         else
             ShowNotice("GameFolder.Notice.BoundScanFailed", NoticeType.Warning, GetDisplayName(folder));
     }
@@ -90,22 +96,36 @@ internal static class GameFolderHelper
         NoticeType = NoticeType.Success
     };
 
-    internal static Task<List<VersionConfig>?> ScanAsync(GameFolderInfo folder) => ScanAsync(folder, false);
+    // 只有扫描成功且 Games 为空列表时，才允许快速安装。扫描本身不弹通知。
+    internal readonly record struct ScanResult(List<VersionConfig>? Games, string? ErrorKey = null);
 
-    internal static async Task<List<VersionConfig>?> ScanAsync(GameFolderInfo folder, bool verifyEmpty)
+    internal static Task<ScanResult> ScanAsync(GameFolderInfo folder) => ScanAsync(folder, OperatingSystem.IsMacOS());
+
+    internal static async Task<ScanResult> ScanAsync(GameFolderInfo folder, bool verifyEmpty)
     {
         try
         {
             var path = folder.GameFolderPath;
-            return await Task.Run(() => GameInfoHelper.GetVersionConfigs(path, verifyEmpty));
+            var games = await Task.Run(() => GameInfoHelper.GetVersionConfigs(path, verifyEmpty));
+            return new ScanResult(games);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
                                       or NotSupportedException)
         {
             Console.WriteLine(ex);
-            return null;
+            return ScanFailure(ex);
         }
     }
+
+    internal static ScanResult ScanFailure(Exception error) => new(null, error switch
+    {
+        UnauthorizedAccessException when OperatingSystem.IsMacOS() => "GameFolder.Scan.MacAccessDenied",
+        DirectoryNotFoundException or FileNotFoundException => "GameFolder.Scan.Missing",
+        _ => null
+    });
+
+    internal static void ShowScanFailure(string key) =>
+        ShowNotice(key, NoticeType.Warning);
 
     private static void ShowNotice(string key, NoticeType type, params object[] arguments)
     {

@@ -1618,6 +1618,8 @@
     <x:String x:Key="GameFolder.Notice.BoundDirectory">已绑定目录 [{0}]</x:String>
     <x:String x:Key="GameFolder.Notice.DetectedGames">已检测到 {0} 个游戏</x:String>
     <x:String x:Key="GameFolder.Notice.Duplicate">该目录已被添加，无法再次添加</x:String>
+    <x:String x:Key="GameFolder.Scan.MacAccessDenied">无权读取游戏目录。请在「系统设置 → 隐私与安全性 → 文件与文件夹」中允许 BedrockBoot 访问。</x:String>
+    <x:String x:Key="GameFolder.Scan.Missing">找不到游戏目录，请检查路径或重新添加目录。</x:String>
     <x:String x:Key="GameFolder.Notice.BoundScanFailed">绑定目录 [{0}] 成功，但无法读取游戏实例</x:String>
     <x:String x:Key="Setup.Import.Current.Header">使用启动器所在目录</x:String>
     <x:String x:Key="Setup.Import.Current.Description">将启动器所在的文件夹绑定为实例目录</x:String>

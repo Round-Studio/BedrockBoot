@@ -182,22 +182,12 @@ public class EasyDownload : IDownload
 
         var progressInfo = new DownloadProgressInfo(100, Localizer.Get("Core.Download.Progress.Cache"), 0, 0);
         DownloadProgress?.Invoke(Localizer.Get("Core.Download.Progress.UsingCache"), progressInfo);
-
-        OnMergeComplete();
     }
 
-    private async Task<bool> ValidatePackageAsync(string packagePath, CancellationToken token)
+    private Task<bool> ValidatePackageAsync(string packagePath, CancellationToken token)
     {
         StatusText?.Invoke(Localizer.Get("Core.Download.Status.Verifying"));
-
-        if (!await CheckMD5(packagePath, token))
-        {
-            ErrorOccurred?.Invoke(Localizer.Get("Core.Download.Error.InvalidPackageTitle"),
-                Localizer.Get("Core.Download.Error.InvalidPackage"), null!);
-            return false;
-        }
-
-        return true;
+        return CheckMD5(packagePath, token);
     }
 
     private void OnMergeComplete()
@@ -209,10 +199,44 @@ public class EasyDownload : IDownload
     private async Task InstallPackageAsync(string packagePath, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var installDir = GamePackageInstaller.GetInstallDirectory(InstallFolder, GameName, RequireNewInstance);
+        // 普通安装也可能首次创建实例。仅回收本次预留的空目录，保留更新目标和已解压的文件。
+        var reserveNew = RequireNewInstance;
+        if (!reserveNew && !_isUpdate)
+        {
+            var versions = GameInfoHelper.GetVersionsPath(InstallFolder);
+            Directory.CreateDirectory(versions);
+            reserveNew = CacheFiles.IsKnownMissing(Path.Combine(versions, GameName));
+        }
 
+        var installDir = GamePackageInstaller.GetInstallDirectory(InstallFolder, GameName, reserveNew);
+        try
+        {
+            var installed = await ExtractPackageAsync(packagePath, installDir, token);
+            token.ThrowIfCancellationRequested();
+            if (!installed)
+                throw new IOException(Localizer.Get("Core.Download.Error.GameInstallFailed", GameName));
+
+            var exe = new FileInfo(Path.Combine(installDir, "Minecraft.Windows.exe"));
+            if (!exe.Exists || exe.Length == 0 || exe.LinkTarget != null)
+                throw new InvalidDataException($"未找到有效的游戏主程序：{exe.FullName}");
+
+            SaveVersionConfig(installDir);
+        }
+        catch
+        {
+            if (reserveNew && CacheFiles.IsPlainDirectory(installDir))
+            {
+                try { Directory.Delete(installDir, recursive: false); }
+                catch (Exception ex) when (CacheFiles.IsFileError(ex)) { }
+            }
+            throw;
+        }
+    }
+
+    private Task<bool> ExtractPackageAsync(string packagePath, string installDir, CancellationToken token)
+    {
         CoreGlobal.BedrockCore ??= new BedrockCore();
-        await CoreGlobal.BedrockCore.InstallPackageAsync(new LocalGamePackageOptions
+        return CoreGlobal.BedrockCore.InstallPackageAsync(new LocalGamePackageOptions
         {
             FileFullPath = packagePath,
             GameName = GameName,
@@ -225,30 +249,10 @@ public class EasyDownload : IDownload
                 ExtractionProgress?.Invoke(Localizer.Get("Core.Download.Progress.Extracting", progress.Percentage),
                     progress.Percentage);
             }),
-            InstallStates = new Progress<InstallStates>(states =>
-            {
-                InstallStateChanged?.Invoke(states);
-                if (!RequireNewInstance) HandleInstallState(states, installDir);
-            }),
+            // Extracted 仅表示进度，安装结果以核心任务返回值和落盘文件为准。
+            InstallStates = new Progress<InstallStates>(states => InstallStateChanged?.Invoke(states)),
             CancellationToken = token
         });
-
-        if (RequireNewInstance) SaveVersionConfig(installDir);
-    }
-
-    private void HandleInstallState(InstallStates state, string installDir)
-    {
-        switch (state)
-        {
-            case InstallStates.Extracted:
-                if (BuildInfo.BuildType == MinecraftBuildTypeVersion.GDK)
-                {
-                    SaveVersionConfig(installDir);
-                    Completed?.Invoke(GameConfig);
-                }
-
-                break;
-        }
     }
 
     private void SaveVersionConfig(string installDir)
@@ -265,9 +269,8 @@ public class EasyDownload : IDownload
                 VersionType = BuildInfo.Type
             }
         };
-        GameConfig = conf;
-
         GameInfoHelper.SaveVersionConfig(conf);
+        GameConfig = conf;
     }
 
     public string? LastComputedMd5 { get; private set; }
@@ -310,8 +313,9 @@ public class EasyDownload : IDownload
         }
         catch (Exception ex)
         {
-            ErrorOccurred?.Invoke(Localizer.Get("Core.Download.Error.MD5Title"),
-                Localizer.Get("Core.Download.Error.MD5Failed"), ex);
+            if (showError)
+                ErrorOccurred?.Invoke(Localizer.Get("Core.Download.Error.MD5Title"),
+                    Localizer.Get("Core.Download.Error.MD5Failed"), ex);
             return false;
         }
     }

@@ -1,0 +1,399 @@
+/*
+ * BedrockBoot - A launcher for Minecraft Bedrock Edition.
+ * Copyright (C) 2025-2026 Round-Studio
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+using System.Buffers.Binary;
+using System.Diagnostics;
+using System.Net.Sockets;
+using System.Text;
+
+namespace BedrockBoot.MacOS.Models.Runtime;
+
+public static class XodusServiceManager
+{
+    private const uint XmlMagic = 0x58445358; // "XDSX"
+    private const ushort MsgTypePing = 1;
+    private const ushort MsgTypePong = 2;
+    private static readonly byte[] PingPayload = Encoding.UTF8.GetBytes("bedrockboot");
+
+    private static readonly object SyncLock = new();
+    private static Process? _serviceProcess;
+    private static string? _ownedSocketPath;
+    private static bool _exitHookRegistered;
+
+    public static bool IsInstalled => File.Exists(MacrockPaths.XodusServiceBinary);
+    public static bool IsCliInstalled => File.Exists(MacrockPaths.XodusCliBinary);
+
+    public static bool HasKeychainCredentials()
+    {
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "/usr/bin/security",
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            psi.ArgumentList.Add("find-generic-password");
+            psi.ArgumentList.Add("-s");
+            psi.ArgumentList.Add(MacrockPaths.XodusKeychainService);
+            psi.ArgumentList.Add("-a");
+            psi.ArgumentList.Add("credentials");
+
+            using var proc = Process.Start(psi);
+            if (proc == null)
+                return false;
+
+            proc.StandardOutput.BaseStream.CopyTo(Stream.Null);
+            proc.StandardError.BaseStream.CopyTo(Stream.Null);
+            proc.WaitForExit(5000);
+            return proc.ExitCode == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static async Task<bool> PingAsync(string socketPath, CancellationToken token = default)
+    {
+        if (string.IsNullOrWhiteSpace(socketPath) || !File.Exists(socketPath))
+            return false;
+
+        try
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(2));
+
+            using var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+            await socket.ConnectAsync(new UnixDomainSocketEndPoint(socketPath), timeoutCts.Token);
+
+            var frame = new byte[8 + PingPayload.Length];
+            BinaryPrimitives.WriteUInt32LittleEndian(frame.AsSpan(0, 4), XmlMagic);
+            BinaryPrimitives.WriteUInt16LittleEndian(frame.AsSpan(4, 2), MsgTypePing);
+            BinaryPrimitives.WriteUInt16LittleEndian(frame.AsSpan(6, 2), (ushort)PingPayload.Length);
+            PingPayload.CopyTo(frame.AsSpan(8));
+
+            var sent = 0;
+            while (sent < frame.Length)
+                sent += await socket.SendAsync(frame.AsMemory(sent), SocketFlags.None, timeoutCts.Token);
+
+            var header = new byte[8];
+            if (!await ReceiveExactAsync(socket, header, timeoutCts.Token))
+                return false;
+
+            var magic = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(0, 4));
+            var type = BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(4, 2));
+            var len = BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(6, 2));
+            if (magic != XmlMagic || type != MsgTypePong || len != PingPayload.Length)
+                return false;
+
+            var reply = new byte[len];
+            if (!await ReceiveExactAsync(socket, reply, timeoutCts.Token))
+                return false;
+
+            return reply.AsSpan().SequenceEqual(PingPayload);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static async Task<string?> EnsureRunningAsync(
+        Action<string>? onStatus = null,
+        CancellationToken token = default)
+    {
+        if (!IsInstalled)
+            return null;
+
+        EnsureExecutable(MacrockPaths.XodusServiceBinary);
+        var socketPath = MacrockPaths.ManagedXodusSocket;
+
+        if (await PingAsync(socketPath, token))
+            return socketPath;
+
+        Stop();
+        TryDeleteFile(socketPath);
+
+        Directory.CreateDirectory(MacrockPaths.LogsDir);
+        var logPath = Path.Combine(MacrockPaths.LogsDir, "xodus-service.log");
+
+        var psi = new ProcessStartInfo
+        {
+            FileName = MacrockPaths.XodusServiceBinary,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        psi.Environment["XODUS_SOCKET"] = socketPath;
+        psi.Environment["XODUS_KEYCHAIN_SERVICE"] = MacrockPaths.XodusKeychainService;
+        psi.Environment["XODUS_LOG"] = "xodus_service=info";
+
+        onStatus?.Invoke("正在启动 Xodus Xbox 认证服务...");
+        var proc = Process.Start(psi);
+        if (proc == null)
+        {
+            Console.WriteLine("[xodus] 无法启动 xodus-service 进程。");
+            return null;
+        }
+
+        lock (SyncLock)
+        {
+            _serviceProcess = proc;
+            _ownedSocketPath = socketPath;
+            if (!_exitHookRegistered)
+            {
+                _exitHookRegistered = true;
+                AppDomain.CurrentDomain.ProcessExit += (_, _) => Stop();
+            }
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await using var writer = new StreamWriter(logPath, append: true) { AutoFlush = true };
+                await writer.WriteLineAsync($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] xodus-service started (pid={proc.Id})");
+                var outTask = PumpLinesAsync(proc.StandardOutput, writer);
+                var errTask = PumpLinesAsync(proc.StandardError, writer);
+                await Task.WhenAll(outTask, errTask);
+            }
+            catch
+            {
+                // best-effort logging
+            }
+        }, CancellationToken.None);
+
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+        while (DateTimeOffset.UtcNow < deadline && !token.IsCancellationRequested)
+        {
+            if (proc.HasExited)
+            {
+                Console.WriteLine($"[xodus] xodus-service 提前退出 (exit {proc.ExitCode})，详见 {logPath}");
+                Stop();
+                return null;
+            }
+
+            if (await PingAsync(socketPath, token))
+            {
+                Console.WriteLine($"[xodus] xodus-service 已就绪: {socketPath}");
+                return socketPath;
+            }
+
+            await Task.Delay(250, token);
+        }
+
+        Console.WriteLine($"[xodus] xodus-service 启动超时，详见 {logPath}");
+        return null;
+    }
+
+    public static async Task<bool> InteractiveSignInAsync(
+        Action<string>? onStatus = null,
+        CancellationToken token = default)
+    {
+        if (!IsCliInstalled)
+            return false;
+
+        EnsureExecutable(MacrockPaths.XodusCliBinary);
+        onStatus?.Invoke("请在弹出的微软登录窗口中完成 Xbox/Xodus 登录...");
+
+        var psi = new ProcessStartInfo
+        {
+            FileName = MacrockPaths.XodusCliBinary,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        psi.ArgumentList.Add("login");
+        psi.Environment["XODUS_KEYCHAIN_SERVICE"] = MacrockPaths.XodusKeychainService;
+        psi.Environment["XODUS_LOG"] = "xodus_service=info";
+
+        using var proc = Process.Start(psi);
+        if (proc == null)
+            return false;
+
+        var drainOut = proc.StandardOutput.ReadToEndAsync(token);
+        var drainErr = proc.StandardError.ReadToEndAsync(token);
+        await proc.WaitForExitAsync(token);
+        _ = await drainOut;
+        _ = await drainErr;
+
+        if (proc.ExitCode == 0)
+        {
+            // Restart service on next launch so it loads the new Keychain credentials.
+            Stop();
+            Console.WriteLine("[xodus] xodus-cli 登录成功。");
+            return true;
+        }
+
+        Console.WriteLine($"[xodus] xodus-cli 登录失败 (exit {proc.ExitCode})。");
+        return false;
+    }
+
+    public static void Stop()
+    {
+        Process? proc;
+        string? socketPath;
+        lock (SyncLock)
+        {
+            proc = _serviceProcess;
+            socketPath = _ownedSocketPath;
+            _serviceProcess = null;
+            _ownedSocketPath = null;
+        }
+
+        if (proc != null)
+        {
+            try
+            {
+                if (!proc.HasExited)
+                {
+                    proc.Kill(entireProcessTree: false);
+                    proc.WaitForExit(3000);
+                }
+            }
+            catch
+            {
+                // ignore
+            }
+            finally
+            {
+                proc.Dispose();
+            }
+        }
+
+        if (!string.IsNullOrEmpty(socketPath))
+            TryDeleteFile(socketPath);
+    }
+
+    public static async Task InstallFromArchiveAsync(string tarGzPath, CancellationToken token = default)
+    {
+        if (!File.Exists(tarGzPath))
+            throw new FileNotFoundException($"未找到安装包：{tarGzPath}", tarGzPath);
+
+        var tmpDir = Path.Combine(MacrockPaths.RootDir, "tmp_xodus_pkg");
+        try
+        {
+            if (Directory.Exists(tmpDir))
+                Directory.Delete(tmpDir, recursive: true);
+            Directory.CreateDirectory(tmpDir);
+            Directory.CreateDirectory(MacrockPaths.XodusDir);
+            Directory.CreateDirectory(MacOSWineInstaller.Sys32Dir);
+
+            await RunProcessAsync("/usr/bin/tar", ["-xzf", tarGzPath, "-C", tmpDir], token);
+
+            var serviceSrc = Path.Combine(tmpDir, "xodus-service");
+            var cliSrc = Path.Combine(tmpDir, "xodus-cli");
+            var xgrSrc = Path.Combine(tmpDir, "xgameruntime.dll");
+
+            if (!File.Exists(serviceSrc))
+                throw new FileNotFoundException("安装包中未找到 xodus-service");
+            if (!File.Exists(xgrSrc))
+                throw new FileNotFoundException("安装包中未找到 xgameruntime.dll");
+
+            Stop();
+
+            File.Copy(serviceSrc, MacrockPaths.XodusServiceBinary, overwrite: true);
+            EnsureExecutable(MacrockPaths.XodusServiceBinary);
+
+            if (File.Exists(cliSrc))
+            {
+                File.Copy(cliSrc, MacrockPaths.XodusCliBinary, overwrite: true);
+                EnsureExecutable(MacrockPaths.XodusCliBinary);
+            }
+
+            File.Copy(xgrSrc, Path.Combine(MacOSWineInstaller.Sys32Dir, "xgameruntime.dll"), overwrite: true);
+            TryDeleteFile(Path.Combine(MacOSWineInstaller.Sys32Dir, "xgameruntime.dll.threading"));
+            await File.WriteAllTextAsync(MacOSWineInstaller.XGameRuntimeFlavorPath, "macrock-xodus", token);
+        }
+        finally
+        {
+            if (Directory.Exists(tmpDir))
+            {
+                try { Directory.Delete(tmpDir, recursive: true); }
+                catch { /* ignore */ }
+            }
+        }
+    }
+
+    private static async Task<bool> ReceiveExactAsync(Socket socket, byte[] buffer, CancellationToken token)
+    {
+        var received = 0;
+        while (received < buffer.Length)
+        {
+            var n = await socket.ReceiveAsync(buffer.AsMemory(received), SocketFlags.None, token);
+            if (n <= 0)
+                return false;
+            received += n;
+        }
+        return true;
+    }
+
+    private static async Task PumpLinesAsync(StreamReader reader, StreamWriter writer)
+    {
+        while (await reader.ReadLineAsync() is { } line)
+            await writer.WriteLineAsync(line);
+    }
+
+    private static void EnsureExecutable(string path)
+    {
+        try
+        {
+            var mode = File.GetUnixFileMode(path);
+            var desired = mode | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+            if (mode != desired)
+                File.SetUnixFileMode(path, desired);
+        }
+        catch
+        {
+            // ignore
+        }
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        if (!File.Exists(path))
+            return;
+        try { File.Delete(path); }
+        catch { /* ignore */ }
+    }
+
+    private static async Task RunProcessAsync(string fileName, string[] args, CancellationToken token)
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = fileName,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        foreach (var arg in args)
+            psi.ArgumentList.Add(arg);
+
+        using var proc = Process.Start(psi) ?? throw new InvalidOperationException($"无法启动 {fileName}");
+        var outTask = proc.StandardOutput.ReadToEndAsync(token);
+        var errTask = proc.StandardError.ReadToEndAsync(token);
+        await proc.WaitForExitAsync(token);
+        var err = await errTask;
+        _ = await outTask;
+
+        if (proc.ExitCode != 0)
+            throw new InvalidOperationException($"{fileName} 退出码 {proc.ExitCode}: {err.Trim()}");
+    }
+}

@@ -54,6 +54,13 @@ public static class MacOSWineInstaller
 
     public static string DxvkConfPath => Path.Combine(AppDataRoot, "DXVK", "dxvk-custom.conf");
     public static string Sys32Dir => Path.Combine(MacrockPaths.PrefixDir, "drive_c", "windows", "system32");
+    public static string XGameRuntimeFlavorPath => Path.Combine(Sys32Dir, ".xgameruntime-flavor");
+
+    public static bool IsMacrockXGameRuntimeInstalled =>
+        File.Exists(Path.Combine(Sys32Dir, "xgameruntime.dll")) &&
+        File.Exists(XGameRuntimeFlavorPath) &&
+        string.Equals(File.ReadAllText(XGameRuntimeFlavorPath).Trim(), "macrock-xodus",
+            StringComparison.OrdinalIgnoreCase);
 
     private static readonly byte[] GdkGsVerOriginal = [0x81, 0xfb, 0x67, 0x18, 0x00, 0x00, 0x76, 0xca];
     private static readonly byte[] GdkGsVerPatched = [0x81, 0xfb, 0xff, 0x7f, 0x00, 0x00, 0x76, 0xca];
@@ -76,8 +83,9 @@ public static class MacOSWineInstaller
             new FileInfo(d3d11).Length > 500_000;
 
         var xgrInstalled =
-            File.Exists(Path.Combine(Sys32Dir, "xgameruntime.dll")) &&
-            File.Exists(Path.Combine(Sys32Dir, "xgameruntime.dll.threading"));
+            IsMacrockXGameRuntimeInstalled ||
+            (File.Exists(Path.Combine(Sys32Dir, "xgameruntime.dll")) &&
+             File.Exists(Path.Combine(Sys32Dir, "xgameruntime.dll.threading")));
 
         var configReady = File.Exists(DxvkConfPath);
 
@@ -225,9 +233,12 @@ public static class MacOSWineInstaller
         }
         else
         {
-            // Ensure existing xgameruntime.dll has the version check patch applied if it matches the known stock bytes.
-            var xgrDst = Path.Combine(Sys32Dir, "xgameruntime.dll");
-            TryPatchXGameRuntimeGsVersionIfMatched(xgrDst);
+            if (!IsMacrockXGameRuntimeInstalled)
+            {
+                // Ensure existing GDK-Proton-xuser xgameruntime.dll has the version check patch applied if it matches the known stock bytes.
+                var xgrDst = Path.Combine(Sys32Dir, "xgameruntime.dll");
+                TryPatchXGameRuntimeGsVersionIfMatched(xgrDst);
+            }
             onProgress?.Invoke("xgameruntime", 100, "已就绪");
         }
 
@@ -270,6 +281,50 @@ public static class MacOSWineInstaller
             token);
 
         onProgress?.Invoke("config", 100, "已完成");
+    }
+
+    public static async Task InstallMacrockXGameRuntimeAsync(
+        Action<string, double, string>? onProgress = null,
+        CancellationToken token = default)
+    {
+        var tmpDir = Path.Combine(MacrockPaths.RootDir, "tmp_macrock_xgr");
+        try
+        {
+            if (Directory.Exists(tmpDir))
+                Directory.Delete(tmpDir, recursive: true);
+            Directory.CreateDirectory(tmpDir);
+            Directory.CreateDirectory(Sys32Dir);
+
+            var aarPath = Path.Combine(tmpDir, $"macrock-engine-{MacrockPaths.MacrockEngineVersion}.aar");
+            onProgress?.Invoke("xgameruntime", 15, "正在下载 macrock-engine xgameruntime.dll...");
+            await RunProcessAsync(
+                "/usr/bin/curl",
+                ["-fSL", MacrockPaths.MacrockEngineArchiveUrl, "-o", aarPath],
+                token);
+
+            onProgress?.Invoke("xgameruntime", 60, "正在解压 macrock-engine 运行时...");
+            var extractDir = Path.Combine(tmpDir, "extract");
+            Directory.CreateDirectory(extractDir);
+            await RunProcessAsync("/usr/bin/aa", ["extract", "-i", aarPath, "-d", extractDir], token);
+
+            var xgrSrc = FindFileInSubdir(extractDir, "x86_64-windows", "xgameruntime.dll")
+                ?? throw new FileNotFoundException("macrock-engine 压缩包中未找到 x86_64-windows/xgameruntime.dll");
+
+            File.Copy(xgrSrc, Path.Combine(Sys32Dir, "xgameruntime.dll"), overwrite: true);
+            var threadingDst = Path.Combine(Sys32Dir, "xgameruntime.dll.threading");
+            if (File.Exists(threadingDst))
+            {
+                try { File.Delete(threadingDst); }
+                catch { /* ignore */ }
+            }
+
+            await File.WriteAllTextAsync(XGameRuntimeFlavorPath, "macrock-xodus", token);
+            onProgress?.Invoke("xgameruntime", 100, "已完成（macrock-xodus）");
+        }
+        finally
+        {
+            TryDeleteDirectory(tmpDir);
+        }
     }
 
     private static string BuildRegistryContent() =>

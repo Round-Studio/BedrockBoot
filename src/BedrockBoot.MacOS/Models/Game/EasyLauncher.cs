@@ -149,7 +149,25 @@ public class EasyLauncher : ILauncher
         var logFile = Path.Combine(MacrockPaths.LogsDir, $"minecraft-wine-{DateTime.Now:yyyyMMdd-HHmmss}.log");
         const string winExe = @"G:\Minecraft.Windows.exe";
 
-        var preauthDevicePath = await TryPrepareXboxPreauthAsync(wineBinary);
+        var useMacrockXodus = MacOSWineInstaller.IsMacrockXGameRuntimeInstalled && XodusServiceManager.IsInstalled;
+        string? preauthDevicePath = null;
+        string? xodusSocket = null;
+        if (useMacrockXodus)
+        {
+            if (!XodusServiceManager.HasKeychainCredentials() && XodusServiceManager.IsCliInstalled)
+            {
+                UpdateProgressText?.Invoke("请在弹出的微软登录窗口中完成 Xbox/Xodus 登录...");
+                await XodusServiceManager.InteractiveSignInAsync(msg => UpdateProgressText?.Invoke(msg));
+            }
+
+            UpdateProgressText?.Invoke("正在启动 Xodus Xbox 认证服务...");
+            xodusSocket = await XodusServiceManager.EnsureRunningAsync(msg => UpdateProgressText?.Invoke(msg));
+        }
+        else
+        {
+            preauthDevicePath = await TryPrepareXboxPreauthAsync(wineBinary);
+        }
+
         GdkFixups.BumpStackReserve(Path.Combine(overlayDir, "Minecraft.Windows.exe"));
 
         var dxvkDir = Path.Combine(
@@ -191,7 +209,13 @@ public class EasyLauncher : ILauncher
         psi.Environment["DXVK_LOG_LEVEL"] = "warn";
         psi.Environment["DXVK_CONFIG_FILE"] = dxvkConf;
         psi.Environment["WINEDLLOVERRIDES"] = "mscoree,mshtml=,amd_ags_x64=;xgameruntime=n,b;d3d10core,d3d11=n,b;dxgi=b";
-        if (!string.IsNullOrEmpty(preauthDevicePath))
+        if (useMacrockXodus)
+        {
+            if (!string.IsNullOrEmpty(xodusSocket))
+                psi.Environment["XODUS_SOCKET"] = xodusSocket;
+            psi.Environment["XGAMERUNTIME_LOG_LEVEL"] = "fixme";
+        }
+        else if (!string.IsNullOrEmpty(preauthDevicePath))
         {
             psi.Environment["WINEGDK_PREAUTH_DEVICE"] = preauthDevicePath;
         }

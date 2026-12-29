@@ -26,9 +26,22 @@ public static class MacrockPaths
     public const string ReleaseDownloadBaseUrl =
         "https://github.com/vincenzopio/macrock-engine/releases/download";
 
+    public const string MacrockEngineVersion = "0.2.3";
+
+    public const string MacrockEngineArchiveUrl =
+        "https://github.com/vincenzopio/macrock-engine/releases/download/v0.2.3/macrock-engine-0.2.3.aar";
+
     public static string RootDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "RoundStudio", "BedrockBoot2", "MacrockEngine");
+
+    public static string XodusDir => Path.Combine(RootDir, "xodus");
+    public static string XodusServiceBinary => Path.Combine(XodusDir, "xodus-service");
+    public static string XodusCliBinary => Path.Combine(XodusDir, "xodus-cli");
+    public static string XodusKeychainService => "BedrockBoot.Xodus";
+    public static string ManagedXodusSocket =>
+        Environment.GetEnvironmentVariable("XODUS_SOCKET") ??
+        $"/tmp/bedrockboot-xodus-{Environment.UserName}.sock";
 
     public static string BundlesDir => Path.Combine(RootDir, "bundles");
     public static string ActiveBundleLink => Path.Combine(RootDir, "current.bundle");

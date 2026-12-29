@@ -1,0 +1,138 @@
+name: Build Xodus macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      macrock_engine_tag:
+        description: 'macrock-engine release tag to build xodus from'
+        required: false
+        default: 'v0.2.3'
+        type: string
+  push:
+    paths:
+      - '.github/workflows/build_xodus_macos.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-xodus:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            arch: x86_64
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Install build dependencies
+        run: |
+          brew install protobuf
+          if rustup toolchain install 1.98.0 --profile minimal; then
+            rustup default 1.98.0
+          else
+            rustup toolchain install stable --profile minimal
+            rustup default stable
+          fi
+          rustc --version
+          cargo --version
+          protoc --version
+
+      - name: Clone macrock-engine and xodus with patches
+        env:
+          TAG: ${{ inputs.macrock_engine_tag || 'v0.2.3' }}
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/macrock-engine /tmp/xodus
+          git clone --depth 1 --branch "$TAG" https://github.com/vincenzopio/macrock-engine.git /tmp/macrock-engine
+          XODUS_URL=$(python3 -c "import json; print(json.load(open('/tmp/macrock-engine/sources.json'))['components']['xodus']['url'])")
+          XODUS_COMMIT=$(python3 -c "import json; print(json.load(open('/tmp/macrock-engine/sources.json'))['components']['xodus']['commit'])")
+          echo "xodus url=$XODUS_URL commit=$XODUS_COMMIT"
+          git clone "$XODUS_URL" /tmp/xodus
+          cd /tmp/xodus
+          git checkout "$XODUS_COMMIT"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          while IFS= read -r line; do
+            line="${line%%#*}"
+            line="${line#"${line%%[![:space:]]*}"}"
+            line="${line%"${line##*[![:space:]]}"}"
+            [ -z "$line" ] && continue
+            echo "Applying patch: $line"
+            git am --3way "/tmp/macrock-engine/components/xodus/patches/$line"
+          done < /tmp/macrock-engine/components/xodus/series
+
+      - name: Build xodus-service and xodus-cli
+        run: |
+          set -euo pipefail
+          cargo build --manifest-path /tmp/xodus/Cargo.toml --release --locked -p xodus-service -p xodus-cli
+          mkdir -p /tmp/xodus-out
+          cp /tmp/xodus/target/release/xodus-service /tmp/xodus-out/xodus-service
+          cp /tmp/xodus/target/release/xodus-cli /tmp/xodus-out/xodus-cli
+          chmod +x /tmp/xodus-out/xodus-service /tmp/xodus-out/xodus-cli
+          file /tmp/xodus-out/xodus-service /tmp/xodus-out/xodus-cli
+
+      - name: Upload per-arch binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: xodus-macos-${{ matrix.arch }}
+          path: /tmp/xodus-out/*
+          if-no-files-found: error
+
+  package-universal:
+    needs: build-xodus
+    runs-on: macos-15
+    steps:
+      - name: Download x86_64 binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: xodus-macos-x86_64
+          path: /tmp/in/x86_64
+
+      - name: Download arm64 binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: xodus-macos-arm64
+          path: /tmp/in/arm64
+
+      - name: Create universal package with xgameruntime.dll
+        env:
+          TAG: ${{ inputs.macrock_engine_tag || 'v0.2.3' }}
+        run: |
+          set -euo pipefail
+          VER="${TAG#v}"
+          mkdir -p /tmp/pkg /tmp/aar-extract
+          lipo -create /tmp/in/x86_64/xodus-service /tmp/in/arm64/xodus-service -output /tmp/pkg/xodus-service
+          lipo -create /tmp/in/x86_64/xodus-cli /tmp/in/arm64/xodus-cli -output /tmp/pkg/xodus-cli
+          chmod +x /tmp/pkg/xodus-service /tmp/pkg/xodus-cli
+          codesign --force --sign - --identifier "com.roundstudio.bedrockboot.xodus-service" /tmp/pkg/xodus-service
+          codesign --force --sign - --identifier "com.roundstudio.bedrockboot.xodus-cli" /tmp/pkg/xodus-cli
+
+          AAR_URL="https://github.com/vincenzopio/macrock-engine/releases/download/${TAG}/macrock-engine-${VER}.aar"
+          echo "Downloading $AAR_URL"
+          curl -fSL "$AAR_URL" -o /tmp/macrock-engine.aar
+          /usr/bin/aa extract -i /tmp/macrock-engine.aar -d /tmp/aar-extract
+          XGR_SRC=$(find /tmp/aar-extract -path "*/x86_64-windows/xgameruntime.dll" -print -quit)
+          if [ -z "$XGR_SRC" ]; then
+            echo "error: xgameruntime.dll not found in archive" >&2
+            exit 1
+          fi
+          cp "$XGR_SRC" /tmp/pkg/xgameruntime.dll
+
+          echo "=== Verifying outputs ==="
+          lipo -info /tmp/pkg/xodus-service /tmp/pkg/xodus-cli
+          file /tmp/pkg/xgameruntime.dll
+          echo "macrock-xodus" > /tmp/pkg/.xgameruntime-flavor
+          tar -czf /tmp/xodus-macos-universal.tar.gz -C /tmp/pkg .
+          ls -lh /tmp/xodus-macos-universal.tar.gz
+
+      - name: Upload universal package
+        uses: actions/upload-artifact@v4
+        with:
+          name: xodus-macos-universal
+          path: /tmp/xodus-macos-universal.tar.gz
+          if-no-files-found: error

@@ -125,6 +125,8 @@ public class EasyLauncher : ILauncher
         Directory.CreateDirectory(MacrockPaths.PrefixDir);
         Directory.CreateDirectory(MacrockPaths.LogsDir);
 
+        await MacOSWineInstaller.EnsureGameInputServiceDisabledAsync(wineBinary);
+
         var overlayDir = PrepareWritableOverlay(gameDir);
         TriggerLaunchingEvents(overlayDir);
 

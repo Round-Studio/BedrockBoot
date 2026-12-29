@@ -452,9 +452,39 @@ public static class MacOSWineInstaller
         catch { /* ignore */ }
     }
 
+    // 游戏附带的 GameInput 安装器会把服务改回按需启动。Wine 缺少该服务使用的
+    // NtQueryWnfStateData，恢复初次配置的 Start=4 即可，保留 GameInputRedist.dll。
+    internal static async Task EnsureGameInputServiceDisabledAsync(string wineBin)
+    {
+        var registry = Path.Combine(MacrockPaths.PrefixDir, "system.reg");
+        if (!File.Exists(registry) || !NeedsGameInputRepair(File.ReadLines(registry)))
+            return;
+
+        // 只通过 Wine 更新当前前缀中的这一项，不直接改写 system.reg，也不等待其他游戏退出。
+        await RunWineAsync(wineBin, null,
+            ["reg", "add", @"HKLM\System\CurrentControlSet\Services\GameInputRedistService",
+                "/v", "Start", "/t", "REG_DWORD", "/d", "4", "/f"], CancellationToken.None);
+    }
+
+    private static bool NeedsGameInputRepair(IEnumerable<string> lines)
+    {
+        const string section = @"[System\\ControlSet001\\Services\\GameInputRedistService]";
+        const string start = "\"Start\"=dword:";
+        var inService = false;
+        foreach (var line in lines)
+        {
+            if (line.StartsWith('['))
+                inService = line.StartsWith(section, StringComparison.OrdinalIgnoreCase);
+            else if (inService && line.StartsWith(start, StringComparison.OrdinalIgnoreCase))
+                return uint.TryParse(line.AsSpan(start.Length), System.Globalization.NumberStyles.HexNumber,
+                    System.Globalization.CultureInfo.InvariantCulture, out var mode) && mode < 4;
+        }
+        return false;
+    }
+
     private static async Task RunWineAsync(
         string wineBin,
-        string wineserverBin,
+        string? wineserverBin,
         string[] args,
         CancellationToken token)
     {

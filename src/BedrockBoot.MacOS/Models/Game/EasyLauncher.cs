@@ -161,7 +161,7 @@ public class EasyLauncher : ILauncher
             }
 
             UpdateProgressText?.Invoke("正在启动 Xodus Xbox 认证服务...");
-            xodusSocket = await XodusServiceManager.EnsureRunningAsync(msg => UpdateProgressText?.Invoke(msg));
+            xodusSocket = await XodusServiceManager.EnsureTcpEndpointAsync(msg => UpdateProgressText?.Invoke(msg));
         }
         else
         {

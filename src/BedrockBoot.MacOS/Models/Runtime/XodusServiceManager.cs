@@ -18,6 +18,7 @@
 
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
@@ -33,6 +34,9 @@ public static class XodusServiceManager
     private static readonly object SyncLock = new();
     private static Process? _serviceProcess;
     private static string? _ownedSocketPath;
+    private static TcpListener? _tcpBridge;
+    private static CancellationTokenSource? _tcpBridgeCts;
+    private static int _tcpBridgePort;
     private static bool _exitHookRegistered;
 
     public static bool IsInstalled => File.Exists(MacrockPaths.XodusServiceBinary);
@@ -169,9 +173,10 @@ public static class XodusServiceManager
             try
             {
                 await using var writer = new StreamWriter(logPath, append: true) { AutoFlush = true };
+                var writeLock = new SemaphoreSlim(1, 1);
                 await writer.WriteLineAsync($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] xodus-service started (pid={proc.Id})");
-                var outTask = PumpLinesAsync(proc.StandardOutput, writer);
-                var errTask = PumpLinesAsync(proc.StandardError, writer);
+                var outTask = PumpLinesAsync(proc.StandardOutput, writer, writeLock);
+                var errTask = PumpLinesAsync(proc.StandardError, writer, writeLock);
                 await Task.WhenAll(outTask, errTask);
             }
             catch
@@ -201,6 +206,97 @@ public static class XodusServiceManager
 
         Console.WriteLine($"[xodus] xodus-service 启动超时，详见 {logPath}");
         return null;
+    }
+
+    public static async Task<string?> EnsureTcpEndpointAsync(
+        Action<string>? onStatus = null,
+        CancellationToken token = default)
+    {
+        var unixSocket = await EnsureRunningAsync(onStatus, token);
+        if (string.IsNullOrEmpty(unixSocket))
+            return null;
+
+        lock (SyncLock)
+        {
+            if (_tcpBridge != null && _tcpBridgePort > 0)
+                return $"tcp://127.0.0.1:{_tcpBridgePort}";
+
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            var cts = new CancellationTokenSource();
+
+            _tcpBridge = listener;
+            _tcpBridgeCts = cts;
+            _tcpBridgePort = port;
+
+            _ = Task.Run(() => RunTcpBridgeLoopAsync(listener, unixSocket, cts.Token), CancellationToken.None);
+            Console.WriteLine($"[xodus] TCP 桥接已启动: tcp://127.0.0.1:{port} -> {unixSocket}");
+            return $"tcp://127.0.0.1:{port}";
+        }
+    }
+
+    private static async Task RunTcpBridgeLoopAsync(TcpListener listener, string unixSocketPath, CancellationToken token)
+    {
+        while (!token.IsCancellationRequested)
+        {
+            TcpClient client;
+            try
+            {
+                client = await listener.AcceptTcpClientAsync(token);
+            }
+            catch
+            {
+                break;
+            }
+
+            _ = Task.Run(async () =>
+            {
+                using (client)
+                {
+                    try
+                    {
+                        using var unixSocket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+                        await unixSocket.ConnectAsync(new UnixDomainSocketEndPoint(unixSocketPath), token);
+
+                        await using var tcpStream = client.GetStream();
+                        await using var unixStream = new NetworkStream(unixSocket, ownsSocket: false);
+
+                        var toUnix = PumpAndHalfCloseAsync(tcpStream, unixStream, unixSocket, token);
+                        var toTcp = PumpAndHalfCloseAsync(unixStream, tcpStream, client.Client, token);
+                        await Task.WhenAll(toUnix, toTcp);
+                    }
+                    catch
+                    {
+                        // connection closed or failed
+                    }
+                }
+            }, CancellationToken.None);
+        }
+    }
+
+    private static async Task PumpAndHalfCloseAsync(Stream src, Stream dst, Socket dstSocket, CancellationToken token)
+    {
+        try
+        {
+            await src.CopyToAsync(dst, token);
+            await dst.FlushAsync(token);
+        }
+        catch
+        {
+            // ignore disconnect errors
+        }
+        finally
+        {
+            try
+            {
+                dstSocket.Shutdown(SocketShutdown.Send);
+            }
+            catch
+            {
+                // ignore if already closed
+            }
+        }
     }
 
     public static async Task<bool> InteractiveSignInAsync(
@@ -250,12 +346,32 @@ public static class XodusServiceManager
     {
         Process? proc;
         string? socketPath;
+        TcpListener? bridge;
+        CancellationTokenSource? bridgeCts;
         lock (SyncLock)
         {
             proc = _serviceProcess;
             socketPath = _ownedSocketPath;
+            bridge = _tcpBridge;
+            bridgeCts = _tcpBridgeCts;
             _serviceProcess = null;
             _ownedSocketPath = null;
+            _tcpBridge = null;
+            _tcpBridgeCts = null;
+            _tcpBridgePort = 0;
+        }
+
+        if (bridgeCts != null)
+        {
+            try { bridgeCts.Cancel(); }
+            catch { /* ignore */ }
+            bridgeCts.Dispose();
+        }
+
+        if (bridge != null)
+        {
+            try { bridge.Stop(); }
+            catch { /* ignore */ }
         }
 
         if (proc != null)
@@ -345,10 +461,20 @@ public static class XodusServiceManager
         return true;
     }
 
-    private static async Task PumpLinesAsync(StreamReader reader, StreamWriter writer)
+    private static async Task PumpLinesAsync(StreamReader reader, StreamWriter writer, SemaphoreSlim writeLock)
     {
         while (await reader.ReadLineAsync() is { } line)
-            await writer.WriteLineAsync(line);
+        {
+            await writeLock.WaitAsync();
+            try
+            {
+                await writer.WriteLineAsync(line);
+            }
+            finally
+            {
+                writeLock.Release();
+            }
+        }
     }
 
     private static void EnsureExecutable(string path)

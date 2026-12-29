@@ -70,9 +70,11 @@ jobs:
           assert inc_target in s, "missing #include <afunix.h>"
           s = s.replace(inc_target, "#include <afunix.h>\n#include <ws2tcpip.h>", 1)
 
-          branch_target = """        if ( SUCCEEDED( xgameruntime_get_env( "XODUS_SOCKET", configured, sizeof( configured ) ) ) && configured[0] )
-                  {
-                      if ( !( normalized = NormalizeUnixPathToWine( configured ) ) )""".replace("\n        ", "\n")
+          branch_target = "\n".join([
+              '        if ( SUCCEEDED( xgameruntime_get_env( "XODUS_SOCKET", configured, sizeof( configured ) ) ) && configured[0] )',
+              '        {',
+              '            if ( !( normalized = NormalizeUnixPathToWine( configured ) ) )',
+          ])
           assert branch_target in s, "missing XODUS_SOCKET branch"
 
           tcp_code = "\n".join([

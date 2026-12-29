@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15-intel
+          - runner: macos-15
             target: x86_64-apple-darwin
             arch: x86_64
           - runner: macos-15
@@ -38,6 +38,7 @@ jobs:
             rustup toolchain install stable --profile minimal
             rustup default stable
           fi
+          rustup target add "${{ matrix.target }}"
           rustc --version
           cargo --version
           protoc --version
@@ -69,10 +70,10 @@ jobs:
       - name: Build xodus-service and xodus-cli
         run: |
           set -euo pipefail
-          cargo build --manifest-path /tmp/xodus/Cargo.toml --release --locked -p xodus-service -p xodus-cli
+          cargo build --manifest-path /tmp/xodus/Cargo.toml --release --locked --target "${{ matrix.target }}" -p xodus-service -p xodus-cli
           mkdir -p /tmp/xodus-out
-          cp /tmp/xodus/target/release/xodus-service /tmp/xodus-out/xodus-service
-          cp /tmp/xodus/target/release/xodus-cli /tmp/xodus-out/xodus-cli
+          cp "/tmp/xodus/target/${{ matrix.target }}/release/xodus-service" /tmp/xodus-out/xodus-service
+          cp "/tmp/xodus/target/${{ matrix.target }}/release/xodus-cli" /tmp/xodus-out/xodus-cli
           chmod +x /tmp/xodus-out/xodus-service /tmp/xodus-out/xodus-cli
           file /tmp/xodus-out/xodus-service /tmp/xodus-out/xodus-cli
 

@@ -46,6 +46,9 @@ public partial class MainToolsBoxPage : BedrockBootPage
     {
         InitializeComponent();
 
+#if !WINDOWS
+        CheckSDK.IsVisible = false;
+#endif
 #if RELEASE
         TranslateResourcePack.IsVisible = BedrockBoot.Models.Global.GlobalModel.FunctionOption.IsEnableToolsBoxUsingPackTranslate;
 #endif
@@ -272,9 +275,17 @@ public partial class MainToolsBoxPage : BedrockBootPage
         });
     }
 
-    private void CheckSDK_OnClick(object? sender, RoutedEventArgs e)
+    private async void CheckSDK_OnClick(object? sender, RoutedEventArgs e)
     {
-        _ = CoreInitialize.GetSdkInstalledMode();
+        CheckSDK.IsEnabled = false;
+        try
+        {
+            await CoreInitialize.GetSdkInstalledMode();
+        }
+        finally
+        {
+            CheckSDK.IsEnabled = true;
+        }
     }
 
     private void DiagnosticsBtn_OnClick(object? sender, RoutedEventArgs e)

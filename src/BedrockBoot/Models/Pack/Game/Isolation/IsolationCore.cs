@@ -52,12 +52,12 @@ public class IsolationCore
 
     public static string GetRealPath(VersionConfig versionConfig)
     {
-        var realConfig = versionConfig.Config.IsolatedConfig.IsolatedType == ConfigType.Public
-            ? GlobalModel.Config.Data.PublicGameConfig
-            : versionConfig.Config.IsolatedConfig.InstanceFolderConfig;
-        
         if (versionConfig.Config.IsVersionIsolated)
         {
+            var realConfig = versionConfig.Config.IsolatedConfig.IsolatedType == ConfigType.Public
+                ? GlobalModel.Config.Data.PublicGameConfig
+                : versionConfig.Config.IsolatedConfig.InstanceFolderConfig;
+
             if ((int)realConfig.PublicDataFolderType >= 5)
             {
                 return realConfig.PublicSelectFolder;
@@ -112,12 +112,15 @@ public class IsolationCore
 #if LINUX
             return Path.Combine(PathsList.ProtonPath, "game_prefix", "pfx", "drive_c", "users", "steamuser", "AppData",
                 "Roaming", dirName);
-#endif
-
+#elif OSX
+            return Path.Combine(BedrockBoot.MacOS.Models.Runtime.MacrockPaths.PrefixDir,
+                "drive_c", "users", Environment.UserName, "AppData", "Roaming", dirName);
+#else
             return Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 dirName
             );
+#endif
         }
 
         throw new NotSupportedException(string.Format(I18nManager.Instance["Pack.Isolation.UnsupportedBuildType"], versionConfig.Info.BuildType));

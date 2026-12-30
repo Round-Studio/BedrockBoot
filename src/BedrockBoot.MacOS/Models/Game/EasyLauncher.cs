@@ -149,6 +149,11 @@ public class EasyLauncher : ILauncher
         var logFile = Path.Combine(MacrockPaths.LogsDir, $"minecraft-wine-{DateTime.Now:yyyyMMdd-HHmmss}.log");
         const string winExe = @"G:\Minecraft.Windows.exe";
 
+        if (!MacOSWineInstaller.IsMacrockXGameRuntimeInstalled || !XodusServiceManager.IsInstalled)
+        {
+            await XodusServiceManager.TryInstallFromBundleAsync();
+        }
+
         var useMacrockXodus = MacOSWineInstaller.IsMacrockXGameRuntimeInstalled && XodusServiceManager.IsInstalled;
         string? preauthDevicePath = null;
         string? xodusSocket = null;

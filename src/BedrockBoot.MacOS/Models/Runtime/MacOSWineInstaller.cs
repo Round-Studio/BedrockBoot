@@ -26,7 +26,8 @@ public sealed record MacOSEnvStatus(
     bool PrefixReady,
     bool DxvkInstalled,
     bool XGameRuntimeInstalled,
-    bool ConfigReady)
+    bool ConfigReady,
+    bool XodusInstalled = false)
 {
     public bool IsReady =>
         WineInstalled && PrefixReady && DxvkInstalled && XGameRuntimeInstalled && ConfigReady;
@@ -88,6 +89,7 @@ public static class MacOSWineInstaller
              File.Exists(Path.Combine(Sys32Dir, "xgameruntime.dll.threading")));
 
         var configReady = File.Exists(DxvkConfPath);
+        var xodusInstalled = XodusServiceManager.IsInstalled && IsMacrockXGameRuntimeInstalled;
 
         return new MacOSEnvStatus(
             wineBin != null,
@@ -95,7 +97,8 @@ public static class MacOSWineInstaller
             prefixReady,
             dxvkInstalled,
             xgrInstalled,
-            configReady);
+            configReady,
+            xodusInstalled);
     }
 
     public static async Task SetupAllAsync(
@@ -196,9 +199,28 @@ public static class MacOSWineInstaller
             onProgress?.Invoke("dxvk", 100, "已就绪");
         }
 
-        // 4. WineGDK Runtime (xgameruntime.dll + xgameruntime.dll.threading)
+        // 4. WineGDK Runtime (prefer bundled Xodus + TCP xgameruntime.dll)
         status = CheckStatus();
-        if (forceReinstall || !status.XGameRuntimeInstalled)
+        if (forceReinstall || !status.XodusInstalled)
+        {
+            onProgress?.Invoke("xodus", 20, "正在检查内置 Xodus 联机认证组件...");
+            if (await XodusServiceManager.TryInstallFromBundleAsync(token))
+            {
+                onProgress?.Invoke("xgameruntime", 100, "已就绪（macrock-xodus）");
+                onProgress?.Invoke("xodus", 100, "已完成（已从内置包安装）");
+            }
+            else
+            {
+                onProgress?.Invoke("xodus", 100, "未内置（可后续导入 xodus 组件包）");
+            }
+        }
+        else
+        {
+            onProgress?.Invoke("xodus", 100, "已就绪");
+        }
+
+        status = CheckStatus();
+        if (forceReinstall && !status.XodusInstalled || !status.XGameRuntimeInstalled)
         {
             onProgress?.Invoke("xgameruntime", 10, "正在流式提取 WineGDK 运行时（约 822 MB 网络流量，不落盘整包）...");
             var tmpXgr = Path.Combine(MacrockPaths.RootDir, "tmp_xgr");

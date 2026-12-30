@@ -20,6 +20,7 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -536,6 +537,107 @@ public static class XodusServiceManager
                 try { Directory.Delete(tmpDir, recursive: true); }
                 catch { /* ignore */ }
             }
+        }
+    }
+
+    public static string? FindBundledXodusDir()
+    {
+        var baseDir = AppContext.BaseDirectory;
+        var candidates = new[]
+        {
+            Path.GetFullPath(Path.Combine(baseDir, "..", "Resources", "xodus")),
+            Path.Combine(baseDir, "xodus"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "needs")
+        };
+
+        foreach (var dir in candidates)
+        {
+            if (!Directory.Exists(dir))
+                continue;
+
+            var hasDll = File.Exists(Path.Combine(dir, "xgameruntime.dll"));
+            var hasSvc = FindArchServiceBinary(dir) != null;
+            if (hasDll && hasSvc)
+                return dir;
+        }
+
+        return null;
+    }
+
+    public static async Task<bool> TryInstallFromBundleAsync(CancellationToken token = default)
+    {
+        var dir = FindBundledXodusDir();
+        if (dir == null)
+            return false;
+
+        await InstallFromDirectoryAsync(dir, token);
+        return true;
+    }
+
+    public static async Task InstallFromDirectoryAsync(string sourceDir, CancellationToken token = default)
+    {
+        if (!Directory.Exists(sourceDir))
+            throw new DirectoryNotFoundException($"未找到 Xodus 组件目录：{sourceDir}");
+
+        var serviceSrc = FindArchServiceBinary(sourceDir)
+            ?? throw new FileNotFoundException($"目录 {sourceDir} 中未找到当前架构对应的 xodus-service");
+        var xgrSrc = Path.Combine(sourceDir, "xgameruntime.dll");
+        if (!File.Exists(xgrSrc))
+            throw new FileNotFoundException($"目录 {sourceDir} 中未找到 xgameruntime.dll");
+        var cliSrc = Path.Combine(sourceDir, "xodus-cli");
+
+        Directory.CreateDirectory(MacrockPaths.XodusDir);
+        Directory.CreateDirectory(MacOSWineInstaller.Sys32Dir);
+
+        Stop();
+
+        var serviceDst = MacrockPaths.XodusServiceBinary;
+        File.Copy(serviceSrc, serviceDst, overwrite: true);
+        EnsureExecutable(serviceDst);
+        await TryAdHocSignAsync(serviceDst, "com.roundstudio.bedrockboot.xodus-service", token);
+
+        if (File.Exists(cliSrc))
+        {
+            var cliDst = MacrockPaths.XodusCliBinary;
+            File.Copy(cliSrc, cliDst, overwrite: true);
+            EnsureExecutable(cliDst);
+            await TryAdHocSignAsync(cliDst, "com.roundstudio.bedrockboot.xodus-cli", token);
+        }
+
+        var xgrDst = Path.Combine(MacOSWineInstaller.Sys32Dir, "xgameruntime.dll");
+        var backupDst = Path.Combine(MacOSWineInstaller.Sys32Dir, "xgameruntime.dll.gdkproton.bak");
+        if (File.Exists(xgrDst) && !File.Exists(backupDst) && !MacOSWineInstaller.IsMacrockXGameRuntimeInstalled)
+            File.Copy(xgrDst, backupDst, overwrite: true);
+
+        File.Copy(xgrSrc, xgrDst, overwrite: true);
+        TryDeleteFile(Path.Combine(MacOSWineInstaller.Sys32Dir, "xgameruntime.dll.threading"));
+        await File.WriteAllTextAsync(MacOSWineInstaller.XGameRuntimeFlavorPath, "macrock-xodus", token);
+        Console.WriteLine($"[xodus] 已从 {sourceDir} 安装 Xodus 联机认证组件（{RuntimeInformation.OSArchitecture}）");
+    }
+
+    private static string? FindArchServiceBinary(string dir)
+    {
+        var archFile = RuntimeInformation.OSArchitecture == Architecture.Arm64
+            ? "xodus-service-arm64"
+            : "xodus-service-x86_64";
+
+        var specific = Path.Combine(dir, archFile);
+        if (File.Exists(specific))
+            return specific;
+
+        var generic = Path.Combine(dir, "xodus-service");
+        return File.Exists(generic) ? generic : null;
+    }
+
+    private static async Task TryAdHocSignAsync(string path, string identifier, CancellationToken token)
+    {
+        try
+        {
+            await RunProcessAsync("/usr/bin/codesign", ["--force", "--sign", "-", "--identifier", identifier, path], token);
+        }
+        catch
+        {
+            // best-effort signing
         }
     }
 

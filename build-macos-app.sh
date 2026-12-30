@@ -28,6 +28,10 @@ OUTPUT_DIR="$ROOT_DIR/artifacts/macos"
 SELF_CONTAINED="true"
 MAKE_DMG=0
 DO_SIGN=1
+XODUS_DIR=""
+if [[ -d "$HOME/needs" ]]; then
+  XODUS_DIR="$HOME/needs"
+fi
 
 case "$(uname -m)" in
   arm64) RID="osx-arm64" ;;
@@ -64,6 +68,10 @@ while [[ $# -gt 0 ]]; do
     --no-sign)
       DO_SIGN=0
       shift
+      ;;
+    --xodus-dir)
+      XODUS_DIR="$2"
+      shift 2
       ;;
     -h|--help)
       sed -n '4,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
@@ -111,6 +119,28 @@ rm -rf "$APP_BUNDLE"
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp -R "$PUBLISH_DIR"/. "$MACOS_DIR/"
 chmod +x "$MACOS_DIR/$APP_NAME"
+
+if [[ -n "$XODUS_DIR" && -d "$XODUS_DIR" && -f "$XODUS_DIR/xgameruntime.dll" ]]; then
+  echo "==> [2.5/5] 嵌入 Xodus 联机认证组件（来源: ${XODUS_DIR}）..."
+  XODUS_RES_DIR="$RESOURCES_DIR/xodus"
+  mkdir -p "$XODUS_RES_DIR"
+  cp -f "$XODUS_DIR/xgameruntime.dll" "$XODUS_RES_DIR/xgameruntime.dll"
+  if [[ "$RID" == "osx-arm64" && -f "$XODUS_DIR/xodus-service-arm64" ]]; then
+    cp -f "$XODUS_DIR/xodus-service-arm64" "$XODUS_RES_DIR/xodus-service"
+    chmod +x "$XODUS_RES_DIR/xodus-service"
+  elif [[ "$RID" == "osx-x64" && -f "$XODUS_DIR/xodus-service-x86_64" ]]; then
+    cp -f "$XODUS_DIR/xodus-service-x86_64" "$XODUS_RES_DIR/xodus-service"
+    chmod +x "$XODUS_RES_DIR/xodus-service"
+  elif [[ -f "$XODUS_DIR/xodus-service" ]]; then
+    cp -f "$XODUS_DIR/xodus-service" "$XODUS_RES_DIR/xodus-service"
+    chmod +x "$XODUS_RES_DIR/xodus-service"
+  fi
+  if [[ -f "$XODUS_DIR/xodus-cli" ]]; then
+    cp -f "$XODUS_DIR/xodus-cli" "$XODUS_RES_DIR/xodus-cli"
+    chmod +x "$XODUS_RES_DIR/xodus-cli"
+  fi
+  echo "macrock-xodus" > "$XODUS_RES_DIR/.xgameruntime-flavor"
+fi
 
 echo "==> [3/5] 生成应用图标 (.icns)..."
 if [[ -f "$ICON_SRC" ]] && command -v sips >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1; then

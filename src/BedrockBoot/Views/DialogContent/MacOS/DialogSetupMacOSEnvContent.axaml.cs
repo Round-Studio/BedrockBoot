@@ -38,6 +38,7 @@ public partial class DialogSetupMacOSEnvContent : UserControl
         ("prefix", "Wine Prefix (win64)"),
         ("dxvk", "DXVK-macOS (D3D11)"),
         ("xgameruntime", "WineGDK Runtime (xgameruntime)"),
+        ("xodus", "Xodus 联机认证组件"),
         ("config", "注册表与图形配置")
     ];
 
@@ -237,17 +238,26 @@ public partial class DialogSetupMacOSEnvContent : UserControl
         SetRow("prefix", status.PrefixReady ? 100 : 0, status.PrefixReady ? "已就绪" : "未安装", status.PrefixReady);
         SetRow("dxvk", status.DxvkInstalled ? 100 : 0, status.DxvkInstalled ? "已就绪" : "未安装", status.DxvkInstalled);
         SetRow("xgameruntime", status.XGameRuntimeInstalled ? 100 : 0, status.XGameRuntimeInstalled ? "已就绪" : "未安装", status.XGameRuntimeInstalled);
+        SetRow("xodus", status.XodusInstalled ? 100 : 0, status.XodusInstalled ? "已就绪" : "未安装（推荐）", status.XodusInstalled);
         SetRow("config", status.ConfigReady ? 100 : 0, status.ConfigReady ? "已就绪" : "未安装", status.ConfigReady);
 
         var done = (status.WineInstalled ? 1 : 0)
                    + (status.PrefixReady ? 1 : 0)
                    + (status.DxvkInstalled ? 1 : 0)
                    + (status.XGameRuntimeInstalled ? 1 : 0)
+                   + (status.XodusInstalled ? 1 : 0)
                    + (status.ConfigReady ? 1 : 0);
-        _headerProgress.Value = done * 20;
+        var requiredMissing = (status.WineInstalled ? 0 : 1)
+                              + (status.PrefixReady ? 0 : 1)
+                              + (status.DxvkInstalled ? 0 : 1)
+                              + (status.XGameRuntimeInstalled ? 0 : 1)
+                              + (status.ConfigReady ? 0 : 1);
+        _headerProgress.Value = done * 100.0 / Steps.Length;
         _headerText.Text = status.IsReady
-            ? $"macOS Wine 环境已就绪（{status.WineBinaryPath}）"
-            : $"检测到 {5 - done} 项组件待配置，点击下方按钮一键安装。";
+            ? status.XodusInstalled
+                ? $"macOS Wine 环境与 Xodus 联机组件已就绪（{status.WineBinaryPath}）"
+                : $"macOS Wine 基础环境已就绪（建议安装 Xodus 联机组件）"
+            : $"检测到 {requiredMissing} 项必选组件待配置，点击下方按钮一键安装。";
 #else
         _headerText.Text = "此功能仅适用于 macOS。";
         _installBtn.IsEnabled = false;

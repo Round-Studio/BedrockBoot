@@ -17,6 +17,7 @@
  */
 
 using System.Diagnostics;
+using System.Net;
 
 namespace BedrockBoot.MacOS.Models.Runtime;
 
@@ -62,6 +63,16 @@ public static class MacOSWineInstaller
         File.Exists(XGameRuntimeFlavorPath) &&
         string.Equals(File.ReadAllText(XGameRuntimeFlavorPath).Trim(), "macrock-xodus",
             StringComparison.OrdinalIgnoreCase);
+
+    private static readonly HttpClient DownloadClient = new(new SocketsHttpHandler
+    {
+        AutomaticDecompression = DecompressionMethods.None,
+        AllowAutoRedirect = true,
+        PooledConnectionLifetime = TimeSpan.FromMinutes(10)
+    })
+    {
+        Timeout = Timeout.InfiniteTimeSpan
+    };
 
     private static readonly byte[] GdkGsVerOriginal = [0x81, 0xfb, 0x67, 0x18, 0x00, 0x00, 0x76, 0xca];
     private static readonly byte[] GdkGsVerPatched = [0x81, 0xfb, 0xff, 0x7f, 0x00, 0x00, 0x76, 0xca];
@@ -111,18 +122,22 @@ public static class MacOSWineInstaller
         // 1. Wine Staging 11.23
         if (forceReinstall || !status.WineInstalled)
         {
-            onProgress?.Invoke("wine", 10, "正在下载并解压 Wine Staging 11.23（流式解压）...");
+            onProgress?.Invoke("wine", 0, "连接中...");
             Directory.CreateDirectory(WineDir);
             var appPath = Path.Combine(WineDir, "Wine Staging.app");
             if (forceReinstall && Directory.Exists(appPath))
                 Directory.Delete(appPath, recursive: true);
 
-            var wineCmd =
-                $"curl -fSL {ShellQuote(WineStagingUrl)} | tar -xJf - -C {ShellQuote(WineDir)}";
-            await RunProcessAsync("/bin/sh", ["-c", wineCmd], token);
+            await DownloadAndExtractTarAsync(
+                WineStagingUrl,
+                ["-xJf", "-", "-C", WineDir],
+                "wine",
+                onProgress,
+                token);
 
             if (Directory.Exists(appPath))
             {
+                onProgress?.Invoke("wine", 99, "99% · 清理隔离标记...");
                 try
                 {
                     await RunProcessAsync("/usr/bin/xattr", ["-dr", "com.apple.quarantine", appPath], token,
@@ -168,16 +183,19 @@ public static class MacOSWineInstaller
         status = CheckStatus();
         if (forceReinstall || !status.DxvkInstalled)
         {
-            onProgress?.Invoke("dxvk", 20, "正在下载并安装 DXVK-macOS...");
+            onProgress?.Invoke("dxvk", 0, "连接中...");
             var tmpDxvk = Path.Combine(MacrockPaths.RootDir, "tmp_dxvk");
             try
             {
                 if (Directory.Exists(tmpDxvk)) Directory.Delete(tmpDxvk, recursive: true);
                 Directory.CreateDirectory(tmpDxvk);
 
-                var dxvkCmd =
-                    $"curl -fSL {ShellQuote(DxvkMacOsUrl)} | tar -xzf - -C {ShellQuote(tmpDxvk)}";
-                await RunProcessAsync("/bin/sh", ["-c", dxvkCmd], token);
+                await DownloadAndExtractTarAsync(
+                    DxvkMacOsUrl,
+                    ["-xzf", "-", "-C", tmpDxvk],
+                    "dxvk",
+                    onProgress,
+                    token);
 
                 var d3d11Src = FindFileInSubdir(tmpDxvk, "x64", "d3d11.dll")
                     ?? throw new FileNotFoundException("DXVK 压缩包中未找到 x64/d3d11.dll");
@@ -222,16 +240,19 @@ public static class MacOSWineInstaller
         status = CheckStatus();
         if (forceReinstall && !status.XodusInstalled || !status.XGameRuntimeInstalled)
         {
-            onProgress?.Invoke("xgameruntime", 10, "正在流式提取 WineGDK 运行时（约 822 MB 网络流量，不落盘整包）...");
+            onProgress?.Invoke("xgameruntime", 0, "连接中...");
             var tmpXgr = Path.Combine(MacrockPaths.RootDir, "tmp_xgr");
             try
             {
                 if (Directory.Exists(tmpXgr)) Directory.Delete(tmpXgr, recursive: true);
                 Directory.CreateDirectory(tmpXgr);
 
-                var xgrCmd =
-                    $"curl -fSL {ShellQuote(ProtonGdkXUserUrl)} | tar -xzf - -C {ShellQuote(tmpXgr)} '*xgameruntime*'";
-                await RunProcessAsync("/bin/sh", ["-c", xgrCmd], token);
+                await DownloadAndExtractTarAsync(
+                    ProtonGdkXUserUrl,
+                    ["-xzf", "-", "-C", tmpXgr, "*xgameruntime*"],
+                    "xgameruntime",
+                    onProgress,
+                    token);
 
                 var xgrDllSrc = FindFileInSubdir(tmpXgr, "x86_64-windows", "xgameruntime.dll")
                     ?? throw new FileNotFoundException("GDK-Proton-xuser 中未找到 x86_64-windows/xgameruntime.dll");
@@ -463,6 +484,116 @@ public static class MacOSWineInstaller
         }
         return null;
     }
+
+    private static async Task DownloadAndExtractTarAsync(
+        string url,
+        string[] tarArgs,
+        string stepKey,
+        Action<string, double, string>? onProgress,
+        CancellationToken token)
+    {
+        using var response = await DownloadClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+
+        var totalBytes = response.Content.Headers.ContentLength;
+        await using var netStream = await response.Content.ReadAsStreamAsync(token);
+
+        var psi = new ProcessStartInfo
+        {
+            FileName = "/usr/bin/tar",
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        foreach (var arg in tarArgs) psi.ArgumentList.Add(arg);
+
+        using var tarProc = Process.Start(psi)
+            ?? throw new InvalidOperationException("无法启动 /usr/bin/tar");
+
+        var outTask = tarProc.StandardOutput.ReadToEndAsync(token);
+        var errTask = tarProc.StandardError.ReadToEndAsync(token);
+
+        var buffer = new byte[128 * 1024];
+        long totalRead = 0;
+        long lastBytes = 0;
+        var sw = Stopwatch.StartNew();
+        long lastTickMs = 0;
+        double smoothedSpeed = 0;
+
+        try
+        {
+            var tarIn = tarProc.StandardInput.BaseStream;
+            while (true)
+            {
+                var read = await netStream.ReadAsync(buffer, token);
+                if (read == 0) break;
+
+                await tarIn.WriteAsync(buffer.AsMemory(0, read), token);
+                totalRead += read;
+
+                var nowMs = sw.ElapsedMilliseconds;
+                if (nowMs - lastTickMs >= 150)
+                {
+                    var dtSec = (nowMs - lastTickMs) / 1000.0;
+                    var instantSpeed = dtSec > 0 ? (totalRead - lastBytes) / dtSec : 0;
+                    smoothedSpeed = smoothedSpeed <= 0 ? instantSpeed : smoothedSpeed * 0.7 + instantSpeed * 0.3;
+                    lastBytes = totalRead;
+                    lastTickMs = nowMs;
+
+                    if (totalBytes is > 0)
+                    {
+                        var pct = Math.Clamp(totalRead * 98.0 / totalBytes.Value, 0, 98);
+                        onProgress?.Invoke(
+                            stepKey,
+                            pct,
+                            $"{pct:F0}% · {FormatSize(totalRead)}/{FormatSize(totalBytes.Value)} · {FormatSpeed(smoothedSpeed)}");
+                    }
+                    else
+                    {
+                        onProgress?.Invoke(
+                            stepKey,
+                            0,
+                            $"{FormatSize(totalRead)} · {FormatSpeed(smoothedSpeed)}");
+                    }
+                }
+            }
+
+            await tarIn.FlushAsync(token);
+            tarIn.Close();
+        }
+        catch
+        {
+            try
+            {
+                if (!tarProc.HasExited)
+                    tarProc.Kill(entireProcessTree: true);
+            }
+            catch
+            {
+                // ignore
+            }
+            throw;
+        }
+
+        onProgress?.Invoke(stepKey, 99, "99% · 正在完成解压...");
+        await tarProc.WaitForExitAsync(token);
+        var err = await errTask;
+        _ = await outTask;
+
+        if (tarProc.ExitCode != 0)
+            throw new InvalidOperationException($"tar 解压失败 (exit {tarProc.ExitCode}): {err.Trim()}");
+    }
+
+    private static string FormatSize(long bytes) =>
+        bytes >= 1024 * 1024
+            ? $"{bytes / (1024.0 * 1024.0):F1} MB"
+            : $"{bytes / 1024.0:F0} KB";
+
+    private static string FormatSpeed(double bytesPerSec) =>
+        bytesPerSec >= 1024 * 1024
+            ? $"{bytesPerSec / (1024.0 * 1024.0):F1} MB/s"
+            : $"{bytesPerSec / 1024.0:F0} KB/s";
 
     private static string ShellQuote(string value) =>
         "'" + value.Replace("'", "'\\''") + "'";

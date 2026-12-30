@@ -72,8 +72,8 @@ public partial class DialogSetupMacOSEnvContent : UserControl
         var root = new StackPanel
         {
             Spacing = 12,
-            MinWidth = 540,
-            MaxWidth = 600
+            MinWidth = 600,
+            MaxWidth = 680
         };
 
         // Top status header
@@ -126,7 +126,7 @@ public partial class DialogSetupMacOSEnvContent : UserControl
         {
             var row = new Grid
             {
-                ColumnDefinitions = new ColumnDefinitions("240,150,*"),
+                ColumnDefinitions = new ColumnDefinitions("210,140,*"),
                 ColumnSpacing = 12
             };
 
@@ -144,7 +144,7 @@ public partial class DialogSetupMacOSEnvContent : UserControl
                 Maximum = 100,
                 Value = 0,
                 MinWidth = 0,
-                Width = 150,
+                Width = 140,
                 HorizontalAlignment = HorizontalAlignment.Left,
                 ClipToBounds = true,
                 VerticalAlignment = VerticalAlignment.Center
@@ -275,7 +275,7 @@ public partial class DialogSetupMacOSEnvContent : UserControl
         _installBtn.IsEnabled = false;
         _reinstallBtn.IsEnabled = false;
         _headerRing.IsVisible = true;
-        _headerProgress.IsIndeterminate = true;
+        _headerProgress.IsIndeterminate = false;
         _headerText.Text = forceReinstall ? "正在强制重新安装 macOS Wine 环境..." : "正在一键配置 macOS Wine 环境...";
 
         if (forceReinstall)
@@ -301,12 +301,13 @@ public partial class DialogSetupMacOSEnvContent : UserControl
                         {
                             if (_progressBars.TryGetValue(key, out var bar))
                             {
-                                bar.IsIndeterminate = percent is > 0 and < 100;
-                                bar.Value = percent;
+                                bar.IsIndeterminate = false;
+                                bar.Value = Math.Clamp(percent, 0, 100);
                             }
                             if (_statusTexts.TryGetValue(key, out var txt))
                             {
                                 txt.Text = message;
+                                ToolTip.SetTip(txt, message);
                                 txt.Foreground = percent >= 100
                                     ? Brushes.LightGreen
                                     : Application.Current?.ActualThemeVariant.ToString() == "Light"

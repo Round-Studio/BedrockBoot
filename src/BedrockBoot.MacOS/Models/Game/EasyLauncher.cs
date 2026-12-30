@@ -263,6 +263,14 @@ public class EasyLauncher : ILauncher
         var overlayConfigDir = Path.Combine(overlayDir, "config");
         var overlayBbConfigDir = Path.Combine(overlayConfigDir, "BedrockBoot2");
         var gameBbConfig = Path.Combine(gameDir, "config", "BedrockBoot2", "config.json");
+
+        // Older versions symlinked overlay/config directly to the game instance's config directory.
+        // Unlink only the symlink so WineOverlayConfig.Sync can create a plain writable directory
+        // without touching the target directory or its player data.
+        var overlayConfigInfo = new DirectoryInfo(overlayConfigDir);
+        if (overlayConfigInfo.LinkTarget != null)
+            DeleteLinkOrEmpty(overlayConfigDir);
+
         WineOverlayConfig.Sync(gameBbConfig, overlayBbConfigDir);
 
         var cachedPreload = Path.Combine(

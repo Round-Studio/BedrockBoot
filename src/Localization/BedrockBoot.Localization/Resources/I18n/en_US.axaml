@@ -1599,6 +1599,8 @@
     <x:String x:Key="GameFolder.Notice.BoundDirectory">Linked directory: [{0}]</x:String>
     <x:String x:Key="GameFolder.Notice.DetectedGames">Games found: {0}</x:String>
     <x:String x:Key="GameFolder.Notice.Duplicate">This directory has already been added.</x:String>
+    <x:String x:Key="GameFolder.Scan.MacAccessDenied">Allow BedrockBoot access in System Settings → Privacy &amp; Security → Files and Folders.</x:String>
+    <x:String x:Key="GameFolder.Scan.Missing">Game folder not found. Check its path or add it again.</x:String>
     <x:String x:Key="GameFolder.Notice.BoundScanFailed">Directory [{0}] was linked, but its games could not be read.</x:String>
     <x:String x:Key="Setup.Import.Current.Header">Use the launcher’s directory</x:String>
     <x:String x:Key="Setup.Import.Current.Description">Use the folder containing BedrockBoot as an instance directory.</x:String>

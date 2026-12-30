@@ -250,14 +250,12 @@
 
                     <StackPanel VerticalAlignment="Center"
                                 Margin="0,-2,0,2">
-                        <TextBlock Text="{DynamicResource MainPage.NoGame.Title}"
-                                   HorizontalAlignment="Left"
-                                   FontSize="18">
-                        </TextBlock>
+                        <TextBlock Name="NoGameTitle" Text="{DynamicResource MainPage.NoGame.Title}"
+                                   HorizontalAlignment="Left" FontSize="18" />
                         <TextBlock Name="EmptyInstallHint" Text="{DynamicResource QuickInstall.Hint}"
                                    HorizontalAlignment="Left" FontSize="9" />
-                        <TextBlock Name="UnavailableFolderHint" Text="{DynamicResource MainPage.Status.LoadFailed}"
-                                   HorizontalAlignment="Left" FontSize="9" />
+                        <TextBlock Name="UnavailableFolderHint" MaxWidth="176" TextWrapping="Wrap"
+                                   HorizontalAlignment="Left" FontSize="10" />
                         <TextBlock Name="EmptyFolderHint" Text="{DynamicResource MainPage.Status.NoFolder}"
                                    HorizontalAlignment="Left"
                                    FontSize="9">

@@ -65,7 +65,7 @@ public sealed class IntegrationPackTests : IDisposable
     private VersionConfig Instance(string name = "src") => new()
     {
         VersionPath = PathIn(name), Info = new() { Version = "1.26.6002.0", VersionName = name, BuildType = MinecraftBuildTypeVersion.GDK },
-        Config = new() { IsolatedConfig = new() { IsolatedType = ConfigType.Instance }, OtherCommand = "private-arg", IsConsole = true }
+        Config = new() { IsVersionIsolated = true, IsolatedConfig = new() { IsolatedType = ConfigType.Instance }, OtherCommand = "private-arg", IsConsole = true }
     };
 
     private IntegrationExport Export(bool terms = false) => new(new PackInfo

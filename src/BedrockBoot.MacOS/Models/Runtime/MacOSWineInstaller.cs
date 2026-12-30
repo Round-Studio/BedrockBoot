@@ -17,6 +17,7 @@
  */
 
 using System.Diagnostics;
+using System.IO.Compression;
 using BedrockBoot.Core.Models.Download;
 using BedrockBoot.Standard.Entity.Progress;
 
@@ -42,6 +43,9 @@ public static class MacOSWineInstaller
 
     public const string DxvkMacOsUrl =
         "https://github.com/Gcenx/DXVK-macOS/releases/download/v1.10.3-20230507/dxvk-macOS-async-v1.10.3-20230507.tar.gz";
+
+    public const string XodusBundleUrl =
+        "https://github.com/Round-Studio/BedrockBoot.Mac/releases/download/xodus-v1.0.0/xodus-macos-v1.0.0.zip";
 
     public const string ProtonGdkXUserUrl =
         "https://github.com/RoundMCDev/ProtonGDK-Release/releases/download/Release10-32/GDK-Proton-xuser.tar.gz";
@@ -208,19 +212,22 @@ public static class MacOSWineInstaller
             onProgress?.Invoke("dxvk", 100, "已就绪");
         }
 
-        // 4. WineGDK Runtime (prefer bundled Xodus + TCP xgameruntime.dll)
+        // 4. WineGDK Runtime (prefer local bundle, otherwise auto-download Xodus Release)
         status = CheckStatus();
         if (forceReinstall || !status.XodusInstalled)
         {
-            onProgress?.Invoke("xodus", 20, "正在检查内置 Xodus 联机认证组件...");
+            onProgress?.Invoke("xodus", 5, "正在检查本地 Xodus 联机认证组件...");
             if (await XodusServiceManager.TryInstallFromBundleAsync(token))
             {
                 onProgress?.Invoke("xgameruntime", 100, "已就绪（macrock-xodus）");
-                onProgress?.Invoke("xodus", 100, "已完成（已从内置包安装）");
+                onProgress?.Invoke("xodus", 100, "已完成（已从本地包安装）");
             }
             else
             {
-                onProgress?.Invoke("xodus", 100, "未内置（可后续导入 xodus 组件包）");
+                onProgress?.Invoke("xodus", 0, "连接中...");
+                await DownloadAndInstallXodusAsync(onProgress, token);
+                onProgress?.Invoke("xgameruntime", 100, "已就绪（macrock-xodus）");
+                onProgress?.Invoke("xodus", 100, "已完成");
             }
         }
         else
@@ -476,6 +483,31 @@ public static class MacOSWineInstaller
         return null;
     }
 
+    private static async Task DownloadAndInstallXodusAsync(
+        Action<string, double, string>? onProgress,
+        CancellationToken token)
+    {
+        Directory.CreateDirectory(MacrockPaths.RootDir);
+        var zipPath = Path.Combine(MacrockPaths.RootDir, $".tmp-xodus-{Guid.NewGuid():N}.zip");
+        var extractDir = Path.Combine(MacrockPaths.RootDir, $".tmp-xodus-extract-{Guid.NewGuid():N}");
+        try
+        {
+            await DownloadWithProgressAsync(XodusBundleUrl, zipPath, "xodus", onProgress, token);
+            onProgress?.Invoke("xodus", 92, "92% · 正在解压安装...");
+            ZipFile.ExtractToDirectory(zipPath, extractDir, overwriteFiles: true);
+            await XodusServiceManager.InstallFromDirectoryAsync(extractDir, token);
+        }
+        finally
+        {
+            if (File.Exists(zipPath))
+            {
+                try { File.Delete(zipPath); }
+                catch { /* ignore */ }
+            }
+            TryDeleteDirectory(extractDir);
+        }
+    }
+
     private static async Task DownloadAndExtractTarAsync(
         string url,
         string[] tarArgs,
@@ -485,61 +517,9 @@ public static class MacOSWineInstaller
     {
         Directory.CreateDirectory(MacrockPaths.RootDir);
         var archivePath = Path.Combine(MacrockPaths.RootDir, $".tmp-{stepKey}-{Guid.NewGuid():N}.archive");
-        var sw = Stopwatch.StartNew();
-        long lastTickMs = 0;
-        long lastBytes = 0;
-        double smoothedSpeed = 0;
-
         try
         {
-            var downloader = new GithubFilesDownloader(maxConcurrency: 4);
-            var progress = new Progress<DownloadProgress>(p =>
-            {
-                var nowMs = sw.ElapsedMilliseconds;
-                if (p.TotalBytes > 0)
-                {
-                    if (nowMs - lastTickMs < 150 && p.DownloadedBytes < p.TotalBytes)
-                        return;
-
-                    // MultiThreadDownloader/SingleThreadDownloader may leave BytesPerSecond as 0.
-                    var speed = p.BytesPerSecond;
-                    if (speed <= 0)
-                    {
-                        var dtSec = (nowMs - lastTickMs) / 1000.0;
-                        if (dtSec > 0 && p.DownloadedBytes >= lastBytes)
-                        {
-                            var instant = (p.DownloadedBytes - lastBytes) / dtSec;
-                            smoothedSpeed = smoothedSpeed <= 0 ? instant : smoothedSpeed * 0.65 + instant * 0.35;
-                        }
-                        speed = smoothedSpeed;
-                    }
-                    else
-                    {
-                        smoothedSpeed = speed;
-                    }
-
-                    lastBytes = p.DownloadedBytes;
-                    lastTickMs = nowMs;
-
-                    var pct = Math.Clamp(p.DownloadedBytes * 90.0 / p.TotalBytes, 0, 90);
-                    onProgress?.Invoke(
-                        stepKey,
-                        pct,
-                        $"{pct:F0}% · {FormatSize(p.DownloadedBytes)}/{FormatSize(p.TotalBytes)} · {FormatSpeed(speed)}");
-                }
-                else if (!string.IsNullOrWhiteSpace(p.Message))
-                {
-                    onProgress?.Invoke(stepKey, 0, p.Message);
-                }
-            });
-
-            var ok = await downloader.DownloadAsync(url, archivePath, progress, token);
-            if (!ok)
-            {
-                token.ThrowIfCancellationRequested();
-                throw new IOException($"下载失败：{url}");
-            }
-
+            await DownloadWithProgressAsync(url, archivePath, stepKey, onProgress, token);
             onProgress?.Invoke(stepKey, 92, "92% · 正在解压...");
             var resolvedArgs = tarArgs.Select(a => a == "-" ? archivePath : a).ToArray();
             await RunProcessAsync("/usr/bin/tar", resolvedArgs, token);
@@ -551,6 +531,67 @@ public static class MacOSWineInstaller
                 try { File.Delete(archivePath); }
                 catch { /* ignore */ }
             }
+        }
+    }
+
+    private static async Task DownloadWithProgressAsync(
+        string url,
+        string savePath,
+        string stepKey,
+        Action<string, double, string>? onProgress,
+        CancellationToken token)
+    {
+        var sw = Stopwatch.StartNew();
+        long lastTickMs = 0;
+        long lastBytes = 0;
+        double smoothedSpeed = 0;
+
+        var downloader = new GithubFilesDownloader(maxConcurrency: 4);
+        var progress = new Progress<DownloadProgress>(p =>
+        {
+            var nowMs = sw.ElapsedMilliseconds;
+            if (p.TotalBytes > 0)
+            {
+                if (nowMs - lastTickMs < 150 && p.DownloadedBytes < p.TotalBytes)
+                    return;
+
+                // MultiThreadDownloader/SingleThreadDownloader may leave BytesPerSecond as 0.
+                var speed = p.BytesPerSecond;
+                if (speed <= 0)
+                {
+                    var dtSec = (nowMs - lastTickMs) / 1000.0;
+                    if (dtSec > 0 && p.DownloadedBytes >= lastBytes)
+                    {
+                        var instant = (p.DownloadedBytes - lastBytes) / dtSec;
+                        smoothedSpeed = smoothedSpeed <= 0 ? instant : smoothedSpeed * 0.65 + instant * 0.35;
+                    }
+                    speed = smoothedSpeed;
+                }
+                else
+                {
+                    smoothedSpeed = speed;
+                }
+
+                lastBytes = p.DownloadedBytes;
+                lastTickMs = nowMs;
+
+                var pct = Math.Clamp(p.DownloadedBytes * 90.0 / p.TotalBytes, 0, 90);
+                onProgress?.Invoke(
+                    stepKey,
+                    pct,
+                    $"{pct:F0}% · {FormatSize(p.DownloadedBytes)}/{FormatSize(p.TotalBytes)} · {FormatSpeed(speed)}");
+            }
+            else if (!string.IsNullOrWhiteSpace(p.Message))
+            {
+                onProgress?.Invoke(stepKey, 0, p.Message);
+            }
+        });
+
+        var ok = await downloader.DownloadAsync(url, savePath, progress, token);
+        if (!ok)
+        {
+            token.ThrowIfCancellationRequested();
+            throw new IOException($"下载失败：{url}");
         }
     }
 

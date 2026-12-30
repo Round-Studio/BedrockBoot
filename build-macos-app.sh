@@ -140,6 +140,8 @@ if [[ -n "$XODUS_DIR" && -d "$XODUS_DIR" && -f "$XODUS_DIR/xgameruntime.dll" ]];
     chmod +x "$XODUS_RES_DIR/xodus-cli"
   fi
   echo "macrock-xodus" > "$XODUS_RES_DIR/.xgameruntime-flavor"
+else
+  echo "[INFO] 未检测到本地 Xodus 组件目录（可用 --xodus-dir 指定离线嵌入）；运行时将在「一键配置 macOS Wine 环境」中自动从 Release 下载。"
 fi
 
 echo "==> [3/5] 生成应用图标 (.icns)..."
@@ -203,14 +205,82 @@ fi
 echo "[INFO] 已生成: $APP_BUNDLE"
 
 if [[ "$MAKE_DMG" -eq 1 ]]; then
+  echo "==> [DMG] 生成美化拖拽安装镜像..."
   DMG_STAGE="$TMP_DIR/dmg_stage"
+  DMG_RW="$TMP_DIR/${APP_NAME}-rw.dmg"
   DMG_PATH="$OUTPUT_DIR/${APP_NAME}-${VERSION}-${RID}.dmg"
+  DMG_BG="$ROOT_DIR/assets/dmg-background.png"
+  MOUNT_DIR="/Volumes/${APP_NAME}"
+
   mkdir -p "$DMG_STAGE"
   cp -R "$APP_BUNDLE" "$DMG_STAGE/"
   ln -s /Applications "$DMG_STAGE/Applications"
-  rm -f "$DMG_PATH"
-  hdiutil create -volname "$APP_NAME" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG_PATH"
-  echo "[INFO] 已生成 DMG: $DMG_PATH"
+
+  if [[ -f "$DMG_BG" ]]; then
+    mkdir -p "$DMG_STAGE/.background"
+    cp "$DMG_BG" "$DMG_STAGE/.background/background.png"
+  fi
+
+  if [[ -f "$RESOURCES_DIR/AppIcon.icns" ]]; then
+    cp "$RESOURCES_DIR/AppIcon.icns" "$DMG_STAGE/.VolumeIcon.icns"
+  fi
+
+  rm -f "$DMG_RW" "$DMG_PATH"
+
+  # 尝试先卸载同名残留挂载卷
+  if [[ -d "$MOUNT_DIR" ]]; then
+    hdiutil detach "$MOUNT_DIR" -force >/dev/null 2>&1 || true
+  fi
+
+  hdiutil create -volname "$APP_NAME" -srcfolder "$DMG_STAGE" -ov -format UDRW -fs HFS+ "$DMG_RW" >/dev/null
+
+  ATTACH_OUT="$(hdiutil attach -readwrite -noverify -noautoopen "$DMG_RW")"
+  DEVICE="$(echo "$ATTACH_OUT" | awk '/\/Volumes\// {print $1; exit}')"
+  VOL_PATH="$(echo "$ATTACH_OUT" | awk '/\/Volumes\// {for(i=3;i<=NF;i++) printf "%s%s", $i, (i==NF?"":" "); exit}')"
+
+  if [[ -n "$VOL_PATH" && -d "$VOL_PATH" ]]; then
+    if command -v SetFile >/dev/null 2>&1 && [[ -f "$VOL_PATH/.VolumeIcon.icns" ]]; then
+      SetFile -a C "$VOL_PATH" >/dev/null 2>&1 || true
+    fi
+    if [[ -d "$VOL_PATH/.background" ]] && command -v chflags >/dev/null 2>&1; then
+      chflags hidden "$VOL_PATH/.background" >/dev/null 2>&1 || true
+    fi
+
+    # 通过 Finder AppleScript 固定窗口大小、背景图与图标位置（无 GUI 的 CI 环境自动跳过）
+    if command -v osascript >/dev/null 2>&1; then
+      osascript <<EOF >/dev/null 2>&1 || echo "[WARNING] 跳过 Finder 窗口布局设置（可能处于无图形界面环境）。"
+tell application "Finder"
+  tell disk "$(basename "$VOL_PATH")"
+    open
+    set current view of container window to icon view
+    set toolbar visible of container window to false
+    set statusbar visible of container window to false
+    set the bounds of container window to {200, 120, 860, 520}
+    set viewOptions to the icon view options of container window
+    set arrangement of viewOptions to not arranged
+    set icon size of viewOptions to 104
+    set text size of viewOptions to 13
+    try
+      set background picture of viewOptions to file ".background:background.png"
+    end try
+    set position of item "${APP_NAME}.app" of container window to {170, 196}
+    set position of item "Applications" of container window to {490, 196}
+    close
+    open
+    update without registering applications
+    delay 1
+    close
+  end tell
+end tell
+EOF
+    fi
+
+    sync
+    hdiutil detach "$DEVICE" >/dev/null 2>&1 || hdiutil detach "$VOL_PATH" -force >/dev/null 2>&1 || true
+  fi
+
+  hdiutil convert "$DMG_RW" -format UDZO -imagekey zlib-level=9 -o "$DMG_PATH" >/dev/null
+  echo "[INFO] 已生成美化 DMG: $DMG_PATH"
 fi
 
 echo "[INFO] 完成！"

@@ -362,6 +362,34 @@ public class EasyLauncher : ILauncher
 
         WineOverlayConfig.Sync(gameBbConfig, overlayBbConfigDir);
 
+        // Always share the instance's real isolation/ directory so options.txt, language,
+        // controls, resource packs, and worlds persist across overlay resets/migrations.
+        var gameIsolationDir = Path.Combine(gameDir, "config", "BedrockBoot2", "isolation");
+        var overlayIsolationDir = Path.Combine(overlayBbConfigDir, "isolation");
+        if (Directory.Exists(gameIsolationDir))
+        {
+            var isoInfo = new DirectoryInfo(overlayIsolationDir);
+            if (isoInfo.LinkTarget != null)
+            {
+                if (!string.Equals(isoInfo.LinkTarget, gameIsolationDir, StringComparison.Ordinal))
+                {
+                    DeleteLinkOrEmpty(overlayIsolationDir);
+                    Directory.CreateSymbolicLink(overlayIsolationDir, gameIsolationDir);
+                }
+            }
+            else if (!isoInfo.Exists)
+            {
+                Directory.CreateSymbolicLink(overlayIsolationDir, gameIsolationDir);
+            }
+            else if (!Directory.EnumerateFileSystemEntries(overlayIsolationDir).Any())
+            {
+                // WineOverlayConfig.Sync creates an empty isolation/ dir before we get here;
+                // replace it with a link to the real instance isolation/ data.
+                Directory.Delete(overlayIsolationDir, recursive: false);
+                Directory.CreateSymbolicLink(overlayIsolationDir, gameIsolationDir);
+            }
+        }
+
         var cachedPreload = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "RoundStudio", "BedrockBoot2", "BedrockBoot.PreLoad", "PreLoad.NET.dll");

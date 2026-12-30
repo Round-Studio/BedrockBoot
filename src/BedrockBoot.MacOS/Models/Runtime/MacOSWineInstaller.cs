@@ -17,7 +17,8 @@
  */
 
 using System.Diagnostics;
-using System.Net;
+using BedrockBoot.Core.Models.Download;
+using BedrockBoot.Standard.Entity.Progress;
 
 namespace BedrockBoot.MacOS.Models.Runtime;
 
@@ -63,16 +64,6 @@ public static class MacOSWineInstaller
         File.Exists(XGameRuntimeFlavorPath) &&
         string.Equals(File.ReadAllText(XGameRuntimeFlavorPath).Trim(), "macrock-xodus",
             StringComparison.OrdinalIgnoreCase);
-
-    private static readonly HttpClient DownloadClient = new(new SocketsHttpHandler
-    {
-        AutomaticDecompression = DecompressionMethods.None,
-        AllowAutoRedirect = true,
-        PooledConnectionLifetime = TimeSpan.FromMinutes(10)
-    })
-    {
-        Timeout = Timeout.InfiniteTimeSpan
-    };
 
     private static readonly byte[] GdkGsVerOriginal = [0x81, 0xfb, 0x67, 0x18, 0x00, 0x00, 0x76, 0xca];
     private static readonly byte[] GdkGsVerPatched = [0x81, 0xfb, 0xff, 0x7f, 0x00, 0x00, 0x76, 0xca];
@@ -492,97 +483,53 @@ public static class MacOSWineInstaller
         Action<string, double, string>? onProgress,
         CancellationToken token)
     {
-        using var response = await DownloadClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
-        response.EnsureSuccessStatusCode();
-
-        var totalBytes = response.Content.Headers.ContentLength;
-        await using var netStream = await response.Content.ReadAsStreamAsync(token);
-
-        var psi = new ProcessStartInfo
-        {
-            FileName = "/usr/bin/tar",
-            UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
-        };
-        foreach (var arg in tarArgs) psi.ArgumentList.Add(arg);
-
-        using var tarProc = Process.Start(psi)
-            ?? throw new InvalidOperationException("无法启动 /usr/bin/tar");
-
-        var outTask = tarProc.StandardOutput.ReadToEndAsync(token);
-        var errTask = tarProc.StandardError.ReadToEndAsync(token);
-
-        var buffer = new byte[128 * 1024];
-        long totalRead = 0;
-        long lastBytes = 0;
+        Directory.CreateDirectory(MacrockPaths.RootDir);
+        var archivePath = Path.Combine(MacrockPaths.RootDir, $".tmp-{stepKey}-{Guid.NewGuid():N}.archive");
         var sw = Stopwatch.StartNew();
-        long lastTickMs = 0;
-        double smoothedSpeed = 0;
+        long lastTickMs = -150;
 
         try
         {
-            var tarIn = tarProc.StandardInput.BaseStream;
-            while (true)
+            var downloader = new GithubFilesDownloader(maxConcurrency: 4);
+            var progress = new Progress<DownloadProgress>(p =>
             {
-                var read = await netStream.ReadAsync(buffer, token);
-                if (read == 0) break;
-
-                await tarIn.WriteAsync(buffer.AsMemory(0, read), token);
-                totalRead += read;
-
                 var nowMs = sw.ElapsedMilliseconds;
-                if (nowMs - lastTickMs >= 150)
+                if (p.TotalBytes > 0)
                 {
-                    var dtSec = (nowMs - lastTickMs) / 1000.0;
-                    var instantSpeed = dtSec > 0 ? (totalRead - lastBytes) / dtSec : 0;
-                    smoothedSpeed = smoothedSpeed <= 0 ? instantSpeed : smoothedSpeed * 0.7 + instantSpeed * 0.3;
-                    lastBytes = totalRead;
+                    if (nowMs - lastTickMs < 150 && p.DownloadedBytes < p.TotalBytes)
+                        return;
                     lastTickMs = nowMs;
-
-                    if (totalBytes is > 0)
-                    {
-                        var pct = Math.Clamp(totalRead * 98.0 / totalBytes.Value, 0, 98);
-                        onProgress?.Invoke(
-                            stepKey,
-                            pct,
-                            $"{pct:F0}% · {FormatSize(totalRead)}/{FormatSize(totalBytes.Value)} · {FormatSpeed(smoothedSpeed)}");
-                    }
-                    else
-                    {
-                        onProgress?.Invoke(
-                            stepKey,
-                            0,
-                            $"{FormatSize(totalRead)} · {FormatSpeed(smoothedSpeed)}");
-                    }
+                    var pct = Math.Clamp(p.DownloadedBytes * 90.0 / p.TotalBytes, 0, 90);
+                    onProgress?.Invoke(
+                        stepKey,
+                        pct,
+                        $"{pct:F0}% · {FormatSize(p.DownloadedBytes)}/{FormatSize(p.TotalBytes)} · {FormatSpeed(p.BytesPerSecond)}");
                 }
+                else if (!string.IsNullOrWhiteSpace(p.Message))
+                {
+                    onProgress?.Invoke(stepKey, 0, p.Message);
+                }
+            });
+
+            var ok = await downloader.DownloadAsync(url, archivePath, progress, token);
+            if (!ok)
+            {
+                token.ThrowIfCancellationRequested();
+                throw new IOException($"下载失败：{url}");
             }
 
-            await tarIn.FlushAsync(token);
-            tarIn.Close();
+            onProgress?.Invoke(stepKey, 92, "92% · 正在解压...");
+            var resolvedArgs = tarArgs.Select(a => a == "-" ? archivePath : a).ToArray();
+            await RunProcessAsync("/usr/bin/tar", resolvedArgs, token);
         }
-        catch
+        finally
         {
-            try
+            if (File.Exists(archivePath))
             {
-                if (!tarProc.HasExited)
-                    tarProc.Kill(entireProcessTree: true);
+                try { File.Delete(archivePath); }
+                catch { /* ignore */ }
             }
-            catch
-            {
-                // ignore
-            }
-            throw;
         }
-
-        onProgress?.Invoke(stepKey, 99, "99% · 正在完成解压...");
-        await tarProc.WaitForExitAsync(token);
-        var err = await errTask;
-        _ = await outTask;
-
-        if (tarProc.ExitCode != 0)
-            throw new InvalidOperationException($"tar 解压失败 (exit {tarProc.ExitCode}): {err.Trim()}");
     }
 
     private static string FormatSize(long bytes) =>
@@ -594,9 +541,6 @@ public static class MacOSWineInstaller
         bytesPerSec >= 1024 * 1024
             ? $"{bytesPerSec / (1024.0 * 1024.0):F1} MB/s"
             : $"{bytesPerSec / 1024.0:F0} KB/s";
-
-    private static string ShellQuote(string value) =>
-        "'" + value.Replace("'", "'\\''") + "'";
 
     private static void TryDeleteDirectory(string path)
     {

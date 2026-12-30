@@ -61,7 +61,7 @@
 |Ubuntu 系发行版|x64|✅ 完整支持|
 |Arch Linux 或其他发行版|x64|⚠️ 非主力支持|
 
-## MacOS
+## macOS
 
 - *计划中*
 

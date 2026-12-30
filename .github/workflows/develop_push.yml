@@ -18,7 +18,7 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-          token: ${{ secrets.ROUNDSTUDIOBOT_TOKEN }}
+          token: ${{ secrets.ROUNDSTUDIOBOT_TOKEN || github.token }}
 
       - name: Run license header script
         shell: pwsh

@@ -258,7 +258,10 @@ public class EasyLauncher : ILauncher
     {
         var rawName = Path.GetFileName(gameDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         var overlayDir = Path.Combine(MacrockPaths.RootDir, $"game_overlay_{SanitizeName(rawName)}");
-        Directory.CreateDirectory(overlayDir);
+        var overlayConfigDir = Path.Combine(overlayDir, "config");
+        var overlayBbConfigDir = Path.Combine(overlayConfigDir, "BedrockBoot2");
+        var gameBbConfig = Path.Combine(gameDir, "config", "BedrockBoot2", "config.json");
+        WineOverlayConfig.Sync(gameBbConfig, overlayBbConfigDir);
 
         var cachedPreload = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -306,20 +309,11 @@ public class EasyLauncher : ILauncher
             CopyWritableIfNewer(preloadSource, overlayPreload);
         }
 
-        // Ensure writable config/ and .launcher.info exist for PreLoad.NET.dll
-        var overlayConfigDir = Path.Combine(overlayDir, "config");
-        var overlayBbConfigDir = Path.Combine(overlayConfigDir, "BedrockBoot2");
-        Directory.CreateDirectory(overlayBbConfigDir);
+        // Ensure .launcher.info exists for PreLoad.NET.dll
         var launcherInfoPath = Path.Combine(overlayConfigDir, ".launcher.info");
         if (!File.Exists(launcherInfoPath))
             File.WriteAllText(launcherInfoPath, "BedrockBoot");
 
-        var gameBbConfig = Path.Combine(gameDir, "config", "BedrockBoot2", "config.json");
-        var overlayBbConfig = Path.Combine(overlayBbConfigDir, "config.json");
-        if (!File.Exists(overlayBbConfig) && File.Exists(gameBbConfig))
-            File.Copy(gameBbConfig, overlayBbConfig, overwrite: false);
-
-        EnsureIsolationFolderConfig(overlayBbConfig, overlayBbConfigDir);
         SyncPreLoadMods(overlayDir, overlayBbConfigDir, gameDir);
 
         // Patch the overlay copy of Minecraft.Windows.exe to import PreLoad.NET.dll (never modifies the original exe)
@@ -330,42 +324,6 @@ public class EasyLauncher : ILauncher
         }
 
         return overlayDir;
-    }
-
-    private static void EnsureIsolationFolderConfig(string configPath, string overlayBbConfigDir)
-    {
-        Directory.CreateDirectory(Path.Combine(overlayBbConfigDir, "isolation"));
-        if (!File.Exists(configPath))
-            return;
-
-        try
-        {
-            var root = JsonNode.Parse(File.ReadAllText(configPath));
-            if (root?["config"] is not JsonObject cfg)
-                return;
-
-            if (cfg["isVersionIsolated"]?.GetValue<bool>() != true)
-                return;
-
-            if (cfg["isolatedConfig"] is not JsonObject iso)
-            {
-                iso = new JsonObject();
-                cfg["isolatedConfig"] = iso;
-            }
-
-            if (string.IsNullOrWhiteSpace(iso["isolatedFolderStr"]?.GetValue<string>()))
-            {
-                iso["isolatedFolderStr"] = @"G:\config\BedrockBoot2\isolation";
-                File.WriteAllText(configPath, root.ToJsonString(new System.Text.Json.JsonSerializerOptions
-                {
-                    WriteIndented = true
-                }));
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[wine] 更新 isolation 配置失败: {ex.Message}");
-        }
     }
 
     private static void SyncPreLoadMods(string overlayDir, string overlayBbConfigDir, string gameDir)

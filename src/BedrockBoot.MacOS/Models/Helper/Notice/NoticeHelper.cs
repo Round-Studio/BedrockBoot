@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using System.Diagnostics;
 using BedrockBoot.Standard.Interface.Platform;
 
 namespace BedrockBoot.MacOS.Models.Helper.Notice;
@@ -24,8 +25,33 @@ public class NoticeHelper : INoticeService
 {
     public static void SentNotice(string title, string message)
     {
-        Console.WriteLine($@"[macOS Notice] {title}: {message}");
+        try
+        {
+            var script = $"display notification \"{EscapeAppleScript(message)}\" with title \"{EscapeAppleScript(title)}\"";
+            var psi = new ProcessStartInfo
+            {
+                FileName = "/usr/bin/osascript",
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            psi.ArgumentList.Add("-e");
+            psi.ArgumentList.Add(script);
+            using var proc = Process.Start(psi);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"[macOS Notice] {title}: {message} (fallback: {ex.Message})");
+        }
     }
+
+    private static string EscapeAppleScript(string text) =>
+        (text ?? string.Empty)
+            .Replace("\\", "\\\\")
+            .Replace("\"", "\\\"")
+            .Replace("\r", " ")
+            .Replace("\n", " ");
 
     void INoticeService.SentNotice(string title, string message) => SentNotice(title, message);
 }

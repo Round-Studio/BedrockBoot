@@ -90,7 +90,7 @@ public class MinecraftSearch : ISearch
             };
             var allVersions = VersionHelper.GetVersions()
                 .Where(x => selectedType == null || x.Type == selectedType)
-#if LINUX
+#if LINUX || OSX
                     .Where(x => x.BuildType == MinecraftBuildTypeVersion.GDK)
 #endif
                 .ToList();

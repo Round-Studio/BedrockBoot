@@ -83,6 +83,7 @@ public class EasyLauncher : ILauncher
             RedirectStandardError = true
         };
         psi.ArgumentList.Add(winExe);
+        AppendOtherCommandArgs(psi, VersionInfo.Config?.OtherCommand);
 
         MacrockEngineManager.ApplyGraphicsEnvironment(
             psi,
@@ -214,6 +215,7 @@ public class EasyLauncher : ILauncher
             RedirectStandardError = true
         };
         psi.ArgumentList.Add(winExe);
+        AppendOtherCommandArgs(psi, VersionInfo.Config?.OtherCommand);
         psi.Environment["WINEPREFIX"] = MacrockPaths.PrefixDir;
         psi.Environment["WINEARCH"] = "win64";
         psi.Environment["WINEDEBUG"] = "-all";
@@ -295,6 +297,52 @@ public class EasyLauncher : ILauncher
         {
             Console.WriteLine($"[wine] 保存游玩时间失败: {ex.Message}");
         }
+    }
+
+    private static void AppendOtherCommandArgs(ProcessStartInfo psi, string? rawArgs)
+    {
+        if (string.IsNullOrWhiteSpace(rawArgs)) return;
+        foreach (var arg in SplitCommandLine(rawArgs))
+            psi.ArgumentList.Add(arg);
+    }
+
+    private static IEnumerable<string> SplitCommandLine(string commandLine)
+    {
+        var current = new System.Text.StringBuilder();
+        var inQuotes = false;
+        char quoteChar = '\0';
+
+        for (var i = 0; i < commandLine.Length; i++)
+        {
+            var c = commandLine[i];
+            if (inQuotes)
+            {
+                if (c == quoteChar)
+                    inQuotes = false;
+                else
+                    current.Append(c);
+            }
+            else if (c is '"' or '\'')
+            {
+                inQuotes = true;
+                quoteChar = c;
+            }
+            else if (char.IsWhiteSpace(c))
+            {
+                if (current.Length > 0)
+                {
+                    yield return current.ToString();
+                    current.Clear();
+                }
+            }
+            else
+            {
+                current.Append(c);
+            }
+        }
+
+        if (current.Length > 0)
+            yield return current.ToString();
     }
 
     private static string PrepareWritableOverlay(string gameDir)

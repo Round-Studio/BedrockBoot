@@ -486,7 +486,9 @@ public static class MacOSWineInstaller
         Directory.CreateDirectory(MacrockPaths.RootDir);
         var archivePath = Path.Combine(MacrockPaths.RootDir, $".tmp-{stepKey}-{Guid.NewGuid():N}.archive");
         var sw = Stopwatch.StartNew();
-        long lastTickMs = -150;
+        long lastTickMs = 0;
+        long lastBytes = 0;
+        double smoothedSpeed = 0;
 
         try
         {
@@ -498,12 +500,32 @@ public static class MacOSWineInstaller
                 {
                     if (nowMs - lastTickMs < 150 && p.DownloadedBytes < p.TotalBytes)
                         return;
+
+                    // MultiThreadDownloader/SingleThreadDownloader may leave BytesPerSecond as 0.
+                    var speed = p.BytesPerSecond;
+                    if (speed <= 0)
+                    {
+                        var dtSec = (nowMs - lastTickMs) / 1000.0;
+                        if (dtSec > 0 && p.DownloadedBytes >= lastBytes)
+                        {
+                            var instant = (p.DownloadedBytes - lastBytes) / dtSec;
+                            smoothedSpeed = smoothedSpeed <= 0 ? instant : smoothedSpeed * 0.65 + instant * 0.35;
+                        }
+                        speed = smoothedSpeed;
+                    }
+                    else
+                    {
+                        smoothedSpeed = speed;
+                    }
+
+                    lastBytes = p.DownloadedBytes;
                     lastTickMs = nowMs;
+
                     var pct = Math.Clamp(p.DownloadedBytes * 90.0 / p.TotalBytes, 0, 90);
                     onProgress?.Invoke(
                         stepKey,
                         pct,
-                        $"{pct:F0}% · {FormatSize(p.DownloadedBytes)}/{FormatSize(p.TotalBytes)} · {FormatSpeed(p.BytesPerSecond)}");
+                        $"{pct:F0}% · {FormatSize(p.DownloadedBytes)}/{FormatSize(p.TotalBytes)} · {FormatSpeed(speed)}");
                 }
                 else if (!string.IsNullOrWhiteSpace(p.Message))
                 {

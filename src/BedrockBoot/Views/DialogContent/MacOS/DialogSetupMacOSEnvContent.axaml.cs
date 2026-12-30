@@ -18,15 +18,15 @@
 
 using System;
 using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
+#if OSX
+using BedrockBoot.Views.TaskItem.MacOS;
+#endif
 
 namespace BedrockBoot.Views.DialogContent.MacOS;
 
@@ -50,21 +50,23 @@ public partial class DialogSetupMacOSEnvContent : UserControl
     private TextBlock _errorText = null!;
     private Button _installBtn = null!;
     private Button _reinstallBtn = null!;
+    private Button _backgroundBtn = null!;
+    private Button _cancelBtn = null!;
     private Button _closeBtn = null!;
-    private CancellationTokenSource? _cts;
-    private bool _running;
+#if OSX
+    private TaskSetupMacOSEnvItem? _activeTask;
+#endif
 
     public DialogSetupMacOSEnvContent()
     {
         InitializeComponent();
         BuildUI();
         RefreshStatus();
-        DetachedFromVisualTree += (_, _) =>
-        {
-            _cts?.Cancel();
-            _cts?.Dispose();
-            _cts = null;
-        };
+#if OSX
+        if (TaskSetupMacOSEnvItem.Active is { IsRunning: true } runningTask)
+            AttachToTask(runningTask);
+#endif
+        DetachedFromVisualTree += (_, _) => DetachFromTask();
     }
 
     private void BuildUI()
@@ -177,7 +179,7 @@ public partial class DialogSetupMacOSEnvContent : UserControl
             Foreground = Brushes.OrangeRed,
             FontSize = 12,
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 560
+            MaxWidth = 640
         };
         root.Children.Add(_errorText);
 
@@ -207,6 +209,34 @@ public partial class DialogSetupMacOSEnvContent : UserControl
         };
         _reinstallBtn.Click += (_, _) => StartSetup(true);
 
+        _backgroundBtn = new Button
+        {
+            Content = "在后台完成",
+            Padding = new Thickness(14, 6),
+            MinHeight = 32,
+            IsVisible = false
+        };
+        _backgroundBtn.Classes.Add("Accent");
+        _backgroundBtn.Click += (_, _) =>
+        {
+            DetachFromTask();
+            DialogHost.Close();
+        };
+
+        _cancelBtn = new Button
+        {
+            Content = "取消任务",
+            Padding = new Thickness(14, 6),
+            MinHeight = 32,
+            IsVisible = false
+        };
+        _cancelBtn.Click += (_, _) =>
+        {
+#if OSX
+            _activeTask?.TryCancel();
+#endif
+        };
+
         _closeBtn = new Button
         {
             Content = "关闭",
@@ -215,15 +245,14 @@ public partial class DialogSetupMacOSEnvContent : UserControl
         };
         _closeBtn.Click += (_, _) =>
         {
-            if (_running)
-            {
-                _cts?.Cancel();
-            }
+            DetachFromTask();
             DialogHost.Close();
         };
 
         buttons.Children.Add(_installBtn);
         buttons.Children.Add(_reinstallBtn);
+        buttons.Children.Add(_cancelBtn);
+        buttons.Children.Add(_backgroundBtn);
         buttons.Children.Add(_closeBtn);
         root.Children.Add(buttons);
 
@@ -256,7 +285,7 @@ public partial class DialogSetupMacOSEnvContent : UserControl
         _headerText.Text = status.IsReady
             ? status.XodusInstalled
                 ? $"macOS Wine 环境与 Xodus 联机组件已就绪（{status.WineBinaryPath}）"
-                : $"macOS Wine 基础环境已就绪（建议安装 Xodus 联机组件）"
+                : "macOS Wine 基础环境已就绪（建议安装 Xodus 联机组件）"
             : $"检测到 {requiredMissing} 项必选组件待配置，点击下方按钮一键安装。";
 #else
         _headerText.Text = "此功能仅适用于 macOS。";
@@ -268,107 +297,110 @@ public partial class DialogSetupMacOSEnvContent : UserControl
     public void StartSetup(bool forceReinstall = false)
     {
 #if OSX
-        if (_running) return;
-        _running = true;
+        var task = TaskSetupMacOSEnvItem.StartOrAttach(forceReinstall);
+        AttachToTask(task);
+#endif
+    }
+
+#if OSX
+    private void AttachToTask(TaskSetupMacOSEnvItem task)
+    {
+        DetachFromTask();
+        _activeTask = task;
+
         _errorText.IsVisible = false;
         _errorText.Text = string.Empty;
-        _installBtn.IsEnabled = false;
-        _reinstallBtn.IsEnabled = false;
         _headerRing.IsVisible = true;
         _headerProgress.IsIndeterminate = false;
-        _headerText.Text = forceReinstall ? "正在强制重新安装 macOS Wine 环境..." : "正在一键配置 macOS Wine 环境...";
+        _headerText.Text = task.StatusText;
+        SetRunningUi(true);
 
-        if (forceReinstall)
+        foreach (var (key, state) in task.SnapshotSteps())
+            ApplyStep(key, state.Percent, state.Message);
+        UpdateOverallProgress();
+
+        task.StepUpdated += OnStepUpdated;
+        task.Finished += OnTaskFinished;
+    }
+
+    private void OnStepUpdated(string key, double percent, string message)
+    {
+        ApplyStep(key, percent, message);
+        _headerText.Text = message;
+        UpdateOverallProgress();
+    }
+
+    private void OnTaskFinished(bool succeeded, bool cancelled, Exception? error)
+    {
+        var lastKey = _activeTask?.LastStepKey;
+        DetachFromTask();
+
+        _headerProgress.IsIndeterminate = false;
+        _headerRing.IsVisible = false;
+        SetRunningUi(false);
+
+        if (succeeded)
         {
-            foreach (var (key, _) in Steps)
-                SetRow(key, 0, "等待中...", false);
+            _headerProgress.Value = 100;
+            _headerText.Text = "配置完成！现在可以直接启动游戏了。";
         }
-
-        _cts?.Dispose();
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
-        string? lastKey = null;
-
-        _ = Task.Run(async () =>
+        else if (cancelled)
         {
-            try
+            _headerText.Text = "已取消配置。";
+        }
+        else
+        {
+            if (lastKey != null && _statusTexts.TryGetValue(lastKey, out var txt))
             {
-                await BedrockBoot.MacOS.Models.Runtime.MacOSWineInstaller.SetupAllAsync(
-                    (key, percent, message) =>
-                    {
-                        lastKey = key;
-                        Dispatcher.UIThread.Post(() =>
-                        {
-                            if (_progressBars.TryGetValue(key, out var bar))
-                            {
-                                bar.IsIndeterminate = false;
-                                bar.Value = Math.Clamp(percent, 0, 100);
-                            }
-                            if (_statusTexts.TryGetValue(key, out var txt))
-                            {
-                                txt.Text = message;
-                                ToolTip.SetTip(txt, message);
-                                txt.Foreground = percent >= 100
-                                    ? Brushes.LightGreen
-                                    : Application.Current?.ActualThemeVariant.ToString() == "Light"
-                                        ? Brushes.Black
-                                        : Brushes.White;
-                            }
-
-                            _headerText.Text = message;
-                            UpdateOverallProgress();
-                        });
-                    },
-                    forceReinstall,
-                    token);
-
-                Dispatcher.UIThread.Post(() =>
-                {
-                    _headerProgress.IsIndeterminate = false;
-                    _headerProgress.Value = 100;
-                    _headerRing.IsVisible = false;
-                    _headerText.Text = "配置完成！现在可以直接启动游戏了。";
-                    _running = false;
-                    _installBtn.IsEnabled = true;
-                    _reinstallBtn.IsEnabled = true;
-                });
+                txt.Text = "失败";
+                txt.Foreground = Brushes.OrangeRed;
             }
-            catch (OperationCanceledException)
-            {
-                Dispatcher.UIThread.Post(() =>
-                {
-                    _headerProgress.IsIndeterminate = false;
-                    _headerRing.IsVisible = false;
-                    _headerText.Text = "已取消配置。";
-                    _running = false;
-                    _installBtn.IsEnabled = true;
-                    _reinstallBtn.IsEnabled = true;
-                });
-            }
-            catch (Exception ex)
-            {
-                Dispatcher.UIThread.Post(() =>
-                {
-                    if (lastKey != null && _statusTexts.TryGetValue(lastKey, out var txt))
-                    {
-                        txt.Text = "失败";
-                        txt.Foreground = Brushes.OrangeRed;
-                    }
-                    if (lastKey != null && _progressBars.TryGetValue(lastKey, out var bar))
-                        bar.IsIndeterminate = false;
+            if (lastKey != null && _progressBars.TryGetValue(lastKey, out var bar))
+                bar.IsIndeterminate = false;
 
-                    _headerProgress.IsIndeterminate = false;
-                    _headerRing.IsVisible = false;
-                    _headerText.Text = "配置失败，请查看下方错误信息后重试。";
-                    _errorText.Text = ex.Message;
-                    _errorText.IsVisible = true;
-                    _running = false;
-                    _installBtn.IsEnabled = true;
-                    _reinstallBtn.IsEnabled = true;
-                });
-            }
-        }, token);
+            _headerText.Text = "配置失败，请查看下方错误信息后重试。";
+            _errorText.Text = error?.Message ?? "未知错误";
+            _errorText.IsVisible = true;
+        }
+    }
 #endif
+
+    private void DetachFromTask()
+    {
+#if OSX
+        if (_activeTask == null) return;
+        _activeTask.StepUpdated -= OnStepUpdated;
+        _activeTask.Finished -= OnTaskFinished;
+        _activeTask = null;
+#endif
+    }
+
+    private void SetRunningUi(bool running)
+    {
+        _installBtn.IsVisible = !running;
+        _reinstallBtn.IsVisible = !running;
+        _closeBtn.IsVisible = !running;
+        _cancelBtn.IsVisible = running;
+        _backgroundBtn.IsVisible = running;
+    }
+
+    private void ApplyStep(string key, double percent, string message)
+    {
+        if (_progressBars.TryGetValue(key, out var bar))
+        {
+            bar.IsIndeterminate = false;
+            bar.Value = Math.Clamp(percent, 0, 100);
+        }
+        if (_statusTexts.TryGetValue(key, out var txt))
+        {
+            txt.Text = message;
+            ToolTip.SetTip(txt, message);
+            txt.Foreground = percent >= 100
+                ? Brushes.LightGreen
+                : Application.Current?.ActualThemeVariant.ToString() == "Light"
+                    ? Brushes.Black
+                    : Brushes.White;
+        }
     }
 
     private void SetRow(string key, double value, string text, bool ok)

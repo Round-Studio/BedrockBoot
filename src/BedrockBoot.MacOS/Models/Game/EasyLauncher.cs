@@ -18,6 +18,7 @@
 
 using System.Diagnostics;
 using System.Text.Json.Nodes;
+using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.MacOS.Models.Pack.GDK;
 using BedrockBoot.MacOS.Models.Pack.Xbox;
 using BedrockBoot.MacOS.Models.Runtime;
@@ -97,6 +98,9 @@ public class EasyLauncher : ILauncher
         Launched?.Invoke(process);
         OnGameLaunched?.Invoke(VersionInfo);
 
+        var gameStartTime = DateTime.Now;
+        var gameplayStopwatch = Stopwatch.StartNew();
+
         await using var writer = new StreamWriter(logFile, append: false) { AutoFlush = true };
         var outTask = Task.Run(async () =>
         {
@@ -109,8 +113,16 @@ public class EasyLauncher : ILauncher
                 await writer.WriteLineAsync(line);
         });
 
-        await process.WaitForExitAsync();
-        await Task.WhenAll(outTask, errTask);
+        try
+        {
+            await process.WaitForExitAsync();
+            await Task.WhenAll(outTask, errTask);
+        }
+        finally
+        {
+            gameplayStopwatch.Stop();
+            UpdatePlayerPlayTime(gameplayStopwatch.Elapsed, gameStartTime);
+        }
 
         OnGameExited?.Invoke(VersionInfo);
         LaunchCompleted?.Invoke();
@@ -237,6 +249,9 @@ public class EasyLauncher : ILauncher
         Launched?.Invoke(process);
         OnGameLaunched?.Invoke(VersionInfo);
 
+        var gameStartTime = DateTime.Now;
+        var gameplayStopwatch = Stopwatch.StartNew();
+
         await using var writer = new StreamWriter(logFile, append: false) { AutoFlush = true };
         var outTask = Task.Run(async () =>
         {
@@ -249,11 +264,37 @@ public class EasyLauncher : ILauncher
                 await writer.WriteLineAsync(line);
         });
 
-        await process.WaitForExitAsync();
-        await Task.WhenAll(outTask, errTask);
+        try
+        {
+            await process.WaitForExitAsync();
+            await Task.WhenAll(outTask, errTask);
+        }
+        finally
+        {
+            gameplayStopwatch.Stop();
+            UpdatePlayerPlayTime(gameplayStopwatch.Elapsed, gameStartTime);
+        }
 
         OnGameExited?.Invoke(VersionInfo);
         LaunchCompleted?.Invoke();
+    }
+
+    private void UpdatePlayerPlayTime(TimeSpan playTime, DateTime gameStartTime)
+    {
+        try
+        {
+            var playerData = VersionInfo.PlayerData;
+            playerData.TotalPlayTime += (long)playTime.TotalSeconds;
+            playerData.LastPlayTime = DateTime.Now;
+            playerData.FirstPlayTime ??= gameStartTime;
+            playerData.TotalSessions++;
+            VersionInfo.PlayerData = playerData;
+            GameInfoHelper.SaveVersionConfig(VersionInfo);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] 保存游玩时间失败: {ex.Message}");
+        }
     }
 
     private static string PrepareWritableOverlay(string gameDir)

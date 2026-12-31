@@ -4,6 +4,7 @@ import { zhCN } from './zh-CN'
 export const enUS: typeof zhCN = {
   siteTitle: 'BedrockBoot Official Website',
   topbar: {
+    announcements: 'Announcements',
     theme: 'Dark mode',
     language: 'Language',
     shortLanguage: 'EN',
@@ -12,6 +13,12 @@ export const enUS: typeof zhCN = {
     followSystem: 'Follow System',
   },
   announcement: {
+    archive: 'All announcements',
+    viewAll: 'View all',
+    changelog: 'Changelog',
+    loading: 'Loading announcements…',
+    empty: 'No announcements yet.',
+    error: 'Unable to load announcements. Please refresh to try again.',
     title: 'Launcher announcements',
     normal: 'General',
     notice: 'Notice',

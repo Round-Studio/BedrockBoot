@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { websiteAnnouncements } from '../src/announcements.ts'
+import { latestPerType, websiteAnnouncements } from '../src/announcements.ts'
 
 const feed = JSON.parse(readFileSync(new URL('../public/announcements.json', import.meta.url), 'utf8'))
 const list = (data, locale = 'zh-CN') => websiteAnnouncements(data, locale, key => key.split('.')[1])
@@ -14,6 +14,11 @@ test('the published feed has unique IDs, valid ranges and explicit visibility', 
     assert.ok(['normal', 'notice', 'important', 'critical'].includes(item.severity))
     assert.equal(typeof item.showOnWebsite, 'boolean')
     assert.equal(typeof item.showInLauncher, 'boolean')
+    if (item.category === 'changelog') {
+      assert.equal(item.severity, 'normal')
+      assert.ok(item.targets.length && item.targets.every(target => target.version))
+      for (const translation of Object.values(item.translations)) assert.ok(translation.websiteTitle?.trim())
+    }
     for (const target of item.targets) {
       assert.ok(['preview', 'release', 'beta'].includes(target.channel))
       for (const key of Object.keys(target).filter(k => k !== 'channel')) {
@@ -53,4 +58,22 @@ test('website visibility ignores launcher targeting and preserves version format
   assert.deepEqual(notices[0].actions.map(a => a.url), [release])
   assert.deepEqual(list(null), [])
   assert.deepEqual(list({ ...data, schemaVersion: 2 }), [])
+})
+
+test('home keeps the newest of each type, and the archive retains older public entries', () => {
+  const entry = (id, day, severity = 'normal', category = 'announcement') => ({
+    id, severity, category, publishedAt: '2026-12-2' + day + 'T00:00:00Z', showOnWebsite: true,
+    translations: { 'zh-CN': { title: '感谢更新', websiteTitle: '预览版已发布', content: '更新内容' } },
+  })
+  const data = { schemaVersion: 1, announcements: [
+    entry('previous', 1), entry('latest', 4), entry('other', 3, 'important'),
+    entry('notes', 5, 'normal', 'changelog'), entry('old-notes', 2, 'normal', 'changelog'),
+    { ...entry('hidden', 6), showOnWebsite: false },
+  ] }
+  const all = list(data)
+  const home = latestPerType(all)
+  assert.deepEqual(home.map(item => item.id), ['notes', 'latest', 'other'])
+  assert.deepEqual(all.map(item => item.id), ['notes', 'latest', 'other', 'old-notes', 'previous'])
+  assert.equal(home[0].type, 'changelog')
+  assert.equal(home[0].title, '预览版已发布')
 })

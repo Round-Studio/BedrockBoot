@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
 import { currentLocale, t } from '../../i18n'
-import { websiteAnnouncements } from '../../announcements'
+import { latestPerType, websiteAnnouncements } from '../../announcements'
 
+const props = defineProps<{ archive?: boolean }>()
 const feed = shallowRef<unknown>()
-const notices = computed(() => websiteAnnouncements(feed.value, currentLocale.value, t))
+const state = shallowRef<'loading' | 'empty' | 'error'>('loading')
+const notices = computed(() => {
+  const all = websiteAnnouncements(feed.value, currentLocale.value, t)
+  return props.archive ? all : latestPerType(all)
+})
 const controller = new AbortController()
 
 onMounted(async () => {
@@ -13,9 +18,11 @@ onMounted(async () => {
     const response = await fetch(import.meta.env.BASE_URL + 'announcements.json', {
       signal: controller.signal, cache: 'no-cache',
     })
-    if (response.ok) feed.value = await response.json()
+    if (!response.ok) throw new Error(String(response.status))
+    feed.value = await response.json()
+    state.value = 'empty'
   } catch {
-    // The home page remains usable while the feed is unavailable.
+    state.value = 'error'
   } finally {
     clearTimeout(timer)
   }
@@ -24,11 +31,23 @@ onUnmounted(() => controller.abort())
 </script>
 
 <template>
-  <section v-if="notices.length" class="announcements" aria-labelledby="notices-title">
-    <h2 id="notices-title">{{ t('announcement.title') }}</h2>
-    <details v-for="(notice, i) of notices" :key="notice.id" :open="i === 0" :class="notice.severity">
+  <section v-if="archive || notices.length" class="announcements" aria-labelledby="notices-title">
+    <div class="section-heading">
+      <h1 v-if="archive" id="notices-title">{{ t('announcement.archive') }}</h1>
+      <template v-else>
+        <h2 id="notices-title">{{ t('announcement.title') }}</h2>
+        <router-link to="/announcements" class="view-all">
+          {{ t('announcement.viewAll') }}
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+            <path d="M2 8h12m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" />
+          </svg>
+        </router-link>
+      </template>
+    </div>
+    <div v-if="!notices.length" role="status">{{ t('announcement.' + state) }}</div>
+    <details v-for="(notice, i) of notices" :key="notice.id" :open="i === 0" :class="notice.type">
       <summary>
-        <span class="badge">{{ t('announcement.' + notice.severity) }}</span>
+        <span class="badge">{{ t('announcement.' + notice.type) }}</span>
         <strong>{{ notice.title }}</strong>
         <time :datetime="notice.publishedAt">{{ notice.date }}</time>
       </summary>
@@ -48,7 +67,26 @@ onUnmounted(() => controller.abort())
 
 <style scoped>
 .announcements { margin: 0 auto 3rem; max-width: 850px; overflow-wrap: anywhere; }
-h2 { font-size: 1.35rem; margin: 0 0 1rem; }
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+h1, h2 { margin: 0; }
+h2 { font-size: 1.35rem; }
+.view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  font-weight: 600;
+  font-size: .9rem;
+  padding: 6px 0;
+}
+.view-all:hover { text-decoration: underline; text-underline-offset: 4px; }
 details {
   --tone: #368de5;
   margin-bottom: 12px;
@@ -56,6 +94,7 @@ details {
   border-radius: 16px;
   background: color-mix(in srgb, var(--background-color) 88%, transparent);
 }
+.changelog { --tone: #9166df; }
 .notice { --tone: #15996f; }
 .important { --tone: #e49213; }
 .critical { --tone: #ed4a52; }

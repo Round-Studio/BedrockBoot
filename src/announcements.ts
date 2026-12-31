@@ -1,4 +1,4 @@
-type Translation = { title: string, content: string }
+type Translation = { title: string, websiteTitle?: string, content: string }
 type Target = { channel: string, minVersion?: string, maxVersion?: string, version?: string }
 type Action = { url: string, labels: Record<string, string> }
 type Entry = {
@@ -6,6 +6,7 @@ type Entry = {
   publishedAt: string
   showOnWebsite: boolean
   severity: string
+  category?: string
   targets: Target[]
   translations: Record<string, Translation>
   actions?: Action[]
@@ -52,10 +53,22 @@ export function websiteAnnouncements(feed: unknown, locale: string, t: (key: str
       heading: line.startsWith('#'),
       parts: line.replace(/^#+\s*/, '').replace(/^- /, '•  ').split('**'),
     }))
+    const type = entry.category === 'changelog' ? 'changelog' : entry.severity
     return [{
-      id: entry.id, publishedAt: entry.publishedAt, severity: entry.severity,
+      id: entry.id, publishedAt: entry.publishedAt, type, severity: entry.severity,
       date: new Date(entry.publishedAt).toLocaleDateString(locale),
-      title: text.title, lines, targets, actions,
+      title: typeof text.websiteTitle === 'string' && text.websiteTitle.trim() ? text.websiteTitle : text.title,
+      lines, targets, actions,
     }]
   }).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+}
+
+/** The feed is already newest first. Changelogs have their own slot, regardless of severity. */
+export function latestPerType(notices: ReturnType<typeof websiteAnnouncements>) {
+  const seen = new Set<string>()
+  return notices.filter(notice => {
+    if (seen.has(notice.type)) return false
+    seen.add(notice.type)
+    return true
+  })
 }

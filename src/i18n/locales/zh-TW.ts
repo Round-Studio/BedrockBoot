@@ -4,6 +4,7 @@ import type { zhCN } from './zh-CN'
 export const zhTW: typeof zhCN = {
   siteTitle: 'BedrockBoot 官方網站',
   topbar: {
+    announcements: '公告',
     theme: '深色模式',
     language: '語言',
     shortLanguage: '繁',
@@ -12,6 +13,12 @@ export const zhTW: typeof zhCN = {
     followSystem: '跟隨系統',
   },
   announcement: {
+    archive: '所有公告',
+    viewAll: '顯示所有公告',
+    changelog: '更新日誌',
+    loading: '正在載入公告…',
+    empty: '目前沒有公告',
+    error: '無法載入公告，請稍後重新整理。',
     title: '啟動器公告',
     normal: '一般',
     notice: '通知',

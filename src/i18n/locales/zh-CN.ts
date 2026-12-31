@@ -2,6 +2,7 @@
 export const zhCN = {
   siteTitle: 'BedrockBoot 官方网站',
   topbar: {
+    announcements: '公告',
     theme: '深色模式',
     language: '语言',
     shortLanguage: '简',
@@ -10,6 +11,12 @@ export const zhCN = {
     followSystem: '跟随系统',
   },
   announcement: {
+    archive: '全部公告',
+    viewAll: '显示所有公告',
+    changelog: '更新日志',
+    loading: '正在加载公告…',
+    empty: '暂无公告',
+    error: '无法加载公告，请稍后刷新重试。',
     title: '启动器公告',
     normal: '普通',
     notice: '通知',

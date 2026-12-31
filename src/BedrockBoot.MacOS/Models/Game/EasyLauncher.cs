@@ -91,6 +91,8 @@ public class EasyLauncher : ILauncher
             report.GptkLibDir,
             report.XodusSocketPresent ? MacrockPaths.DefaultXodusSocket : null);
 
+        WineGameDockIcon.TryApply(exePath, VersionInfo, Console.WriteLine);
+
         UpdateProgressText?.Invoke("正在启动 Minecraft.Windows.exe (macrock-engine)...");
         Console.WriteLine($@"[macrock] 启动命令: {psi.FileName} {winExe} (log: {logFile})");
 
@@ -242,6 +244,8 @@ public class EasyLauncher : ILauncher
         {
             psi.Environment["WINEGDK_PREAUTH_DEVICE"] = preauthDevicePath;
         }
+
+        WineGameDockIcon.TryApply(Path.Combine(workDir, "Minecraft.Windows.exe"), VersionInfo, Console.WriteLine);
 
         UpdateProgressText?.Invoke($"正在使用系统 Wine + DXVK 启动 Minecraft.Windows.exe...");
         Console.WriteLine($@"[wine] 启动命令: {wineBinary} {winExe} (dir: {workDir}, log: {logFile})");

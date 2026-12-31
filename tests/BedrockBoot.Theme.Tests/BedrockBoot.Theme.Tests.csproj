@@ -12,7 +12,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Remove="WineOverlayConfigTests.cs" Condition="!$([MSBuild]::IsOSPlatform('OSX'))" />
+        <Compile Remove="WineOverlayConfigTests.cs;MacOSGameIconRendererTests.cs;WineIconResourcesTests.cs;WineGameDockIconTests.cs" Condition="!$([MSBuild]::IsOSPlatform('OSX'))" />
         <PackageReference Include="Avalonia.Headless.XUnit" Version="12.2.0" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
         <PackageReference Include="xunit.v3" Version="3.2.2" />

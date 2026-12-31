@@ -140,12 +140,12 @@ public class EasyLauncher : ILauncher
 
         await MacOSWineInstaller.EnsureGameInputServiceDisabledAsync(wineBinary);
 
-        var overlayDir = PrepareWritableOverlay(gameDir);
+        var workDir = PrepareGameDirectory(gameDir);
         if (VersionInfo.Config?.IsVersionIsolated == true)
-            TryMigrateOptionsFromPrefixIfEmpty(Path.Combine(overlayDir, "config", "BedrockBoot2", "isolation"), VersionInfo);
-        TriggerLaunchingEvents(overlayDir);
+            TryMigrateOptionsFromPrefixIfEmpty(Path.Combine(workDir, "config", "BedrockBoot2", "isolation"), VersionInfo);
+        TriggerLaunchingEvents(workDir);
 
-        var bbVersionFile = Path.Combine(overlayDir, "config", "BedrockBoot2", ".bb.version");
+        var bbVersionFile = Path.Combine(workDir, "config", "BedrockBoot2", ".bb.version");
         if (!File.Exists(bbVersionFile))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(bbVersionFile)!);
@@ -157,7 +157,7 @@ public class EasyLauncher : ILauncher
         Directory.CreateDirectory(dosDevicesDir);
         var driveLink = Path.Combine(dosDevicesDir, "g:");
         DeleteLinkOrEmpty(driveLink);
-        Directory.CreateSymbolicLink(driveLink, overlayDir);
+        Directory.CreateSymbolicLink(driveLink, workDir);
 
         // Do NOT disable TLS 1.3 via GNUTLS_SYSTEM_PRIORITY_FILE on macOS Wine Staging 11.23 (GnuTLS 3.8.7):
         // forcing NORMAL:-VERS-TLS1.3:%COMPAT causes schan_DecryptMessage TLS fatal alerts (0x80090304 / 0x80072F78)
@@ -190,7 +190,7 @@ public class EasyLauncher : ILauncher
             preauthDevicePath = await TryPrepareXboxPreauthAsync(wineBinary);
         }
 
-        GdkFixups.BumpStackReserve(Path.Combine(overlayDir, "Minecraft.Windows.exe"));
+        GdkFixups.BumpStackReserve(Path.Combine(workDir, "Minecraft.Windows.exe"));
 
         var dxvkDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -211,7 +211,7 @@ public class EasyLauncher : ILauncher
         var psi = new ProcessStartInfo
         {
             FileName = wineBinary,
-            WorkingDirectory = overlayDir,
+            WorkingDirectory = workDir,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true
@@ -244,7 +244,7 @@ public class EasyLauncher : ILauncher
         }
 
         UpdateProgressText?.Invoke($"正在使用系统 Wine + DXVK 启动 Minecraft.Windows.exe...");
-        Console.WriteLine($@"[wine] 启动命令: {wineBinary} {winExe} (overlay: {overlayDir}, log: {logFile})");
+        Console.WriteLine($@"[wine] 启动命令: {wineBinary} {winExe} (dir: {workDir}, log: {logFile})");
 
         var process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Wine 进程。");
         MinecraftProcess = process;
@@ -401,147 +401,78 @@ public class EasyLauncher : ILauncher
         return true;
     }
 
-    private static string PrepareWritableOverlay(string gameDir)
+    private static string PrepareGameDirectory(string gameDir)
     {
-        var rawName = Path.GetFileName(gameDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        var overlayDir = Path.Combine(MacrockPaths.RootDir, $"game_overlay_{SanitizeName(rawName)}");
-        var overlayConfigDir = Path.Combine(overlayDir, "config");
-        var overlayBbConfigDir = Path.Combine(overlayConfigDir, "BedrockBoot2");
-        var gameBbConfig = Path.Combine(gameDir, "config", "BedrockBoot2", "config.json");
-
-        // Older versions symlinked overlay/config directly to the game instance's config directory.
-        // Unlink only the symlink so WineOverlayConfig.Sync can create a plain writable directory
-        // without touching the target directory or its player data.
-        var overlayConfigInfo = new DirectoryInfo(overlayConfigDir);
-        if (overlayConfigInfo.LinkTarget != null)
-            DeleteLinkOrEmpty(overlayConfigDir);
-
-        WineOverlayConfig.Sync(gameBbConfig, overlayBbConfigDir);
-
-        // Always share the instance's real isolation/ directory so options.txt, language,
-        // controls, resource packs, and worlds persist across overlay resets/migrations.
-        var gameIsolationDir = Path.Combine(gameDir, "config", "BedrockBoot2", "isolation");
-        var overlayIsolationDir = Path.Combine(overlayBbConfigDir, "isolation");
-        if (Directory.Exists(gameIsolationDir))
-        {
-            var isoInfo = new DirectoryInfo(overlayIsolationDir);
-            if (isoInfo.LinkTarget != null)
-            {
-                if (!string.Equals(isoInfo.LinkTarget, gameIsolationDir, StringComparison.Ordinal))
-                {
-                    DeleteLinkOrEmpty(overlayIsolationDir);
-                    Directory.CreateSymbolicLink(overlayIsolationDir, gameIsolationDir);
-                }
-            }
-            else if (!isoInfo.Exists)
-            {
-                Directory.CreateSymbolicLink(overlayIsolationDir, gameIsolationDir);
-            }
-            else if (!Directory.EnumerateFileSystemEntries(overlayIsolationDir).Any())
-            {
-                // WineOverlayConfig.Sync creates an empty isolation/ dir before we get here;
-                // replace it with a link to the real instance isolation/ data.
-                Directory.Delete(overlayIsolationDir, recursive: false);
-                Directory.CreateSymbolicLink(overlayIsolationDir, gameIsolationDir);
-            }
-        }
-
-        var cachedPreload = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "RoundStudio", "BedrockBoot2", "BedrockBoot.PreLoad", "PreLoad.NET.dll");
-
-        foreach (var entry in Directory.EnumerateFileSystemEntries(gameDir))
-        {
-            var name = Path.GetFileName(entry);
-            var dest = Path.Combine(overlayDir, name);
-            var isDir = Directory.Exists(entry);
-
-            if (string.Equals(name, "PreLoad.NET.dll", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(name, "config", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(name, "mods", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(name, "bedrock_runtime_data", StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            if (string.Equals(name, "Minecraft.Windows.exe", StringComparison.OrdinalIgnoreCase))
-            {
-                CopyWritableIfNewer(entry, dest, checkLength: false);
-                continue;
-            }
-
-            FileSystemInfo destInfo = isDir ? new DirectoryInfo(dest) : new FileInfo(dest);
-            if (destInfo.Exists && destInfo.LinkTarget == null)
-                continue;
-
-            if (destInfo.LinkTarget != null)
-            {
-                if (string.Equals(destInfo.LinkTarget, entry, StringComparison.Ordinal))
-                    continue;
-                DeleteLinkOrEmpty(dest);
-            }
-
-            if (isDir)
-                Directory.CreateSymbolicLink(dest, entry);
-            else
-                File.CreateSymbolicLink(dest, entry);
-        }
-
-        // Always sync the Wine-compatible PreLoad.NET.dll into the writable overlay (even for clean versions like 26.71)
-        var overlayPreload = Path.Combine(overlayDir, "PreLoad.NET.dll");
-        var gamePreload = Path.Combine(gameDir, "PreLoad.NET.dll");
-        var preloadSource = File.Exists(cachedPreload) ? cachedPreload : (File.Exists(gamePreload) ? gamePreload : null);
-        if (preloadSource != null)
-        {
-            CopyWritableIfNewer(preloadSource, overlayPreload);
-        }
+        var configDir = Path.Combine(gameDir, "config");
+        var bbConfigDir = Path.Combine(configDir, "BedrockBoot2");
+        Directory.CreateDirectory(bbConfigDir);
+        Directory.CreateDirectory(Path.Combine(bbConfigDir, "isolation"));
 
         // Ensure .launcher.info exists for PreLoad.NET.dll
-        var launcherInfoPath = Path.Combine(overlayConfigDir, ".launcher.info");
+        var launcherInfoPath = Path.Combine(configDir, ".launcher.info");
         if (!File.Exists(launcherInfoPath))
             File.WriteAllText(launcherInfoPath, "BedrockBoot");
 
-        SyncPreLoadMods(overlayDir, overlayBbConfigDir, gameDir);
-        SyncLeviLamina(overlayDir, overlayBbConfigDir, gameDir);
-        SyncOverlayConfigSubdir(overlayBbConfigDir, gameDir, "capes");
-        SyncOverlayConfigSubdir(overlayBbConfigDir, gameDir, "capes.cache");
+        // Ensure isolatedFolderStr points to G:\config\BedrockBoot2\isolation when version isolation is enabled
+        var bbConfigPath = Path.Combine(bbConfigDir, "config.json");
+        EnsureIsolationFolderStr(bbConfigPath);
 
-        // Patch the overlay copy of Minecraft.Windows.exe to import PreLoad.NET.dll (never modifies the original exe)
-        var overlayExe = Path.Combine(overlayDir, "Minecraft.Windows.exe");
-        if (File.Exists(overlayPreload) && File.Exists(overlayExe))
-        {
-            EnsurePreLoadImport(overlayExe);
-        }
+        // Sync the Wine-compatible PreLoad.NET.dll directly into the instance directory
+        var cachedPreload = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "RoundStudio", "BedrockBoot2", "BedrockBoot.PreLoad", "PreLoad.NET.dll");
+        var gamePreload = Path.Combine(gameDir, "PreLoad.NET.dll");
+        if (File.Exists(cachedPreload))
+            CopyWritableIfNewer(cachedPreload, gamePreload);
 
-        return overlayDir;
+        SyncPreLoadMods(gameDir, bbConfigDir, gameDir);
+
+        // Patch Minecraft.Windows.exe directly in the instance directory to import PreLoad.NET.dll
+        var gameExe = Path.Combine(gameDir, "Minecraft.Windows.exe");
+        if (File.Exists(gamePreload) && File.Exists(gameExe))
+            EnsurePreLoadImport(gameExe);
+
+        return gameDir;
     }
 
-    private static void SyncPreLoadMods(string overlayDir, string overlayBbConfigDir, string gameDir)
+    private static void EnsureIsolationFolderStr(string configPath)
     {
         try
         {
-            // Always prefer the real instance mods.json managed by the launcher UI;
-            // the overlay copy can be stale or empty ("[]") from earlier launches.
-            var gameModsJsonPath = Path.Combine(gameDir, "config", "BedrockBoot2", "mods.json");
-            var overlayModsJsonPath = Path.Combine(overlayBbConfigDir, "mods.json");
-            var modsJsonPath = File.Exists(gameModsJsonPath) ? gameModsJsonPath : overlayModsJsonPath;
+            if (!File.Exists(configPath)) return;
+            var root = JsonNode.Parse(File.ReadAllText(configPath)) as JsonObject;
+            if (root?["config"] is not JsonObject cfg) return;
+            if (cfg["isVersionIsolated"]?.GetValue<bool>() != true) return;
 
+            var iso = (cfg["isolatedConfig"] ??= new JsonObject()).AsObject();
+            if (string.IsNullOrWhiteSpace(iso["isolatedFolderStr"]?.GetValue<string>()))
+            {
+                iso["isolatedFolderStr"] = @"G:\config\BedrockBoot2\isolation";
+                File.WriteAllText(configPath, root.ToJsonString(new System.Text.Json.JsonSerializerOptions
+                {
+                    WriteIndented = true
+                }));
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] 更新 isolation 配置失败: {ex.Message}");
+        }
+    }
+
+    private static void SyncPreLoadMods(string targetDir, string bbConfigDir, string gameDir)
+    {
+        try
+        {
+            var modsJsonPath = Path.Combine(bbConfigDir, "mods.json");
             if (!File.Exists(modsJsonPath))
                 return;
-
-            if (string.Equals(modsJsonPath, gameModsJsonPath, StringComparison.Ordinal))
-            {
-                try
-                {
-                    Directory.CreateDirectory(overlayBbConfigDir);
-                    File.Copy(gameModsJsonPath, overlayModsJsonPath, overwrite: true);
-                }
-                catch { /* best effort */ }
-            }
 
             var array = JsonNode.Parse(File.ReadAllText(modsJsonPath)) as JsonArray;
             if (array == null)
                 return;
 
-            var preloadDir = Path.Combine(overlayDir, "preload");
+            var preloadDir = Path.Combine(targetDir, "preload");
             var preloadDirInfo = new DirectoryInfo(preloadDir);
             if (preloadDirInfo.LinkTarget != null)
                 Directory.Delete(preloadDir);

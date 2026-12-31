@@ -71,6 +71,7 @@ export const zhTW: typeof zhCN = {
     retry: '重試',
     noRelease: '暫無版本',
     download: '下載',
+    comingSoon: '即將推出',
     expand: '展開更新內容',
     collapse: '收合更新內容',
     changesLoading: '正在載入更新內容…',

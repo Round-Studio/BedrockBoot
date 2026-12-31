@@ -71,6 +71,7 @@ export const enUS: typeof zhCN = {
     retry: 'Retry',
     noRelease: 'No releases yet',
     download: 'Download',
+    comingSoon: 'Coming soon',
     expand: 'Show changes',
     collapse: 'Hide changes',
     changesLoading: 'Loading changes…',

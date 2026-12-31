@@ -7,6 +7,7 @@ export interface ReleaseAsset {
 function platformFor(name: string) {
   if (/\.exe$/i.test(name)) return 'Windows'
   if (/\.AppImage$/i.test(name)) return 'Linux'
+  if (/\.(dmg|pkg)$/i.test(name)) return 'macOS'
 }
 
 export function downloadItems(assets: ReleaseAsset[], userAgent: string) {
@@ -14,7 +15,8 @@ export function downloadItems(assets: ReleaseAsset[], userAgent: string) {
   if (/\bWindows\b/i.test(userAgent)) {
     items.sort((a, b) => Number(b.platform === 'Windows') - Number(a.platform === 'Windows'))
   }
-  return items
+  if (items.some(item => item.platform === 'macOS')) return items
+  return [...items, { asset: null, platform: 'macOS' as const }]
 }
 
 export type SourceStatus = 'checking' | 'available' | 'unavailable' | 'unknown' | 'timeout'

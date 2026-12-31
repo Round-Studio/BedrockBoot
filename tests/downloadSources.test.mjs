@@ -12,7 +12,7 @@ const windows = { name: 'BedrockBoot-x86_64-win.exe', browser_download_url: 'win
 test('Windows browsers see Windows first without changing release data or download targets', () => {
   const assets = [linux, windows]
   const items = downloadItems(assets, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
-  assert.deepEqual(items.map(item => item.platform), ['Windows', 'Linux'])
+  assert.deepEqual(items.map(item => item.platform), ['Windows', 'Linux', 'macOS'])
   assert.equal(items[0].asset, windows)
   assert.equal(items[1].asset, linux)
   assert.deepEqual(assets, [linux, windows])
@@ -23,8 +23,21 @@ test('other browsers keep the published order and unrelated files have no platfo
   const assets = [linux, windows, checksum]
   for (const ua of ['Mozilla/5.0 (X11; Linux x86_64)', 'Mozilla/5.0 (iPhone; CPU iPhone OS)', '']) {
     const items = downloadItems(assets, ua)
-    assert.deepEqual(items.map(item => item.asset), assets)
-    assert.deepEqual(items.map(item => item.platform), ['Linux', 'Windows', undefined])
+    assert.deepEqual(items.map(item => item.asset), [...assets, null])
+    assert.deepEqual(items.map(item => item.platform), ['Linux', 'Windows', undefined, 'macOS'])
+  }
+})
+
+test('macOS stays a placeholder until the release contains a real installer', () => {
+  const ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'
+  const checksum = { name: 'BedrockBoot.dmg.sha256', browser_download_url: 'checksum' }
+  const pending = downloadItems([linux, windows, checksum], ua)
+  assert.deepEqual(pending.at(-1), { platform: 'macOS', asset: null })
+  for (const name of ['BedrockBoot.dmg', 'BedrockBoot.PKG']) {
+    const installer = { name, browser_download_url: 'mac' }
+    const items = downloadItems([linux, installer, windows], ua)
+    assert.deepEqual(items.map(item => item.platform), ['Linux', 'macOS', 'Windows'])
+    assert.equal(items[1].asset, installer)
   }
 })
 

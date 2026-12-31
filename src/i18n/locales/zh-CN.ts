@@ -69,6 +69,7 @@ export const zhCN = {
     retry: '重试',
     noRelease: '暂无版本',
     download: '下载',
+    comingSoon: '即将推出',
     expand: '展开更新内容',
     collapse: '收起更新内容',
     changesLoading: '正在加载更新内容…',

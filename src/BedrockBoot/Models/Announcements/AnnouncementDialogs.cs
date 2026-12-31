@@ -55,8 +55,14 @@ internal static class AnnouncementDialogs
 
     public static Task ShowAsync(Announcement item, string progress = "")
     {
+        if (item.IsExpired) return Task.CompletedTask;
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var (content, mute) = CreateContent(item);
+        AnnouncementExpiry.Watch(content, item.ExpiresAt, () =>
+        {
+            if (!closed.TrySetResult()) return;
+            _ = DialogHost.Close();
+        });
         DialogHost.Show(new DialogInfo
         {
             Title = Text["Announcement.Name"] + progress,

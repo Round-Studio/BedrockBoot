@@ -232,20 +232,27 @@ public partial class MainPage : UserControl
         return GitHubTokenManager.ReadAccount()?.HasRepoScope != false;
     }
 
-    internal static StackPanel BuildUpdateNotes(string? summary, string? fullNotes, Uri pageUrl)
+    internal static StackPanel BuildUpdateNotes(AnnouncementSummary? summary, string? fullNotes, Uri pageUrl)
     {
         var panel = new StackPanel();
-        if (string.IsNullOrWhiteSpace(summary))
+        void ShowOriginal()
         {
+            panel.Children.Clear();
             var text = string.IsNullOrWhiteSpace(fullNotes) ? i18n["MainPage.Update.ChangelogUnavailable"] : fullNotes;
             foreach (var control in HtmlToControlConverter.ConvertHtmlToControls(text, pageUrl))
                 panel.Children.Add(control);
+        }
+
+        if (summary == null || summary.ExpiresAt <= DateTimeOffset.UtcNow)
+        {
+            ShowOriginal();
             return panel;
         }
 
         panel.Spacing = 10;
         panel.MaxWidth = 560;
-        AnnouncementDialogs.AddBody(panel, summary);
+        AnnouncementExpiry.Watch(panel, summary.ExpiresAt, ShowOriginal);
+        AnnouncementDialogs.AddBody(panel, summary.Content);
         if (string.IsNullOrWhiteSpace(fullNotes))
         {
             panel.Children.Add(new HyperlinkButton

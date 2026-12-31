@@ -42,7 +42,7 @@ internal static class AnnouncementService
         Announcement.ForVersion(await Feed.Value, CheckUpdate.GetBodyUpdateType(),
             typeof(AnnouncementService).Assembly.GetName().Version!);
 
-    public static async Task<string?> GetUpdateSummaryAsync(string tag, string culture)
+    public static async Task<AnnouncementSummary?> GetUpdateSummaryAsync(string tag, string culture)
     {
         try
         {

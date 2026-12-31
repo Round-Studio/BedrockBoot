@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:navigation="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Navigation;assembly=OnePointUI.Avalonia"
              x:Class="BedrockBoot.Views.Control.Widgets.DesktopWidgets.WidgetAnnouncements">
     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="4">
         <Grid ColumnDefinitions="*,Auto">
@@ -20,21 +21,10 @@
         </Button>
         <Grid Grid.Row="2" ColumnDefinitions="Auto,*">
             <TextBlock Name="DateLabel" VerticalAlignment="Center" FontSize="12" Opacity="0.75" />
-            <StackPanel Name="Pager" IsVisible="False" Grid.Column="1" Orientation="Horizontal"
-                        HorizontalAlignment="Center">
-                <Button Name="Previous" Classes="NoBorder" Width="28" Height="28" Padding="0"
-                        ToolTip.Tip="{DynamicResource Announcement.Previous}" Click="GoPrevious">
-                    <PathIcon Width="10" Height="12" Data="M 8,0 L 2,6 8,12 9.5,10.5 5,6 9.5,1.5 Z" />
-                </Button>
-                <Slider Name="PageSlider" Width="94" Height="28" Minimum="0" Maximum="1"
-                        IsSnapToTickEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="1"
-                        ValueChanged="OnPageChanged"
-                        AutomationProperties.Name="{DynamicResource Announcement.Name}" />
-                <Button Name="Next" Classes="NoBorder" Width="28" Height="28" Padding="0"
-                        ToolTip.Tip="{DynamicResource Announcement.Next}" Click="GoNext">
-                    <PathIcon Width="10" Height="12" Data="M 2,0 L 8,6 2,12 0.5,10.5 5,6 0.5,1.5 Z" />
-                </Button>
-            </StackPanel>
+            <!-- Use the download results pager without its full-page outer padding. -->
+            <navigation:LotsPageFrame Name="Pager" Grid.Column="1" IsVisible="False"
+                                      Margin="0,-10,-20,-20" HorizontalAlignment="Center"
+                                      AutomationProperties.Name="{DynamicResource Announcement.Name}" />
         </Grid>
     </Grid>
 </UserControl>

@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using BedrockBoot.Core.Global;
 using OnePointUI.Avalonia.Base.Entry;
+using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Navigation;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using BedrockBoot.Models.Announcements;
 using BedrockBoot.Views.Pages;
@@ -46,6 +47,67 @@ public class AnnouncementTests
         Assert.True(beta.Matches(UpdateType.Release, new Version(2, 1, 11, 102)));
         Assert.False(beta.Matches(UpdateType.Release, new Version(2, 1, 11, 103)));
         Assert.True((beta with { Channel = "release" }).Matches(UpdateType.Release, new Version(2, 1, 11, 9)));
+    }
+
+    [Fact]
+    public void ExpiredItemsCannotReappearInCachedFeedsOrUpdates()
+    {
+        var past = Notice("old", "critical") with
+        {
+            Category = "changelog", Targets = [Preview with { Version = "2026.12.26.0347" }],
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(-1)
+        };
+        var future = Notice("future") with { ExpiresAt = DateTimeOffset.UtcNow.AddDays(1).ToOffset(TimeSpan.FromHours(8)) };
+        var malformed = new { expiresAt = "not-a-date", id = "broken" };
+        var parsed = Announcement.ParseFeed(Feed(past, future, malformed, Notice("forever")));
+        Assert.Equal(new[] { "future", "forever" }, parsed.Select(item => item.Id));
+        Assert.False(past.ShouldNotify(new ConfigEntry()));
+        Assert.Empty(Announcement.ForVersion([past], UpdateType.Preview, Current));
+        Assert.Null(Announcement.UpdateSummary([past], "v2026.12.26.0347", "zh_CN"));
+        Assert.True(AnnouncementDialogs.ShowAsync(past).IsCompletedSuccessfully);
+    }
+
+    [AvaloniaFact]
+    public void AfdianAllowsOnlyTheExactHttpsHost()
+    {
+        const string url = "https://afdian.com/a/yjq666";
+        Assert.True(Announcement.TrustedLink(url));
+        Assert.False(Announcement.TrustedLink("http://afdian.com/a/test"));
+        Assert.False(Announcement.TrustedLink("https://afdian.com.example.com"));
+        Assert.False(Announcement.TrustedLink("https://user@afdian.com/"));
+        Assert.False(Announcement.TrustedLink("https://afdian.com:8443/"));
+        var item = Notice("action") with { Actions = [new(url, new() { ["zh-CN"] = "爱发电" })] };
+        var body = Assert.IsType<StackPanel>(AnnouncementDialogs.CreateContent(item).Item1.Content);
+        Assert.Equal(new Uri(url), Assert.Single(body.Children.OfType<HyperlinkButton>()).NavigateUri);
+    }
+
+    [AvaloniaFact]
+    public async Task ExpiryClosesTheAnnouncementWithoutMarkingItRead()
+    {
+        var original = GlobalModel.Config;
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        var host = new DialogHost();
+        var window = new Window { Content = host, Width = 820, Height = 580 };
+        try
+        {
+            GlobalModel.Config = new ConfigEntity<ConfigEntry>(path);
+            DialogHost.SetHost(host);
+            window.Show();
+            var item = Notice("expires") with { ExpiresAt = DateTimeOffset.UtcNow.AddMilliseconds(400) };
+            var task = AnnouncementDialogs.ShowAsync(item);
+            Assert.True(host.IsVisible);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await task.WaitAsync(timeout.Token);
+            while (host.IsVisible) await Task.Delay(20, timeout.Token);
+            Assert.Empty(GlobalModel.Config.Data.ReadAnnouncements);
+        }
+        finally
+        {
+            DialogHost.SetHost(null);
+            GlobalModel.Config = original;
+            window.Close();
+            File.Delete(path);
+        }
     }
 
     [Fact]
@@ -135,14 +197,14 @@ public class AnnouncementTests
         var feed = Announcement.ParseFeed(Feed(Notice("mac"), notes));
         var earlier = Announcement.ForVersion(feed, UpdateType.Preview, new Version(2026, 12, 20, 603));
         Assert.Equal("mac", Assert.Single(earlier).Id);
-        Assert.Equal("Body", Announcement.UpdateSummary(feed, "v2026.12.26.347", "en_US"));
+        Assert.Equal("Body", Announcement.UpdateSummary(feed, "v2026.12.26.347", "en_US")?.Content);
         Assert.Null(Announcement.UpdateSummary(feed, "v2026.12.26.0347", "ru_RU"));
         Assert.Null(Announcement.UpdateSummary(feed, "2026.12.26.0348", "en_US"));
         Assert.Null(Announcement.UpdateSummary(feed, "not-a-tag", "en_US"));
         Assert.Null(Announcement.UpdateSummary([notes with { Targets = [Preview] }], "2026.12.26.347", "en_US"));
         Assert.Null(Announcement.UpdateSummary([notes with { ShowInLauncher = false }], "2026.12.26.347", "en_US"));
         var stable = notes with { Targets = [new("release", "2.1.11.102", null, null)] };
-        Assert.Equal("Body", Announcement.UpdateSummary([stable], "v2.1.11.102", "en_US"));
+        Assert.Equal("Body", Announcement.UpdateSummary([stable], "v2.1.11.102", "en_US")?.Content);
         Assert.Null(Announcement.UpdateSummary([stable with { Targets = [Preview with { Version = "2.1.11.102" }] }],
             "2.1.11.102", "en_US"));
     }
@@ -151,7 +213,7 @@ public class AnnouncementTests
     public void UpdateNotesExpandOnDemandAndFallBackToOriginal()
     {
         var url = new Uri("https://github.com/Round-Studio/BedrockBoot/releases");
-        var panel = MainPage.BuildUpdateNotes("### Summary", "Full changes", url);
+        var panel = MainPage.BuildUpdateNotes(new("### Summary"), "Full changes", url);
         var toggle = Assert.Single(panel.Children.OfType<Button>());
         var changes = Assert.Single(panel.Children.OfType<StackPanel>());
         Assert.False(changes.IsVisible);
@@ -164,14 +226,14 @@ public class AnnouncementTests
         var fallback = MainPage.BuildUpdateNotes(null, "Original", url);
         Assert.NotEmpty(fallback.Children);
         Assert.Empty(fallback.Children.OfType<Button>());
-        Assert.Single(MainPage.BuildUpdateNotes("Summary", null, url).Children.OfType<HyperlinkButton>());
+        Assert.Single(MainPage.BuildUpdateNotes(new("Summary"), null, url).Children.OfType<HyperlinkButton>());
     }
 
     [AvaloniaFact]
     public void PagerAndSecurityCheckboxFollowContent()
     {
         var widget = new WidgetAnnouncements();
-        var pager = widget.FindControl<StackPanel>("Pager")!;
+        var pager = widget.FindControl<LotsPageFrame>("Pager")!;
         var headline = widget.FindControl<TextBlock>("Headline")!;
         widget.SetItems([]);
         Assert.True(widget.FindControl<TextBlock>("Empty")!.IsVisible);
@@ -179,13 +241,20 @@ public class AnnouncementTests
         Assert.False(pager.IsVisible);
         widget.SetItems([Notice("A"), Notice("B")]);
         Assert.True(pager.IsVisible);
-        widget.FindControl<Button>("Next")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var previous = pager.FindControl<Button>("LeftBtn")!;
+        var next = pager.FindControl<Button>("RightBtn")!;
+        var count = pager.FindControl<TextBlock>("CountText")!;
+        Assert.Equal("1 / 2", count.Text);
+        Assert.False(previous.IsEnabled);
+        next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.Equal("B", headline.Text);
-        var slider = widget.FindControl<Slider>("PageSlider")!;
-        Assert.Equal(1, slider.Value);
-        Assert.True(slider.IsSnapToTickEnabled);
-        slider.Value = 0;
+        Assert.Equal("2 / 2", count.Text);
+        Assert.False(next.IsEnabled);
+        previous.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.Equal("A", headline.Text);
+        widget.SetItems([Notice("A") with { ExpiresAt = DateTimeOffset.UnixEpoch }, Notice("B")]);
+        Assert.False(pager.IsVisible);
+        Assert.Equal("B", headline.Text);
         Assert.False(AnnouncementDialogs.CreateContent(Notice("A")).Item2.IsVisible);
         var (_, mute) = AnnouncementDialogs.CreateContent(Notice("B", "critical"));
         Assert.True(mute.IsVisible);

@@ -33,13 +33,17 @@ internal sealed record AnnouncementTarget(string Channel, string? Version, strin
         System.Version.TryParse(value, out var version) && version.Revision >= 0 ? version : null;
 }
 
+internal sealed record AnnouncementSummary(string Content, DateTimeOffset? ExpiresAt = null);
 internal sealed record AnnouncementText(string Title, string Content);
 internal sealed record AnnouncementAction(string Url, Dictionary<string, string> Labels);
 
 internal sealed record Announcement(string Id, DateTimeOffset PublishedAt, string Severity, bool ShowInLauncher,
     AnnouncementTarget[] Targets, Dictionary<string, AnnouncementText> Translations, AnnouncementAction[]? Actions,
-    string Category = "announcement")
+    string Category = "announcement", DateTimeOffset? ExpiresAt = null)
 {
+    [JsonIgnore]
+    public bool IsExpired => ExpiresAt <= DateTimeOffset.UtcNow;
+
     public AnnouncementLevel Level => Severity switch
     {
         "critical" => AnnouncementLevel.Critical,
@@ -51,7 +55,7 @@ internal sealed record Announcement(string Id, DateTimeOffset PublishedAt, strin
     public bool ShouldNotify(ConfigEntry config)
     {
         var dismissed = Severity == "critical" ? config.MutedSecurityAnnouncements : config.ReadAnnouncements;
-        return config.AnnouncementLevel.Rank() <= Level.Rank() && !dismissed.Contains(Id);
+        return !IsExpired && config.AnnouncementLevel.Rank() <= Level.Rank() && !dismissed.Contains(Id);
     }
 
     public bool Confirm(ConfigEntry config, bool mute) => Severity == "critical"
@@ -66,26 +70,27 @@ internal sealed record Announcement(string Id, DateTimeOffset PublishedAt, strin
 
     public static bool TrustedLink(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
-        && uri.IsDefaultPort && uri.UserInfo.Length == 0 && uri.Host is "github.com" or "bb.roundstudio.top";
+        && uri.IsDefaultPort && uri.UserInfo.Length == 0 && uri.Host is "github.com" or "bb.roundstudio.top" or "afdian.com";
 
     public static IReadOnlyList<Announcement> ForVersion(IEnumerable<Announcement> feed, UpdateType build, Version current) =>
-        feed.Where(item => item.Targets.Any(t => t?.Matches(build, current) == true))
+        feed.Where(item => !item.IsExpired && item.Targets.Any(t => t?.Matches(build, current) == true))
             .OrderByDescending(item => item.Level.Rank()).ThenByDescending(item => item.PublishedAt)
             .DistinctBy(item => item.Id).ToArray();
 
     // An update targets a different version from the running launcher. Only an exact
     // version and an actual translation for the selected language can replace the original notes.
-    public static string? UpdateSummary(IEnumerable<Announcement> feed, string tag, string culture)
+    public static AnnouncementSummary? UpdateSummary(IEnumerable<Announcement> feed, string tag, string culture)
     {
         var raw = tag.Trim().TrimStart('v', 'V');
         if (!Version.TryParse(raw, out var version) || version.Revision < 0) return null;
         var channel = CheckUpdate.IsPreviewVersion(raw) ? UpdateType.Preview : UpdateType.Release;
         var locale = culture.Replace('_', '-');
-        return feed.Where(item => item.Category == "changelog" && item.ShowInLauncher &&
+        return feed.Where(item => !item.IsExpired && item.Category == "changelog" && item.ShowInLauncher &&
                     item.Targets.Any(t => t?.Version != null && t.Matches(channel, version)))
             .OrderByDescending(item => item.PublishedAt)
-            .Select(item => item.Translations.GetValueOrDefault(locale)?.Content)
-            .FirstOrDefault(content => !string.IsNullOrWhiteSpace(content));
+            .Where(item => !string.IsNullOrWhiteSpace(item.Translations.GetValueOrDefault(locale)?.Content))
+            .Select(item => new AnnouncementSummary(item.Translations[locale].Content, item.ExpiresAt))
+            .FirstOrDefault();
     }
 
     public static IReadOnlyList<Announcement> ParseFeed(string json)
@@ -103,11 +108,20 @@ internal sealed record Announcement(string Id, DateTimeOffset PublishedAt, strin
                 var item = element.Deserialize(AnnouncementJson.Default.Announcement);
                 if (item is not { ShowInLauncher: true,
                         Severity: "normal" or "notice" or "important" or "critical", Translations.Count: > 0 }
+                    || item.IsExpired
                     || item.PublishedAt == default || string.IsNullOrWhiteSpace(item.Id)
                     || item.Translations.Values.Any(t => string.IsNullOrWhiteSpace(t?.Title)
                         || string.IsNullOrWhiteSpace(t.Content))
                     || item.Targets is not { Length: > 0 }
                     || (item.Category == "changelog" && item.Targets.Any(t => t?.Version == null))) continue;
+                // DateTimeOffset also accepts local dates. Expiry must be unambiguous across time zones.
+                if (item.ExpiresAt != null)
+                {
+                    var stamp = element.GetProperty("expiresAt").GetString()!;
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(stamp,
+                            @"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,7})?)?(Z|[+-]\d{2}:\d{2})$"))
+                        continue;
+                }
                 items.Add(item);
             }
             catch (JsonException ex)

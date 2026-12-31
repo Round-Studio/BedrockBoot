@@ -164,7 +164,7 @@ internal static class AnnouncementDialogs
     {
         var language = LanguageService.Current.Culture;
         var text = item.Localize(language);
-        var body = new StackPanel { Spacing = 10, MaxWidth = 520, Margin = new Thickness(20, 0, 20, 16) };
+        var body = new StackPanel { Spacing = 10, MaxWidth = 520 };
         body.Children.Add(CreateBadge(item));
         body.Children.Add(new TextBlock
         {

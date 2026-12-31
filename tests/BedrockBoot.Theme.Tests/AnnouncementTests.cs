@@ -19,6 +19,8 @@ using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Navigation;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using BedrockBoot.Models.Announcements;
 using BedrockBoot.Views.Pages;
+using BedrockBoot.Views.Pages.MainSubPage;
+using FontIcon = OnePointUI.Avalonia.Styling.Controls.OnePointControls.FontIcon;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Enum.Config;
 using BedrockBoot.Views.Control.Widgets.DesktopWidgets;
@@ -74,6 +76,59 @@ public class AnnouncementTests
         Assert.Empty(Announcement.ForVersion([past], UpdateType.Preview, Current));
         Assert.Null(Announcement.UpdateSummary([past], "v2026.12.26.0347", "zh_CN"));
         Assert.True(AnnouncementDialogs.ShowAsync(past).IsCompletedSuccessfully);
+    }
+
+    [AvaloniaFact]
+    public void WidgetHomeUsesOnlyTheWorkspaceMenuAndRestoresThePageMenu()
+    {
+        var original = GlobalModel.Config;
+        var path = Path.GetTempFileName();
+        try
+        {
+            GlobalModel.Config = new ConfigEntity<ConfigEntry>(path);
+            var home = new MainHomePage();
+            var menu = home.ContextMenu;
+            Assert.NotNull(menu);
+            GlobalModel.Config.Data.HomeConfig.HomeType = HomeType.Widgets;
+            home.UpdateHome();
+            Assert.NotNull(home.DesktopWorkspace);
+            Assert.Null(home.ContextMenu);
+            GlobalModel.Config.Data.HomeConfig.HomeType = HomeType.None;
+            home.UpdateHome();
+            Assert.Same(menu, home.ContextMenu);
+        }
+        finally
+        {
+            GlobalModel.Config = original;
+            File.Delete(path);
+        }
+    }
+
+    [AvaloniaFact]
+    public void WidgetAndDialogUseMatchingFluentIconsForEachSeverity()
+    {
+        var widget = new WidgetAnnouncements();
+        var items = new[] { Notice("A", "critical"), Notice("B", "important"), Notice("C", "notice"), Notice("D") };
+        widget.SetItems(items);
+        var badge = widget.FindControl<Border>("Badge")!;
+        var pager = widget.FindControl<LotsPageFrame>("Pager")!;
+        var glyphs = new[] { "\uEA18", "\uE7BA", "\uEA8F", "\uE946" };
+        for (var i = 0; i < items.Length; i++)
+        {
+            var body = Assert.IsType<StackPanel>(AnnouncementDialogs.CreateContent(items[i]).Item1.Content);
+            var header = Assert.IsType<Grid>(body.Children[0]);
+            var compact = Assert.IsType<Grid>(badge.Child);
+            foreach (var row in new[] { header, compact })
+            {
+                var icon = Assert.Single(row.Children.OfType<FontIcon>());
+                var caption = Assert.Single(row.Children.OfType<TextBlock>());
+                Assert.Equal(glyphs[i], icon.Glyph);
+                Assert.Equal(caption.Foreground, icon.Foreground);
+            }
+            Assert.EndsWith(items[i].PublishedAt.ToLocalTime().ToString("yyyy-MM-dd"),
+                Assert.Single(header.Children.OfType<TextBlock>()).Text);
+            pager.DownAction();
+        }
     }
 
     [AvaloniaFact]

@@ -7,7 +7,7 @@
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="{DynamicResource Announcement.Name}" FontWeight="SemiBold"
                        TextTrimming="CharacterEllipsis" />
-            <TextBlock Grid.Column="1" Name="Badge" FontSize="12" MaxWidth="120" TextTrimming="CharacterEllipsis" />
+            <Border Grid.Column="1" Name="Badge" MaxWidth="120" VerticalAlignment="Center" />
         </Grid>
         <TextBlock Grid.Row="1" Name="Empty" Text="{DynamicResource Announcement.Empty}"
                    VerticalAlignment="Top" HorizontalAlignment="Left" TextWrapping="Wrap" />

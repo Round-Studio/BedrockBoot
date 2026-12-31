@@ -14,7 +14,6 @@ public partial class WidgetAnnouncements : IWidgetTemplated
 {
     private List<Announcement> _items = [];
     private int _index;
-    private IDisposable? _badgeBinding;
     private IDisposable? _expiryTimer;
 
     public WidgetAnnouncements()
@@ -70,8 +69,7 @@ public partial class WidgetAnnouncements : IWidgetTemplated
         _index = (index + _items.Count) % _items.Count;
         var item = _items[_index];
         var text = item.Localize(LanguageService.Current.Culture);
-        _badgeBinding?.Dispose();
-        _badgeBinding = AnnouncementDialogs.SetBadge(Badge, item);
+        Badge.Child = AnnouncementDialogs.CreateBadge(item, compact: true);
         TitlePreview.SetText(text.Title);
         BodyPreview.SetText(text.Content, formatted: true);
         DateLabel.Text = item.PublishedAt.ToLocalTime().ToString("yyyy-MM-dd");

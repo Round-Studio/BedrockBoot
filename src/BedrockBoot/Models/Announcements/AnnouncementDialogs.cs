@@ -6,12 +6,14 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
 using Avalonia.Media;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Localization.Avalonia;
 using BedrockBoot.Standard.Enum.Config;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
+using FontIcon = OnePointUI.Avalonia.Styling.Controls.OnePointControls.FontIcon;
 
 namespace BedrockBoot.Models.Announcements;
 
@@ -89,18 +91,36 @@ internal static class AnnouncementDialogs
         return closed.Task;
     }
 
-    public static IDisposable SetBadge(TextBlock badge, Announcement item)
+    internal static Grid CreateBadge(Announcement item, bool compact = false)
     {
-        var (symbol, brush) = item.Severity switch
+        var (glyph, brush) = item.Severity switch
         {
-            "critical" => ("⛨", "SystemFillColorCriticalBrush"),
-            "important" => ("⚠", "SystemFillColorCautionBrush"),
-            "notice" => ("◆", "SystemFillColorSuccessBrush"),
-            _ => ("ⓘ", "AccentBackgroundBrush")
+            "critical" => ("\uEA18", "SystemFillColorCriticalBrush"),   // Shield
+            "important" => ("\uE7BA", "SystemFillColorCautionBrush"),  // Warning
+            "notice" => ("\uEA8F", "SystemFillColorSuccessBrush"),     // Ringer
+            _ => ("\uE946", "AccentBackgroundBrush")                  // Info
         };
         var label = item.Category == "changelog" && item.Severity == "normal" ? "changelog" : item.Severity;
-        badge.Text = $"{symbol}  {Text["Announcement." + label]}";
-        return badge.Bind(TextBlock.ForegroundProperty, badge.GetResourceObservable(brush));
+        var icon = new FontIcon { Glyph = glyph, FontSize = compact ? 12 : 16, VerticalAlignment = VerticalAlignment.Center };
+        var caption = new TextBlock
+        {
+            Text = Text["Announcement." + label],
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        if (compact) caption.FontSize = 12;
+        else
+        {
+            caption.FontWeight = FontWeight.SemiBold;
+            caption.Text += $"    {item.PublishedAt.ToLocalTime():yyyy-MM-dd}";
+        }
+        var badge = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 5 };
+        icon.Bind(FontIcon.ForegroundProperty, badge.GetResourceObservable(brush));
+        caption.Bind(TextBlock.ForegroundProperty, badge.GetResourceObservable(brush));
+        Grid.SetColumn(caption, 1);
+        badge.Children.Add(icon);
+        badge.Children.Add(caption);
+        return badge;
     }
 
     // Both surfaces support the same Markdown subset, without HTML or external resources.
@@ -145,10 +165,7 @@ internal static class AnnouncementDialogs
         var language = LanguageService.Current.Culture;
         var text = item.Localize(language);
         var body = new StackPanel { Spacing = 10, MaxWidth = 520, Margin = new Thickness(20, 0, 20, 16) };
-        var badge = new TextBlock { FontWeight = FontWeight.SemiBold };
-        SetBadge(badge, item);
-        badge.Text += $"    {item.PublishedAt.ToLocalTime():yyyy-MM-dd}";
-        body.Children.Add(badge);
+        body.Children.Add(CreateBadge(item));
         body.Children.Add(new TextBlock
         {
             Text = text.Title, FontSize = 19, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap
@@ -159,11 +176,10 @@ internal static class AnnouncementDialogs
             if (action?.Labels == null || !Announcement.TrustedLink(action.Url)) continue;
             var label = Announcement.Translate(action.Labels, language);
             if (string.IsNullOrWhiteSpace(label)) continue;
-            body.Children.Add(new HyperlinkButton
-            {
-                NavigateUri = new Uri(action.Url),
-                Content = new TextBlock { Text = label + " ↗", TextWrapping = TextWrapping.Wrap }
-            });
+            var link = new TextBlock { TextWrapping = TextWrapping.Wrap };
+            link.Inlines!.Add(new Run(label + " "));
+            link.Inlines.Add(new InlineUIContainer(new FontIcon { Glyph = "\uE8A7", FontSize = 12 }));
+            body.Children.Add(new HyperlinkButton { NavigateUri = new Uri(action.Url), Content = link });
         }
         var mute = new CheckBox
         {

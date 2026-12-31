@@ -127,6 +127,7 @@ public partial class MainPage : UserControl
             Page = typeof(MainToolsBoxPage)
         });
 #endif
+#if WINDOWS || LINUX
         RegisterTopItem(new TopBarItemInfo
         {
             ItemGlyph = "\uF0B9",
@@ -134,6 +135,7 @@ public partial class MainPage : UserControl
             Tag = "main:multiplayer",
             Page = typeof(MainGravityConePage)
         });
+#endif
         RegisterTopItem(new TopBarItemInfo
         {
             ItemGlyph = "",

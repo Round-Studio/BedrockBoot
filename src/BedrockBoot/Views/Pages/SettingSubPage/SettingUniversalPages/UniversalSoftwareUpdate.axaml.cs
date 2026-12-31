@@ -46,11 +46,11 @@ public partial class UniversalSoftwareUpdate : ISettingPage
         InitializeComponent();
         IsAutoCheckUpdate.IsChecked = GlobalModel.Config.Data.IsAutoCheckUpdate;
         UpdateTypeBox.SelectedIndex = (int)GlobalModel.Config.Data.UpdateType;
-        AnnouncementBox.SelectedIndex = (int)GlobalModel.Config.Data.AnnouncementLevel;
+        AnnouncementBox.SelectedIndex = GlobalModel.Config.Data.AnnouncementLevel.Rank();
         AnnouncementBox.SelectionChanged += (_, _) =>
         {
             if (!IsEdit || AnnouncementBox.SelectedIndex < 0) return;
-            GlobalModel.Config.Data.AnnouncementLevel = (AnnouncementLevel)AnnouncementBox.SelectedIndex;
+            GlobalModel.Config.Data.AnnouncementLevel = AnnouncementLevels.Ordered[AnnouncementBox.SelectedIndex];
             GlobalModel.Config.Save();
             _ = Models.Announcements.AnnouncementDialogs.ShowPendingAsync();
         };

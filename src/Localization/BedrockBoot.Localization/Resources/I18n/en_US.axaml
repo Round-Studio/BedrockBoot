@@ -2806,10 +2806,12 @@
     <x:String x:Key="Announcement.Settings">Announcement level</x:String>
     <x:String x:Key="Announcement.Description">Choose which notices appear at startup</x:String>
     <x:String x:Key="Announcement.All">All announcements</x:String>
+    <x:String x:Key="Announcement.NoticeAndAbove">Notices, important and security alerts</x:String>
     <x:String x:Key="Announcement.ImportantAndCritical">Important and security notices</x:String>
     <x:String x:Key="Announcement.CriticalOnly">Security notices only</x:String>
     <x:String x:Key="Announcement.None">Off (not recommended)</x:String>
     <x:String x:Key="Announcement.normal">General</x:String>
+    <x:String x:Key="Announcement.notice">Notice</x:String>
     <x:String x:Key="Announcement.important">Important</x:String>
     <x:String x:Key="Announcement.critical">Security alert</x:String>
     <x:String x:Key="Announcement.Confirm">Got it</x:String>

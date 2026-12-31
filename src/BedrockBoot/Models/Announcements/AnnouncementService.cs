@@ -17,13 +17,21 @@ internal static class AnnouncementService
         {
             try
             {
+                var assembly = typeof(AnnouncementService).Assembly;
+                var build = CheckUpdate.GetBodyUpdateType();
+                var version = assembly.GetName().Version!;
+#if ANNOUNCEMENT_PREVIEW
+                using var reader = new StreamReader(assembly.GetManifestResourceStream("BedrockBoot.Announcements.json")!);
+                return Announcement.ParseFeed(await reader.ReadToEndAsync(), build, version);
+#else
                 using var client = new HttpClient(LauncherHttp.CreateHandler())
                 {
                     Timeout = TimeSpan.FromSeconds(8),
                     MaxResponseContentBufferSize = 1024 * 1024
                 };
                 return await LoadAsync(client, Path.Combine(PathsList.RootConfigPath, "BedrockBoot.Cache", "announcements.json"),
-                    CheckUpdate.GetBodyUpdateType(), typeof(AnnouncementService).Assembly.GetName().Version!);
+                    build, version);
+#endif
             }
             catch (Exception ex)
             {

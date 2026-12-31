@@ -1592,10 +1592,12 @@
     <x:String x:Key="Announcement.Settings">通知レベル</x:String>
     <x:String x:Key="Announcement.Description">起動時に表示するお知らせを選択</x:String>
     <x:String x:Key="Announcement.All">すべて表示</x:String>
+    <x:String x:Key="Announcement.NoticeAndAbove">通知・重要なお知らせ・脆弱性情報</x:String>
     <x:String x:Key="Announcement.ImportantAndCritical">重要なお知らせと脆弱性情報</x:String>
     <x:String x:Key="Announcement.CriticalOnly">脆弱性情報のみ</x:String>
     <x:String x:Key="Announcement.None">表示しない（非推奨）</x:String>
     <x:String x:Key="Announcement.normal">一般</x:String>
+    <x:String x:Key="Announcement.notice">通知</x:String>
     <x:String x:Key="Announcement.important">重要</x:String>
     <x:String x:Key="Announcement.critical">脆弱性情報</x:String>
     <x:String x:Key="Announcement.Confirm">確認しました</x:String>

@@ -1617,10 +1617,12 @@
     <x:String x:Key="Announcement.Settings">Уровень уведомлений</x:String>
     <x:String x:Key="Announcement.Description">Какие сообщения показывать при запуске</x:String>
     <x:String x:Key="Announcement.All">Все объявления</x:String>
+    <x:String x:Key="Announcement.NoticeAndAbove">Уведомления, важные и об угрозах</x:String>
     <x:String x:Key="Announcement.ImportantAndCritical">Важные и об уязвимостях</x:String>
     <x:String x:Key="Announcement.CriticalOnly">Только об уязвимостях</x:String>
     <x:String x:Key="Announcement.None">Не показывать (не рекомендуется)</x:String>
     <x:String x:Key="Announcement.normal">Обычное</x:String>
+    <x:String x:Key="Announcement.notice">Уведомление</x:String>
     <x:String x:Key="Announcement.important">Важное</x:String>
     <x:String x:Key="Announcement.critical">Уязвимость</x:String>
     <x:String x:Key="Announcement.Confirm">Понятно</x:String>

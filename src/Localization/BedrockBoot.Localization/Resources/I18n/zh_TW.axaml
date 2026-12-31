@@ -1620,10 +1620,12 @@
     <x:String x:Key="Announcement.Settings">公告等級</x:String>
     <x:String x:Key="Announcement.Description">選擇啟動時彈出的公告</x:String>
     <x:String x:Key="Announcement.All">顯示所有公告</x:String>
+    <x:String x:Key="Announcement.NoticeAndAbove">顯示通知、重要公告及安全漏洞</x:String>
     <x:String x:Key="Announcement.ImportantAndCritical">顯示重要公告及安全漏洞</x:String>
     <x:String x:Key="Announcement.CriticalOnly">僅在有安全漏洞時顯示公告</x:String>
     <x:String x:Key="Announcement.None">不顯示公告（不建議）</x:String>
     <x:String x:Key="Announcement.normal">一般</x:String>
+    <x:String x:Key="Announcement.notice">通知</x:String>
     <x:String x:Key="Announcement.important">重要</x:String>
     <x:String x:Key="Announcement.critical">安全漏洞</x:String>
     <x:String x:Key="Announcement.Confirm">我知道了</x:String>

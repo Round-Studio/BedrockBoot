@@ -89,6 +89,7 @@ internal static class AnnouncementDialogs
         {
             "critical" => ("⛨", "SystemFillColorCriticalBrush"),
             "important" => ("⚠", "SystemFillColorCautionBrush"),
+            "notice" => ("◆", "SystemFillColorSuccessBrush"),
             _ => ("ⓘ", "AccentBackgroundBrush")
         };
         badge.Text = $"{symbol}  {Text["Announcement." + item.Severity]}";

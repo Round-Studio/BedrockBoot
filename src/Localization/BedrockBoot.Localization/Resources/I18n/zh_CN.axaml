@@ -2808,10 +2808,12 @@
     <x:String x:Key="Announcement.Settings">公告等级</x:String>
     <x:String x:Key="Announcement.Description">选择启动时弹出的公告</x:String>
     <x:String x:Key="Announcement.All">显示所有公告</x:String>
+    <x:String x:Key="Announcement.NoticeAndAbove">显示通知、重要公告及安全漏洞</x:String>
     <x:String x:Key="Announcement.ImportantAndCritical">显示重要公告及安全漏洞</x:String>
     <x:String x:Key="Announcement.CriticalOnly">仅在安全漏洞时显示公告</x:String>
     <x:String x:Key="Announcement.None">不显示公告（不推荐）</x:String>
     <x:String x:Key="Announcement.normal">普通</x:String>
+    <x:String x:Key="Announcement.notice">通知</x:String>
     <x:String x:Key="Announcement.important">重要</x:String>
     <x:String x:Key="Announcement.critical">安全漏洞</x:String>
     <x:String x:Key="Announcement.Confirm">我知道了</x:String>

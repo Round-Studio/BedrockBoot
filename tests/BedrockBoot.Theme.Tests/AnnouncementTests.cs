@@ -51,11 +51,11 @@ public class AnnouncementTests
     public void MixedFeedIsIsolatedSortedAndDeduplicated()
     {
         var first = Notice("a") with { Targets = [Preview, Preview] };
-        var json = Feed(first, null!, first, new { targets = 123 }, Notice("unknown", "other"),
+        var json = Feed(first, null!, first, Notice("e", "notice"), new { targets = 123 }, Notice("unknown", "other"),
             Notice("hidden") with { ShowInLauncher = false }, Notice("b", "important"), Notice("c", "critical"),
             Notice("d", "important") with { PublishedAt = DateTimeOffset.UnixEpoch.AddDays(1) });
         var items = Announcement.ParseFeed(json, UpdateType.Preview, Current);
-        Assert.Equal(new[] { "c", "d", "b", "a" }, items.Select(a => a.Id));
+        Assert.Equal(new[] { "c", "d", "b", "e", "a" }, items.Select(a => a.Id));
         Assert.Equal("Body", items[0].Localize("en_US").Content);
         Assert.Equal(items[0].Localize("zh_CN"), items[0].Localize("unknown"));
         Assert.False(Announcement.TrustedLink("file:///bad"));
@@ -64,15 +64,30 @@ public class AnnouncementTests
     }
 
     [Theory]
-    [InlineData(AnnouncementLevel.All, 3)]
+    [InlineData(AnnouncementLevel.All, 4)]
+    [InlineData(AnnouncementLevel.Notice, 3)]
     [InlineData(AnnouncementLevel.Important, 2)]
     [InlineData(AnnouncementLevel.Critical, 1)]
     [InlineData(AnnouncementLevel.None, 0)]
     public void NotificationLevelIsIndependentOfWidget(AnnouncementLevel level, int count)
     {
         var config = new ConfigEntry { AnnouncementLevel = level };
-        var items = new[] { Notice("1"), Notice("2", "important"), Notice("3", "critical") };
+        var items = new[] { Notice("1"), Notice("2", "important"), Notice("3", "critical"), Notice("4", "notice") };
         Assert.Equal(count, items.Count(a => a.ShouldNotify(config)));
+    }
+
+    [Theory]
+    [InlineData(0, AnnouncementLevel.All, 0)]
+    [InlineData(1, AnnouncementLevel.Important, 2)]
+    [InlineData(2, AnnouncementLevel.Critical, 3)]
+    [InlineData(3, AnnouncementLevel.None, 4)]
+    [InlineData(4, AnnouncementLevel.Notice, 1)]
+    public void PersistedLevelsKeepTheirMeaning(int stored, AnnouncementLevel expected, int index)
+    {
+        var config = JsonSerializer.Deserialize<ConfigEntry>($"{{\"announcementLevel\":{stored}}}")!;
+        Assert.Equal(expected, config.AnnouncementLevel);
+        Assert.Equal(index, config.AnnouncementLevel.Rank());
+        Assert.Equal(expected, AnnouncementLevels.Ordered[index]);
     }
 
     [AvaloniaFact]
@@ -82,7 +97,11 @@ public class AnnouncementTests
         try
         {
             var config = new ConfigEntity<ConfigEntry>(path);
-            Assert.Equal(AnnouncementLevel.Important, config.Data.AnnouncementLevel);
+            Assert.Equal(AnnouncementLevel.Notice, config.Data.AnnouncementLevel);
+            var notice = Notice("updates", "notice");
+            Assert.True(notice.ShouldNotify(config.Data));
+            Assert.False(Notice("general").ShouldNotify(config.Data));
+            Assert.True(notice.Confirm(config.Data, false));
             config.Data.AnnouncementLevel = AnnouncementLevel.All;
             var normal = Notice("normal");
             var important = Notice("important", "important");
@@ -92,6 +111,7 @@ public class AnnouncementTests
             Assert.False(alert.Confirm(config.Data, false));
             config.Save();
             config = new ConfigEntity<ConfigEntry>(path);
+            Assert.False(notice.ShouldNotify(config.Data));
             Assert.False(normal.ShouldNotify(config.Data));
             Assert.False(important.ShouldNotify(config.Data));
             Assert.True(alert.ShouldNotify(config.Data));
@@ -138,7 +158,7 @@ public class AnnouncementTests
         var alert = Notice("queue-alert", "critical");
         var important = Notice("queue-important", "important");
         Task<IReadOnlyList<Announcement>> Load() =>
-            Task.FromResult<IReadOnlyList<Announcement>>([alert, important]);
+            Task.FromResult<IReadOnlyList<Announcement>>([alert, important, Notice("queue-notice", "notice"), Notice("queue-general")]);
 
         async Task Dismiss(string title)
         {
@@ -168,6 +188,7 @@ public class AnnouncementTests
             Assert.True(alert.ShouldNotify(config));
             Assert.Empty(config.ReadAnnouncements);
             await Dismiss(important.Id);
+            await Dismiss("queue-notice");
             await sequence.WaitAsync(timeout.Token);
             Assert.Contains(important.Id, config.ReadAnnouncements);
             while (host.IsVisible) await Task.Delay(20, timeout.Token);

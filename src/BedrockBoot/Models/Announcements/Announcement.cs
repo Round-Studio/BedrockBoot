@@ -43,13 +43,14 @@ internal sealed record Announcement(string Id, DateTimeOffset PublishedAt, strin
     {
         "critical" => AnnouncementLevel.Critical,
         "important" => AnnouncementLevel.Important,
+        "notice" => AnnouncementLevel.Notice,
         _ => AnnouncementLevel.All
     };
 
     public bool ShouldNotify(ConfigEntry config)
     {
         var dismissed = Severity == "critical" ? config.MutedSecurityAnnouncements : config.ReadAnnouncements;
-        return config.AnnouncementLevel <= Level && !dismissed.Contains(Id);
+        return config.AnnouncementLevel.Rank() <= Level.Rank() && !dismissed.Contains(Id);
     }
 
     public bool Confirm(ConfigEntry config, bool mute) => Severity == "critical"
@@ -80,7 +81,7 @@ internal sealed record Announcement(string Id, DateTimeOffset PublishedAt, strin
             {
                 var item = element.Deserialize(AnnouncementJson.Default.Announcement);
                 if (item is not { ShowInLauncher: true,
-                        Severity: "normal" or "important" or "critical", Translations.Count: > 0 }
+                        Severity: "normal" or "notice" or "important" or "critical", Translations.Count: > 0 }
                     || item.PublishedAt == default || string.IsNullOrWhiteSpace(item.Id)
                     || item.Translations.Values.Any(t => string.IsNullOrWhiteSpace(t?.Title)
                         || string.IsNullOrWhiteSpace(t.Content))
@@ -92,7 +93,7 @@ internal sealed record Announcement(string Id, DateTimeOffset PublishedAt, strin
                 Console.WriteLine($"[Announcements] Skipping invalid entry: {ex.Message}");
             }
         }
-        return items.OrderByDescending(a => a.Level).ThenByDescending(a => a.PublishedAt)
+        return items.OrderByDescending(a => a.Level.Rank()).ThenByDescending(a => a.PublishedAt)
             .DistinctBy(a => a.Id).ToArray();
     }
 }

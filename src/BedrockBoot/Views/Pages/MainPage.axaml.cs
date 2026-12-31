@@ -149,7 +149,9 @@ public partial class MainPage : UserControl
 
         RegisterService.API.RegisterNavigationBarItem = RegisterTopItem;
 
+#if !ANNOUNCEMENT_PREVIEW
         if (GlobalModel.Config.Data.IsAutoCheckUpdate) Update();
+#endif
 
         Loaded += async (sender, args) =>
         {

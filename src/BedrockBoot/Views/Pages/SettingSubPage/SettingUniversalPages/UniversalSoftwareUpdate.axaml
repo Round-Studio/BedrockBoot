@@ -24,6 +24,7 @@
                                               Glyph="&#xE789;">
                     <ComboBox Width="280" Name="AnnouncementBox">
                         <ComboBoxItem Content="{DynamicResource Announcement.All}" />
+                        <ComboBoxItem Content="{DynamicResource Announcement.NoticeAndAbove}" />
                         <ComboBoxItem Content="{DynamicResource Announcement.ImportantAndCritical}" />
                         <ComboBoxItem Content="{DynamicResource Announcement.CriticalOnly}" />
                         <ComboBoxItem Content="{DynamicResource Announcement.None}" />

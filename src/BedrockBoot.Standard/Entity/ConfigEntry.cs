@@ -66,7 +66,7 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("homeConfig")] public HomeConfig HomeConfig { get; set; } = new();
 
         [JsonPropertyName("announcementLevel")]
-        public AnnouncementLevel AnnouncementLevel { get; set; } = AnnouncementLevel.Important;
+        public AnnouncementLevel AnnouncementLevel { get; set; } = AnnouncementLevel.Notice;
 
         [JsonPropertyName("readAnnouncements")]
         public HashSet<string> ReadAnnouncements { get; set; } = new();

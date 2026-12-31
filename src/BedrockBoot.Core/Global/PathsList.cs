@@ -24,7 +24,11 @@ public class PathsList
 {
     public static readonly string RootConfigPath =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RoundStudio",
+#if ANNOUNCEMENT_PREVIEW
+            "BedrockBoot2.AnnouncementPreview");
+#else
             "BedrockBoot2");
+#endif
     public static readonly string ConfigFolderPath = Path.Combine(RootConfigPath, "BedrockBoot.Config");
 
     public static readonly string ConfigPath = Path.Combine(RootConfigPath, "BedrockBoot.Config", "Config.json");

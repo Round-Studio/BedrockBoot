@@ -78,7 +78,7 @@ public class IsolationCore
             }
         }
 
-#if LINUX || OSX
+#if LINUX
         return Path.Combine(PathsList.ProtonPath, "game_prefix", "pfx", "drive_c", "users", "steamuser", "AppData",
             "Roaming", versionConfig.Info.VersionType == BedrockLauncher.Core.MinecraftGameTypeVersion.Release
                 ? "Minecraft Bedrock"
@@ -109,7 +109,7 @@ public class IsolationCore
                 ? "Minecraft Bedrock"
                 : "Minecraft Bedrock Preview";
 
-#if LINUX || OSX
+#if LINUX
             return Path.Combine(PathsList.ProtonPath, "game_prefix", "pfx", "drive_c", "users", "steamuser", "AppData",
                 "Roaming", dirName);
 #elif OSX

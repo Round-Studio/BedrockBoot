@@ -18,7 +18,9 @@
 
 using System.Text.Json;
 using BedrockBoot.Models.Pack.Game.Isolation;
+using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Game;
+using BedrockBoot.Standard.Enum;
 using BedrockLauncher.Core;
 using Xunit;
 
@@ -37,19 +39,38 @@ public class VersionIsolationTests
     }
 
     [Theory]
-    [InlineData(MinecraftGameTypeVersion.Release, "Minecraft Bedrock")]
-    [InlineData(MinecraftGameTypeVersion.Preview, "Minecraft Bedrock Preview")]
-    public void MacUsesTheWineProfileForSharedWorlds(MinecraftGameTypeVersion version, string directory)
+    [InlineData(MinecraftGameTypeVersion.Release, "Minecraft Bedrock", false)]
+    [InlineData(MinecraftGameTypeVersion.Preview, "Minecraft Bedrock Preview", false)]
+    [InlineData(MinecraftGameTypeVersion.Beta, "Minecraft Bedrock Preview", false)]
+    [InlineData(MinecraftGameTypeVersion.Release, "Minecraft Bedrock", true)]
+    [InlineData(MinecraftGameTypeVersion.Preview, "Minecraft Bedrock Preview", true)]
+    [InlineData(MinecraftGameTypeVersion.Beta, "Minecraft Bedrock Preview", true)]
+    public void MacUsesTheWineProfileForSharedData(MinecraftGameTypeVersion version, string directory, bool isolated)
     {
         if (!OperatingSystem.IsMacOS()) return;
         var instance = new VersionConfig
         {
-            Info = new() { BuildType = MinecraftBuildTypeVersion.GDK, VersionType = version }
+            Info = new() { BuildType = MinecraftBuildTypeVersion.GDK, VersionType = version },
+            Config = new()
+            {
+                IsVersionIsolated = isolated,
+                IsolatedConfig = new()
+                {
+                    IsolatedType = ConfigType.Instance,
+                    InstanceFolderConfig = new() { PublicDataFolderType = GamePublicDataFolderType.OriginalGameCatalog }
+                }
+            }
         };
 
         var expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "RoundStudio", "BedrockBoot2", "MacrockEngine", "game_prefix", "drive_c", "users",
             Environment.UserName, "AppData", "Roaming", directory);
         Assert.Equal(expected, IsolationCore.GetRealPath(instance));
+        Assert.Equal(expected, IsolationCore.GetInstanceConfigRootPath(instance));
+        Assert.Equal(expected, IsolationCore.GetInstanceFolderPath(instance, InstanceFolderType.RootFolder));
+        Assert.Equal(Path.Combine(expected, "Users", "Shared", "games", "com.mojang"),
+            IsolationCore.GetMojangFolder(instance, "Shared"));
+        Assert.Equal(Path.Combine(expected, "Users", "test-profile", "games", "com.mojang"),
+            IsolationCore.GetMojangFolder(instance, "test-profile"));
     }
 }

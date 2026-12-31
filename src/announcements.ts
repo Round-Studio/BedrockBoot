@@ -37,7 +37,7 @@ export function websiteAnnouncements(feed: unknown, locale: string, t: (key: str
   if (data?.schemaVersion !== 1 || !Array.isArray(data.announcements)) return []
   return data.announcements.flatMap(entry => {
     if (entry?.showOnWebsite !== true || typeof entry.id !== 'string' || !entry.id.trim() ||
-        !['normal', 'important', 'critical'].includes(entry.severity) ||
+        !['normal', 'notice', 'important', 'critical'].includes(entry.severity) ||
         !Number.isFinite(Date.parse(entry.publishedAt))) return []
     const text = localize(entry.translations ?? {}, locale)
     if (typeof text?.title !== 'string' || typeof text.content !== 'string') return []

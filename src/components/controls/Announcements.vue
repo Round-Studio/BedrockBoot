@@ -56,6 +56,7 @@ details {
   border-radius: 16px;
   background: color-mix(in srgb, var(--background-color) 88%, transparent);
 }
+.notice { --tone: #15996f; }
 .important { --tone: #e49213; }
 .critical { --tone: #ed4a52; }
 summary {

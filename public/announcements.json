@@ -2,6 +2,48 @@
   "schemaVersion": 1,
   "announcements": [
     {
+      "id": "macos-coming-soon",
+      "publishedAt": "2026-12-31T11:55:30+08:00",
+      "severity": "normal",
+      "showOnWebsite": true,
+      "showInLauncher": true,
+      "targets": [
+        {
+          "channel": "release"
+        },
+        {
+          "channel": "preview"
+        }
+      ],
+      "translations": {
+        "zh-CN": {
+          "title": "BedrockBoot 即将登陆 macOS",
+          "content": "我们正在为 Mac 用户准备 BedrockBoot。macOS 版发布后，我们会在官网公布下载方式和系统要求。敬请期待！"
+        },
+        "en-US": {
+          "title": "BedrockBoot is coming to macOS",
+          "content": "We’re bringing BedrockBoot to the Mac. We’ll share download instructions and system requirements on our website when the macOS version is ready. Stay tuned!"
+        },
+        "zh-TW": {
+          "title": "BedrockBoot 即將登上 macOS",
+          "content": "我們正在為 Mac 使用者準備 BedrockBoot。macOS 版推出時，我們會在官網公布下載方式和系統需求。敬請期待！"
+        },
+        "yue-HK": {
+          "title": "BedrockBoot 就快登陸 macOS",
+          "content": "我哋正為 Mac 用戶準備 BedrockBoot。macOS 版推出嗰陣，我哋會喺官網公布下載方法同系統要求。敬請期待！"
+        },
+        "ja-JP": {
+          "title": "BedrockBoot がまもなく macOS に登場",
+          "content": "Mac 向けの BedrockBoot を準備しています。macOS 版のリリース時に、公式サイトでダウンロード方法とシステム要件をお知らせします。お楽しみに！"
+        },
+        "ru-RU": {
+          "title": "BedrockBoot скоро появится на macOS",
+          "content": "Мы готовим BedrockBoot для Mac. Когда выйдет версия для macOS, мы опубликуем на официальном сайте инструкции по загрузке и системные требования. Следите за новостями!"
+        }
+      },
+      "actions": []
+    },
+    {
       "id": "multi-user-temporarily-unavailable",
       "publishedAt": "2026-12-26T03:50:46+08:00",
       "severity": "important",
@@ -48,7 +90,7 @@
     {
       "id": "preview-2026-12-26-0347-changelog",
       "publishedAt": "2026-12-26T03:50:46+08:00",
-      "severity": "normal",
+      "severity": "notice",
       "showOnWebsite": false,
       "showInLauncher": true,
       "targets": [

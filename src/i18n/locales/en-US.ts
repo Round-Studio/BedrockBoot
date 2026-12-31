@@ -14,6 +14,7 @@ export const enUS: typeof zhCN = {
   announcement: {
     title: 'Launcher announcements',
     normal: 'General',
+    notice: 'Notice',
     important: 'Important',
     critical: 'Security alert',
     release: 'Release',

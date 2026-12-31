@@ -14,6 +14,7 @@ export const zhTW: typeof zhCN = {
   announcement: {
     title: '啟動器公告',
     normal: '一般',
+    notice: '通知',
     important: '重要',
     critical: '安全漏洞',
     release: '正式版',

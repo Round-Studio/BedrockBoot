@@ -11,7 +11,7 @@ test('the published feed has unique IDs, valid ranges and explicit visibility', 
   assert.equal(new Set(feed.announcements.map(a => a.id)).size, feed.announcements.length)
   for (const item of feed.announcements) {
     assert.ok(item.id.trim() && Number.isFinite(Date.parse(item.publishedAt)))
-    assert.ok(['normal', 'important', 'critical'].includes(item.severity))
+    assert.ok(['normal', 'notice', 'important', 'critical'].includes(item.severity))
     assert.equal(typeof item.showOnWebsite, 'boolean')
     assert.equal(typeof item.showInLauncher, 'boolean')
     for (const target of item.targets) {
@@ -36,7 +36,7 @@ test('website visibility ignores launcher targeting and preserves version format
     severity: 'important', targets: [{ channel: 'preview', maxVersion: '2026.12.20.0603' },
       { channel: 'beta', maxVersion: '2.1.11.102' }],
     translations: { 'zh-CN': { title: '公告', content: '正文' }, 'en-US': { title: 'Notice', content: 'Body' } } }
-  const hidden = { ...first, id: 'changelog', showOnWebsite: false, showInLauncher: true }
+  const hidden = { ...first, id: 'changelog', severity: 'notice', showOnWebsite: false, showInLauncher: true }
   const data = { schemaVersion: 1, announcements: [first, hidden] }
   assert.deepEqual(list(data).map(item => item.id), ['warning'])
   assert.deepEqual(list(data)[0].targets, ['preview ≤ 2026.12.20.0603', 'beta ≤ 2.1.11.102'])
@@ -44,11 +44,12 @@ test('website visibility ignores launcher targeting and preserves version format
   assert.equal(list(data, 'unknown')[0].title, '公告')
 
   const release = 'https://github.com/Round-Studio/BedrockBoot/releases'
-  const newer = { ...first, id: 'newer', showInLauncher: false, publishedAt: '2026-12-27T00:00:00Z',
+  const newer = { ...first, id: 'newer', severity: 'notice', showInLauncher: false, publishedAt: '2026-12-27T00:00:00Z',
     actions: [release, 'javascript:alert(1)', 'https://github.com.example.com', 'file:///tmp']
       .map(url => ({ url, labels: { 'zh-CN': 'x' } })) }
   const notices = list({ ...data, announcements: [null, {}, first, newer, { ...first, showOnWebsite: 'true' }] })
   assert.deepEqual(notices.map(item => item.id), ['newer', first.id])
+  assert.equal(notices[0].severity, 'notice')
   assert.deepEqual(notices[0].actions.map(a => a.url), [release])
   assert.deepEqual(list(null), [])
   assert.deepEqual(list({ ...data, schemaVersion: 2 }), [])

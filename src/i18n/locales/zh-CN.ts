@@ -12,6 +12,7 @@ export const zhCN = {
   announcement: {
     title: '启动器公告',
     normal: '普通',
+    notice: '通知',
     important: '重要',
     critical: '安全漏洞',
     release: '正式版',

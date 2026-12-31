@@ -48,7 +48,7 @@ public partial class InstanceSetting : UserControl
     {
         IsEdit = false;
 
-#if LINUX
+#if LINUX || OSX
         IsolationCard.IsVisible = false;
         HighLevel.IsVisible = false;
         IsRunAdminCard.IsVisible = false;

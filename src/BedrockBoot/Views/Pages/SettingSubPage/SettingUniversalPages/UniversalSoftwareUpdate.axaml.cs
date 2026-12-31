@@ -69,7 +69,7 @@ public partial class UniversalSoftwareUpdate : ISettingPage
         };
 
         // 联机依赖组件仅 Windows 提供，Linux 下隐藏入口
-#if LINUX
+#if LINUX || OSX
         DependencyUpdateBtn.IsVisible = false;
 #endif
 

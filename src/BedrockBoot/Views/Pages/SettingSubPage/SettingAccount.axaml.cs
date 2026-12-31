@@ -55,7 +55,7 @@ public partial class SettingAccount : ISettingPage
             }
         };
 
-#if LINUX
+#if LINUX || OSX
         IsUseMultipleUsersCard.IsVisible = false;
 #endif
 

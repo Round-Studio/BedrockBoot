@@ -54,7 +54,7 @@ public partial class SettingGame : ISettingPage
         ProtonBtn.IsVisible = false;
         MacOSWineEnvBtn.IsVisible = false;
 
-#if LINUX
+#if LINUX || OSX
         IsolationCard.IsVisible = false;
         IsCheckUwpDependenceCard.IsVisible = false;
         HelperPanel.IsVisible = false;
@@ -141,7 +141,7 @@ public partial class SettingGame : ISettingPage
 
             Models.Global.GlobalModel.MainWindow.SetReboot();
 
-#if LINUX
+#if LINUX || OSX
             PlatformCore.CoreInit?.UpdateUseNeoLaunch(GlobalModel.Config.Data.IsUseNeoLaunch);
             ProtonBtn.IsVisible = !GlobalModel.Config.Data.IsUseNeoLaunch;
 #endif

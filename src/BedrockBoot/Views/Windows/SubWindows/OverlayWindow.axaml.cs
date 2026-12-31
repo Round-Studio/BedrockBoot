@@ -84,7 +84,7 @@ public partial class OverlayWindow : Window
 
     public OverlayWindow(Process targetProcess, string expectedVersion, VersionConfig? versionConfig = null)
     {
-#if LINUX
+#if LINUX || OSX
         Console.WriteLine("Linux 无法开启窗口覆盖");
         return;
 #endif
@@ -227,7 +227,7 @@ public partial class OverlayWindow : Window
 
     private void OnWindowOpened(object? sender, EventArgs e)
     {
-#if LINUX
+#if LINUX || OSX
         Console.WriteLine("Linux 无法开启窗口覆盖");
         return;
 #endif

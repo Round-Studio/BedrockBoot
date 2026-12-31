@@ -46,7 +46,7 @@ public partial class UniversalDebug : ISettingPage
             }
         };
 
-#if LINUX
+#if LINUX || OSX
         IsConsoleCard.IsEnabled = false;   
 #endif
 

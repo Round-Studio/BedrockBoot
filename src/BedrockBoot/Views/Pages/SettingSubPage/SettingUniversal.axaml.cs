@@ -58,7 +58,7 @@ public partial class SettingUniversal : ISettingPage
         CheckDeveloperModeAtStartup.IsChecked = GlobalModel.Config.Data.IsCheckDeveloperModeAtStartup;
         UseBetaUI.IsChecked = GlobalModel.Config.Data.IsUseBeta;
 
-#if LINUX
+#if LINUX || OSX
         JumpListCard.IsVisible = false;
         DeveloperModeCheckCard.IsVisible = false;
         UrlProtocolCard.IsVisible = false;

@@ -180,7 +180,7 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                 };
 #endif
 
-#if LINUX
+#if LINUX || OSX
                 lc.NoRunTool = () =>
                 {
                     DialogHost.Show(new DialogInfo()

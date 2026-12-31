@@ -46,7 +46,7 @@ public partial class InstanceControls : ISetting
         IsEdit = false;
         InitializeComponent();
 
-#if LINUX
+#if LINUX || OSX
         JumpItemBtn.IsVisible = false;
 #endif
 

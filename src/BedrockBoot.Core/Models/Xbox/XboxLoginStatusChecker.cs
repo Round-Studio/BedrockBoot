@@ -37,7 +37,7 @@ public class XboxLoginStatusChecker
     
     public async Task<XboxStatus> GetDetailedXboxStatus()
     {
-#if LINUX
+#if LINUX || OSX
         return null;
 #endif
         var status = new XboxStatus();

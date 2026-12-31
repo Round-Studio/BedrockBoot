@@ -145,6 +145,8 @@ public class CoreInitialize
 #if WINDOWS
         // 注册文件关联
         HandleFileAssociations();
+        if (Core.Global.GlobalModel.Config.Data.IsCheckAppSdkAtStartup)
+            _ = GetSdkInstalledMode(isStartup: true);
 #endif
         Task.Run(() =>
         {
@@ -477,37 +479,45 @@ public class CoreInitialize
 #endif
     }
 
-    public static async Task GetSdkInstalledMode()
+    public static async Task GetSdkInstalledMode(bool isStartup = false)
     {
 #if WINDOWS
-        if (!AppSdkChecker.GetInstalled())
+        bool installed;
+        try
         {
-            var dialogInfo = new DialogInfo
-            {
-                Title = I18nManager.Instance["CoreInit.Sdk.Missing.Title"],
-                Content = I18nManager.Instance["CoreInit.Sdk.Missing.Content"],
-                CloseButtonText = I18nManager.Instance["CoreInit.Sdk.Install"],
-                PrimaryButtonText = I18nManager.Instance["CoreInit.Sdk.Ignore"],
-                AccountButton = DialogButtons.CloseButton,
-
-                CloseAction = () =>
-                {
-                    DialogHost.Show(new()
-                    {
-                        Title = I18nManager.Instance["CoreInit.Sdk.Download"],
-                        Content = new DialogDownloadAppSdkContent()
-                    });
-                },
-            };
-            DialogHost.Show(dialogInfo);
+            installed = await Task.Run(AppSdkChecker.GetInstalled);
         }
-        else
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Windows App Runtime 1.8 check failed: {ex}");
+            if (isStartup) return;
+
+            DialogHost.Show(new()
+            {
+                Title = I18n["CoreInit.Sdk.CheckFailed.Title"],
+                Content = I18n["CoreInit.Sdk.CheckFailed.Content"],
+                CloseButtonText = I18n["Shared.Action.Confirm"]
+            });
+            return;
+        }
+
+        if (!installed)
+        {
+            if (!await AppSdkChecker.ShowNotice()) return;
+
+            DialogHost.Show(new()
+            {
+                Title = I18n["CoreInit.Sdk.Download"],
+                Content = new DialogDownloadAppSdkContent()
+            });
+        }
+        else if (!isStartup)
         {
             DialogHost.Show(new()
             {
-                Title = I18nManager.Instance["CoreInit.Sdk.Installed.Title"],
-                Content = I18nManager.Instance["CoreInit.Sdk.Installed.Content"],
-                CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"]
+                Title = I18n["CoreInit.Sdk.Installed.Title"],
+                Content = I18n["CoreInit.Sdk.Installed.Content"],
+                CloseButtonText = I18n["Shared.Action.Confirm"]
             });
         }
 #endif

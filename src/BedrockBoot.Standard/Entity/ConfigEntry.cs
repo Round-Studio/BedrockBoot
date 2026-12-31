@@ -81,6 +81,9 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isCheckDeveloperModeAtStartup")]
         public bool IsCheckDeveloperModeAtStartup { get; set; } = true;
 
+        [JsonPropertyName("isCheckAppSdkAtStartup")]
+        public bool IsCheckAppSdkAtStartup { get; set; } = true;
+
         [JsonPropertyName("isCheckUwpDependenceAtLaunch")]
         public bool IsCheckUwpDependenceAtLaunch { get; set; } = true;
 

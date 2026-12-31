@@ -88,6 +88,15 @@
             </onePointControls:SettingCard>
 
             <onePointControls:SettingCard Margin="5, 0"
+                                          Name="AppSdkCheckCard"
+                                          Header="{DynamicResource Settings.Universal.AppSdkCheck.Title}"
+                                          Description="{DynamicResource Settings.Universal.AppSdkCheck.Desc}"
+                                          Glyph="&#xE930;">
+                <ToggleSwitch Name="CheckAppSdkAtStartup"
+                              IsCheckedChanged="CheckAppSdkAtStartup_OnIsCheckedChanged" />
+            </onePointControls:SettingCard>
+
+            <onePointControls:SettingCard Margin="5, 0"
                                           Name="UrlProtocolCard"
                                           Header="{DynamicResource Settings.Universal.UrlProtocol.Entry.Title}"
                                           Description="{DynamicResource Settings.Universal.UrlProtocol.Entry.Desc}"

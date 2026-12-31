@@ -28,6 +28,22 @@ public static class CacheFiles
     private const FileAttributes UnsafeAttributes = FileAttributes.ReparsePoint | FileAttributes.Offline |
                                                    FileAttributes.Device;
 
+    // 用户目录本身及其以上属于用户/系统自身的重定向配置（例如 C:\Users 是指向其它盘的 Junction、
+    // 配置文件目录整体迁移等），不在启动器可控范围内；安全检查到用户目录即止，
+    // 否则重定向过用户目录的机器上所有缓存/存档写入都会被误判为不安全目录。
+    private static readonly string? TrustedBoundary = ResolveTrustedBoundary();
+
+    private static string? ResolveTrustedBoundary()
+    {
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (string.IsNullOrEmpty(profile)) return null;
+        var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(profile));
+        var root = Path.GetPathRoot(full);
+        return string.IsNullOrEmpty(root) || PathComparer.Equals(full, Path.TrimEndingDirectorySeparator(root))
+            ? null
+            : full;
+    }
+
     public static bool IsPlainDirectory(string path) => IsPlainDirectory(path, out _);
 
     internal static bool IsPlainDirectory(string path, out string? reason)
@@ -44,6 +60,10 @@ public static class CacheFiles
                     reason = $"{directory.FullName}: {attributes}";
                     return false;
                 }
+
+                if (TrustedBoundary != null &&
+                    PathComparer.Equals(Path.TrimEndingDirectorySeparator(directory.FullName), TrustedBoundary))
+                    break;
             }
             return true;
         }

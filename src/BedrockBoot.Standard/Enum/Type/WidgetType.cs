@@ -21,7 +21,8 @@ namespace BedrockBoot.Standard.Enum.Type;
 public enum WidgetType
 {
     Timer = 0,
-    LeastPlay = 1
+    LeastPlay = 1,
+    Announcements = 2
 }
 
 public enum WidgetSize

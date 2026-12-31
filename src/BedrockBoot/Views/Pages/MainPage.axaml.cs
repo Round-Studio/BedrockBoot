@@ -170,6 +170,7 @@ public partial class MainPage : UserControl
                 Console.WriteLine($@"创建 JumpList 出现错误：{exception}");
             }
 
+            _ = Models.Announcements.AnnouncementDialogs.ShowPendingAsync();
             StartTagTimer();
             await UpdateUIAsync();
         };

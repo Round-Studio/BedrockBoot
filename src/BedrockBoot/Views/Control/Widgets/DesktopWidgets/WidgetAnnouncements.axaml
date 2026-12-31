@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="BedrockBoot.Views.Control.Widgets.DesktopWidgets.WidgetAnnouncements">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="4">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{DynamicResource Announcement.Name}" FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Name="Badge" FontSize="12" />
+        </Grid>
+        <TextBlock Grid.Row="1" Name="Empty" Text="{DynamicResource Announcement.Empty}"
+                   VerticalAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap" />
+        <Button Grid.Row="1" Name="Details" IsVisible="False" Classes="NoBorder" Padding="0"
+                HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch" Click="ShowDetails">
+            <StackPanel Spacing="3">
+                <TextBlock Name="Headline" FontWeight="Bold" FontSize="16" TextTrimming="CharacterEllipsis" />
+                <TextBlock Name="Summary" FontSize="13" Opacity="0.8" TextWrapping="Wrap"
+                           MaxLines="2" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Button>
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*">
+            <TextBlock Name="DateLabel" VerticalAlignment="Center" FontSize="12" Opacity="0.75" />
+            <StackPanel Name="Pager" IsVisible="False" Grid.Column="1" Orientation="Horizontal"
+                        HorizontalAlignment="Center">
+                <Button Name="Previous" Classes="NoBorder" Width="28" Height="28" Content="‹" Padding="0"
+                        ToolTip.Tip="{DynamicResource Announcement.Previous}" Click="GoPrevious" />
+                <StackPanel Name="Pips" Orientation="Horizontal" />
+                <Button Name="Next" Classes="NoBorder" Width="28" Height="28" Content="›" Padding="0"
+                        ToolTip.Tip="{DynamicResource Announcement.Next}" Click="GoNext" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -2801,4 +2801,21 @@
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">Preview button</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">This button is only here to preview its appearance.</x:String>
     <x:String x:Key="Settings.Color.Adaptive">Give accent colors suitable contrast</x:String>
+
+    <x:String x:Key="Announcement.Name">Launcher announcements</x:String>
+    <x:String x:Key="Announcement.Settings">Announcement level</x:String>
+    <x:String x:Key="Announcement.Description">Choose which notices appear at startup</x:String>
+    <x:String x:Key="Announcement.All">All announcements</x:String>
+    <x:String x:Key="Announcement.ImportantAndCritical">Important and security notices</x:String>
+    <x:String x:Key="Announcement.CriticalOnly">Security notices only</x:String>
+    <x:String x:Key="Announcement.None">Off (not recommended)</x:String>
+    <x:String x:Key="Announcement.normal">General</x:String>
+    <x:String x:Key="Announcement.important">Important</x:String>
+    <x:String x:Key="Announcement.critical">Security alert</x:String>
+    <x:String x:Key="Announcement.Confirm">Got it</x:String>
+    <x:String x:Key="Announcement.Mute">Don’t show this notice again</x:String>
+    <x:String x:Key="Announcement.WidgetDescription">Read notices for this launcher version</x:String>
+    <x:String x:Key="Announcement.Empty">No announcements for this version</x:String>
+    <x:String x:Key="Announcement.Previous">Previous announcement</x:String>
+    <x:String x:Key="Announcement.Next">Next announcement</x:String>
 </ResourceDictionary>

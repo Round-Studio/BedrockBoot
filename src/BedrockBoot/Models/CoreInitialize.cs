@@ -96,6 +96,15 @@ public class CoreInitialize
             DefaultSize = WidgetSize.Large
         });
 
+        DesktopWorkspace.WidgetRegister(new()
+        {
+            Name = I18n["Announcement.Name"],
+            Description = I18n["Announcement.WidgetDescription"],
+            Type = WidgetType.Announcements,
+            WidgetTypeof = typeof(WidgetAnnouncements),
+            DefaultSize = WidgetSize.Large
+        });
+
         // 加载功能配置文件
         try
         {
@@ -441,6 +450,7 @@ public class CoreInitialize
                 Core.Global.GlobalModel.Config.Save();
 
                 _ = Init();
+                _ = Announcements.AnnouncementDialogs.ShowPendingAsync();
             },
             PrimaryButtonText = I18n["MainWindow.Dialog.Agreement.Decline"],
             PrimaryAction = () => Environment.Exit(0),

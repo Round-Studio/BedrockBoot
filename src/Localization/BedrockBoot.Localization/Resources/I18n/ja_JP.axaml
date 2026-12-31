@@ -1587,4 +1587,21 @@
     <x:String x:Key="Overlay.Actions.TrimMemory.Done">未使用メモリの解放をシステムに要求しました</x:String>
     <x:String x:Key="Overlay.Actions.KillGame">ゲームを強制終了</x:String>
     <x:String x:Key="Overlay.Actions.KillGame.Confirm">もう一度クリックしてプロセスを終了</x:String>
+
+    <x:String x:Key="Announcement.Name">ランチャーのお知らせ</x:String>
+    <x:String x:Key="Announcement.Settings">通知レベル</x:String>
+    <x:String x:Key="Announcement.Description">起動時に表示するお知らせを選択</x:String>
+    <x:String x:Key="Announcement.All">すべて表示</x:String>
+    <x:String x:Key="Announcement.ImportantAndCritical">重要なお知らせと脆弱性情報</x:String>
+    <x:String x:Key="Announcement.CriticalOnly">脆弱性情報のみ</x:String>
+    <x:String x:Key="Announcement.None">表示しない（非推奨）</x:String>
+    <x:String x:Key="Announcement.normal">一般</x:String>
+    <x:String x:Key="Announcement.important">重要</x:String>
+    <x:String x:Key="Announcement.critical">脆弱性情報</x:String>
+    <x:String x:Key="Announcement.Confirm">確認しました</x:String>
+    <x:String x:Key="Announcement.Mute">このお知らせを今後表示しない</x:String>
+    <x:String x:Key="Announcement.WidgetDescription">現在のバージョンのお知らせを確認</x:String>
+    <x:String x:Key="Announcement.Empty">このバージョンのお知らせはありません</x:String>
+    <x:String x:Key="Announcement.Previous">前のお知らせ</x:String>
+    <x:String x:Key="Announcement.Next">次のお知らせ</x:String>
 </ResourceDictionary>

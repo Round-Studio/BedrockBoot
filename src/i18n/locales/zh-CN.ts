@@ -9,6 +9,15 @@ export const zhCN = {
     docs: '文档',
     followSystem: '跟随系统',
   },
+  announcement: {
+    title: '启动器公告',
+    normal: '普通',
+    important: '重要',
+    critical: '安全漏洞',
+    release: '正式版',
+    beta: '测试版',
+    preview: '预览版',
+  },
   home: {
     tagline: '为 Windows 与 Linux 开发的基岩版启动器',
     downloadNow: '立即下载',

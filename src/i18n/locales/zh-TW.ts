@@ -11,6 +11,15 @@ export const zhTW: typeof zhCN = {
     docs: '說明文件',
     followSystem: '跟隨系統',
   },
+  announcement: {
+    title: '啟動器公告',
+    normal: '一般',
+    important: '重要',
+    critical: '安全漏洞',
+    release: '正式版',
+    beta: '測試版',
+    preview: '預覽版',
+  },
   home: {
     tagline: '為 Windows 與 Linux 開發的基岩版啟動器',
     downloadNow: '立即下載',

@@ -11,6 +11,15 @@ export const enUS: typeof zhCN = {
     docs: 'Docs',
     followSystem: 'Follow System',
   },
+  announcement: {
+    title: 'Launcher announcements',
+    normal: 'General',
+    important: 'Important',
+    critical: 'Security alert',
+    release: 'Release',
+    beta: 'Beta',
+    preview: 'Preview',
+  },
   home: {
     tagline: 'A Minecraft: Bedrock Edition launcher for Windows & Linux',
     downloadNow: 'Download Now',

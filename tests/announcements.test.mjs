@@ -1,0 +1,55 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { websiteAnnouncements } from '../src/announcements.ts'
+
+const feed = JSON.parse(readFileSync(new URL('../public/announcements.json', import.meta.url), 'utf8'))
+const list = (data, locale = 'zh-CN') => websiteAnnouncements(data, locale, key => key.split('.')[1])
+
+test('the published feed has unique IDs, valid ranges and explicit visibility', () => {
+  assert.equal(feed.schemaVersion, 1)
+  assert.equal(new Set(feed.announcements.map(a => a.id)).size, feed.announcements.length)
+  for (const item of feed.announcements) {
+    assert.ok(item.id.trim() && Number.isFinite(Date.parse(item.publishedAt)))
+    assert.ok(['normal', 'important', 'critical'].includes(item.severity))
+    assert.equal(typeof item.showOnWebsite, 'boolean')
+    assert.equal(typeof item.showInLauncher, 'boolean')
+    for (const target of item.targets) {
+      assert.ok(['preview', 'release', 'beta'].includes(target.channel))
+      for (const key of Object.keys(target).filter(k => k !== 'channel')) {
+        assert.ok(['version', 'minVersion', 'maxVersion'].includes(key))
+        assert.match(target[key], /^\d+\.\d+\.\d+\.\d+$/)
+      }
+      assert.ok(!target.version || !(target.minVersion || target.maxVersion))
+    }
+    for (const locale of ['zh-CN', 'en-US']) {
+      assert.ok(item.translations[locale].content && item.translations[locale].title)
+      for (const action of item.actions ?? []) assert.ok(action.labels[locale])
+    }
+  }
+  const publicIds = feed.announcements.filter(a => a.showOnWebsite).map(a => a.id)
+  assert.deepEqual(list(feed).map(a => a.id).sort(), publicIds.sort())
+})
+
+test('website visibility ignores launcher targeting and preserves version formatting', () => {
+  const first = { id: 'warning', showOnWebsite: true, publishedAt: '2026-12-26T03:50:46+08:00',
+    severity: 'important', targets: [{ channel: 'preview', maxVersion: '2026.12.20.0603' },
+      { channel: 'beta', maxVersion: '2.1.11.102' }],
+    translations: { 'zh-CN': { title: '公告', content: '正文' }, 'en-US': { title: 'Notice', content: 'Body' } } }
+  const hidden = { ...first, id: 'changelog', showOnWebsite: false, showInLauncher: true }
+  const data = { schemaVersion: 1, announcements: [first, hidden] }
+  assert.deepEqual(list(data).map(item => item.id), ['warning'])
+  assert.deepEqual(list(data)[0].targets, ['preview ≤ 2026.12.20.0603', 'beta ≤ 2.1.11.102'])
+  assert.equal(list(data, 'en-US')[0].title, 'Notice')
+  assert.equal(list(data, 'unknown')[0].title, '公告')
+
+  const release = 'https://github.com/Round-Studio/BedrockBoot/releases'
+  const newer = { ...first, id: 'newer', showInLauncher: false, publishedAt: '2026-12-27T00:00:00Z',
+    actions: [release, 'javascript:alert(1)', 'https://github.com.example.com', 'file:///tmp']
+      .map(url => ({ url, labels: { 'zh-CN': 'x' } })) }
+  const notices = list({ ...data, announcements: [null, {}, first, newer, { ...first, showOnWebsite: 'true' }] })
+  assert.deepEqual(notices.map(item => item.id), ['newer', first.id])
+  assert.deepEqual(notices[0].actions.map(a => a.url), [release])
+  assert.deepEqual(list(null), [])
+  assert.deepEqual(list({ ...data, schemaVersion: 2 }), [])
+})

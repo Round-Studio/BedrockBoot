@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "announcements": [
+    {
+      "id": "multi-user-temporarily-unavailable",
+      "publishedAt": "2026-12-26T03:50:46+08:00",
+      "severity": "important",
+      "showOnWebsite": true,
+      "showInLauncher": true,
+      "targets": [
+        {
+          "channel": "preview",
+          "maxVersion": "2026.12.20.0603"
+        },
+        {
+          "channel": "beta",
+          "maxVersion": "2.1.11.102"
+        }
+      ],
+      "translations": {
+        "zh-CN": {
+          "title": "多用户功能暂时不可用",
+          "content": "由于已知问题，当前版本的多用户功能暂时不可用。如需使用此功能，请更新至 **2026.12.26.0347** 或更高版本的预览版。给您带来的不便，我们深表歉意。"
+        },
+        "en-US": {
+          "title": "Multi-user functionality temporarily unavailable",
+          "content": "A known issue prevents you from using multiple users in this version. Please update to preview version **2026.12.26.0347** or later to use this feature. We apologize for the inconvenience."
+        },
+        "zh-TW": {
+          "title": "多使用者功能暫時無法使用",
+          "content": "受已知問題影響，目前版本的多使用者功能暫時無法使用。如需使用此功能，請更新至 **2026.12.26.0347** 或更新的預覽版。造成不便，敬請見諒。"
+        },
+        "yue-HK": {
+          "title": "多用戶功能暫時用唔到",
+          "content": "由於已知問題，呢個版本暫時用唔到多用戶功能。如要使用，請更新至 **2026.12.26.0347** 或更新嘅預覽版。造成不便，敬請見諒。"
+        },
+        "ja-JP": {
+          "title": "マルチユーザー機能の一時停止について",
+          "content": "既知の問題により、このバージョンではマルチユーザー機能をご利用いただけません。ご利用にはプレビュー版 **2026.12.26.0347** 以降に更新してください。ご不便をおかけして申し訳ありません。"
+        },
+        "ru-RU": {
+          "title": "Многопользовательский режим временно недоступен",
+          "content": "Из-за известной ошибки многопользовательский режим в этой версии временно недоступен. Чтобы использовать его, обновитесь до предварительной версии **2026.12.26.0347** или более новой. Приносим извинения за неудобства."
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "preview-2026-12-26-0347-changelog",
+      "publishedAt": "2026-12-26T03:50:46+08:00",
+      "severity": "normal",
+      "showOnWebsite": false,
+      "showInLauncher": true,
+      "targets": [
+        {
+          "channel": "preview",
+          "version": "2026.12.26.0347"
+        }
+      ],
+      "translations": {
+        "zh-CN": {
+          "title": "感谢更新至 2026.12.26.0347！",
+          "content": "感谢您更新 BedrockBoot！本次更新包含以下内容。\n\n### 新功能\n- 新增 CurseForge 资源简介中文翻译功能。\n- 优化多线程下载器界面。\n\n### 问题修复\n- 修复多用户功能不可用的问题。"
+        },
+        "en-US": {
+          "title": "Thank you for updating to 2026.12.26.0347!",
+          "content": "Thanks for updating BedrockBoot! Here’s what changed.\n\n### New features\n- Added Chinese translations for CurseForge resource summaries.\n- Improved the multi-threaded downloader interface.\n\n### Fixes\n- Fixed an issue that prevented multi-user functionality from working."
+        },
+        "zh-TW": {
+          "title": "感謝更新至 2026.12.26.0347！",
+          "content": "感謝您更新 BedrockBoot！以下是本次更新內容。\n\n### 新功能\n- 新增 CurseForge 資源簡介中文翻譯功能。\n- 改善多執行緒下載器介面。\n\n### 問題修正\n- 修正多使用者功能無法使用的問題。"
+        },
+        "yue-HK": {
+          "title": "多謝你更新至 2026.12.26.0347！",
+          "content": "多謝你更新 BedrockBoot！以下係今次嘅更新內容。\n\n### 新功能\n- 新增 CurseForge 資源簡介中文翻譯功能。\n- 改善多線程下載器介面。\n\n### 問題修正\n- 修正多用戶功能用唔到嘅問題。"
+        },
+        "ja-JP": {
+          "title": "2026.12.26.0347 への更新ありがとうございます！",
+          "content": "BedrockBoot の今回の更新内容をご紹介します。\n\n### 新機能\n- CurseForge リソースの概要を中国語に翻訳できるようになりました。\n- マルチスレッドダウンローダーの画面を改善しました。\n\n### 修正\n- マルチユーザー機能が利用できない問題を修正しました。"
+        },
+        "ru-RU": {
+          "title": "Спасибо за обновление до версии 2026.12.26.0347!",
+          "content": "Спасибо, что обновили BedrockBoot! Вот что изменилось.\n\n### Новые возможности\n- Добавлен перевод описаний ресурсов CurseForge на китайский язык.\n- Улучшен интерфейс многопоточного загрузчика.\n\n### Исправления\n- Исправлена ошибка, из-за которой не работал многопользовательский режим."
+        }
+      },
+      "actions": [
+        {
+          "url": "https://github.com/Round-Studio/BedrockBoot/releases/tag/v2026.12.26.0347",
+          "labels": {
+            "zh-CN": "在 GitHub Release 中查看完整发布内容",
+            "en-US": "View full release notes on GitHub",
+            "zh-TW": "在 GitHub Release 查看完整發行說明",
+            "yue-HK": "喺 GitHub Release 睇完整發佈內容",
+            "ja-JP": "GitHub でリリースノートの全文を見る",
+            "ru-RU": "Полный список изменений на GitHub"
+          }
+        }
+      ]
+    }
+  ]
+}

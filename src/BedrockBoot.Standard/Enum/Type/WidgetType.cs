@@ -30,5 +30,10 @@ public enum WidgetSize
     Small,
     Medium,
     Large,
-    ExtraLarge
+    ExtraLarge,
+    // Append only: desktop layouts persist the numeric values.
+    OneByThree,
+    TwoByThree,
+    OneByFour,
+    TwoByFour
 }

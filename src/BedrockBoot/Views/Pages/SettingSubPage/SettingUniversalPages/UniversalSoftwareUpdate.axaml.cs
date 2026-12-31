@@ -46,14 +46,6 @@ public partial class UniversalSoftwareUpdate : ISettingPage
         InitializeComponent();
         IsAutoCheckUpdate.IsChecked = GlobalModel.Config.Data.IsAutoCheckUpdate;
         UpdateTypeBox.SelectedIndex = (int)GlobalModel.Config.Data.UpdateType;
-        AnnouncementBox.SelectedIndex = GlobalModel.Config.Data.AnnouncementLevel.Rank();
-        AnnouncementBox.SelectionChanged += (_, _) =>
-        {
-            if (!IsEdit || AnnouncementBox.SelectedIndex < 0) return;
-            GlobalModel.Config.Data.AnnouncementLevel = AnnouncementLevels.Ordered[AnnouncementBox.SelectedIndex];
-            GlobalModel.Config.Save();
-            _ = Models.Announcements.AnnouncementDialogs.ShowPendingAsync();
-        };
 
         // 版本描述：直接显示版本号，或拼接“当前版本：”
         VersionCard.Description = Models.Global.GlobalModel.BodyVersion;

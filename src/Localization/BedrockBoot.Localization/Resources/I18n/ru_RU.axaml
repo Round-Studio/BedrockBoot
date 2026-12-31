@@ -1632,7 +1632,6 @@
     <x:String x:Key="Announcement.Previous">Предыдущее объявление</x:String>
     <x:String x:Key="Announcement.Next">Следующее объявление</x:String>
     <x:String x:Key="Announcement.changelog">История изменений</x:String>
-    <x:String x:Key="MainPage.Update.ExpandAll">Развернуть все изменения</x:String>
-    <x:String x:Key="MainPage.Update.CollapseAll">Свернуть все изменения</x:String>
+    <x:String x:Key="MainPage.Update.ShowSummary">Показывать краткую информацию</x:String>
     <x:String x:Key="MainPage.Update.ViewAll">Все изменения</x:String>
 </ResourceDictionary>

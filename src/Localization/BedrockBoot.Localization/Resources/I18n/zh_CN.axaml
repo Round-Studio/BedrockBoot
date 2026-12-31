@@ -2823,7 +2823,6 @@
     <x:String x:Key="Announcement.Previous">上一条公告</x:String>
     <x:String x:Key="Announcement.Next">下一条公告</x:String>
     <x:String x:Key="Announcement.changelog">更新日志</x:String>
-    <x:String x:Key="MainPage.Update.ExpandAll">展开所有更改</x:String>
-    <x:String x:Key="MainPage.Update.CollapseAll">收起所有更改</x:String>
+    <x:String x:Key="MainPage.Update.ShowSummary">显示简略信息</x:String>
     <x:String x:Key="MainPage.Update.ViewAll">查看所有更改</x:String>
 </ResourceDictionary>

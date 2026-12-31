@@ -1,6 +1,15 @@
 using System.Net;
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Media;
+using BedrockBoot.Views.Pages.SettingSubPage;
+using Avalonia.Layout;
+using BedrockBoot.Standard.Enum.Type;
+using BedrockBoot.Standard.Entity.Config;
+using BedrockBoot.Standard.Entity.Info;
+using BedrockBoot.Style.Widgets;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -210,23 +219,187 @@ public class AnnouncementTests
     }
 
     [AvaloniaFact]
-    public void UpdateNotesExpandOnDemandAndFallBackToOriginal()
+    public void UpdateNotesDefaultToSummaryAndSwitchBetweenExclusiveViews()
     {
         var url = new Uri("https://github.com/Round-Studio/BedrockBoot/releases");
         var panel = MainPage.BuildUpdateNotes(new("### Summary"), "Full changes", url);
-        var toggle = Assert.Single(panel.Children.OfType<Button>());
-        var changes = Assert.Single(panel.Children.OfType<StackPanel>());
-        Assert.False(changes.IsVisible);
-        Assert.Empty(changes.Children);
-        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert.True(changes.IsVisible);
+        var toggle = Assert.Single(panel.Children.OfType<CheckBox>());
+        Assert.True(toggle.IsChecked);
+        var scroll = Assert.Single(panel.Children.OfType<ScrollViewer>());
+        Assert.Equal(1, Grid.GetRow(toggle));
+        Assert.Equal(0, Grid.GetRow(scroll));
+        var summary = Assert.IsType<StackPanel>(scroll.Content);
+        Assert.NotEmpty(summary.Children);
+        toggle.IsChecked = false;
+        var changes = Assert.IsType<StackPanel>(scroll.Content);
+        Assert.NotSame(summary, changes);
         Assert.NotEmpty(changes.Children);
-        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert.False(changes.IsVisible);
+        toggle.IsChecked = true;
+        Assert.Same(summary, scroll.Content);
+        toggle.IsChecked = false;
+        Assert.Same(changes, scroll.Content);
+        Assert.Empty(MainPage.BuildUpdateNotes(new("Expired", DateTimeOffset.UnixEpoch), "Original", url)
+            .Children.OfType<CheckBox>());
         var fallback = MainPage.BuildUpdateNotes(null, "Original", url);
         Assert.NotEmpty(fallback.Children);
-        Assert.Empty(fallback.Children.OfType<Button>());
-        Assert.Single(MainPage.BuildUpdateNotes(new("Summary"), null, url).Children.OfType<HyperlinkButton>());
+        Assert.Empty(fallback.Children.OfType<CheckBox>());
+        var only = MainPage.BuildUpdateNotes(new("Summary"), null, url);
+        var notes = Assert.IsType<StackPanel>(Assert.Single(only.Children.OfType<ScrollViewer>()).Content);
+        Assert.Single(notes.Children.OfType<HyperlinkButton>());
+    }
+
+    [AvaloniaFact]
+    public void WidgetPreviewPreservesParagraphsAndReplacesFormattingWhenPaging()
+    {
+        var widget = new WidgetAnnouncements();
+        var note = Notice("A") with
+        {
+            Translations = new() { ["zh-CN"] = new("Title", "### Heading\r\n- **First** item\n\nLast\rEnd") }
+        };
+        widget.SetItems([note, Notice("B") with { Translations = new() { ["zh-CN"] = new("Next", "Second") } }]);
+        var details = widget.FindControl<Button>("Details")!;
+        Assert.Equal(VerticalAlignment.Top, details.VerticalContentAlignment);
+        Assert.Equal(HorizontalAlignment.Left, details.HorizontalContentAlignment);
+        Assert.True(details.Padding.Left > 0 && details.Padding.Right > 0 &&
+                    details.Padding.Top > 0 && details.Padding.Bottom > 0);
+        var summary = widget.FindControl<TextBlock>("Summary")!;
+        var lines = summary.Inlines!;
+        Assert.Equal("Heading\n•  First item\n\nLast\nEnd",
+            string.Concat(lines.Select(inline => inline is Run run ? run.Text : "\n")));
+        Assert.Equal(4, lines.OfType<Run>().Count(run => run.Text == "\n"));
+        Assert.Equal(new[] { "Heading", "First" },
+            lines.OfType<Run>().Where(run => run.FontWeight == FontWeight.Bold).Select(run => run.Text));
+        widget.FindControl<LotsPageFrame>("Pager")!.DownAction();
+        Assert.Equal("Second", Assert.IsType<Run>(Assert.Single(lines)).Text);
+    }
+
+    [AvaloniaFact]
+    public void GeneralSettingsRestoreAndSaveAnnouncementLevel()
+    {
+        var previous = GlobalModel.Config;
+        var path = Path.GetTempFileName();
+        try
+        {
+            GlobalModel.Config = new ConfigEntity<ConfigEntry>(path);
+            GlobalModel.Config.Data.AnnouncementLevel = AnnouncementLevel.Important;
+            var box = new SettingUniversal().FindControl<ComboBox>("AnnouncementBox")!;
+            Assert.Equal(5, box.Items.Count);
+            Assert.Equal(2, box.SelectedIndex);
+            box.SelectedIndex = 4;
+            GlobalModel.Config = new ConfigEntity<ConfigEntry>(path);
+            Assert.Equal(AnnouncementLevel.None, GlobalModel.Config.Data.AnnouncementLevel);
+            Assert.Equal(4, new SettingUniversal().FindControl<ComboBox>("AnnouncementBox")!.SelectedIndex);
+        }
+        finally
+        {
+            GlobalModel.Config = previous;
+            File.Delete(path);
+        }
+    }
+
+    [AvaloniaFact]
+    public void AnnouncementWidgetUsesOneOrTwoColumnsAndTwoToFourRows()
+    {
+        var widget = new WidgetAnnouncements();
+        var host = new DesktopWidgetTemplated { WidgetContent = widget };
+        Assert.Equal(180, host.MinWidth);
+        Assert.Equal(360, host.MinHeight);
+        Assert.Equal(360, host.MaxWidth);
+        Assert.Equal(720, host.MaxHeight);
+        widget.SetItems([Notice("A"), Notice("B")]);
+        var pager = widget.FindControl<Viewbox>("PagerBox")!;
+        var date = widget.FindControl<TextBlock>("DateLabel")!;
+        Assert.Equal(HorizontalAlignment.Right, pager.HorizontalAlignment);
+        Assert.Equal(HorizontalAlignment.Left, date.HorizontalAlignment);
+        Assert.Equal(6, widget.SupportWidgetSize.Count);
+        Assert.DoesNotContain(WidgetSize.Small, widget.SupportWidgetSize);
+        Assert.DoesNotContain(WidgetSize.Large, widget.SupportWidgetSize);
+        foreach (var size in widget.SupportWidgetSize)
+        {
+            var (width, height) = DesktopWorkspace.GetSizeDimensions(size);
+            var available = new Size(width - 42, height - 42);
+            widget.Measure(available);
+            widget.Arrange(new Rect(available));
+            Assert.Equal(width == 180 ? 1 : 0, Grid.GetRow(pager));
+            Assert.Equal(size, host.NearestSize(width - 25, height + 25));
+            Assert.True(widget.FindControl<TextBlock>("Summary")!.IsVisible);
+        }
+    }
+
+    [AvaloniaFact]
+    public void AnnouncementLayoutRoundTripsTallSizesAndMigratesSingleRows()
+    {
+        var registration = new WidgetRegisterInfo
+        {
+            Type = WidgetType.Announcements, WidgetTypeof = typeof(WidgetAnnouncements), DefaultSize = WidgetSize.ExtraLarge
+        };
+        DesktopWorkspace.WidgetRegister(registration);
+        try
+        {
+            var workspace = new DesktopWorkspace();
+            var sizes = new[] { WidgetSize.Small, WidgetSize.Large, WidgetSize.OneByThree, WidgetSize.TwoByThree,
+                WidgetSize.OneByFour, WidgetSize.TwoByFour };
+            workspace.ImportLayout(JsonSerializer.Serialize(sizes.Select((size, i) => new WidgetLayoutData
+                { WidgetType = WidgetType.Announcements, Size = size, GridY = i * 4 })));
+            var saved = workspace.ExportLayout();
+            var entries = JsonSerializer.Deserialize<WidgetLayoutData[]>(saved)!;
+            Assert.Equal(WidgetSize.Medium, entries[0].Size);
+            Assert.Equal(WidgetSize.ExtraLarge, entries[1].Size);
+            Assert.Equal(sizes[2..], entries[2..].Select(item => item.Size));
+            workspace.ImportLayout(saved);
+            Assert.Equal(saved, workspace.ExportLayout());
+        }
+        finally { DesktopWorkspace.RegistedWidgets.Remove(registration); }
+    }
+
+    [AvaloniaFact]
+    public void EllipsisTracksHardBreaksWrappingAndResizing()
+    {
+        var widget = new WidgetAnnouncements();
+        var preview = widget.FindControl<AnnouncementPreview>("BodyPreview")!;
+        var block = widget.FindControl<TextBlock>("Summary")!;
+        string Visible() => string.Concat(block.Inlines!.OfType<Run>().Select(run => run.Text));
+        preview.SetText("First\n**Second**\nThird", true);
+        preview.Measure(new Size(260, 38));
+        Assert.Equal("First\nSecond…", Visible());
+        preview.Measure(new Size(260, 57));
+        Assert.Equal("First\nSecond\nThird", Visible());
+        preview.SetText(string.Concat(Enumerable.Repeat("Long wrapped line ", 20)), true);
+        preview.Measure(new Size(95, 57));
+        Assert.EndsWith("…", Visible());
+        Assert.InRange(block.TextLayout.TextLines.Count, 1, 3);
+        preview.SetText("Short", true);
+        preview.Measure(new Size(95, 57));
+        Assert.Equal("Short", Visible());
+    }
+
+    [AvaloniaFact]
+    public void UpdateFooterStaysFixedWhenDialogIsShort()
+    {
+        var text = string.Join("\n", Enumerable.Repeat("A long change", 45));
+        var panel = MainPage.BuildUpdateNotes(new(text), text, new Uri("https://github.com/"));
+        var dialog = new OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog.DialogContent(
+            new DialogInfo { Title = "Update", Content = panel, CloseButtonText = "OK" });
+        var window = new Window { Content = dialog, Width = 520, Height = 330 };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var toggle = Assert.Single(panel.Children.OfType<CheckBox>());
+            var scroll = Assert.Single(panel.Children.OfType<ScrollViewer>());
+            var outer = panel.FindAncestorOfType<ScrollViewer>()!;
+            Assert.Equal(Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, outer.VerticalScrollBarVisibility);
+            Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+            var before = toggle.TranslatePoint(default, window)!.Value;
+            Assert.True(before.Y + toggle.Bounds.Height <= window.Bounds.Height);
+            scroll.Offset = new Vector(0, 100);
+            window.UpdateLayout();
+            Assert.True(scroll.Offset.Y > 0);
+            Assert.Equal(before, toggle.TranslatePoint(default, window)!.Value);
+            toggle.IsChecked = false;
+            Assert.Equal(0, scroll.Offset.Y);
+        }
+        finally { window.Close(); }
     }
 
     [AvaloniaFact]
@@ -245,11 +418,17 @@ public class AnnouncementTests
         var next = pager.FindControl<Button>("RightBtn")!;
         var count = pager.FindControl<TextBlock>("CountText")!;
         Assert.Equal("1 / 2", count.Text);
-        Assert.False(previous.IsEnabled);
+        Assert.True(previous.IsEnabled);
+        previous.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal("B", headline.Text);
+        Assert.Equal("2 / 2", count.Text);
+        next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal("A", headline.Text);
+        Assert.Equal("1 / 2", count.Text);
         next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.Equal("B", headline.Text);
         Assert.Equal("2 / 2", count.Text);
-        Assert.False(next.IsEnabled);
+        Assert.True(next.IsEnabled);
         previous.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.Equal("A", headline.Text);
         widget.SetItems([Notice("A") with { ExpiresAt = DateTimeOffset.UnixEpoch }, Notice("B")]);

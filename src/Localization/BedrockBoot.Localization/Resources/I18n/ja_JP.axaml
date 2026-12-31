@@ -1607,7 +1607,6 @@
     <x:String x:Key="Announcement.Previous">前のお知らせ</x:String>
     <x:String x:Key="Announcement.Next">次のお知らせ</x:String>
     <x:String x:Key="Announcement.changelog">更新履歴</x:String>
-    <x:String x:Key="MainPage.Update.ExpandAll">すべての変更を展開</x:String>
-    <x:String x:Key="MainPage.Update.CollapseAll">すべての変更を折りたたむ</x:String>
+    <x:String x:Key="MainPage.Update.ShowSummary">概要を表示</x:String>
     <x:String x:Key="MainPage.Update.ViewAll">すべての変更を見る</x:String>
 </ResourceDictionary>

@@ -102,7 +102,7 @@ public class CoreInitialize
             Description = I18n["Announcement.WidgetDescription"],
             Type = WidgetType.Announcements,
             WidgetTypeof = typeof(WidgetAnnouncements),
-            DefaultSize = WidgetSize.Large
+            DefaultSize = WidgetSize.ExtraLarge
         });
 
         // 加载功能配置文件

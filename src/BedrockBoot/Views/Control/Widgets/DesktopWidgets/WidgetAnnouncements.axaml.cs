@@ -19,8 +19,14 @@ public partial class WidgetAnnouncements : IWidgetTemplated
 
     public WidgetAnnouncements()
     {
-        SupportWidgetSize = [WidgetSize.Large, WidgetSize.ExtraLarge];
+        SupportWidgetSize =
+        [
+            WidgetSize.Medium, WidgetSize.ExtraLarge,
+            WidgetSize.OneByThree, WidgetSize.TwoByThree,
+            WidgetSize.OneByFour, WidgetSize.TwoByFour
+        ];
         InitializeComponent();
+        SizeChanged += (_, e) => Grid.SetRow(PagerBox, e.NewSize.Width < 240 ? 1 : 0);
         Pager.UpAction = () => GoTo(_index - 1);
         Pager.DownAction = () => GoTo(_index + 1);
         Loaded += async (_, _) =>
@@ -60,15 +66,19 @@ public partial class WidgetAnnouncements : IWidgetTemplated
 
     private void GoTo(int index)
     {
-        if (index < 0 || index >= _items.Count) return;
-        _index = index;
-        var item = _items[index];
+        if (_items.Count == 0) return;
+        _index = (index + _items.Count) % _items.Count;
+        var item = _items[_index];
         var text = item.Localize(LanguageService.Current.Culture);
         _badgeBinding?.Dispose();
         _badgeBinding = AnnouncementDialogs.SetBadge(Badge, item);
-        Headline.Text = text.Title;
-        Summary.Text = text.Content.Replace("**", "").Replace("### ", "").ReplaceLineEndings(" ");
+        TitlePreview.SetText(text.Title);
+        BodyPreview.SetText(text.Content, formatted: true);
         DateLabel.Text = item.PublishedAt.ToLocalTime().ToString("yyyy-MM-dd");
-        if (Pager.IsVisible) Pager.Update(string.Empty, _items.Count, index + 1);
+        if (!Pager.IsVisible) return;
+        Pager.Update(string.Empty, _items.Count, _index + 1);
+        // LotsPageFrame disables the end buttons for search results. Only announcements wrap.
+        Pager.FindControl<Button>("LeftBtn")!.IsEnabled = true;
+        Pager.FindControl<Button>("RightBtn")!.IsEnabled = true;
     }
 }

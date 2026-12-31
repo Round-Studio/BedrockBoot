@@ -138,6 +138,20 @@
             </onePointControls:SettingCard>
 
             <onePointControls:SettingCard Margin="5, 0"
+                                          Header="{DynamicResource Announcement.Settings}"
+                                          Description="{DynamicResource Announcement.Description}"
+                                          Glyph="&#xE789;">
+                <ComboBox Width="280" Name="AnnouncementBox"
+                          SelectionChanged="AnnouncementBox_OnSelectionChanged">
+                    <ComboBoxItem Content="{DynamicResource Announcement.All}" />
+                    <ComboBoxItem Content="{DynamicResource Announcement.NoticeAndAbove}" />
+                    <ComboBoxItem Content="{DynamicResource Announcement.ImportantAndCritical}" />
+                    <ComboBoxItem Content="{DynamicResource Announcement.CriticalOnly}" />
+                    <ComboBoxItem Content="{DynamicResource Announcement.None}" />
+                </ComboBox>
+            </onePointControls:SettingCard>
+
+            <onePointControls:SettingCard Margin="5, 0"
                                           Header="{DynamicResource Settings.Download.SoftwareUpdate.Title}"
                                           Description="{DynamicResource Settings.Download.SoftwareUpdate.Desc}"
                                           IsClickable="True"

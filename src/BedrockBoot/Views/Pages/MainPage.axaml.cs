@@ -25,6 +25,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Core.Models.Helper;
@@ -232,15 +233,49 @@ public partial class MainPage : UserControl
         return GitHubTokenManager.ReadAccount()?.HasRepoScope != false;
     }
 
-    internal static StackPanel BuildUpdateNotes(AnnouncementSummary? summary, string? fullNotes, Uri pageUrl)
+    internal static Grid BuildUpdateNotes(AnnouncementSummary? summary, string? fullNotes, Uri pageUrl)
     {
-        var panel = new StackPanel();
+        var panel = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), MaxHeight = 480, MaxWidth = 580 };
+        var scroll = new ScrollViewer
+        {
+            Padding = new Thickness(10, 0),
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+        panel.Children.Add(scroll);
+        // DialogHost wraps all content in a ScrollViewer. Constrain this dialog to its
+        // viewport so only the notes scroll, even when the window is shorter than 480.
+        panel.AttachedToVisualTree += (_, _) =>
+        {
+            if (panel.FindAncestorOfType<ScrollViewer>() is { } outer &&
+                outer.FindAncestorOfType<OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog.DialogContent>() != null)
+                outer.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        };
+
+        var original = new StackPanel();
+        StackPanel OriginalNotes()
+        {
+            if (original.Children.Count == 0)
+            {
+                var text = string.IsNullOrWhiteSpace(fullNotes) ? i18n["MainPage.Update.ChangelogUnavailable"] : fullNotes;
+                try
+                {
+                    foreach (var control in HtmlToControlConverter.ConvertHtmlToControls(text, pageUrl))
+                        original.Children.Add(control);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Update] {ex.Message}");
+                    original.Children.Clear();
+                    original.Children.Add(new TextBlock { Text = text, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+                }
+            }
+            return original;
+        }
+
         void ShowOriginal()
         {
-            panel.Children.Clear();
-            var text = string.IsNullOrWhiteSpace(fullNotes) ? i18n["MainPage.Update.ChangelogUnavailable"] : fullNotes;
-            foreach (var control in HtmlToControlConverter.ConvertHtmlToControls(text, pageUrl))
-                panel.Children.Add(control);
+            scroll.Content = OriginalNotes();
+            scroll.Offset = default;
         }
 
         if (summary == null || summary.ExpiresAt <= DateTimeOffset.UtcNow)
@@ -249,42 +284,36 @@ public partial class MainPage : UserControl
             return panel;
         }
 
-        panel.Spacing = 10;
-        panel.MaxWidth = 560;
-        AnnouncementExpiry.Watch(panel, summary.ExpiresAt, ShowOriginal);
-        AnnouncementDialogs.AddBody(panel, summary.Content);
+        var translated = new StackPanel { Spacing = 10 };
+        AnnouncementDialogs.AddBody(translated, summary.Content);
+        scroll.Content = translated;
+        var toggle = new CheckBox
+        {
+            Content = i18n["MainPage.Update.ShowSummary"],
+            IsChecked = true,
+            Margin = new Thickness(10, 8, 10, 0)
+        };
+        AnnouncementExpiry.Watch(panel, summary.ExpiresAt, () =>
+        {
+            toggle.IsVisible = false;
+            ShowOriginal();
+        });
         if (string.IsNullOrWhiteSpace(fullNotes))
         {
-            panel.Children.Add(new HyperlinkButton
+            translated.Children.Add(new HyperlinkButton
             {
                 Content = i18n["MainPage.Update.ViewAll"], NavigateUri = pageUrl
             });
             return panel;
         }
 
-        var toggle = new Button { Content = i18n["MainPage.Update.ExpandAll"] };
-        var changes = new StackPanel { IsVisible = false };
-        toggle.Click += (_, _) =>
-        {
-            if (changes.Children.Count == 0)
-            {
-                try
-                {
-                    foreach (var control in HtmlToControlConverter.ConvertHtmlToControls(fullNotes, pageUrl))
-                        changes.Children.Add(control);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"[Update] {ex.Message}");
-                    changes.Children.Clear();
-                    changes.Children.Add(new TextBlock { Text = fullNotes, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
-                }
-            }
-            changes.IsVisible = !changes.IsVisible;
-            toggle.Content = i18n[changes.IsVisible ? "MainPage.Update.CollapseAll" : "MainPage.Update.ExpandAll"];
-        };
+        Grid.SetRow(toggle, 1);
         panel.Children.Add(toggle);
-        panel.Children.Add(changes);
+        toggle.IsCheckedChanged += (_, _) =>
+        {
+            scroll.Content = toggle.IsChecked == true ? translated : OriginalNotes();
+            scroll.Offset = default;
+        };
         return panel;
     }
 
@@ -303,12 +332,7 @@ public partial class MainPage : UserControl
                 DialogHost.Show(new DialogInfo
                 {
                     Title = string.Format(i18n["MainPage.Update.NewVersion"], tag),
-                    Content = new ScrollViewer
-                    {
-                        Content = BuildUpdateNotes(preview, fullNotes, new Uri("https://github.com/Round-Studio/BedrockBoot/releases")),
-                        Padding = new Thickness(10, 0),
-                        HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
-                    },
+                    Content = BuildUpdateNotes(preview, fullNotes, new Uri("https://github.com/Round-Studio/BedrockBoot/releases")),
                     CloseButtonText = i18n["Shared.Action.Confirm"]
                 });
                 return;
@@ -346,12 +370,7 @@ public partial class MainPage : UserControl
 
                 DialogHost.Show(new DialogInfo
                 {
-                    Content = new ScrollViewer()
-                    {
-                        Content = panel,
-                        Padding = new Thickness(10, 0),
-                        HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
-                    },
+                    Content = panel,
                     Title = string.Format(i18n["MainPage.Update.NewVersion"], result.DisplayName),
                     // 没有下载权限时不再给一个必然失败的"现在更新"，改为把人送到构建页手动下载
                     CloseButtonText = manualUrl == null

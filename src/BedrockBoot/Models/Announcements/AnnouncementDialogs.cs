@@ -103,26 +103,39 @@ internal static class AnnouncementDialogs
         return badge.Bind(TextBlock.ForegroundProperty, badge.GetResourceObservable(brush));
     }
 
+    // Both surfaces support the same Markdown subset, without HTML or external resources.
+    private static void AddLine(TextBlock block, string line)
+    {
+        var heading = line.StartsWith('#');
+        if (heading) line = line.TrimStart('#', ' ');
+        else if (line.StartsWith("- ")) line = "•  " + line[2..];
+        var bold = false;
+        foreach (var part in line.Split("**"))
+        {
+            if (part.Length > 0)
+                block.Inlines!.Add(new Run(part) { FontWeight = heading || bold ? FontWeight.Bold : block.FontWeight });
+            bold = !bold;
+        }
+    }
+
+    internal static void SetPreview(TextBlock block, string content)
+    {
+        var inlines = block.Inlines!;
+        inlines.Clear();
+        foreach (var line in content.Trim().ReplaceLineEndings("\n").Split('\n'))
+        {
+            if (inlines.Count > 0) inlines.Add(new Run("\n"));
+            AddLine(block, line.Trim());
+        }
+    }
+
     internal static void AddBody(StackPanel body, string content)
     {
-        // A small Markdown subset. No remote HTML, images or arbitrary URI handlers.
-        foreach (var line in content.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        foreach (var line in content.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             var block = new TextBlock { TextWrapping = TextWrapping.Wrap };
-            var value = line;
-            if (line.StartsWith('#'))
-            {
-                block.FontWeight = FontWeight.Bold;
-                block.FontSize = 16;
-                value = line.TrimStart('#', ' ');
-            }
-            else if (line.StartsWith("- ")) value = "•  " + line[2..];
-            var bold = false;
-            foreach (var part in value.Split("**"))
-            {
-                block.Inlines!.Add(new Run(part) { FontWeight = bold ? FontWeight.Bold : block.FontWeight });
-                bold = !bold;
-            }
+            if (line.StartsWith('#')) block.FontSize = 16;
+            AddLine(block, line);
             body.Children.Add(block);
         }
     }

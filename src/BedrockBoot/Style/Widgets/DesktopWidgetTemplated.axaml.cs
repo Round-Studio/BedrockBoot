@@ -66,13 +66,17 @@ namespace BedrockBoot.Style.Widgets
         /// <summary>
         /// 集中管理 WidgetSize 枚举与具体像素尺寸的映射
         /// </summary>
-        private static Size GetWidgetDimensions(WidgetSize size) => size switch
+        internal static Size GetWidgetDimensions(WidgetSize size) => size switch
         {
             WidgetSize.Small => new Size(180, 180),
             WidgetSize.Medium => new Size(180, 360),
             WidgetSize.Large => new Size(360, 180),
             WidgetSize.ExtraLarge => new Size(360, 360),
-            _ => new Size(0, 0)
+            WidgetSize.OneByThree => new Size(180, 540),
+            WidgetSize.TwoByThree => new Size(360, 540),
+            WidgetSize.OneByFour => new Size(180, 720),
+            WidgetSize.TwoByFour => new Size(360, 720),
+            _ => new Size(180, 180)
         };
 
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -197,34 +201,25 @@ namespace BedrockBoot.Style.Widgets
             UpdateMaxSize();
         }
 
+        internal WidgetSize NearestSize(double width, double height)
+        {
+            var sizes = WidgetContent?.SupportWidgetSize;
+            if (sizes == null || sizes.Count == 0) return WidgetSize.Small;
+            return sizes.MinBy(size =>
+            {
+                var target = GetWidgetDimensions(size);
+                return Math.Pow(target.Width - width, 2) + Math.Pow(target.Height - height, 2);
+            });
+        }
+
         private void SnapToNearestSize()
         {
-            if (WidgetContent?.SupportWidgetSize == null || !WidgetContent.SupportWidgetSize.Any())
-                return;
-
-            double currentW = double.IsNaN(Width) ? Bounds.Width : Width;
-            double currentH = double.IsNaN(Height) ? Bounds.Height : Height;
-
-            // 使用统一的映射方法获取所有支持的尺寸
-            var supportedSizes = WidgetContent.SupportWidgetSize
-                .Select(GetWidgetDimensions)
-                .ToList();
-
-            Size bestFit = supportedSizes[0];
-            double minDistance = double.MaxValue;
-
-            foreach (var size in supportedSizes)
-            {
-                double distance = Math.Sqrt(Math.Pow(size.Width - currentW, 2) + Math.Pow(size.Height - currentH, 2));
-                if (distance < minDistance)
-                {
-                    minDistance = distance;
-                    bestFit = size;
-                }
-            }
-
-            Width = bestFit.Width;
-            Height = bestFit.Height;
+            if (WidgetContent?.SupportWidgetSize is not { Count: > 0 }) return;
+            var nearest = NearestSize(double.IsNaN(Width) ? Bounds.Width : Width,
+                                      double.IsNaN(Height) ? Bounds.Height : Height);
+            var target = GetWidgetDimensions(nearest);
+            Width = target.Width;
+            Height = target.Height;
         }
 
         /// <summary>

@@ -457,7 +457,9 @@ public class EasyLauncher : ILauncher
             var isDir = Directory.Exists(entry);
 
             if (string.Equals(name, "PreLoad.NET.dll", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(name, "config", StringComparison.OrdinalIgnoreCase))
+                string.Equals(name, "config", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(name, "mods", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(name, "bedrock_runtime_data", StringComparison.OrdinalIgnoreCase))
                 continue;
 
             if (string.Equals(name, "Minecraft.Windows.exe", StringComparison.OrdinalIgnoreCase))
@@ -498,6 +500,7 @@ public class EasyLauncher : ILauncher
             File.WriteAllText(launcherInfoPath, "BedrockBoot");
 
         SyncPreLoadMods(overlayDir, overlayBbConfigDir, gameDir);
+        SyncLeviLamina(overlayDir, overlayBbConfigDir, gameDir);
 
         // Patch the overlay copy of Minecraft.Windows.exe to import PreLoad.NET.dll (never modifies the original exe)
         var overlayExe = Path.Combine(overlayDir, "Minecraft.Windows.exe");
@@ -581,6 +584,104 @@ public class EasyLauncher : ILauncher
         catch (Exception ex)
         {
             Console.WriteLine($"[wine] 同步 PreLoad 模组失败: {ex.Message}");
+        }
+    }
+
+    private static void SyncLeviLamina(string overlayDir, string overlayBbConfigDir, string gameDir)
+    {
+        try
+        {
+            var gameLlDir = Path.Combine(gameDir, "config", "BedrockBoot2", "levilamina");
+            var overlayLlDir = Path.Combine(overlayBbConfigDir, "levilamina");
+            var overlayModsLink = Path.Combine(overlayDir, "mods");
+            var overlayRuntimeData = Path.Combine(overlayDir, "bedrock_runtime_data");
+            var preloadDir = Path.Combine(overlayDir, "preload");
+            var overlayPreLoaderDll = Path.Combine(preloadDir, "PreLoader.dll");
+
+            var preLoaderSrc = Path.Combine(gameLlDir, "preloader", "bin", "PreLoader.dll");
+            var runtimeDataSrc = Path.Combine(gameLlDir, "bedrock_runtime_data");
+            var llModsSrc = Path.Combine(gameLlDir, "ll.mods");
+            var llConfigPath = Path.Combine(gameLlDir, "config.json");
+
+            var installed = File.Exists(preLoaderSrc) && Directory.Exists(llModsSrc);
+            var enabled = installed;
+            if (installed && File.Exists(llConfigPath))
+            {
+                var obj = JsonNode.Parse(File.ReadAllText(llConfigPath)) as JsonObject;
+                if (obj?["isEnable"] is JsonValue val && val.TryGetValue<bool>(out var flag))
+                    enabled = flag;
+            }
+
+            if (!enabled)
+            {
+                if (new DirectoryInfo(overlayModsLink).LinkTarget != null)
+                    DeleteLinkOrEmpty(overlayModsLink);
+                if (File.Exists(overlayPreLoaderDll))
+                    File.Delete(overlayPreLoaderDll);
+                return;
+            }
+
+            // Link overlay/config/BedrockBoot2/levilamina -> gameDir/.../levilamina
+            // so TriggerLaunchingEvents(overlayDir) sees the real LeviLamina installation.
+            if (Directory.Exists(gameLlDir))
+            {
+                var overlayLlInfo = new DirectoryInfo(overlayLlDir);
+                if (overlayLlInfo.LinkTarget != null)
+                {
+                    if (!string.Equals(overlayLlInfo.LinkTarget, gameLlDir, StringComparison.Ordinal))
+                    {
+                        DeleteLinkOrEmpty(overlayLlDir);
+                        Directory.CreateSymbolicLink(overlayLlDir, gameLlDir);
+                    }
+                }
+                else if (!overlayLlInfo.Exists)
+                {
+                    Directory.CreateSymbolicLink(overlayLlDir, gameLlDir);
+                }
+                else if (!Directory.EnumerateFileSystemEntries(overlayLlDir).Any())
+                {
+                    Directory.Delete(overlayLlDir, recursive: false);
+                    Directory.CreateSymbolicLink(overlayLlDir, gameLlDir);
+                }
+            }
+
+            // Link overlay/mods -> gameDir/.../levilamina/ll.mods
+            var modsInfo = new DirectoryInfo(overlayModsLink);
+            if (modsInfo.LinkTarget != null)
+            {
+                if (!string.Equals(modsInfo.LinkTarget, llModsSrc, StringComparison.Ordinal))
+                {
+                    DeleteLinkOrEmpty(overlayModsLink);
+                    Directory.CreateSymbolicLink(overlayModsLink, llModsSrc);
+                }
+            }
+            else if (modsInfo.Exists)
+            {
+                Directory.Delete(overlayModsLink, recursive: true);
+                Directory.CreateSymbolicLink(overlayModsLink, llModsSrc);
+            }
+            else
+            {
+                Directory.CreateSymbolicLink(overlayModsLink, llModsSrc);
+            }
+
+            // Copy PreLoader.dll into overlay/preload/ so PreLoad.NET.dll loads LeviLamina
+            Directory.CreateDirectory(preloadDir);
+            File.Copy(preLoaderSrc, overlayPreLoaderDll, overwrite: true);
+
+            // Copy bedrock_runtime_data into overlayDir (unlink first if it was a symlink)
+            if (File.Exists(runtimeDataSrc))
+            {
+                if (new FileInfo(overlayRuntimeData).LinkTarget != null)
+                    DeleteLinkOrEmpty(overlayRuntimeData);
+                File.Copy(runtimeDataSrc, overlayRuntimeData, overwrite: true);
+            }
+
+            Console.WriteLine($"[wine] 已接入 LeviLamina: PreLoader.dll -> {overlayPreLoaderDll}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] 接入 LeviLamina 失败: {ex.Message}");
         }
     }
 

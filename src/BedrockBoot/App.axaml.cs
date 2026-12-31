@@ -18,6 +18,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -90,6 +91,26 @@ public class App : Application
         {
             _ = Task.Run(() => ArchiveAutoBackupHelper.AutoBackupModifiedArchivesAsync(version, AutoBackupTriggerTiming.Exit));
         };
+
+        // 必须在 Avalonia UI 线程初始化之后再启动：StorageRefresh 会访问 Dispatcher.UIThread，
+        // 若在 Main 中提前于 BuildAvaloniaApp 运行，会把 UIThread 绑定到线程池线程导致启动崩溃。
+        var cacheConfig = GlobalModel.Config.Data;
+        var cacheAutoCleanupDays = cacheConfig.CacheAutoCleanupDays;
+        var categories = cacheConfig.CacheAutoCleanupCategories;
+        var gameRoots = cacheConfig.GameFolders.Select(folder => folder.GameFolderPath).ToArray();
+        _ = Task.Run(async () =>
+        {
+            var cleaned = false;
+            try
+            {
+                cleaned = Models.Helper.CacheManagement.ClearExpired(cacheAutoCleanupDays, DateTime.UtcNow, categories, gameRoots);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Could not automatically clean launcher caches: {ex}");
+            }
+            await Models.Helper.StorageRefresh.InitializeAsync(gameRoots, cleaned);
+        });
     }
 
     private void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)

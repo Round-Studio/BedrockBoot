@@ -72,7 +72,7 @@ public class CoreInitialize
 
     public static async Task Init()
     {
-        IsolationCoreHelper.GetRealFolderFunc = instance => IsolationCore.GetRealPath(instance);
+        InitLaunchServices();
         // 协议门放在最前：未同意前不做任何注册与初始化，
         // 同意（弹窗或初次使用向导的协议页）之后由重新进入的 Init 补跑，
         // 这样桌面小组件注册也不会被跑两遍
@@ -249,10 +249,17 @@ public class CoreInitialize
 #endif
     }
 
-    /// <summary>装配平台框架：账户回调接线 + PlatformCore.InstallAsync + 解码/启动开关。
+    internal static void InitLaunchServices()
+    {
+        // 主窗口和 -jump 都需要数据目录解析，不能只在完整 UI 初始化中接线。
+        IsolationCoreHelper.GetRealFolderFunc = IsolationCore.GetRealPath;
+    }
+
+    /// <summary>装配平台框架：启动服务 + 账户回调接线 + PlatformCore.InstallAsync + 解码/启动开关。
     /// -jump 快捷启动等无主窗口场景可在启动游戏前单独调用。</summary>
     public static async Task InitPlatformAsync()
     {
+        InitLaunchServices();
         try
         {
             PlatformCore.GetMsAccountConfig = () =>

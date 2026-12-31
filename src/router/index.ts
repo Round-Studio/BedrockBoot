@@ -7,6 +7,13 @@ const routes: Array<RouteRecordRaw> = [
         component: () => import('../components/views/Home.vue')
     },
     {
+        path: '/announcements',
+        name: 'Announcements',
+        meta: { titleKey: 'announcement.archive' },
+        component: () => import('../components/controls/Announcements.vue'),
+        props: { archive: true }
+    },
+    {
         path: '/download',
         name: 'Download',
         meta: { titleKey: 'topbar.download' },
@@ -33,6 +40,10 @@ const routes: Array<RouteRecordRaw> = [
 
 const router = createRouter({
     history: createWebHistory(),
+    scrollBehavior(to, from, saved) {
+        if (saved) return saved
+        if (to.name === 'Announcements' || from.name === 'Announcements') return { top: 0 }
+    },
     routes
 })
 

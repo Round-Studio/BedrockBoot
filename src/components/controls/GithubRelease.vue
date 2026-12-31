@@ -79,24 +79,31 @@ onMounted(loadRelease)
         <div class="asset-list">
           <button
             v-for="{ asset, platform } in downloads"
-            :key="asset.browser_download_url"
+            :key="asset?.browser_download_url ?? platform"
             class="asset-item"
             type="button"
-            aria-haspopup="dialog"
+            :disabled="!asset"
+            :aria-haspopup="asset ? 'dialog' : undefined"
             @click="selected = asset"
           >
             <img v-if="platform === 'Windows'" class="asset-icon" src="../../assets/Windows.svg" alt="" />
             <img v-else-if="platform === 'Linux'" class="asset-icon" src="../../assets/Linux.svg" alt="" />
+            <svg v-else-if="platform === 'macOS'" class="asset-icon" viewBox="0 0 32 32" aria-hidden="true">
+              <path fill="currentColor" d="M16.3 8C16 4.8 18.8 1.6 22.3 1c.3 3.2-2.7 7-6 7ZM27.5 11.3
+                c-2.4 1.5-3.6 3.5-3.6 6.1 0 3 1.8 5.2 4.4 6.4-1 2.6-3.6 7.2-6.5 7.2-1.8 0-3.1-1.2-5.4-1.2
+                -2.2 0-3.6 1.2-5.3 1.2C7.7 31 3 23.3 3 17.1 3 11.8 6.5 8 11.2 8c2 0 4 1.4 5.2 1.4
+                1.3 0 3.6-1.5 5.9-1.5 2.3 0 4.2 1.2 5.2 3.4Z" />
+            </svg>
             <svg v-else class="asset-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" fill="none" stroke="currentColor"
                 stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
             <span class="asset-label">
-              <span class="asset-name">{{ platform ?? asset.name }}</span>
-              <small v-if="platform" class="asset-filename">{{ asset.name }}</small>
+              <span class="asset-name">{{ platform ?? asset?.name }}</span>
+              <small v-if="platform" class="asset-subtitle">{{ asset ? asset.name : t('release.comingSoon') }}</small>
             </span>
-            <span v-if="asset.size != null" class="asset-size">{{ formatSize(asset.size) }}</span>
-            <svg class="asset-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <span v-if="asset?.size != null" class="asset-size">{{ formatSize(asset.size) }}</span>
+            <svg v-if="asset" class="asset-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
             </svg>
           </button>
@@ -267,9 +274,16 @@ onMounted(loadRelease)
   transition: all 0.16s ease-in-out;
 }
 
-.asset-item:hover {
+.asset-item:enabled:hover {
   background-color: var(--hover-color);
   border-color: color-mix(in srgb, var(--hover-color) 80%, transparent);
+}
+
+.asset-item:disabled {
+  cursor: default;
+  background: transparent;
+  border-style: dashed;
+  color: color-mix(in srgb, var(--text-color) 75%, transparent);
 }
 
 .asset-icon {
@@ -291,7 +305,7 @@ onMounted(loadRelease)
   font-weight: 600;
 }
 
-.asset-filename {
+.asset-subtitle {
   font-size: 12px;
   opacity: 0.75;
 }

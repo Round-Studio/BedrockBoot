@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Announcements from '../controls/Announcements.vue'
 import { t } from '../../i18n'
 </script>
 
@@ -22,6 +23,8 @@ import { t } from '../../i18n'
       </button>
     </a>
   </div>
+
+  <Announcements />
 
   <img class="img-card" src="../../assets/screenshots/bb.main.page.png" :alt="t('home.screenshotAlt')"/>
 
@@ -68,7 +71,7 @@ import { t } from '../../i18n'
 
 <style scoped>
 .hero {
-  margin: 20% 0;
+  margin: 12% 0 6%;
   display: flex;
   flex-direction: column;
   align-items: center;

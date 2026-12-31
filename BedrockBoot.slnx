@@ -4,7 +4,6 @@
     <Platform Name="x86" />
   </Configurations>
   <Folder Name="/Dependence/">
-    <Project Path="src/BedrockBoot.Netease/BedrockBoot.Netease.csproj" />
     <Project Path="src/PreLoadCpp/src/PreloadCpp.vcxproj" Id="bfdc1f1a-af77-47c7-897e-673ead85364d">
       <Platform Project="Win32" />
     </Project>

@@ -19,10 +19,12 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using BedrockBoot.Standard.Enum;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Models.Pack.Theme;
@@ -53,6 +55,11 @@ public partial class SettingPersonalization : ISettingPage
             }
         };
         UpdateUI();
+
+        // IsRightLaunchButton (ListBox) calls BringIntoView on initial selection,
+        // which scrolls the outer ScrollViewer down. Always reset to the top on entry.
+        AttachedToVisualTree += (_, _) =>
+            Dispatcher.UIThread.Post(() => MainScrollViewer.Offset = Vector.Zero, DispatcherPriority.Loaded);
 
 #if RELEASE
         // 根据功能开关控制启用状态

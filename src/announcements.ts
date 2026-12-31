@@ -4,6 +4,7 @@ type Action = { url: string, labels: Record<string, string> }
 type Entry = {
   id: string
   publishedAt: string
+  expiresAt?: string | null
   showOnWebsite: boolean
   severity: string
   category?: string
@@ -18,8 +19,8 @@ const localize = <T>(values: Record<string, T>, locale: string) =>
 function trustedLink(url: string) {
   try {
     const link = new URL(url)
-    return !link.username && !link.password &&
-      ['https://github.com', 'https://bb.roundstudio.top'].includes(link.origin)
+    return link.protocol === 'https:' && !link.username && !link.password &&
+      ['https://github.com', 'https://bb.roundstudio.top', 'https://afdian.com'].includes(link.origin)
   } catch {
     return false
   }
@@ -33,13 +34,27 @@ function targetLabel(target: Target, t: (key: string) => string) {
   return [t('announcement.' + channel), range].filter(Boolean).join(' ')
 }
 
-export function websiteAnnouncements(feed: unknown, locale: string, t: (key: string) => string) {
+// Match the launcher's offset-aware timestamp format. Reject invalid dates instead
+// of silently normalizing e.g. February 30 to March 2 in the browser.
+export function expiryTime(value: unknown): number {
+  if (value == null) return Infinity
+  if (typeof value !== 'string') return NaN
+  const match = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,7})?)?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/.exec(value)
+  if (!match || value.startsWith('0000-')) return NaN
+  const date = new Date(match[1] + 'T00:00:00Z')
+  if (!Number.isFinite(date.getTime()) || !date.toISOString().startsWith(match[1]!)) return NaN
+  return Date.parse(value)
+}
+
+export function websiteAnnouncements(feed: unknown, locale: string, t: (key: string) => string, now = Date.now()) {
   const data = feed as { schemaVersion: number, announcements: Entry[] }
   if (data?.schemaVersion !== 1 || !Array.isArray(data.announcements)) return []
   return data.announcements.flatMap(entry => {
     if (entry?.showOnWebsite !== true || typeof entry.id !== 'string' || !entry.id.trim() ||
         !['normal', 'notice', 'important', 'critical'].includes(entry.severity) ||
         !Number.isFinite(Date.parse(entry.publishedAt))) return []
+    const expiresAt = expiryTime(entry.expiresAt)
+    if (!(expiresAt > now)) return []
     const text = localize(entry.translations ?? {}, locale)
     if (typeof text?.title !== 'string' || typeof text.content !== 'string') return []
     const targets = Array.isArray(entry.targets) ? entry.targets.filter(Boolean)
@@ -55,7 +70,7 @@ export function websiteAnnouncements(feed: unknown, locale: string, t: (key: str
     }))
     const type = entry.category === 'changelog' ? 'changelog' : entry.severity
     return [{
-      id: entry.id, publishedAt: entry.publishedAt, type, severity: entry.severity,
+      id: entry.id, publishedAt: entry.publishedAt, expiresAt, type, severity: entry.severity,
       date: new Date(entry.publishedAt).toLocaleDateString(locale),
       title: typeof text.websiteTitle === 'string' && text.websiteTitle.trim() ? text.websiteTitle : text.title,
       lines, targets, actions,

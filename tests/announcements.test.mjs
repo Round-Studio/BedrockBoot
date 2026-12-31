@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { latestPerType, websiteAnnouncements } from '../src/announcements.ts'
+import { expiryTime, latestPerType, websiteAnnouncements } from '../src/announcements.ts'
 
 const feed = JSON.parse(readFileSync(new URL('../public/announcements.json', import.meta.url), 'utf8'))
 const list = (data, locale = 'zh-CN') => websiteAnnouncements(data, locale, key => key.split('.')[1])
@@ -10,6 +10,7 @@ test('the published feed has unique IDs, valid ranges and explicit visibility', 
   assert.equal(feed.schemaVersion, 1)
   assert.equal(new Set(feed.announcements.map(a => a.id)).size, feed.announcements.length)
   for (const item of feed.announcements) {
+    assert.ok(!Number.isNaN(expiryTime(item.expiresAt)), item.id + ' has an invalid expiresAt')
     assert.ok(item.id.trim() && Number.isFinite(Date.parse(item.publishedAt)))
     assert.ok(['normal', 'notice', 'important', 'critical'].includes(item.severity))
     assert.equal(typeof item.showOnWebsite, 'boolean')
@@ -32,8 +33,9 @@ test('the published feed has unique IDs, valid ranges and explicit visibility', 
       for (const action of item.actions ?? []) assert.ok(action.labels[locale])
     }
   }
-  const publicIds = feed.announcements.filter(a => a.showOnWebsite).map(a => a.id)
-  assert.deepEqual(list(feed).map(a => a.id).sort(), publicIds.sort())
+  const now = Date.now()
+  const publicIds = feed.announcements.filter(a => a.showOnWebsite && expiryTime(a.expiresAt) > now).map(a => a.id)
+  assert.deepEqual(websiteAnnouncements(feed, 'zh-CN', key => key, now).map(a => a.id).sort(), publicIds.sort())
 })
 
 test('website visibility ignores launcher targeting and preserves version formatting', () => {
@@ -76,4 +78,31 @@ test('home keeps the newest of each type, and the archive retains older public e
   assert.deepEqual(all.map(item => item.id), ['notes', 'latest', 'other', 'old-notes', 'previous'])
   assert.equal(home[0].type, 'changelog')
   assert.equal(home[0].title, '预览版已发布')
+})
+
+test('Afdian buttons require the exact HTTPS origin and no credentials', () => {
+  const url = 'https://afdian.com/a/yjq666'
+  const actions = [url, 'http://afdian.com/', 'https://afdian.com.invalid/', 'https://user@afdian.com',
+    'https://afdian.com:8000', 'blob:https://afdian.com/test'].map(url => ({ url, labels: { 'zh-CN': '打开爱发电' } }))
+  const item = { id: 'link', showOnWebsite: true, severity: 'notice', publishedAt: '2026-12-31T00:00:00Z',
+    translations: { 'zh-CN': { title: '标题', content: '正文' } }, actions }
+  assert.deepEqual(list({ schemaVersion: 1, announcements: [item] })[0].actions, [{ url, label: '打开爱发电' }])
+})
+
+test('expired items leave both lists at the exact instant and reveal the preceding notice', () => {
+  const item = { id: 'older', showOnWebsite: true, severity: 'normal', publishedAt: '2026-12-30T00:00:00Z',
+    translations: { 'zh-CN': { title: '标题', content: '正文' } } }
+  const newer = { ...item, id: 'newer', publishedAt: '2026-12-31T13:00:00+08:00', expiresAt: '2027-01-01T00:00:00+08:00' }
+  const data = { schemaVersion: 1, announcements: [item, newer, { ...newer, id: 'bad', expiresAt: 'oops' }] }
+  const at = Date.parse('2026-12-31T16:00:00Z')
+  const before = websiteAnnouncements(data, 'zh-CN', key => key, at - 1)
+  const after = websiteAnnouncements(data, 'zh-CN', key => key, at)
+  assert.deepEqual(before.map(x => x.id), ['newer', 'older'])
+  assert.deepEqual(latestPerType(before).map(x => x.id), ['newer'])
+  assert.deepEqual(after.map(x => x.id), ['older'])
+  assert.deepEqual(latestPerType(after).map(x => x.id), ['older'])
+  assert.equal(expiryTime(null), Infinity)
+  for (const value of ['2027-02-30T00:00:00Z', '2027-01-01T00:00:00', '2027-01-01', '', false]) {
+    assert.ok(Number.isNaN(expiryTime(value)))
+  }
 })

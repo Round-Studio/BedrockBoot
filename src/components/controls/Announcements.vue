@@ -1,18 +1,28 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, shallowRef, watchEffect } from 'vue'
 import { currentLocale, t } from '../../i18n'
 import { latestPerType, websiteAnnouncements } from '../../announcements'
 
 const props = defineProps<{ archive?: boolean }>()
 const feed = shallowRef<unknown>()
 const state = shallowRef<'loading' | 'empty' | 'error'>('loading')
+const now = shallowRef(Date.now())
+const refreshTime = () => { now.value = Date.now() }
 const notices = computed(() => {
-  const all = websiteAnnouncements(feed.value, currentLocale.value, t)
+  const all = websiteAnnouncements(feed.value, currentLocale.value, t, now.value)
   return props.archive ? all : latestPerType(all)
+})
+// Keep the full feed so the next newest item can take an expired item's place.
+watchEffect(onCleanup => {
+  const next = notices.value.reduce((end, item) => Math.min(end, item.expiresAt), Infinity)
+  if (!Number.isFinite(next)) return
+  const timer = setTimeout(refreshTime, Math.min(60_000, Math.max(1, next - Date.now())))
+  onCleanup(() => clearTimeout(timer))
 })
 const controller = new AbortController()
 
 onMounted(async () => {
+  document.addEventListener('visibilitychange', refreshTime)
   const timer = setTimeout(() => controller.abort(), 8000)
   try {
     const response = await fetch(import.meta.env.BASE_URL + 'announcements.json', {
@@ -20,6 +30,7 @@ onMounted(async () => {
     })
     if (!response.ok) throw new Error(String(response.status))
     feed.value = await response.json()
+    refreshTime()
     state.value = 'empty'
   } catch {
     state.value = 'error'
@@ -27,7 +38,10 @@ onMounted(async () => {
     clearTimeout(timer)
   }
 })
-onUnmounted(() => controller.abort())
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', refreshTime)
+  controller.abort()
+})
 </script>
 
 <template>

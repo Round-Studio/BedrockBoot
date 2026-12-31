@@ -941,6 +941,12 @@ namespace BedrockBoot.Models.Pack.DllMods.LeviLamina.Installer
 
         private async Task ExecuteBatchScriptAsync(string script)
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                Console.WriteLine($@"[lip] 非 Windows 平台跳过批处理脚本: {script}");
+                return;
+            }
+
             string batchFile = Path.Combine(installDir, $"temp_install_{Guid.NewGuid():N}.bat");
 
             try

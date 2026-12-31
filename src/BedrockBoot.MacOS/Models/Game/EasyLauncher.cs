@@ -501,6 +501,8 @@ public class EasyLauncher : ILauncher
 
         SyncPreLoadMods(overlayDir, overlayBbConfigDir, gameDir);
         SyncLeviLamina(overlayDir, overlayBbConfigDir, gameDir);
+        SyncOverlayConfigSubdir(overlayBbConfigDir, gameDir, "capes");
+        SyncOverlayConfigSubdir(overlayBbConfigDir, gameDir, "capes.cache");
 
         // Patch the overlay copy of Minecraft.Windows.exe to import PreLoad.NET.dll (never modifies the original exe)
         var overlayExe = Path.Combine(overlayDir, "Minecraft.Windows.exe");
@@ -584,6 +586,37 @@ public class EasyLauncher : ILauncher
         catch (Exception ex)
         {
             Console.WriteLine($"[wine] 同步 PreLoad 模组失败: {ex.Message}");
+        }
+    }
+
+    private static void SyncOverlayConfigSubdir(string overlayBbConfigDir, string gameDir, string subDirName)
+    {
+        try
+        {
+            var srcDir = Path.Combine(gameDir, "config", "BedrockBoot2", subDirName);
+            if (!Directory.Exists(srcDir))
+                return;
+
+            var dstDir = Path.Combine(overlayBbConfigDir, subDirName);
+            var dstInfo = new DirectoryInfo(dstDir);
+            if (dstInfo.LinkTarget != null)
+            {
+                if (string.Equals(dstInfo.LinkTarget, srcDir, StringComparison.Ordinal))
+                    return;
+                DeleteLinkOrEmpty(dstDir);
+            }
+            else if (dstInfo.Exists)
+            {
+                if (Directory.EnumerateFileSystemEntries(dstDir).Any())
+                    return;
+                Directory.Delete(dstDir, recursive: false);
+            }
+
+            Directory.CreateSymbolicLink(dstDir, srcDir);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] 同步 config/BedrockBoot2/{subDirName} 失败: {ex.Message}");
         }
     }
 

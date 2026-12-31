@@ -152,7 +152,12 @@ public partial class InstanceControls : ISetting
                         {
                             try
                             {
-                                Process.Start("explorer.exe", $"/select,\"{shortcutPath}\"");
+                                if (OperatingSystem.IsWindows())
+                                    Process.Start("explorer.exe", $"/select,\"{shortcutPath}\"");
+                                else if (OperatingSystem.IsMacOS())
+                                    Process.Start(new ProcessStartInfo("open") { ArgumentList = { "-R", shortcutPath } });
+                                else if (Path.GetDirectoryName(shortcutPath) is { } dir)
+                                    Process.Start(new ProcessStartInfo("xdg-open") { ArgumentList = { dir } });
                             }
                             catch
                             {

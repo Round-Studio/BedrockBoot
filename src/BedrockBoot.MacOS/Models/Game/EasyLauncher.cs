@@ -141,6 +141,8 @@ public class EasyLauncher : ILauncher
         await MacOSWineInstaller.EnsureGameInputServiceDisabledAsync(wineBinary);
 
         var overlayDir = PrepareWritableOverlay(gameDir);
+        if (VersionInfo.Config?.IsVersionIsolated == true)
+            TryMigrateOptionsFromPrefixIfEmpty(Path.Combine(overlayDir, "config", "BedrockBoot2", "isolation"), VersionInfo);
         TriggerLaunchingEvents(overlayDir);
 
         var bbVersionFile = Path.Combine(overlayDir, "config", "BedrockBoot2", ".bb.version");
@@ -343,6 +345,60 @@ public class EasyLauncher : ILauncher
 
         if (current.Length > 0)
             yield return current.ToString();
+    }
+
+    private static void TryMigrateOptionsFromPrefixIfEmpty(string isolationDir, VersionConfig versionInfo)
+    {
+        try
+        {
+            var dataFolderName = versionInfo.Info?.VersionType == BedrockLauncher.Core.MinecraftGameTypeVersion.Preview
+                ? "Minecraft Bedrock Preview"
+                : "Minecraft Bedrock";
+            var prefixUsersDir = Path.Combine(
+                MacrockPaths.PrefixDir, "drive_c", "users", Environment.UserName,
+                "AppData", "Roaming", dataFolderName, "Users");
+            var isoUsersDir = Path.Combine(isolationDir, "Users");
+            if (!Directory.Exists(prefixUsersDir) || !Directory.Exists(isoUsersDir))
+                return;
+
+            foreach (var isoUserDir in Directory.EnumerateDirectories(isoUsersDir))
+            {
+                var userId = Path.GetFileName(isoUserDir);
+                var prefixOptions = Path.Combine(prefixUsersDir, userId, "games", "com.mojang", "minecraftpe", "options.txt");
+                if (!File.Exists(prefixOptions))
+                    continue;
+
+                var isoOptions = Path.Combine(isoUserDir, "games", "com.mojang", "minecraftpe", "options.txt");
+                if (!IsOptionsLanguageEmpty(isoOptions) || IsOptionsLanguageEmpty(prefixOptions))
+                    continue;
+
+                var isoMcpeDir = Path.GetDirectoryName(isoOptions)!;
+                Directory.CreateDirectory(isoMcpeDir);
+                if (File.Exists(isoOptions))
+                    File.Copy(isoOptions, isoOptions + ".bak", overwrite: true);
+                File.Copy(prefixOptions, isoOptions, overwrite: true);
+                Console.WriteLine($"[wine] 已从 Wine 前缀恢复空配置: {userId}/options.txt");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] 检查/恢复 options.txt 失败: {ex.Message}");
+        }
+    }
+
+    private static bool IsOptionsLanguageEmpty(string optionsPath)
+    {
+        if (!File.Exists(optionsPath))
+            return true;
+
+        foreach (var rawLine in File.ReadLines(optionsPath))
+        {
+            var line = rawLine.Trim();
+            if (line.StartsWith("game_language:", StringComparison.Ordinal))
+                return string.IsNullOrWhiteSpace(line["game_language:".Length..]);
+        }
+
+        return true;
     }
 
     private static string PrepareWritableOverlay(string gameDir)

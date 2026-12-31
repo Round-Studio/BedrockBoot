@@ -132,6 +132,7 @@ echo "==> [1/5] 发布 ${APP_NAME} (${CONFIG}, ${RID}, self-contained=${SELF_CON
   -c "$CONFIG" \
   -r "$RID" \
   --self-contained "$SELF_CONTAINED" \
+  -p:Version="$VERSION" \
   -o "$PUBLISH_DIR"
 
 echo "==> [2/5] 组装 ${APP_BUNDLE}..."

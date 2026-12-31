@@ -379,7 +379,7 @@ public class CheckUpdate
 #endif
     }
 
-    private static bool IsPreviewVersion(string version)
+    internal static bool IsPreviewVersion(string version)
     {
         if (string.IsNullOrWhiteSpace(version)) return false;
 

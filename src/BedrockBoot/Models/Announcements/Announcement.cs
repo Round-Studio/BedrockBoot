@@ -37,7 +37,8 @@ internal sealed record AnnouncementText(string Title, string Content);
 internal sealed record AnnouncementAction(string Url, Dictionary<string, string> Labels);
 
 internal sealed record Announcement(string Id, DateTimeOffset PublishedAt, string Severity, bool ShowInLauncher,
-    AnnouncementTarget[] Targets, Dictionary<string, AnnouncementText> Translations, AnnouncementAction[]? Actions)
+    AnnouncementTarget[] Targets, Dictionary<string, AnnouncementText> Translations, AnnouncementAction[]? Actions,
+    string Category = "announcement")
 {
     public AnnouncementLevel Level => Severity switch
     {
@@ -67,7 +68,27 @@ internal sealed record Announcement(string Id, DateTimeOffset PublishedAt, strin
         Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
         && uri.IsDefaultPort && uri.UserInfo.Length == 0 && uri.Host is "github.com" or "bb.roundstudio.top";
 
-    public static IReadOnlyList<Announcement> ParseFeed(string json, UpdateType build, Version current)
+    public static IReadOnlyList<Announcement> ForVersion(IEnumerable<Announcement> feed, UpdateType build, Version current) =>
+        feed.Where(item => item.Targets.Any(t => t?.Matches(build, current) == true))
+            .OrderByDescending(item => item.Level.Rank()).ThenByDescending(item => item.PublishedAt)
+            .DistinctBy(item => item.Id).ToArray();
+
+    // An update targets a different version from the running launcher. Only an exact
+    // version and an actual translation for the selected language can replace the original notes.
+    public static string? UpdateSummary(IEnumerable<Announcement> feed, string tag, string culture)
+    {
+        var raw = tag.Trim().TrimStart('v', 'V');
+        if (!Version.TryParse(raw, out var version) || version.Revision < 0) return null;
+        var channel = CheckUpdate.IsPreviewVersion(raw) ? UpdateType.Preview : UpdateType.Release;
+        var locale = culture.Replace('_', '-');
+        return feed.Where(item => item.Category == "changelog" && item.ShowInLauncher &&
+                    item.Targets.Any(t => t?.Version != null && t.Matches(channel, version)))
+            .OrderByDescending(item => item.PublishedAt)
+            .Select(item => item.Translations.GetValueOrDefault(locale)?.Content)
+            .FirstOrDefault(content => !string.IsNullOrWhiteSpace(content));
+    }
+
+    public static IReadOnlyList<Announcement> ParseFeed(string json)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
@@ -85,7 +106,8 @@ internal sealed record Announcement(string Id, DateTimeOffset PublishedAt, strin
                     || item.PublishedAt == default || string.IsNullOrWhiteSpace(item.Id)
                     || item.Translations.Values.Any(t => string.IsNullOrWhiteSpace(t?.Title)
                         || string.IsNullOrWhiteSpace(t.Content))
-                    || item.Targets?.Any(t => t?.Matches(build, current) == true) != true) continue;
+                    || item.Targets is not { Length: > 0 }
+                    || (item.Category == "changelog" && item.Targets.Any(t => t?.Version == null))) continue;
                 items.Add(item);
             }
             catch (JsonException ex)
@@ -93,8 +115,7 @@ internal sealed record Announcement(string Id, DateTimeOffset PublishedAt, strin
                 Console.WriteLine($"[Announcements] Skipping invalid entry: {ex.Message}");
             }
         }
-        return items.OrderByDescending(a => a.Level.Rank()).ThenByDescending(a => a.PublishedAt)
-            .DistinctBy(a => a.Id).ToArray();
+        return items;
     }
 }
 

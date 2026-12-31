@@ -2820,4 +2820,8 @@
     <x:String x:Key="Announcement.Empty">No announcements for this version</x:String>
     <x:String x:Key="Announcement.Previous">Previous announcement</x:String>
     <x:String x:Key="Announcement.Next">Next announcement</x:String>
+    <x:String x:Key="Announcement.changelog">Changelog</x:String>
+    <x:String x:Key="MainPage.Update.ExpandAll">Expand all changes</x:String>
+    <x:String x:Key="MainPage.Update.CollapseAll">Collapse all changes</x:String>
+    <x:String x:Key="MainPage.Update.ViewAll">View all changes</x:String>
 </ResourceDictionary>

@@ -1634,4 +1634,8 @@
     <x:String x:Key="Announcement.Empty">目前版本暫無公告</x:String>
     <x:String x:Key="Announcement.Previous">上一則公告</x:String>
     <x:String x:Key="Announcement.Next">下一則公告</x:String>
+    <x:String x:Key="Announcement.changelog">更新日誌</x:String>
+    <x:String x:Key="MainPage.Update.ExpandAll">展開所有變更</x:String>
+    <x:String x:Key="MainPage.Update.CollapseAll">收合所有變更</x:String>
+    <x:String x:Key="MainPage.Update.ViewAll">查看所有變更</x:String>
 </ResourceDictionary>

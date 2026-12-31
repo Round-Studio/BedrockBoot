@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using BedrockBoot.Localization.Avalonia;
 using BedrockBoot.Models.Announcements;
@@ -34,7 +35,9 @@ public partial class WidgetAnnouncements : IWidgetTemplated
         Empty.IsVisible = items.Count == 0;
         Details.IsVisible = Badge.IsVisible = DateLabel.IsVisible = items.Count > 0;
         Pager.IsVisible = items.Count > 1;
-        if (items.Count > 0) GoTo(Math.Min(_index, items.Count - 1));
+        if (items.Count == 0) return;
+        PageSlider.Maximum = Math.Max(1, items.Count - 1);
+        GoTo(Math.Min(_index, items.Count - 1));
     }
 
     private void OnCultureChanged(object? sender, string culture) => SetItems(_items);
@@ -42,8 +45,15 @@ public partial class WidgetAnnouncements : IWidgetTemplated
     private void GoNext(object? sender, RoutedEventArgs e) => GoTo(_index + 1);
     private void ShowDetails(object? sender, RoutedEventArgs e) => _ = AnnouncementDialogs.ShowAsync(_items[_index]);
 
+    private void OnPageChanged(object? sender, RangeBaseValueChangedEventArgs e)
+    {
+        var index = (int)Math.Round(e.NewValue);
+        if (_index != index) GoTo(index);
+    }
+
     private void GoTo(int index)
     {
+        if (index < 0 || index >= _items.Count) return;
         _index = index;
         var item = _items[index];
         var text = item.Localize(LanguageService.Current.Culture);
@@ -54,19 +64,7 @@ public partial class WidgetAnnouncements : IWidgetTemplated
         DateLabel.Text = item.PublishedAt.ToLocalTime().ToString("yyyy-MM-dd");
         Previous.IsEnabled = index > 0;
         Next.IsEnabled = index + 1 < _items.Count;
-        Pips.Children.Clear();
-        var start = Math.Clamp(index - 2, 0, Math.Max(0, _items.Count - 5));
-        for (var i = start; i < Math.Min(_items.Count, start + 5); i++)
-        {
-            var page = i;
-            var pip = new Button
-            {
-                Content = page == index ? "●" : "○", Width = 22, Height = 28,
-                Padding = new Avalonia.Thickness(0), Classes = { "NoBorder" }
-            };
-            ToolTip.SetTip(pip, $"{page + 1} / {_items.Count}");
-            pip.Click += (_, _) => GoTo(page);
-            Pips.Children.Add(pip);
-        }
+        PageSlider.Value = index;
+        ToolTip.SetTip(PageSlider, $"{index + 1} / {_items.Count}");
     }
 }

@@ -92,25 +92,15 @@ internal static class AnnouncementDialogs
             "notice" => ("◆", "SystemFillColorSuccessBrush"),
             _ => ("ⓘ", "AccentBackgroundBrush")
         };
-        badge.Text = $"{symbol}  {Text["Announcement." + item.Severity]}";
+        var label = item.Category == "changelog" && item.Severity == "normal" ? "changelog" : item.Severity;
+        badge.Text = $"{symbol}  {Text["Announcement." + label]}";
         return badge.Bind(TextBlock.ForegroundProperty, badge.GetResourceObservable(brush));
     }
 
-    internal static (ScrollViewer, CheckBox) CreateContent(Announcement item)
+    internal static void AddBody(StackPanel body, string content)
     {
-        var language = LanguageService.Current.Culture;
-        var text = item.Localize(language);
-        var body = new StackPanel { Spacing = 10, MaxWidth = 520, Margin = new Thickness(20, 0, 20, 16) };
-        var badge = new TextBlock { FontWeight = FontWeight.SemiBold };
-        SetBadge(badge, item);
-        badge.Text += $"    {item.PublishedAt.ToLocalTime():yyyy-MM-dd}";
-        body.Children.Add(badge);
-        body.Children.Add(new TextBlock
-        {
-            Text = text.Title, FontSize = 19, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap
-        });
         // A small Markdown subset. No remote HTML, images or arbitrary URI handlers.
-        foreach (var line in text.Content.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        foreach (var line in content.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             var block = new TextBlock { TextWrapping = TextWrapping.Wrap };
             var value = line;
@@ -129,6 +119,22 @@ internal static class AnnouncementDialogs
             }
             body.Children.Add(block);
         }
+    }
+
+    internal static (ScrollViewer, CheckBox) CreateContent(Announcement item)
+    {
+        var language = LanguageService.Current.Culture;
+        var text = item.Localize(language);
+        var body = new StackPanel { Spacing = 10, MaxWidth = 520, Margin = new Thickness(20, 0, 20, 16) };
+        var badge = new TextBlock { FontWeight = FontWeight.SemiBold };
+        SetBadge(badge, item);
+        badge.Text += $"    {item.PublishedAt.ToLocalTime():yyyy-MM-dd}";
+        body.Children.Add(badge);
+        body.Children.Add(new TextBlock
+        {
+            Text = text.Title, FontSize = 19, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap
+        });
+        AddBody(body, text.Content);
         foreach (var action in item.Actions ?? [])
         {
             if (action?.Labels == null || !Announcement.TrustedLink(action.Url)) continue;

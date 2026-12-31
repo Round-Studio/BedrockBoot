@@ -8,6 +8,7 @@ using BedrockBoot.Core.Global;
 using OnePointUI.Avalonia.Base.Entry;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
 using BedrockBoot.Models.Announcements;
+using BedrockBoot.Views.Pages;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Enum.Config;
 using BedrockBoot.Views.Control.Widgets.DesktopWidgets;
@@ -54,7 +55,7 @@ public class AnnouncementTests
         var json = Feed(first, null!, first, Notice("e", "notice"), new { targets = 123 }, Notice("unknown", "other"),
             Notice("hidden") with { ShowInLauncher = false }, Notice("b", "important"), Notice("c", "critical"),
             Notice("d", "important") with { PublishedAt = DateTimeOffset.UnixEpoch.AddDays(1) });
-        var items = Announcement.ParseFeed(json, UpdateType.Preview, Current);
+        var items = Announcement.ForVersion(Announcement.ParseFeed(json), UpdateType.Preview, Current);
         Assert.Equal(new[] { "c", "d", "b", "e", "a" }, items.Select(a => a.Id));
         Assert.Equal("Body", items[0].Localize("en_US").Content);
         Assert.Equal(items[0].Localize("zh_CN"), items[0].Localize("unknown"));
@@ -124,6 +125,48 @@ public class AnnouncementTests
         finally { File.Delete(path); }
     }
 
+    [Fact]
+    public void SummaryMatchesOnlyExactTargetChannelVersionAndLanguage()
+    {
+        var notes = Notice("notes") with
+        {
+            Category = "changelog", Targets = [Preview with { Version = "2026.12.26.0347" }]
+        };
+        var feed = Announcement.ParseFeed(Feed(Notice("mac"), notes));
+        var earlier = Announcement.ForVersion(feed, UpdateType.Preview, new Version(2026, 12, 20, 603));
+        Assert.Equal("mac", Assert.Single(earlier).Id);
+        Assert.Equal("Body", Announcement.UpdateSummary(feed, "v2026.12.26.347", "en_US"));
+        Assert.Null(Announcement.UpdateSummary(feed, "v2026.12.26.0347", "ru_RU"));
+        Assert.Null(Announcement.UpdateSummary(feed, "2026.12.26.0348", "en_US"));
+        Assert.Null(Announcement.UpdateSummary(feed, "not-a-tag", "en_US"));
+        Assert.Null(Announcement.UpdateSummary([notes with { Targets = [Preview] }], "2026.12.26.347", "en_US"));
+        Assert.Null(Announcement.UpdateSummary([notes with { ShowInLauncher = false }], "2026.12.26.347", "en_US"));
+        var stable = notes with { Targets = [new("release", "2.1.11.102", null, null)] };
+        Assert.Equal("Body", Announcement.UpdateSummary([stable], "v2.1.11.102", "en_US"));
+        Assert.Null(Announcement.UpdateSummary([stable with { Targets = [Preview with { Version = "2.1.11.102" }] }],
+            "2.1.11.102", "en_US"));
+    }
+
+    [AvaloniaFact]
+    public void UpdateNotesExpandOnDemandAndFallBackToOriginal()
+    {
+        var url = new Uri("https://github.com/Round-Studio/BedrockBoot/releases");
+        var panel = MainPage.BuildUpdateNotes("### Summary", "Full changes", url);
+        var toggle = Assert.Single(panel.Children.OfType<Button>());
+        var changes = Assert.Single(panel.Children.OfType<StackPanel>());
+        Assert.False(changes.IsVisible);
+        Assert.Empty(changes.Children);
+        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.True(changes.IsVisible);
+        Assert.NotEmpty(changes.Children);
+        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.False(changes.IsVisible);
+        var fallback = MainPage.BuildUpdateNotes(null, "Original", url);
+        Assert.NotEmpty(fallback.Children);
+        Assert.Empty(fallback.Children.OfType<Button>());
+        Assert.Single(MainPage.BuildUpdateNotes("Summary", null, url).Children.OfType<HyperlinkButton>());
+    }
+
     [AvaloniaFact]
     public void PagerAndSecurityCheckboxFollowContent()
     {
@@ -138,8 +181,10 @@ public class AnnouncementTests
         Assert.True(pager.IsVisible);
         widget.FindControl<Button>("Next")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.Equal("B", headline.Text);
-        var pip = Assert.IsType<Button>(widget.FindControl<StackPanel>("Pips")!.Children[0]);
-        pip.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var slider = widget.FindControl<Slider>("PageSlider")!;
+        Assert.Equal(1, slider.Value);
+        Assert.True(slider.IsSnapToTickEnabled);
+        slider.Value = 0;
         Assert.Equal("A", headline.Text);
         Assert.False(AnnouncementDialogs.CreateContent(Notice("A")).Item2.IsVisible);
         var (_, mute) = AnnouncementDialogs.CreateContent(Notice("B", "critical"));
@@ -220,7 +265,7 @@ public class AnnouncementTests
         var handler = new Handler { Body = Feed(Notice("alert", "critical")) };
         using var client = new HttpClient(handler);
         Task<IReadOnlyList<Announcement>> Load() =>
-            AnnouncementService.LoadAsync(client, path, UpdateType.Preview, Current);
+            AnnouncementService.LoadAsync(client, path);
         try
         {
             Assert.Single(await Load());

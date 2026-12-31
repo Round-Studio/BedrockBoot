@@ -30,6 +30,8 @@ using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models;
 using BedrockBoot.Models.Account.Github;
+using BedrockBoot.Models.Announcements;
+using BedrockBoot.Localization.Avalonia;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.Plugin;
 using BedrockBoot.Standard.Enum.Config;
@@ -230,23 +232,87 @@ public partial class MainPage : UserControl
         return GitHubTokenManager.ReadAccount()?.HasRepoScope != false;
     }
 
+    internal static StackPanel BuildUpdateNotes(string? summary, string? fullNotes, Uri pageUrl)
+    {
+        var panel = new StackPanel();
+        if (string.IsNullOrWhiteSpace(summary))
+        {
+            var text = string.IsNullOrWhiteSpace(fullNotes) ? i18n["MainPage.Update.ChangelogUnavailable"] : fullNotes;
+            foreach (var control in HtmlToControlConverter.ConvertHtmlToControls(text, pageUrl))
+                panel.Children.Add(control);
+            return panel;
+        }
+
+        panel.Spacing = 10;
+        panel.MaxWidth = 560;
+        AnnouncementDialogs.AddBody(panel, summary);
+        if (string.IsNullOrWhiteSpace(fullNotes))
+        {
+            panel.Children.Add(new HyperlinkButton
+            {
+                Content = i18n["MainPage.Update.ViewAll"], NavigateUri = pageUrl
+            });
+            return panel;
+        }
+
+        var toggle = new Button { Content = i18n["MainPage.Update.ExpandAll"] };
+        var changes = new StackPanel { IsVisible = false };
+        toggle.Click += (_, _) =>
+        {
+            if (changes.Children.Count == 0)
+            {
+                try
+                {
+                    foreach (var control in HtmlToControlConverter.ConvertHtmlToControls(fullNotes, pageUrl))
+                        changes.Children.Add(control);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Update] {ex.Message}");
+                    changes.Children.Clear();
+                    changes.Children.Add(new TextBlock { Text = fullNotes, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+                }
+            }
+            changes.IsVisible = !changes.IsVisible;
+            toggle.Content = i18n[changes.IsVisible ? "MainPage.Update.CollapseAll" : "MainPage.Update.ExpandAll"];
+        };
+        panel.Children.Add(toggle);
+        panel.Children.Add(changes);
+        return panel;
+    }
+
     public static async Task Update(bool isShowNeo = false)
     {
         try
         {
+#if ANNOUNCEMENT_PREVIEW
+            // The preview package can exercise the real notes view without offering an actual download.
+            var previewNotes = Path.Combine(AppContext.BaseDirectory, "changelog.md");
+            if (isShowNeo && File.Exists(previewNotes))
+            {
+                var tag = typeof(MainPage).Assembly.GetName().Version!.ToString();
+                var preview = await AnnouncementService.GetUpdateSummaryAsync(tag, LanguageService.Current.Culture);
+                var fullNotes = await File.ReadAllTextAsync(previewNotes);
+                DialogHost.Show(new DialogInfo
+                {
+                    Title = string.Format(i18n["MainPage.Update.NewVersion"], tag),
+                    Content = new ScrollViewer
+                    {
+                        Content = BuildUpdateNotes(preview, fullNotes, new Uri("https://github.com/Round-Studio/BedrockBoot/releases")),
+                        Padding = new Thickness(10, 0),
+                        HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
+                    },
+                    CloseButtonText = i18n["Shared.Action.Confirm"]
+                });
+                return;
+            }
+#endif
             var result = await CheckUpdate.CheckAsync();
             if (result != null)
             {
-                var panel = new StackPanel();
-
                 var body = result.Source == UpdateSource.Release
                     ? result.Release?.Body ?? result.FallbackBody
                     : result.WorkflowRun?.HeadCommit?.Message;
-
-                // API 没给 Release Body、兜底通道也没读到 changelog 时，弹窗里只剩标题和按钮，
-                // 看起来像界面坏了；用一句提示把“没有内容”和“读失败”区分开
-                if (string.IsNullOrWhiteSpace(body))
-                    body = i18n["MainPage.Update.ChangelogUnavailable"];
 
                 // Commit 通道允许未登录查看更新内容，但下载产物必须登录并授予 repo 权限：
                 // 未登录提示去登录，已登录但只有 user:email 则提示去补授权
@@ -266,8 +332,10 @@ public partial class MainPage : UserControl
 
                 var pageUrl = result.Release?.HtmlUrl ?? result.WorkflowRun?.HtmlUrl
                     ?? $"https://github.com/Round-Studio/BedrockBoot/blob/version/changelog/{Uri.EscapeDataString(result.DisplayName)}.md";
-                var controls = HtmlToControlConverter.ConvertHtmlToControls(body, new Uri(pageUrl));
-                foreach (var control in controls) panel.Children.Add(control);
+                var summary = result.Source == UpdateSource.Release
+                    ? await AnnouncementService.GetUpdateSummaryAsync(result.DisplayName, LanguageService.Current.Culture)
+                    : null;
+                var panel = BuildUpdateNotes(summary, body, new Uri(pageUrl));
 
                 DialogHost.Show(new DialogInfo
                 {

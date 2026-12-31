@@ -5,7 +5,6 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using BedrockBoot.Core.Models;
 using BedrockBoot.Models.Global;
-using BedrockBoot.Standard.Enum.Config;
 
 namespace BedrockBoot.Models.Announcements;
 
@@ -17,20 +16,19 @@ internal static class AnnouncementService
         {
             try
             {
-                var assembly = typeof(AnnouncementService).Assembly;
-                var build = CheckUpdate.GetBodyUpdateType();
-                var version = assembly.GetName().Version!;
 #if ANNOUNCEMENT_PREVIEW
+                var path = Path.Combine(AppContext.BaseDirectory, "announcements.json");
+                if (File.Exists(path)) return Announcement.ParseFeed(await File.ReadAllTextAsync(path));
+                var assembly = typeof(AnnouncementService).Assembly;
                 using var reader = new StreamReader(assembly.GetManifestResourceStream("BedrockBoot.Announcements.json")!);
-                return Announcement.ParseFeed(await reader.ReadToEndAsync(), build, version);
+                return Announcement.ParseFeed(await reader.ReadToEndAsync());
 #else
                 using var client = new HttpClient(LauncherHttp.CreateHandler())
                 {
                     Timeout = TimeSpan.FromSeconds(8),
                     MaxResponseContentBufferSize = 1024 * 1024
                 };
-                return await LoadAsync(client, Path.Combine(PathsList.RootConfigPath, "BedrockBoot.Cache", "announcements.json"),
-                    build, version);
+                return await LoadAsync(client, Path.Combine(PathsList.RootConfigPath, "BedrockBoot.Cache", "announcements.json"));
 #endif
             }
             catch (Exception ex)
@@ -40,17 +38,32 @@ internal static class AnnouncementService
             }
         }));
 
-    public static Task<IReadOnlyList<Announcement>> GetAsync() => Feed.Value;
+    public static async Task<IReadOnlyList<Announcement>> GetAsync() =>
+        Announcement.ForVersion(await Feed.Value, CheckUpdate.GetBodyUpdateType(),
+            typeof(AnnouncementService).Assembly.GetName().Version!);
 
-    internal static async Task<IReadOnlyList<Announcement>> LoadAsync(HttpClient client, string cache,
-        UpdateType build, Version current)
+    public static async Task<string?> GetUpdateSummaryAsync(string tag, string culture)
+    {
+        try
+        {
+            var feed = await Feed.Value.WaitAsync(TimeSpan.FromSeconds(2));
+            return Announcement.UpdateSummary(feed, tag, culture);
+        }
+        catch (TimeoutException)
+        {
+            // A slow feed must not delay or prevent an update.
+            return null;
+        }
+    }
+
+    internal static async Task<IReadOnlyList<Announcement>> LoadAsync(HttpClient client, string cache)
     {
         string json;
         IReadOnlyList<Announcement> items;
         try
         {
             json = await client.GetStringAsync(Endpoint);
-            items = Announcement.ParseFeed(json, build, current);
+            items = Announcement.ParseFeed(json);
         }
         catch (Exception ex)
         {
@@ -58,7 +71,7 @@ internal static class AnnouncementService
             try
             {
                 if (File.GetLastWriteTimeUtc(cache) >= DateTime.UtcNow.AddDays(-1))
-                    return Announcement.ParseFeed(await File.ReadAllTextAsync(cache), build, current);
+                    return Announcement.ParseFeed(await File.ReadAllTextAsync(cache));
             }
             catch (Exception error)
             {

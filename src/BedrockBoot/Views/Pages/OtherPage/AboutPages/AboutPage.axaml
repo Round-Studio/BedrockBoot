@@ -175,6 +175,12 @@
                                                   Classes="People"
                                                   Description="{DynamicResource About.Page.NetworkDev}"
                                                   Glyph=""></onePointControls:SettingCard>
+                    <onePointControls:SettingCard Header="Hydrooxzgen"
+                                                  Name="HydrooxzgenCard"
+                                                  IsFontIcon="False"
+                                                  Classes="People"
+                                                  Description="macOS 适配与 Wine / Xodus 联机支持"
+                                                  Glyph=""></onePointControls:SettingCard>
                     <onePointControls:SettingCard Header="{DynamicResource About.Page.AllContributors}"
                                                   Description="{DynamicResource About.Page.AllContributors.Desc}"
                                                   IsClickable="True"

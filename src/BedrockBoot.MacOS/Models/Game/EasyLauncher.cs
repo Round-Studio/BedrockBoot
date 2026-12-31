@@ -513,12 +513,24 @@ public class EasyLauncher : ILauncher
     {
         try
         {
-            var modsJsonPath = Path.Combine(overlayBbConfigDir, "mods.json");
-            if (!File.Exists(modsJsonPath))
-                modsJsonPath = Path.Combine(gameDir, "config", "BedrockBoot2", "mods.json");
+            // Always prefer the real instance mods.json managed by the launcher UI;
+            // the overlay copy can be stale or empty ("[]") from earlier launches.
+            var gameModsJsonPath = Path.Combine(gameDir, "config", "BedrockBoot2", "mods.json");
+            var overlayModsJsonPath = Path.Combine(overlayBbConfigDir, "mods.json");
+            var modsJsonPath = File.Exists(gameModsJsonPath) ? gameModsJsonPath : overlayModsJsonPath;
 
             if (!File.Exists(modsJsonPath))
                 return;
+
+            if (string.Equals(modsJsonPath, gameModsJsonPath, StringComparison.Ordinal))
+            {
+                try
+                {
+                    Directory.CreateDirectory(overlayBbConfigDir);
+                    File.Copy(gameModsJsonPath, overlayModsJsonPath, overwrite: true);
+                }
+                catch { /* best effort */ }
+            }
 
             var array = JsonNode.Parse(File.ReadAllText(modsJsonPath)) as JsonArray;
             if (array == null)
@@ -544,10 +556,16 @@ public class EasyLauncher : ILauncher
                 var isEnabled = obj["isEnabled"]?.GetValue<bool>() ?? true;
                 var isPreLoad = obj["isPreLoad"]?.GetValue<bool>() ?? false;
                 var rawPath = obj["file"]?.GetValue<string>();
-                if (!isEnabled || !isPreLoad || string.IsNullOrWhiteSpace(rawPath))
+                if (!isEnabled || string.IsNullOrWhiteSpace(rawPath))
                     continue;
 
                 var fileName = Path.GetFileName(rawPath);
+                if (!isPreLoad)
+                {
+                    Console.WriteLine($"[wine] 跳过热注入模组（macOS Wine 仅支持预加载模式）: {fileName}");
+                    continue;
+                }
+
                 var source = File.Exists(rawPath)
                     ? rawPath
                     : Path.Combine(gameDir, "config", "BedrockBoot2", "mods", fileName);

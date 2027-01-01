@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:transfer="clr-namespace:BedrockBoot.Views.TaskItem"
+             xmlns:onePointControls="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls;assembly=OnePointUI.Avalonia"
+             xmlns:items="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Items;assembly=OnePointUI.Avalonia"
+             x:Class="BedrockBoot.Views.TaskItem.TaskDownloadMcpedlResourceItem">
+    <items:BorderCard>
+        <Grid ColumnDefinitions="Auto,*,Auto">
+            <onePointControls:FontIcon Glyph="&#xE896;" FontSize="28" VerticalAlignment="Top" Margin="4,4,0,0" />
+            <StackPanel Grid.Column="1" Margin="15,0,10,0" Spacing="8">
+                <TextBlock Name="CardTitle" FontSize="16" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                <transfer:DownloadBar Name="DownloadProgressBar" IsIndeterminate="True" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Name="MainText" Foreground="Gray" FontSize="11" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                    <TextBlock Name="MainSpeedText" Grid.Column="1" Foreground="Gray" FontSize="11" Margin="8,0,0,0" />
+                </Grid>
+            </StackPanel>
+            <Button Grid.Column="2" Name="CancelBtn" Classes="NoBorder" Width="32" Height="32" Click="CancelButton_OnClick">
+                <onePointControls:FontIcon Glyph="&#xE711;" Foreground="{DynamicResource SystemFillColorCriticalBrush}" FontSize="16" />
+            </Button>
+        </Grid>
+    </items:BorderCard>
+</UserControl>

@@ -61,6 +61,14 @@ public partial class ResultFiles : UserControl
         try
         {
             _files = await _service.GetFiles() ?? new List<ResourceFileInfo>();
+            if (_service is McpedlDownloadResult mcpedl)
+            {
+                StatusText.Text = I18nManager.Instance["Download.Mcpedl.Files.Empty"];
+                StatusText.IsVisible = _files.Count == 0;
+                ProjectVersionsText.IsVisible = mcpedl.ProjectGameVersions.Count > 0;
+                ProjectVersionsText.Text = string.Format(I18nManager.Instance["Download.Mcpedl.ProjectVersions"],
+                    string.Join(", ", mcpedl.ProjectGameVersions));
+            }
             _groupKeys = _files
                 .Select(f => f.GroupKey ?? f.VersionGroup)
                 .Where(g => !string.IsNullOrEmpty(g))
@@ -70,9 +78,16 @@ public partial class ResultFiles : UserControl
             RenderPills();
             RenderFiles();
         }
-        catch (System.Exception ex) when (_service is PluginDownloadResult or LeviLaminaDownloadResult or DllModDownloadResult)
+        catch (System.Exception ex)
         {
-            await GitHubErrorDialog.ShowAsync(ex);
+            if (_service is McpedlDownloadResult)
+            {
+                StatusText.Text = I18nManager.Instance["Download.Mcpedl.Files.Error"];
+                StatusText.IsVisible = true;
+            }
+            else if (_service is PluginDownloadResult or LeviLaminaDownloadResult or DllModDownloadResult)
+                await GitHubErrorDialog.ShowAsync(ex);
+            else Console.WriteLine($"Failed to load resource files: {ex.Message}");
         }
     }
 

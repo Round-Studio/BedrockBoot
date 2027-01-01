@@ -37,6 +37,7 @@ namespace BedrockBoot.Models.Pack.Search
             {
                 SearchResourceType.Minecraft => new MinecraftSearch(),
                 SearchResourceType.ResourcePack => new CurseForgeSearch(),
+                SearchResourceType.Mcpedl => new McpedlSearch(),
                 SearchResourceType.PluginPack => new PluginPackSearch(),
                 SearchResourceType.LeviLaminaMods => new LeviLaminaModSearch(),
                 SearchResourceType.DllMods => new DllModsSearch(),

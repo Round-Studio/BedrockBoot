@@ -41,4 +41,6 @@ public class ResourceFileInfo
     public Action<string>? OnDownload { get; set; }
     public Action<string>? OnSaveAs { get; set; }
     public bool IsEnableSaveAs { get; set; } = false;
+    public bool IsExternalDownload { get; set; }
+    public string? DownloadActionLabel { get; set; }
 }

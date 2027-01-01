@@ -123,7 +123,7 @@ public class ResourcePackManager
 
     public void AddRangePacks(List<string> files, string user = "Shared") => TryAddRangePacks(files, user);
 
-    internal bool TryAddRangePacks(List<string> files, string user = "Shared")
+    internal bool TryAddRangePacks(List<string> files, string user = "Shared", string? extractionRoot = null)
     {
         if (files == null || files.Count == 0) return false;
 
@@ -135,7 +135,7 @@ public class ResourcePackManager
         {
             try
             {
-                var analysis = new ResourcePackAnalysis(file);
+                var analysis = new ResourcePackAnalysis(file, extractionRoot);
                 var manifests = analysis.GetPackManifests();
                 if (manifests.Count == 0)
                 {

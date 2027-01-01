@@ -39,10 +39,12 @@ namespace BedrockBoot.Models.Pack.Game.ResourcePack;
 public class ResourcePackAnalysis
 {
     private string? _tempPath;
+    private readonly string? _extractionRoot;
 
-    public ResourcePackAnalysis(string filePath)
+    public ResourcePackAnalysis(string filePath, string? extractionRoot = null)
     {
         FilePath = filePath;
+        _extractionRoot = extractionRoot;
     }
 
     public string FilePath { get; }
@@ -51,7 +53,7 @@ public class ResourcePackAnalysis
     {
         get
         {
-            _tempPath ??= Path.Combine(PathsList.TempPath, $"pack_{Guid.NewGuid().ToString().Replace("-", "")}");
+            _tempPath ??= Path.Combine(_extractionRoot ?? PathsList.TempPath, $"pack_{Guid.NewGuid().ToString().Replace("-", "")}");
             return _tempPath;
         }
     }

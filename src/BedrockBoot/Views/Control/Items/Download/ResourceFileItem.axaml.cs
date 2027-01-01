@@ -48,27 +48,37 @@ public partial class ResourceFileItem : UserControl
         if (!string.IsNullOrEmpty(_info.Description)) parts.Add(_info.Description);
         if (_info.FileSize > 0) parts.Add(ToFileSizeString(_info.FileSize));
 
-        if (!_info.ReleaseType.HasValue)
+        var actionLabel = _info.DownloadActionLabel ?? I18nManager.Instance[_info.IsExternalDownload
+            ? "Download.Mcpedl.OpenBrowser"
+            : "Shared.Action.Download"];
+        DownloadActionText.Text = actionLabel;
+        ExpanderDownloadActionText.Text = actionLabel;
+        var canSave = _info.IsEnableSaveAs && !_info.IsExternalDownload;
+
+        if (!_info.ReleaseType.HasValue && !(_info.GameVersions is { Count: > 0 }))
         {
             Expander.IsVisible = false;
             Card.IsVisible = true;
-            Card.Header = _info.IsPrerelease ? MakePrereleaseHeader() : _info.FileName;
+            Card.Header = _info.IsPrerelease ? MakePrereleaseHeader() : (_info.DisplayName ?? _info.FileName);
             Card.Description = string.Join(", ", parts);
-            SaveBtn.IsVisible = _info.IsEnableSaveAs;
+            SaveBtn.IsVisible = canSave;
             return;
         }
 
         Card.IsVisible = false;
         Expander.IsVisible = true;
-        ExpanderSaveBtn.IsVisible = _info.IsEnableSaveAs;
+        ExpanderSaveBtn.IsVisible = canSave;
+        ReleaseTypeTag.IsVisible = _info.ReleaseType.HasValue;
+        DownloadCountCard.IsVisible = _info.DownloadCount.HasValue;
+        VersionsCard.IsVisible = _info.GameVersions is { Count: > 0 };
         FileNameHeader.Text = string.IsNullOrWhiteSpace(_info.DisplayName) ? _info.FileName : _info.DisplayName;
         FileSummary.Text = string.Join(", ", parts);
-        ReleaseTypeTag.Text = _info.ReleaseType.Value switch
+        ReleaseTypeTag.Text = _info.ReleaseType switch
         {
             1 => I18nManager.Instance["Download.Game.Type.Release"],
             2 => I18nManager.Instance["Download.Game.Type.Beta"],
             3 => I18nManager.Instance["Download.CurseForge.File.ReleaseType.Alpha"],
-            _ => _info.ReleaseType.Value.ToString()
+            _ => _info.ReleaseType?.ToString() ?? string.Empty
         };
         DownloadCountText.Text = $"{_info.DownloadCount:N0}";
         FileNameText.Text = _info.FileName;

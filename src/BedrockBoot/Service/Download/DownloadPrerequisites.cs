@@ -54,19 +54,24 @@ internal static class DownloadPrerequisites
         var folders = config.GameFolders.ToArray();
         var selectedIndex = config.GameFolderSelIndex;
         var indexes = Enumerable.Range(0, folders.Length).OrderByDescending(index => index == selectedIndex);
+        string? scanError = null;
         foreach (var index in indexes)
         {
             var folder = folders[index];
             if (GameInfoHelper.GetExistingGameDirectory(folder.GameFolderPath) == null) continue;
 
-            if (await GameFolderHelper.ScanAsync(folder) is { Count: > 0 })
+            var scan = await GameFolderHelper.ScanAsync(folder);
+            if (scan.Games == null) scanError ??= scan.ErrorKey ?? "Setup.Import.Preview.ScanFailed";
+            if (scan.Games is { Count: > 0 })
             {
                 var currentIndex = config.GameFolders.IndexOf(folder);
                 if (currentIndex >= 0) return currentIndex;
             }
         }
 
-        if (RequireGameDirectory())
+        if (scanError != null)
+            GameFolderHelper.ShowScanFailure(scanError);
+        else if (RequireGameDirectory())
             ShowPrompt("Download.Prerequisite.NoGame.Title", "Download.Prerequisite.NoGame.Message",
                 OpenMinecraftSearch);
         return null;
@@ -77,7 +82,7 @@ internal static class DownloadPrerequisites
         var folders = Config.Config.Data.GameFolders.Where(folder =>
             GameInfoHelper.GetExistingGameDirectory(folder.GameFolderPath) != null).ToArray();
         var scans = await Task.WhenAll(folders.Select(GameFolderHelper.ScanAsync));
-        return scans.OfType<List<VersionConfig>>().SelectMany(games => games).ToArray();
+        return scans.SelectMany(scan => scan.Games ?? []).ToArray();
     }
 
     internal static void OpenMinecraftSearch()

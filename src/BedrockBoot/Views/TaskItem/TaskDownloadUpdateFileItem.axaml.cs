@@ -43,7 +43,10 @@ namespace BedrockBoot.Views.TaskItem;
 
 public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
 {
+    private static readonly SemaphoreSlim UpdateGate = new(1, 1);
     private readonly string _currentExecutablePath = GetCurrentLauncherPath();
+    private bool _handoffStarted;
+    private readonly object _handoffLock = new();
     private readonly string? _directUrl;
 
     private Action _cancelCallBack = () => { };
@@ -67,7 +70,7 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
         _taskProgress = progress;
         _taskStatusText = statusText;
         _taskIsIndeterminate = isIndeterminate;
-        if (progress >= 100) _taskIsCompleted = true;
+        // Download completion is not installation completion; bundle preparation can still fail.
         ProgressUpdated?.Invoke(this);
     }
 
@@ -103,8 +106,12 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
 
         Task.Run(async () =>
         {
+            var entered = false;
             try
             {
+                entered = await UpdateGate.WaitAsync(0, token);
+                if (!entered)
+                    throw new InvalidOperationException(I18nManager.Instance["Task.Update.Busy"]);
                 string downloadUrl;
                 string assetName;
                 long? expectedSize = null;
@@ -153,8 +160,11 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
                     assetName = $"{artifact.Name}.zip";
                 }
 
-                Directory.CreateDirectory(PathsList.UpdatePath);
-                var downloadPath = Path.Combine(PathsList.UpdatePath, assetName);
+                var attemptPath = Path.Combine(PathsList.UpdatePath, "download-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(attemptPath);
+                if (Path.GetFileName(assetName) != assetName || string.IsNullOrWhiteSpace(assetName))
+                    throw new InvalidOperationException(I18nManager.Instance["Task.Update.Error.BadPayload"]);
+                var downloadPath = Path.Combine(attemptPath, assetName);
 
                 var progressHandler = new Progress<DownloadProgress>(progress =>
                 {
@@ -199,25 +209,21 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
 
                 if (isAction)
                 {
-                    var extractDir = Path.Combine(PathsList.UpdatePath, "extracted");
-                    if (Directory.Exists(extractDir))
-                        Directory.Delete(extractDir, true);
+                    var extractDir = Path.Combine(attemptPath, "extracted");
                     Directory.CreateDirectory(extractDir);
                     System.IO.Compression.ZipFile.ExtractToDirectory(downloadPath, extractDir);
-
-                    var exe = Directory.GetFiles(extractDir, "*", SearchOption.AllDirectories)
-                        .FirstOrDefault(f =>
-                            OperatingSystem.IsWindows()
-                                ? f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
-                                : f.EndsWith(".AppImage", StringComparison.OrdinalIgnoreCase));
-
-                    if (exe == null)
+                    var payloads = Directory.GetFiles(extractDir, "*", SearchOption.AllDirectories)
+                        .Where(f => LauncherUpdatePackage.MatchesAsset(Path.GetFileName(f),
+                            LauncherUpdatePackage.CurrentPlatform,
+                            System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture)).ToArray();
+                    if (payloads.Length != 1)
                         throw new FileNotFoundException(I18nManager.Instance["Task.Update.Error.NoExtractedExe"], extractDir);
-
-                    downloadPath = exe;
+                    downloadPath = payloads[0];
                 }
 
-                AppUpdater.EnsureExecutableForCurrentPlatform(downloadPath);
+                if (!OperatingSystem.IsMacOS())
+                    AppUpdater.EnsureExecutableForCurrentPlatform(downloadPath);
+                ShowPhase("Task.Update.Preparing");
 
                 // PreLoad.NET 是启动器依赖的组件：更新启动器前必须把它补到最新（没有开关可关），
                 // 组件没更新成功就中止本次更新，避免新版本启动器跑在旧组件上
@@ -225,6 +231,16 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
                 {
                     PreLoadDependencyHelper.ShowBlockedDialog();
                     throw new InvalidOperationException(I18nManager.Instance["Task.PreLoad.BeforeUpdate.Blocked"]);
+                }
+
+                token.ThrowIfCancellationRequested();
+                if (OperatingSystem.IsMacOS())
+                {
+                    await AppUpdater.PrepareMacOSUpdateAsync(_currentExecutablePath, downloadPath, token,
+                        CommitHandoff);
+                    // The replacement binary records its own SHA after successful startup.
+                    Environment.Exit(0);
+                    return;
                 }
 
                 var startInfo = new ProcessStartInfo
@@ -235,7 +251,9 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
                 startInfo.ArgumentList.Add("-updatev2");
                 startInfo.ArgumentList.Add(downloadPath);
 
-                Process.Start(startInfo);
+                CommitHandoff();
+                using var updater = Process.Start(startInfo)
+                    ?? throw new IOException("Could not start the update helper.");
 
                 // 记录已应用的提交 SHA。正常运行时检查以运行中二进制自带的 SHA 为准
                 // （InformationalVersion 的 '+' 后缀），这条记录只是二进制缺少 SHA 后缀时的兜底。
@@ -244,31 +262,47 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
                 if (isAction && !string.IsNullOrEmpty(Result?.WorkflowRun?.HeadSha))
                     CheckUpdate.RecordAppliedCommitSha(Result.WorkflowRun.HeadSha);
 
-                await Task.Delay(100, token);
+                await Task.Delay(100);
                 Environment.Exit(0);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
                 Console.WriteLine(@"更新任务已取消");
+                await Dispatcher.UIThread.InvokeAsync(() => _cancelCallBack());
             }
             catch (Exception ex)
             {
-                // 任务异常若不上报会永远停留在列表里、进度条一直转，看不出已经失败
                 Console.WriteLine($@"更新任务失败: {ex}");
-                ShowFailure(string.Format(I18nManager.Instance["Task.Update.Error.FailFormat"], ex.Message));
+                var key = ex is MacOSUpdateException mac ? mac.ResourceKey : "Task.Update.Failed";
+                ShowFailure(I18nManager.Instance[key], ex.Message);
             }
-        }, token);
+            finally
+            {
+                if (entered) UpdateGate.Release();
+            }
+        });
     }
 
     /// <summary>
     ///     把任务切到失败状态：停掉不确定进度的动画、进度条隐藏、错误文案直接写在卡片上。
     ///     只改属性不碰控件的话界面不会有任何变化（<see cref="ProgressUpdated" /> 只用来算总进度）。
     /// </summary>
-    private void ShowFailure(string message)
+    private void ShowPhase(string key)
+    {
+        Dispatcher.UIThread.Invoke(() =>
+        {
+            var text = I18nManager.Instance[key];
+            ReportProgress(99, text, true);
+            ProgressText.Text = text;
+            ProgressBar.IsIndeterminate = true;
+        });
+    }
+
+    private void ShowFailure(string message, string? details = null)
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
-            Dispatcher.UIThread.Post(() => ShowFailure(message));
+            Dispatcher.UIThread.Post(() => ShowFailure(message, details));
             return;
         }
 
@@ -280,6 +314,7 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
         ProgressBar.IsIndeterminate = false;
         ProgressBar.IsVisible = false;
         ProgressText.Text = message;
+        ToolTip.SetTip(ProgressText, details ?? message);
         if (!ProgressText.Classes.Contains("critical"))
             ProgressText.Classes.Add("critical");
 
@@ -334,34 +369,31 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
 
     public bool TryCancel()
     {
-        if (_cts == null || _cts.IsCancellationRequested) return false;
-        _cts.Cancel();
-        _cancelCallBack?.Invoke();
-        return true;
+        if (_taskIsCompleted)
+        {
+            _cancelCallBack();
+            return true;
+        }
+        lock (_handoffLock)
+        {
+            if (_handoffStarted || _cts == null || _cts.IsCancellationRequested) return false;
+            _cts.Cancel();
+            return true;
+        }
     }
 
-    private ReleaseAsset? SelectPreferredAsset()
+    private void CommitHandoff()
     {
-        var assets = Result.Release?.Assets.ToList() ?? new();
-        if (assets.Count == 0)
-            return null;
-
-        if (OperatingSystem.IsWindows())
-            return assets.FirstOrDefault(asset =>
-                       asset.Name.Contains("win", StringComparison.OrdinalIgnoreCase) &&
-                       asset.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                   ?? assets.FirstOrDefault(asset =>
-                       asset.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
-
-        if (OperatingSystem.IsLinux())
-            return assets.FirstOrDefault(asset =>
-                       asset.Name.Contains("linux", StringComparison.OrdinalIgnoreCase) &&
-                       asset.Name.EndsWith(".AppImage", StringComparison.OrdinalIgnoreCase))
-                   ?? assets.FirstOrDefault(asset =>
-                       asset.Name.EndsWith(".AppImage", StringComparison.OrdinalIgnoreCase));
-
-        return null;
+        lock (_handoffLock)
+        {
+            _cts!.Token.ThrowIfCancellationRequested();
+            _handoffStarted = true;
+        }
     }
+
+    private ReleaseAsset? SelectPreferredAsset() => Result.Release?.Assets.FirstOrDefault(asset =>
+        LauncherUpdatePackage.MatchesAsset(asset.Name, LauncherUpdatePackage.CurrentPlatform,
+            System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture));
 
     private async Task<Artifact?> SelectPreferredArtifactAsync()
     {
@@ -372,23 +404,9 @@ public partial class TaskDownloadUpdateFileItem : UserControl, ITaskItem
         var artifacts = await GitHubApiClient.ExecuteAsync(
             github => github.Actions.Artifacts.ListWorkflowArtifacts("Round-Studio", "BedrockBoot", run.Id));
 
-        var list = artifacts.Artifacts.ToList();
-        if (list.Count == 0)
-            return null;
-
-        if (OperatingSystem.IsWindows())
-            return list.FirstOrDefault(a =>
-                       a.Name.Contains("win", StringComparison.OrdinalIgnoreCase))
-                   ?? list.FirstOrDefault(a =>
-                       a.Name.Contains("windows", StringComparison.OrdinalIgnoreCase))
-                   ?? list.FirstOrDefault();
-
-        if (OperatingSystem.IsLinux())
-            return list.FirstOrDefault(a =>
-                       a.Name.Contains("linux", StringComparison.OrdinalIgnoreCase))
-                   ?? list.FirstOrDefault();
-
-        return list.FirstOrDefault();
+        return artifacts.Artifacts.FirstOrDefault(a => LauncherUpdatePackage.MatchesArtifact(a.Name,
+            a.Expired, LauncherUpdatePackage.CurrentPlatform,
+            System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture));
     }
 
     private static string GetCurrentLauncherPath()

@@ -37,7 +37,7 @@ public class XboxLoginStatusChecker
     
     public async Task<XboxStatus> GetDetailedXboxStatus()
     {
-#if LINUX
+#if LINUX || OSX
         return null;
 #endif
         var status = new XboxStatus();
@@ -247,6 +247,9 @@ public class XboxLoginStatusChecker
     
     private bool CheckXboxAppPackages()
     {
+        if (!OperatingSystem.IsWindows())
+            return false;
+
         try
         {
             // 使用 PowerShell 命令检查 Xbox 应用包状态

@@ -53,7 +53,9 @@ internal static class StorageRefresh
                 {
                     var summary = Summarize(await Task.Run(() => CacheManagement.Scan(roots)));
                     await StorageScanCache.SaveAsync(key, summary);
-                    Dispatcher.UIThread.Post(() => LauncherUpdated?.Invoke(key, summary));
+                    var launcherUpdated = LauncherUpdated;
+                    if (launcherUpdated != null)
+                        Dispatcher.UIThread.Post(() => launcherUpdated.Invoke(key, summary));
                 }
             }
             finally { gate.Release(); }
@@ -139,7 +141,9 @@ internal static class StorageRefresh
                 });
                 var saved = await StorageScanCache.SaveGameAsync(result.ScannedAt, versions, result.Report,
                     result.UnusedCount, result.Modified);
-                await Dispatcher.UIThread.InvokeAsync(() => GameUpdated?.Invoke(result, saved));
+                var gameUpdated = GameUpdated;
+                if (gameUpdated != null)
+                    await Dispatcher.UIThread.InvokeAsync(() => gameUpdated.Invoke(result, saved));
             }
             finally { gate.Release(); }
         }

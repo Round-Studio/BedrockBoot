@@ -241,6 +241,22 @@ public partial class MainWindow : Window
 
         RefreshWindowChrome();
         BottomBorder.Margin = new Thickness(DrawMarginLR, 0, DrawMarginLR, 0);
+#if OSX
+        // 构造期还没有原生窗口句柄；窗口打开后做标题栏对齐并同步页头让位
+        Opened += (_, _) => Dispatcher.UIThread.Post(
+            () => ApplyMacOSTrafficLights(Core.Global.GlobalModel.Config.Data.IsUseSystemWindow),
+            DispatcherPriority.Loaded);
+
+        // AppKit 在窗口布局时会重置标题栏容器高度，布局变化后幂等重应用
+        LayoutUpdated += (_, _) =>
+        {
+            if (_lastUseSystemWindow != false || !IsVisible ||
+                WindowState is WindowState.FullScreen or WindowState.Minimized) return;
+            var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+            if (handle != IntPtr.Zero)
+                BedrockBoot.MacOS.Models.Helper.MacOSTrafficLights.Apply(handle, MacTrafficLightCenterY, MacTrafficLightOriginX);
+        };
+#endif
 
         Loaded += (_, _) =>
         {
@@ -599,8 +615,54 @@ public partial class MainWindow : Window
         });
     }
 
+#if OSX
+    // macOS 红绿灯保持原生位置（可点击），页头行左移让位；
+    // 红绿灯纵向对齐到页头行中心（上边距 12 + 行高 48 的一半）
+    // 让位宽度 = 红绿灯起点 30 + 两倍间距 40 + 按钮宽 14 + 16pt 间隙，随红绿灯右移同步更新
+    private const double MacTrafficLightLeftInset = 100;
+    private const double MacTrafficLightCenterY = 36;
+    // close 按钮原点 x（系统默认约 20，整体右移一点）
+    private const double MacTrafficLightOriginX = 30;
+
+    /// <summary>把系统红绿灯挪进自绘页头行；切回系统标题栏时还原。</summary>
+    private void ApplyMacOSTrafficLights(bool useSystemWindow)
+    {
+        var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        if (handle == IntPtr.Zero) return;
+
+        if (useSystemWindow)
+        {
+            BedrockBoot.MacOS.Models.Helper.MacOSTrafficLights.Restore(handle);
+        }
+        else
+        {
+            // 标题栏透明并撑高，原生红绿灯垂直居中到页头行中心；按钮留在原生容器，保持可点击
+            BedrockBoot.MacOS.Models.Helper.MacOSTrafficLights.Apply(handle, MacTrafficLightCenterY, MacTrafficLightOriginX);
+        }
+
+        // 页头导航行同步右移/复位，与红绿灯同行
+        Views.Pages.MainPage.Instance?.UpdateMacOSHeaderInset();
+    }
+#endif
+
     public void UpdateWindowBorder()
     {
+#if OSX
+        var useSysWin = Core.Global.GlobalModel.Config.Data.IsUseSystemWindow;
+        MaxBtn.IsVisible = false;
+        MinBtn.IsVisible = false;
+        CloseBtn.IsVisible = false;
+        WindowDecorations = WindowDecorations.Full;
+        ExtendClientAreaToDecorationsHint = !useSysWin;
+        ExtendClientAreaTitleBarHeightHint = useSysWin ? -1 : 0;
+        // 内容直接顶到窗口上缘，标题栏撑高与对齐由原生 accessory 完成
+        var topOffset = 0;
+        ContentView.Margin = new Thickness(0, topOffset, 0, 0);
+        RightControlBar.Margin = new Thickness(0, topOffset, 0, 0);
+        DragBar.Height = 76 + topOffset;
+        TaskCard.Margin = new Thickness(10, 10 + topOffset, 10, 10);
+        ApplyMacOSTrafficLights(useSysWin);
+#else
         MaxBtn.IsVisible = !Core.Global.GlobalModel.Config.Data.IsUseSystemWindow;
         MinBtn.IsVisible = !Core.Global.GlobalModel.Config.Data.IsUseSystemWindow;
         CloseBtn.IsVisible = !Core.Global.GlobalModel.Config.Data.IsUseSystemWindow;
@@ -613,6 +675,7 @@ public partial class MainWindow : Window
 #endif
         ExtendClientAreaToDecorationsHint = !Core.Global.GlobalModel.Config.Data.IsUseSystemWindow;
         ExtendClientAreaTitleBarHeightHint = -1;
+#endif
     }
 
     public void CloseDraw()
@@ -982,11 +1045,26 @@ public partial class MainWindow : Window
         if (useSystemWindow != _lastUseSystemWindow)
         {
             _lastUseSystemWindow = useSystemWindow;
+#if OSX
+            MaxBtn.IsVisible = false;
+            MinBtn.IsVisible = false;
+            CloseBtn.IsVisible = false;
+            ExtendClientAreaToDecorationsHint = !useSystemWindow;
+            ExtendClientAreaTitleBarHeightHint = useSystemWindow ? -1 : 0;
+            // 同上：内容顶到窗口上缘
+            var topOffset = 0;
+            ContentView.Margin = new Thickness(0, topOffset, 0, 0);
+            RightControlBar.Margin = new Thickness(0, topOffset, 0, 0);
+            DragBar.Height = 76 + topOffset;
+            TaskCard.Margin = new Thickness(10, 10 + topOffset, 10, 10);
+            ApplyMacOSTrafficLights(useSystemWindow);
+#else
             MaxBtn.IsVisible = !useSystemWindow;
             MinBtn.IsVisible = !useSystemWindow;
             CloseBtn.IsVisible = !useSystemWindow;
             ExtendClientAreaToDecorationsHint = !useSystemWindow;
             ExtendClientAreaTitleBarHeightHint = -1;
+#endif
         }
 
         if (currentState != _lastWindowState)
@@ -1268,6 +1346,21 @@ public partial class MainWindow : Window
                 await Task.Delay(200, ct);
             }
         }
+        else if (OperatingSystem.IsMacOS())
+        {
+            var sw = Stopwatch.StartNew();
+            var maxWait = TimeSpan.FromSeconds(45);
+            while (sw.Elapsed < maxWait && !ct.IsCancellationRequested)
+            {
+                if (CountVisibleMinecraftWindows() > 0)
+                {
+                    await Task.Delay(300, ct);
+                    return;
+                }
+
+                await Task.Delay(250, ct);
+            }
+        }
         else
         {
             await Task.Delay(2000, ct);
@@ -1305,7 +1398,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void StartFastWindowExitWatcher()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS()) return;
 
         _windowCloseWatchCts?.Cancel();
         _windowCloseWatchCts?.Dispose();
@@ -1323,14 +1416,14 @@ public partial class MainWindow : Window
                     if (!_hiddenByLaunchBehavior && !_minimizedByLaunchBehavior)
                         return;
 
-                    var visibleGameWindowCount = CountVisibleMinecraftWindows();
+                    var openGameWindowCount = CountOpenMinecraftWindowsForExit();
                     var shouldRestore = Core.Global.GlobalModel.Config.Data.RestoreWhenAllGamesExited
-                        ? visibleGameWindowCount == 0
-                        : visibleGameWindowCount < Math.Max(1, _activeGameCount);
+                        ? openGameWindowCount == 0
+                        : openGameWindowCount < Math.Max(1, _activeGameCount);
 
                     if (shouldRestore)
                     {
-                        Dispatcher.UIThread.Invoke(() =>
+                        Dispatcher.UIThread.Post(() =>
                         {
                             if (_hiddenByLaunchBehavior || _minimizedByLaunchBehavior)
                                 RestoreFromLaunchBehavior();
@@ -1346,8 +1439,20 @@ public partial class MainWindow : Window
         }, cts.Token);
     }
 
+    private static int CountOpenMinecraftWindowsForExit()
+    {
+#if OSX
+        return BedrockBoot.MacOS.Models.Game.MacOSGameWindowDetector.CountExistingMinecraftWindows();
+#else
+        return CountVisibleMinecraftWindows();
+#endif
+    }
+
     private static int CountVisibleMinecraftWindows()
     {
+#if OSX
+        return BedrockBoot.MacOS.Models.Game.MacOSGameWindowDetector.CountVisibleMinecraftWindows();
+#else
         var count = 0;
         try
         {
@@ -1374,6 +1479,7 @@ public partial class MainWindow : Window
             // Ignore transient process enumeration errors.
         }
         return count;
+#endif
     }
 
     private void HideToTray(bool trackForRestore)
@@ -1398,29 +1504,43 @@ public partial class MainWindow : Window
             return;
 
         _launchBehaviorCts?.Cancel();
-        Dispatcher.UIThread.Invoke(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (_hiddenByLaunchBehavior || _minimizedByLaunchBehavior)
                 RestoreFromLaunchBehavior();
         });
     }
 
+    private bool _restoringFromLaunchBehavior;
+
     private void RestoreFromLaunchBehavior()
     {
-        _windowCloseWatchCts?.Cancel();
-        var wasHidden = _hiddenByLaunchBehavior || !ShowInTaskbar || !IsVisible;
-        _hiddenByLaunchBehavior = false;
-        _minimizedByLaunchBehavior = false;
-
-        if (wasHidden)
+        if (_restoringFromLaunchBehavior) return;
+        _restoringFromLaunchBehavior = true;
+        try
         {
-            ShowInTaskbar = true;
-            Show();
-        }
+            _windowCloseWatchCts?.Cancel();
+            var wasHidden = _hiddenByLaunchBehavior || !ShowInTaskbar || !IsVisible;
+            _hiddenByLaunchBehavior = false;
+            _minimizedByLaunchBehavior = false;
 
-        WindowState = _preLaunchWindowState;
-        Activate();
-        DisposeTrayIcon();
+            if (wasHidden)
+            {
+                ShowInTaskbar = true;
+                Show();
+            }
+
+            if (WindowState != _preLaunchWindowState)
+                WindowState = _preLaunchWindowState;
+            Activate();
+
+            // Defer tray teardown off the current render/signaler tick on macOS.
+            Dispatcher.UIThread.Post(DisposeTrayIcon, DispatcherPriority.Background);
+        }
+        finally
+        {
+            _restoringFromLaunchBehavior = false;
+        }
     }
 
     private void EnsureTrayIcon()

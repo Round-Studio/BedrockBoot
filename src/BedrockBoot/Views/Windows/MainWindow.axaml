@@ -196,7 +196,8 @@
                         </items:BorderCard>
                     </Grid>
 
-                    <Grid HorizontalAlignment="Stretch"
+                    <Grid Name="DragBar"
+                          HorizontalAlignment="Stretch"
                           VerticalAlignment="Top"
                           Height="76"
                           Background="#01000000"
@@ -375,7 +376,7 @@
 
                         <Grid Name="BorderGrid"
                               IsVisible="False">
-                            <Grid Background="{DynamicResource PrimaryForegroundBrush}"
+                            <Grid Background="#000000"
                                   Opacity="0"
                                   Name="BorderBackground">
                                 <Grid.Transitions>
@@ -428,12 +429,12 @@
                                                                        FontSize="12" />
                                         </Button>
 
-                                        <StackPanel Orientation="Horizontal"
-                                                    Grid.Row="0"
-                                                    HorizontalAlignment="Left"
-                                                    VerticalAlignment="Top"
-                                                    Spacing="12"
-                                                    Margin="18,18,12,12">
+                        <StackPanel Orientation="Horizontal"
+                                    Grid.Row="0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top"
+                                    Spacing="12"
+                                    Margin="18,18,12,12">
                                             <onePointControls:FontIcon Name="BorderIcon"
                                                                        FontSize="20"
                                                                        Foreground="{DynamicResource AccentTextBrush}"
@@ -604,7 +605,8 @@
                         </Grid>
                     </items:BorderCard>
 
-                    <Grid HorizontalAlignment="Right"
+                    <Grid Name="RightControlBar"
+                          HorizontalAlignment="Right"
                           VerticalAlignment="Top"
                           Height="76">
                         <Grid Background="{DynamicResource PrimaryBackgroundBrush}"

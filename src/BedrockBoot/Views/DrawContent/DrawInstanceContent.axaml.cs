@@ -61,7 +61,7 @@ public partial class DrawInstanceContent : UserControl
         GameControls.IsEnabled = BedrockBoot.Models.Global.GlobalModel.FunctionOption.IsEnableGameInstanceControl;
 #endif
 
-/*#if LINUX
+/*#if LINUX || OSX
         Mods.IsVisible = false;
         Loaders.IsVisible = false;
 #endif*/

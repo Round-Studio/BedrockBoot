@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+        <DefineConstants>WINDOWS</DefineConstants>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+        <TargetFramework>net10.0</TargetFramework>
+        <DefineConstants>OSX</DefineConstants>
+    </PropertyGroup>
+
+    <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+        <PackageReference Include="BedrockLauncher.Core.Linux" Version="1.0.0.4" />
+        <None Remove="Native\libbb_appname.dylib" />
+    </ItemGroup>
+
+    <Target Name="BuildAppNameLibrary"
+            BeforeTargets="AssignTargetPaths"
+            Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+        <PropertyGroup>
+            <AppNameLibraryPath>$(IntermediateOutputPath)native/libbb_appname.dylib</AppNameLibraryPath>
+        </PropertyGroup>
+        <MakeDir Directories="$(IntermediateOutputPath)native" />
+        <!-- Wine can run as x64 under Rosetta even when the launcher is arm64. -->
+        <Exec Command="xcrun --sdk macosx clang -dynamiclib -fobjc-arc -fblocks -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 -framework Cocoa -Wl,-install_name,@rpath/libbb_appname.dylib &quot;$(MSBuildProjectDirectory)/Native/bb_appname.m&quot; -o &quot;$(AppNameLibraryPath)&quot;" />
+        <Exec Command="xcrun lipo &quot;$(AppNameLibraryPath)&quot; -verify_arch arm64 x86_64" />
+        <ItemGroup>
+            <Content Include="$(AppNameLibraryPath)"
+                     Link="Native/libbb_appname.dylib"
+                     TargetPath="Native/libbb_appname.dylib"
+                     CopyToOutputDirectory="PreserveNewest"
+                     CopyToPublishDirectory="PreserveNewest" />
+        </ItemGroup>
+    </Target>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="BedrockBoot.Theme.Tests" />
+        <ProjectReference Include="..\BedrockBoot.Standard\BedrockBoot.Standard.csproj" />
+        <ProjectReference Include="..\BedrockBoot.Core\BedrockBoot.Core.csproj" />
+    </ItemGroup>
+
+</Project>

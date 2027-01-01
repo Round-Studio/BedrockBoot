@@ -1,4 +1,4 @@
-/*
+﻿/*
  * BedrockBoot - A launcher for Minecraft Bedrock Edition.
  * Copyright (C) 2025-2026 Round-Studio
  *
@@ -23,6 +23,7 @@ using BedrockBoot.Standard.Enum;
 using BedrockBoot.Core.Global;
 using BedrockBoot.Models;
 using BedrockBoot.Standard.Core;
+using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Enum.Config;
 using BedrockBoot.Standard.Interface;
 using BedrockBoot.Views.Pages.MainSubPage;
@@ -54,6 +55,8 @@ public partial class SettingUniversal : ISettingPage
         LaunchBehaviorChoose.SelectedIndex = (int)GlobalModel.Config.Data.LaunchBehavior;
         RestoreWhenAllGamesExitedToggle.IsChecked = GlobalModel.Config.Data.RestoreWhenAllGamesExited;
         UpdateRestoreOptionVisibility();
+        HardwareDecodeCard.IsVisible = ConfigEntry.SupportsHardwareDecode;
+        UseHardwareDecode.IsEnabled = ConfigEntry.SupportsHardwareDecode;
         UseHardwareDecode.IsChecked = GlobalModel.Config.Data.IsUseHardwareDecode;
         CheckDeveloperModeAtStartup.IsChecked = GlobalModel.Config.Data.IsCheckDeveloperModeAtStartup;
 #if WINDOWS
@@ -63,7 +66,7 @@ public partial class SettingUniversal : ISettingPage
 #endif
         UseBetaUI.IsChecked = GlobalModel.Config.Data.IsUseBeta;
 
-#if LINUX
+#if LINUX || OSX
         JumpListCard.IsVisible = false;
         DeveloperModeCheckCard.IsVisible = false;
         UrlProtocolCard.IsVisible = false;

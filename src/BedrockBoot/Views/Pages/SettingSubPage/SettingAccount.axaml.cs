@@ -21,6 +21,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using BedrockBoot.Models.Account.Github;
 using BedrockBoot.Models.Account.Microsoft;
 using BedrockBoot.Models.Global;
@@ -55,7 +56,7 @@ public partial class SettingAccount : ISettingPage
             }
         };
 
-#if LINUX
+#if LINUX || OSX
         IsUseMultipleUsersCard.IsVisible = false;
 #endif
 
@@ -63,7 +64,10 @@ public partial class SettingAccount : ISettingPage
 
         // 页面被缓存复用或从别处返回时，登录态可能已经变了（令牌过期、授权范围被改），
         // 每次挂到可视树都按当前状态重新判断一遍
-        AttachedToVisualTree += (_, _) => UpdateGitHubState();
+        AttachedToVisualTree += (_, _) =>
+        {
+            UpdateGitHubState();
+        };
     }
 
     private void UpdateGitHubState()

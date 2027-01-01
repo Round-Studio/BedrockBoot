@@ -97,10 +97,52 @@ jobs:
           path: ./artifacts
           retention-days: 1
 
+  macos-build:
+    runs-on: ${{ matrix.os }}
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            rid: osx-arm64
+            dmg-arch: arm64
+          - os: macos-15-intel
+            rid: osx-x64
+            dmg-arch: x86_64
+    env:
+      CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+      API_GITHUB_CLIENT_ID: ${{ secrets.API_GITHUB_CLIENT_ID }}
+      API_GITHUB_SECRET: ${{ secrets.API_GITHUB_SECRET }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build and verify macOS DMG
+        env:
+          BUILD_VERSION: ${{ needs.version.outputs.v }}
+        run: bash ./build-macos-app.sh --rid "${{ matrix.rid }}" --version "$BUILD_VERSION" --build-type Preview --ci --dmg
+
+      - name: Upload macOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.rid }}-artifact
+          path: ./artifacts/macos/BedrockBoot-${{ matrix.dmg-arch }}-macos.dmg
+          if-no-files-found: error
+          retention-days: 1
+
   # 4. 发布 Release
   release:
     runs-on: ubuntu-latest
-    needs: [version, win-build, linux-build]
+    needs: [version, win-build, linux-build, macos-build]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -183,6 +225,7 @@ jobs:
           files: |
             ./dist/*.exe
             ./dist/*.AppImage
+            ./dist/*.dmg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

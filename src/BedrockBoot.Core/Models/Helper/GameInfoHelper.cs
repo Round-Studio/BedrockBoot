@@ -198,6 +198,11 @@ public static class GameInfoHelper
 
         if (!Directory.Exists(bedrockVersionsPath))
         {
+            // Directory.Exists 会把访问受限也当成不存在。先确认游戏根目录可读，
+            // 再判断是否仅缺少尚未创建的版本子目录。
+            if (verifyEmpty && OperatingSystem.IsMacOS())
+                _ = Directory.EnumerateFileSystemEntries(ResolveGamePath(gameFolder)).Any();
+
             if (verifyEmpty && !CacheFiles.IsKnownMissing(bedrockVersionsPath))
                 throw new IOException(bedrockVersionsPath);
             return new List<VersionConfig>();
@@ -314,7 +319,7 @@ public static class GameInfoHelper
         data.GameTags = new()
         {
             $"Minecraft {data.Info.Version}",
-            $"Win{data.Info.BuildType}",
+            OperatingSystem.IsMacOS() ? $"Wine{data.Info.BuildType}" : $"Win{data.Info.BuildType}",
             $"{data.Info.VersionType} Version"
         };
         if (IsInstallModLoader(gamePath))

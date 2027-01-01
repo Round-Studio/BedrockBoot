@@ -48,6 +48,13 @@ public class GitHubOAuthManager
 
     public async Task<GithubAccountInfo> LoginAsync(bool fullAccess = true)
     {
+        if (string.IsNullOrWhiteSpace(_clientId) || _clientId == "O.o" ||
+            string.IsNullOrWhiteSpace(_clientSecret) || _clientSecret == "O.o")
+        {
+            throw new InvalidOperationException(
+                "当前构建未配置 GitHub OAuth 凭据（API_GITHUB_CLIENT_ID / API_GITHUB_SECRET），无法发起 GitHub 登录。");
+        }
+
         using var listener = new HttpListener();
 
         // 随机端口可能被其他程序占用，逐个候选重试，直到监听成功

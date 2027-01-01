@@ -193,6 +193,12 @@ public class App : Application
             if (window == null) throw new NullReferenceException();
 
             desktop.MainWindow = window;
+            window.Opened += (_, _) => Models.Helper.MacOSAppUpdater.AcknowledgeStartup(
+                Program.Args.ToArray(), Environment.ProcessPath ?? string.Empty);
+
+#if OSX
+            SetMacOSDockIcon();
+#endif
 
             BedrockbootUrlProtocol.ExecutePendingRequest();
         }
@@ -200,6 +206,57 @@ public class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+#if OSX
+    /// <summary>
+    /// dotnet run / 裸可执行文件运行时没有 .app Bundle 的 .icns，需要手动把图标喂给 Dock。
+    /// </summary>
+    private static void SetMacOSDockIcon()
+    {
+        try
+        {
+            // Dock 图标需按 Apple 规范四周留白，使用 macOS 专用图标
+            using var stream = Avalonia.Platform.AssetLoader.Open(
+                new Uri("avares://BedrockBoot/Assets/Icon/macOS/BedrockBoot.Icon.macOS.512.png"));
+            using var ms = new MemoryStream();
+            stream.CopyTo(ms);
+            BedrockBoot.MacOS.Models.Helper.MacOSDockIcon.Set(ms.ToArray());
+        }
+        catch
+        {
+            // optional icon
+        }
+    }
+#endif
+
     public static void LoadColor(string colorCode, ThemeModelEnum theme) =>
         AccentTheme.SetThemePack(colorCode, theme);
+
+    private void AboutMenuItem_OnClick(object? sender, EventArgs e)
+    {
+#if OSX
+        Dispatcher.UIThread.Post(() =>
+        {
+            byte[]? iconBytes = null;
+            try
+            {
+                using var stream = Avalonia.Platform.AssetLoader.Open(
+                    new Uri("avares://BedrockBoot/Assets/Icon/macOS/BedrockBoot.Icon.macOS.128.png"));
+                using var ms = new MemoryStream();
+                stream.CopyTo(ms);
+                iconBytes = ms.ToArray();
+            }
+            catch
+            {
+                // optional icon
+            }
+
+            BedrockBoot.MacOS.Models.Helper.MacOSAboutPanel.Show(
+                "BedrockBoot",
+                Models.Global.GlobalModel.BodyVersion,
+                "Minecraft Bedrock Edition 跨平台启动器",
+                "Copyright © 2025-2026 Round-Studio",
+                iconBytes);
+        });
+#endif
+    }
 }

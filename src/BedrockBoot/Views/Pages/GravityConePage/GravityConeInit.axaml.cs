@@ -119,7 +119,7 @@ public partial class GravityConeInit : UserControl
 
     private async Task<bool> GetXboxUserAsync()
     {
-#if LINUX
+#if LINUX || OSX
         if (MsAccountManager.Accounts.Accounts.Count <= 0)
             return false;
         GlobalModel.XboxUserInfo = new()

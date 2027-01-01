@@ -180,7 +180,7 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                 };
 #endif
 
-#if LINUX
+#if LINUX || OSX
                 lc.NoRunTool = () =>
                 {
                     DialogHost.Show(new DialogInfo()
@@ -241,6 +241,8 @@ public partial class TaskLaunchGameItem : UserControl, ITaskItem
                     Dispatcher.UIThread.Post(() =>
                     {
                         if (IsCancel || process == null || MinecraftProcess != process) return;
+                        LaunchProgressBar.IsIndeterminate = false;
+                        LaunchProgressBar.Value = 100;
                         TaskSuccessCard.ShowStatusCheck(LaunchIcon);
                     });
                 };

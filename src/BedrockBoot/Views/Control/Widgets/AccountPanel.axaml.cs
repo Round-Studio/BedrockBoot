@@ -19,6 +19,9 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using BedrockBoot.Models.Account.Microsoft;
+#if OSX
+using BedrockBoot.MacOS.Models.Runtime;
+#endif
 using BedrockBoot.Views.Control.Items.Xbox;
 using BedrockBoot.Views.Pages;
 using BedrockBoot.Views.Pages.MainSubPage;
@@ -70,9 +73,12 @@ public partial class AccountPanel : UserControl
     {
         if (IsEdit)
         {
-            MsAccountManager.AccountConfigEntity?.Data.SelectUserBUID =
-                MsAccountManager.Accounts?.Accounts[AccountList.SelectedIndex].BUID;
+            var selectedAccount = MsAccountManager.Accounts?.Accounts[AccountList.SelectedIndex];
+            MsAccountManager.AccountConfigEntity?.Data.SelectUserBUID = selectedAccount?.BUID;
             MsAccountManager.SaveAccounts();
+#if OSX
+            XodusServiceManager.SetActiveProfileByBuid(selectedAccount?.BUID, selectedAccount?.UserName);
+#endif
 
             await Models.Global.GlobalModel.MainWindow.UpdateAccount(true);
 

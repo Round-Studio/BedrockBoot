@@ -1,0 +1,190 @@
+name: Build xgameruntime TCP
+
+on:
+  workflow_dispatch:
+    inputs:
+      macrock_engine_tag:
+        description: 'macrock-engine release tag to pull xgameruntime patches from'
+        required: false
+        default: 'v0.2.3'
+        type: string
+  push:
+    paths:
+      - '.github/workflows/build_xgameruntime_tcp.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-xgameruntime-tcp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build wine64-tools libwine-dev curl xz-utils git python3
+
+      - name: Download llvm-mingw
+        run: |
+          set -euo pipefail
+          curl -fSL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-ubuntu-22.04-x86_64.tar.xz" -o /tmp/llvm-mingw.tar.xz
+          mkdir -p /tmp/llvm-mingw
+          tar -xJf /tmp/llvm-mingw.tar.xz --strip-components=1 -C /tmp/llvm-mingw
+          /tmp/llvm-mingw/bin/x86_64-w64-mingw32-clang --version
+
+      - name: Clone macrock-engine and xgameruntime with patches
+        env:
+          TAG: ${{ inputs.macrock_engine_tag || 'v0.2.3' }}
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/macrock-engine /tmp/xgameruntime
+          git clone --depth 1 --branch "$TAG" https://github.com/vincenzopio/macrock-engine.git /tmp/macrock-engine
+          XGR_URL=$(python3 -c "import json; print(json.load(open('/tmp/macrock-engine/sources.json'))['components']['xgameruntime']['url'])")
+          XGR_REF=$(python3 -c "import json; print(json.load(open('/tmp/macrock-engine/sources.json'))['components']['xgameruntime']['ref'])")
+          XGR_COMMIT=$(python3 -c "import json; print(json.load(open('/tmp/macrock-engine/sources.json'))['components']['xgameruntime']['commit'])")
+          echo "xgameruntime url=$XGR_URL ref=$XGR_REF commit=$XGR_COMMIT"
+          git clone "$XGR_URL" /tmp/xgameruntime
+          cd /tmp/xgameruntime
+          git fetch origin "$XGR_REF"
+          git checkout "$XGR_COMMIT"
+          git submodule update --init --recursive
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          while IFS= read -r line; do
+            line="${line%%#*}"
+            line="${line#"${line%%[![:space:]]*}"}"
+            line="${line%"${line##*[![:space:]]}"}"
+            [ -z "$line" ] && continue
+            echo "Applying patch: $line"
+            git am --3way "/tmp/macrock-engine/components/xgameruntime/patches/$line"
+          done < /tmp/macrock-engine/components/xgameruntime/series
+
+      - name: Patch IPCLayer.cpp for tcp:// loopback support
+        run: |
+          python3 - << 'EOF'
+          from pathlib import Path
+          p = Path("/tmp/xgameruntime/src/Xodus/IPCLayer.cpp")
+          s = p.read_text()
+
+          inc_target = "#include <afunix.h>"
+          assert inc_target in s, "missing #include <afunix.h>"
+          s = s.replace(inc_target, "#include <afunix.h>\n#include <ws2tcpip.h>", 1)
+
+          # Wait for ConnectSocket to complete before SendFrame runs (fixes startup race returning 0xd000020d)
+          sock_decl = "static SOCKET sockfd = INVALID_SOCKET;"
+          assert sock_decl in s, "missing sockfd declaration"
+          s = s.replace(sock_decl, "static SOCKET sockfd = INVALID_SOCKET;\nstatic std::atomic<bool> g_xodus_connected{false};", 1)
+
+          send_anchor = '        TRACE( "frame %p\\n", frame );'
+          assert send_anchor in s, "missing SendFrame anchor"
+          wait_code = "\n".join([
+              '        TRACE( "frame %p\\n", frame );',
+              '        for ( int wait_ms = 0; !g_xodus_connected.load() && wait_ms < 10000; wait_ms += 20 )',
+              '            Sleep( 20 );',
+              '        if ( sockfd == INVALID_SOCKET )',
+              '            return STATUS_CONNECTION_RESET;',
+          ])
+          s = s.replace(send_anchor, wait_code, 1)
+
+          branch_target = "\n".join([
+              '        if ( SUCCEEDED( xgameruntime_get_env( "XODUS_SOCKET", configured, sizeof( configured ) ) ) && configured[0] )',
+              '        {',
+              '            if ( !( normalized = NormalizeUnixPathToWine( configured ) ) )',
+          ])
+          assert branch_target in s, "missing XODUS_SOCKET branch"
+
+          tcp_code = "\n".join([
+              '        if ( SUCCEEDED( xgameruntime_get_env( "XODUS_SOCKET", configured, sizeof( configured ) ) ) && configured[0] )',
+              '        {',
+              '            if ( strncmp( configured, "tcp://", 6 ) == 0 )',
+              '            {',
+              '                CHAR host_buf[128];',
+              '                const char *hp = configured + 6;',
+              '                const char *colon = strrchr( hp, \':\' );',
+              '                if ( !colon || colon == hp || (size_t)(colon - hp) >= sizeof( host_buf ) )',
+              '                {',
+              '                    WARN( "invalid XODUS_SOCKET tcp endpoint: %s\\n", configured );',
+              '                    return STATUS_OBJECT_PATH_INVALID;',
+              '                }',
+              '                size_t host_len = (size_t)(colon - hp);',
+              '                memcpy( host_buf, hp, host_len );',
+              '                host_buf[host_len] = \'\\0\';',
+              '                int port = atoi( colon + 1 );',
+              '                if ( port <= 0 || port > 65535 )',
+              '                {',
+              '                    WARN( "invalid XODUS_SOCKET tcp port: %s\\n", configured );',
+              '                    return STATUS_OBJECT_PATH_INVALID;',
+              '                }',
+              '                WSAStartup( MAKEWORD( 2, 2 ), &wsa );',
+              '                sockfd = socket( AF_INET, SOCK_STREAM, IPPROTO_TCP );',
+              '                if ( sockfd == INVALID_SOCKET )',
+              '                    return STATUS_ABANDONED;',
+              '                struct sockaddr_in in_addr{};',
+              '                in_addr.sin_family = AF_INET;',
+              '                in_addr.sin_port = htons( (u_short)port );',
+              '                in_addr.sin_addr.s_addr = inet_addr( host_buf );',
+              '                if ( in_addr.sin_addr.s_addr == INADDR_NONE )',
+              '                {',
+              '                    closesocket( sockfd );',
+              '                    sockfd = INVALID_SOCKET;',
+              '                    return STATUS_OBJECT_PATH_INVALID;',
+              '                }',
+              '                if ( connect( sockfd, reinterpret_cast<struct sockaddr *>(&in_addr), sizeof(in_addr) ) < 0 )',
+              '                {',
+              '                    WARN( "failed to connect tcp xodus endpoint %s:%d (wsa=%d)\\n", host_buf, port, WSAGetLastError() );',
+              '                    closesocket( sockfd );',
+              '                    sockfd = INVALID_SOCKET;',
+              '                    return STATUS_CONNECTION_REFUSED;',
+              '                }',
+              '                g_xodus_connected.store( true );',
+              '                TRACE( "connected to tcp xodus endpoint %s:%d\\n", host_buf, port );',
+              '                return STATUS_SUCCESS;',
+              '            }',
+              '            if ( !( normalized = NormalizeUnixPathToWine( configured ) ) )',
+          ])
+
+          s = s.replace(branch_target, tcp_code, 1)
+          p.write_text(s)
+          EOF
+          git -C /tmp/xgameruntime diff src/Xodus/IPCLayer.cpp
+
+      - name: Configure and build xgameruntime.dll
+        run: |
+          set -euo pipefail
+          WIDL_BIN=$(command -v widl)
+          WINE_INC=""
+          for cand in /usr/include/wine/windows /usr/include/wine-development/wine/windows; do
+            if [ -f "$cand/unknwn.idl" ]; then
+              WINE_INC="$cand"
+              break
+            fi
+          done
+          if [ -z "$WINE_INC" ]; then
+            WINE_INC=$(find /usr/include -name "unknwn.idl" -exec dirname {} \; -quit)
+          fi
+          echo "Using widl=$WIDL_BIN include=$WINE_INC"
+          cat > /tmp/widl << EOF
+          #!/bin/sh
+          exec "$WIDL_BIN" -I "$WINE_INC" "\$@"
+          EOF
+          chmod +x /tmp/widl
+
+          export LLVM_MINGW=/tmp/llvm-mingw
+          cmake -S /tmp/xgameruntime -B /tmp/xgr-build -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=/tmp/macrock-engine/packaging/macos/llvm-mingw.cmake \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_STANDARD=23 \
+            -DCMAKE_C_FLAGS="-D_WIN32_WINNT=0x0A00 -DNTDDI_VERSION=0x0A000000" \
+            -DCMAKE_CXX_FLAGS="-D_WIN32_WINNT=0x0A00 -DNTDDI_VERSION=0x0A000000" \
+            -DWIDL=/tmp/widl \
+            -DENABLE_TESTS=OFF
+          cmake --build /tmp/xgr-build --target xgameruntime -j"$(nproc)"
+          file /tmp/xgr-build/bin/xgameruntime.dll
+          ls -lh /tmp/xgr-build/bin/xgameruntime.dll
+
+      - name: Upload xgameruntime-tcp-x64
+        uses: actions/upload-artifact@v4
+        with:
+          name: xgameruntime-tcp-x64
+          path: /tmp/xgr-build/bin/xgameruntime.dll
+          if-no-files-found: error

@@ -91,6 +91,9 @@ public partial class MainPage : UserControl
     public MainPage() : this(TaskDownloadGameItem.InstallAndRefreshAsync, TaskLaunchGameItem.Launch)
     {
         UpdateLaunchLayout();
+#if OSX
+        UpdateMacOSHeaderInset();
+#endif
 
         #region 注册导航项
 
@@ -124,6 +127,7 @@ public partial class MainPage : UserControl
             Page = typeof(MainToolsBoxPage)
         });
 #endif
+#if WINDOWS || LINUX
         RegisterTopItem(new TopBarItemInfo
         {
             ItemGlyph = "\uF0B9",
@@ -131,6 +135,7 @@ public partial class MainPage : UserControl
             Tag = "main:multiplayer",
             Page = typeof(MainGravityConePage)
         });
+#endif
         RegisterTopItem(new TopBarItemInfo
         {
             ItemGlyph = "",
@@ -471,11 +476,22 @@ public partial class MainPage : UserControl
             EmptyInstallHint.IsVisible = isNull && CanInstallLatest;
             EmptyFolderHint.IsVisible = isNull && _scannedFolder == null;
             UnavailableFolderHint.IsVisible = isNull && _scannedFolder != null && !CanInstallLatest;
+            NoGameTitle.IsVisible = isNull && !UnavailableFolderHint.IsVisible;
             GameInfoItem.IsVisible = !isNull;
             GameSettingBtn.IsVisible = !isNull;
         }
         finally { _isUpdatingGameList = updating; }
     }
+
+#if OSX
+    /// <summary>macOS 自绘标题栏时，页头导航行右移给红绿灯让位
+    /// （100 = 红绿灯右缘 84 + 16pt 间距，随 MainWindow.MacTrafficLightOriginX 同步调整）。</summary>
+    internal void UpdateMacOSHeaderInset()
+    {
+        var inset = GlobalModel.Config.Data.IsUseSystemWindow ? 20 : 100;
+        HeaderContent.Margin = new Thickness(inset, 12, 0, 0);
+    }
+#endif
 
     public void UpdateLaunchLayout()
     {
@@ -533,24 +549,21 @@ public partial class MainPage : UserControl
             if (needsDefaultFolder) folderIndex = 0;
 
             var requestedIndex = config.GameFolderSelIndex;
-            var versions = await GameFolderHelper.ScanAsync(folders[folderIndex], verifyEmpty: true);
+            var scan = await GameFolderHelper.ScanAsync(folders[folderIndex], verifyEmpty: true);
             if (generation != _updateGeneration || config.GameFolderSelIndex != requestedIndex) return;
-            if (versions == null && !needsDefaultFolder)
-            {
-                if (!IsCurrentFolder(_scannedFolder) || _cachedVersions is not { Count: > 0 })
-                    ApplyVersionList(generation, folders[folderIndex], null);
+            if (scan.Games == null && scan.ErrorKey == null && !needsDefaultFolder &&
+                IsCurrentFolder(_scannedFolder) && _cachedVersions is { Count: > 0 })
                 return;
-            }
 
-            if (needsDefaultFolder && versions is not { Count: > 0 })
+            if (needsDefaultFolder && scan.Games is not { Count: > 0 })
             {
                 for (var index = 1; index < folders.Length && generation == _updateGeneration; index++)
                 {
-                    var candidateVersions = await GameFolderHelper.ScanAsync(folders[index], verifyEmpty: true);
-                    if (candidateVersions is not { Count: > 0 }) continue;
+                    var candidate = await GameFolderHelper.ScanAsync(folders[index], verifyEmpty: true);
+                    if (candidate.Games is not { Count: > 0 }) continue;
 
                     folderIndex = index;
-                    versions = candidateVersions;
+                    scan = candidate;
                     break;
                 }
             }
@@ -559,7 +572,7 @@ public partial class MainPage : UserControl
                 !config.GameFolders.SequenceEqual(folders)) return;
 
             config.GameFolderSelIndex = folderIndex;
-            ApplyVersionList(generation, folders[folderIndex], versions);
+            ApplyVersionList(generation, folders[folderIndex], scan.Games, scan.ErrorKey);
         }
         catch (Exception ex)
         {
@@ -577,16 +590,20 @@ public partial class MainPage : UserControl
 
     /// <summary>
     ///     把一代扫描结果应用到实例下拉。传 <c>null</c> 表示"没有可选实例"，此时才显示空态；
-    ///     扫描失败（异常路径）不会走到这里，列表保持上一次的内容。
+    ///     目录丢失或权限不足时清空旧列表，并显示对应提示。
     ///     目录在扫描开始前就固定下来，避免等待期间目录切换把索引写错目录。
     /// </summary>
-    private void ApplyVersionList(int generation, GameFolderInfo? gameFolder, List<VersionConfig>? versions)
+    private void ApplyVersionList(int generation, GameFolderInfo? gameFolder, List<VersionConfig>? versions,
+        string? errorKey = null)
     {
         if (generation != _updateGeneration) return; // 已被更新的刷新取代
 
         _scannedFolder = gameFolder;
         _scannedPath = gameFolder?.GameFolderPath;
         _cachedVersions = versions;
+        if (gameFolder != null && versions == null)
+            UnavailableFolderHint.Bind(TextBlock.TextProperty,
+                UnavailableFolderHint.GetResourceObservable(errorKey ?? "Setup.Import.Preview.ScanFailed"));
         if (gameFolder == null || versions is not { Count: > 0 })
         {
             SetNullInfo();
@@ -762,8 +779,9 @@ public partial class MainPage : UserControl
         bool StillRegistered() => folder.GameFolderPath == path && GlobalModel.Config.Data.GameFolders.Contains(folder);
         if (!StillRegistered()) return null;
 
-        var games = await GameFolderHelper.ScanAsync(folder);
+        var (games, errorKey) = await GameFolderHelper.ScanAsync(folder);
         if (!StillRegistered()) return null;
+        if (errorKey != null) throw new IOException(i18n[errorKey]);
         var index = games?.FindIndex(game => CacheFiles.PathComparer.Equals(game.VersionPath, installed.VersionPath)) ?? -1;
         if (index < 0) throw new IOException(i18n["MainPage.Status.LoadFailed"]);
 

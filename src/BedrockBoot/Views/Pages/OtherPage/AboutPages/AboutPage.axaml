@@ -157,6 +157,12 @@
                                                   Classes="People"
                                                   Description="{DynamicResource About.Page.CoreDev}"
                                                   Glyph=""></onePointControls:SettingCard>
+                    <onePointControls:SettingCard Header="Hydrooxzgen"
+                                                  Name="HydrooxzgenCard"
+                                                  IsFontIcon="False"
+                                                  Classes="People"
+                                                  Description="BedrockBoot 本体开发 &amp; macOS 适配"
+                                                  Glyph=""></onePointControls:SettingCard>
                     <onePointControls:SettingCard Header="DrMing (蛆)"
                                                   Name="DrMingCard"
                                                   IsFontIcon="False"

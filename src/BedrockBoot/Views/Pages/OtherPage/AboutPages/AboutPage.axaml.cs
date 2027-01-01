@@ -41,6 +41,7 @@ public partial class AboutPage : ISettingPage
         LoadDeveloperImage(DrMingCard, "DrMing");
         LoadDeveloperImage(Chlna6666Card, "Chlna6666");
         LoadDeveloperImage(TianpaoCard, "Tianpao");
+        LoadDeveloperImage(HydrooxzgenCard, "Hydrooxzgen");
 
         // 设置面包屑导航
         BreadcrumbItem = new List<BreadcrumbItemInfo>

@@ -1,8 +1,16 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="BedrockBoot.App"
+             Name="BedrockBoot"
              xmlns:core="clr-namespace:OnePointUI.Avalonia.Style.Core;assembly=OnePointUI.Avalonia"
              RequestedThemeVariant="Dark">
+
+    <NativeMenu.Menu>
+        <NativeMenu>
+            <NativeMenuItem Header="About BedrockBoot"
+                            Click="AboutMenuItem_OnClick" />
+        </NativeMenu>
+    </NativeMenu.Menu>
 
     <Application.Styles>
         <core:OnePointTheme AccentColor="#486860"

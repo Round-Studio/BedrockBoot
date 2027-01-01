@@ -182,7 +182,7 @@ internal sealed class IntegrationContents(string temp, IProgress<IntegrationProg
     internal async Task ApplyAsync(VersionConfig instance, string target, string? user)
     {
         var config = instance.Config;
-        config.IsVersionIsolated = instance.Info.BuildType == MinecraftBuildTypeVersion.GDK && !OperatingSystem.IsLinux();
+        config.IsVersionIsolated = instance.Info.BuildType == MinecraftBuildTypeVersion.GDK && OperatingSystem.IsWindows();
         config.IsolatedConfig.IsolatedType = ConfigType.Instance;
         config.IsolatedConfig.InstanceFolderConfig.PublicDataFolderType = GamePublicDataFolderType.Instance;
         config.IsModes = Settings.ModsEnabled ?? config.IsModes;

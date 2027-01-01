@@ -31,6 +31,9 @@ using BedrockBoot.Standard.Entity.Manifest;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Account.Microsoft;
+#if OSX
+using BedrockBoot.MacOS.Models.Runtime;
+#endif
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Helper.GravityCone;
@@ -62,6 +65,9 @@ using BedrockBoot.Windows.Models.Helper.Uwp;
 using BedrockBoot.Linux;
 using BedrockBoot.Proton;
 using BedrockBoot.Views.DialogContent.Linux;
+#endif
+#if OSX
+using BedrockBoot.MacOS;
 #endif
 
 namespace BedrockBoot.Models;
@@ -249,6 +255,34 @@ public class CoreInitialize
             });
         }
 #endif
+
+#if OSX
+        var macEnvStatus = BedrockBoot.MacOS.Models.Runtime.MacOSWineInstaller.CheckStatus();
+        if (!macEnvStatus.IsReady)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                DialogHost.Show(new DialogInfo()
+                {
+                    Title = "配置 macOS Wine 运行环境",
+                    Content = "未检测到完整的 macOS Wine / DXVK / GDK 运行环境。是否立即一键下载并自动配置？（约需 2~3 GB 磁盘空间）",
+                    CloseButtonText = "一键配置",
+                    PrimaryButtonText = "稍后再说",
+                    AccountButton = DialogButtons.CloseButton,
+                    CloseAction = () =>
+                    {
+                        var dialog = new BedrockBoot.Views.DialogContent.MacOS.DialogSetupMacOSEnvContent();
+                        DialogHost.Show(new DialogInfo()
+                        {
+                            Content = dialog,
+                            Title = "一键配置 macOS Wine 环境"
+                        });
+                        dialog.StartSetup();
+                    }
+                });
+            });
+        }
+#endif
     }
 
     internal static void InitLaunchServices()
@@ -274,11 +308,21 @@ public class CoreInitialize
                 {
                     if (GlobalModel.MainWindow == null)
                         throw new LaunchFailure("ACCOUNT_SELECTION_REQUIRED", "Launch.Failure.SelectAccount");
-                    return GlobalModel.MainWindow.ChooseAccount().GetAwaiter().GetResult();
+                    var chosen = GlobalModel.MainWindow.ChooseAccount().GetAwaiter().GetResult();
+                    if (chosen == null)
+                        throw new OperationCanceledException("已取消选择启动账号。", new CancellationToken(true));
+#if OSX
+                    XodusServiceManager.SetActiveProfileByBuid(chosen.BUID, chosen.UserName);
+#endif
+                    return chosen;
                 }
 
-                return accounts.Accounts.Find(x => x.BUID == accounts.SelectUserBUID)
+                var selected = accounts.Accounts.Find(x => x.BUID == accounts.SelectUserBUID)
                     ?? throw new LaunchFailure("ACCOUNT_NOT_FOUND", "Launch.Failure.Account");
+#if OSX
+                XodusServiceManager.SetActiveProfileByBuid(selected.BUID, selected.UserName);
+#endif
+                return selected;
             };
             PlatformCore.OnRefreshAccount = async account =>
             {
@@ -322,6 +366,17 @@ public class CoreInitialize
             var mouseLockerType = typeof(BedrockBoot.Linux.Models.Helper.ProcessMouseLocker);
             Func<BuildInfo, Task<List<GameDownloadUrlInfo>>> packageUrlsProvider =
                 BedrockBoot.Linux.Models.Game.EasyDownload.GetPackageUrls;
+#elif OSX
+            var coreInitUnit = new MacOSCoreInit();
+            var launcherType = typeof(BedrockBoot.MacOS.Models.Game.EasyLauncher);
+            var downloaderType = typeof(BedrockBoot.MacOS.Models.Game.EasyDownload);
+            var noticeType = typeof(BedrockBoot.MacOS.Models.Helper.Notice.NoticeHelper);
+            var openFolderType = typeof(BedrockBoot.MacOS.Models.Helper.OpenFolderHelper);
+            var jumpListType = typeof(BedrockBoot.MacOS.Models.JumpListManager);
+            var trayType = typeof(BedrockBoot.MacOS.Models.Helper.Tray.TrayHelper);
+            var mouseLockerType = typeof(BedrockBoot.MacOS.Models.Helper.ProcessMouseLocker);
+            Func<BuildInfo, Task<List<GameDownloadUrlInfo>>> packageUrlsProvider =
+                BedrockBoot.MacOS.Models.Game.EasyDownload.GetPackageUrls;
 #endif
             await PlatformCore.InstallAsync(new PlatformInitFrame()
             {
@@ -415,7 +470,40 @@ public class CoreInitialize
         }
 
         tray?.Initialize();
+#if OSX
+        StartShowLauncherSignalWatcher();
+#endif
     }
+
+#if OSX
+    private static int _showLauncherWatcherStarted;
+
+    /// <summary>监听 Minecraft 菜单栏「显示 BedrockBoot」写入的信号文件，从托盘/最小化恢复主窗口。</summary>
+    private static void StartShowLauncherSignalWatcher()
+    {
+        if (Interlocked.Exchange(ref _showLauncherWatcherStarted, 1) == 1)
+            return;
+
+        var signalFile = Path.Combine(BedrockBoot.MacOS.Models.Runtime.MacrockPaths.RootDir, ".show-launcher");
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                try
+                {
+                    if (File.Exists(signalFile))
+                    {
+                        try { File.Delete(signalFile); }
+                        catch { /* ignore */ }
+                        Dispatcher.UIThread.Post(ShowMainWindow);
+                    }
+                }
+                catch { /* ignore */ }
+                await Task.Delay(400);
+            }
+        });
+    }
+#endif
 
     /// <summary>从托盘或重复启动请求恢复并激活主窗口。</summary>
     internal static void ShowMainWindow()

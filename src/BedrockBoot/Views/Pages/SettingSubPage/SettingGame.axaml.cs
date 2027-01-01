@@ -52,8 +52,9 @@ public partial class SettingGame : ISettingPage
         IsCheckUwpDependence.IsChecked = GlobalModel.Config.Data.IsCheckUwpDependenceAtLaunch;
         IsUseNeoLaunchBox.IsVisible = false;
         ProtonBtn.IsVisible = false;
+        MacOSWineEnvBtn.IsVisible = false;
 
-#if LINUX
+#if LINUX || OSX
         IsolationCard.IsVisible = false;
         IsCheckUwpDependenceCard.IsVisible = false;
         HelperPanel.IsVisible = false;
@@ -61,6 +62,16 @@ public partial class SettingGame : ISettingPage
         ProtonBtn.IsVisible = !GlobalModel.Config.Data.IsUseNeoLaunch;
         IsUseNeoLaunchBox.IsVisible = true;
         IsUseNeoLaunchToggleSwitch.IsChecked = GlobalModel.Config.Data.IsUseNeoLaunch;
+#endif
+
+#if OSX
+        IsolationCard.IsVisible = false;
+        IsCheckUwpDependenceCard.IsVisible = false;
+        HelperPanel.IsVisible = false;
+        MouseLockBtn.IsVisible = false;
+        ProtonBtn.IsVisible = false;
+        IsUseNeoLaunchBox.IsVisible = false;
+        MacOSWineEnvBtn.IsVisible = true;
 #endif
 
         IsEdit = true;
@@ -92,6 +103,16 @@ public partial class SettingGame : ISettingPage
         MainSettingPage.NavigateTo(new GameProton());
     }
 
+    private void MacOSWineEnvBtn_OnClick(object? sender, RoutedEventArgs e)
+    {
+        OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog.DialogHost.Show(
+            new OnePointUI.Avalonia.Base.Entry.DialogInfo
+            {
+                Title = "一键配置 macOS Wine 环境",
+                Content = new BedrockBoot.Views.DialogContent.MacOS.DialogSetupMacOSEnvContent()
+            });
+    }
+
     private void IsolationPriority_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (IsEdit)
@@ -120,7 +141,7 @@ public partial class SettingGame : ISettingPage
 
             Models.Global.GlobalModel.MainWindow.SetReboot();
 
-#if LINUX
+#if LINUX || OSX
             PlatformCore.CoreInit?.UpdateUseNeoLaunch(GlobalModel.Config.Data.IsUseNeoLaunch);
             ProtonBtn.IsVisible = !GlobalModel.Config.Data.IsUseNeoLaunch;
 #endif

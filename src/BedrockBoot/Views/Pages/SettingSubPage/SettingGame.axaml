@@ -127,6 +127,14 @@
                                           Click="ProtonBtn_OnClick"
                                           IsClickable="True"
                                           Glyph="&#xE74C;" />
+
+            <onePointControls:SettingCard Margin="5, 0"
+                                          Header="macOS Wine 运行环境"
+                                          Description="查看环境状态，一键安装或修复 Wine Staging、DXVK 与 GDK 运行时"
+                                          Name="MacOSWineEnvBtn"
+                                          Click="MacOSWineEnvBtn_OnClick"
+                                          IsClickable="True"
+                                          Glyph="&#xE74C;" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

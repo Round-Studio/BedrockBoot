@@ -8,7 +8,8 @@
     <ScrollViewer>
         <StackPanel Margin="20,15"
                     Spacing="8">
-            <TextBlock FontWeight="Bold"
+            <TextBlock Name="BaseGroupTitle"
+                       FontWeight="Bold"
                        FontSize="14"
                        Text="{DynamicResource Settings.Universal.Debug.Group.Base}" />
 

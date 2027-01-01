@@ -564,6 +564,11 @@
     <x:String x:Key="Task.Update.Notice.Message">下載緊更新檔案...</x:String>
     <x:String x:Key="Task.Update.Source.Prefix">下載來源：{0}</x:String>
     <x:String x:Key="Task.Update.Error.BadPayload">下載內容有問題（加速源可能回咗錯誤頁面），已經中止更新</x:String>
+    <x:String x:Key="Task.Update.Preparing">準備緊更新...</x:String>
+    <x:String x:Key="Task.Update.Failed">更新失敗</x:String>
+    <x:String x:Key="Task.Update.Busy">已經更新緊</x:String>
+    <x:String x:Key="Task.Update.Mac.InstallFirst">請先將 App 移去「應用程式」再更新</x:String>
+    <x:String x:Key="Task.Update.Mac.NotWritable">App 資料夾係唯讀</x:String>
 
     <x:String x:Key="Task.ImportPack.Title">匯入遊戲包...</x:String>
     <x:String x:Key="Task.ImportPack.Status.Preparing">步驟：準備匯入中...</x:String>
@@ -1383,6 +1388,8 @@
     <x:String x:Key="GameFolder.Notice.BoundDirectory">已綁定目錄 [{0}]</x:String>
     <x:String x:Key="GameFolder.Notice.DetectedGames">搵到 {0} 個遊戲</x:String>
     <x:String x:Key="GameFolder.Notice.Duplicate">呢個目錄已經加咗，唔可以再加</x:String>
+    <x:String x:Key="GameFolder.Scan.MacAccessDenied">冇權限讀取遊戲目錄。請喺「系統設定 → 私隱與保安 → 檔案與資料夾」允許 BedrockBoot 取用。</x:String>
+    <x:String x:Key="GameFolder.Scan.Missing">搵唔到遊戲目錄，請檢查路徑或者重新加入目錄。</x:String>
     <x:String x:Key="GameFolder.Notice.BoundScanFailed">已綁定目錄 [{0}]，不過讀唔到遊戲實例</x:String>
     <x:String x:Key="Setup.Import.Current.Header">用啟動器所在嘅目錄</x:String>
     <x:String x:Key="Setup.Import.Current.Description">將啟動器所在嘅資料夾綁定做實例目錄。</x:String>

@@ -67,7 +67,8 @@ public class VersionConfig
         [JsonPropertyName("isModes")] public bool IsModes { get; set; } = true;
         [JsonPropertyName("isShortWatermark")] public bool IsShortWatermark { get; set; } = false;
         [JsonPropertyName("isConsole")] public bool IsConsole { get; set; } = false;
-        [JsonPropertyName("isVersionIsolated")] public bool IsVersionIsolated { get; set; } = true;
+        // Wine 下重定向存档可能导致新世界的数据库无法完成初始化。保留已有实例显式保存的选择。
+        [JsonPropertyName("isVersionIsolated")] public bool IsVersionIsolated { get; set; } = !OperatingSystem.IsMacOS();
         [JsonPropertyName("isNativeException")] public bool IsNativeException { get; set; } = true;
         [JsonPropertyName("isDetailedLog")] public bool IsDetailedLog { get; set; } = false;
         [JsonPropertyName("isSyncPubOptions")] public bool IsSyncPublicOptions { get; set; } = true;
@@ -76,6 +77,7 @@ public class VersionConfig
         [JsonPropertyName("modsLoaderSelectIndex")] public int ModsLoaderSelectIndex { get; set; } = 0;
         [JsonPropertyName("isEnableHttpPatch")] public bool IsEnableHttpPatch { get; set; } = true;
         [JsonPropertyName("isEnableUiOverlay")] public bool IsEnableUiOverlay { get; set; } = true;
+        [JsonPropertyName("uiOverlayScale")] public float UiOverlayScale { get; set; } = 0.0f;
         [JsonPropertyName("httpPatchConfig")] public HttpPatchEntry HttpPatchConfig { get; set; } = new();
         [JsonPropertyName("visualConfig")] public VisualEntry VisualConfig { get; set; } = new();
         [JsonPropertyName("isolatedConfig")] public IsolatedConfig IsolatedConfig { get; set; } = new();

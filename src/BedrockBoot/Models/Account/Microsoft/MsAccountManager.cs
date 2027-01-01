@@ -24,6 +24,9 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 using BedrockBoot.Models.Global;
+#if OSX
+using BedrockBoot.MacOS.Models.Runtime;
+#endif
 using BedrockBoot.Views.DialogContent;
 using BedrockBoot.Views.Windows;
 using OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog;
@@ -83,7 +86,14 @@ public static class MsAccountManager
                     SaveAccounts();
                 }
             }
+#if OSX
+            XodusServiceManager.SetActiveProfileByBuid(AccountConfigEntity.Data.SelectUserBUID);
+#endif
         };
+
+#if OSX
+        XodusServiceManager.SetActiveProfileByBuid(AccountConfigEntity.Data.SelectUserBUID);
+#endif
     }
 
     /// <summary>
@@ -118,6 +128,10 @@ public static class MsAccountManager
 
     public static async Task LoginAccount()
     {
+#if OSX
+        await LoginWithXodusAsync();
+        return;
+#else
         if (IsLogging) throw new Exception(I18nManager.Instance["Auth.Login.AlreadyRunning"]);
         IsLogging = true;
 
@@ -256,7 +270,168 @@ public static class MsAccountManager
             if (ReferenceEquals(_loginCts, loginCts)) _loginCts = null;
             loginCts.Dispose();
         }
+#endif
     }
+
+#if OSX
+    private static async Task LoginWithXodusAsync()
+    {
+        if (IsLogging) throw new Exception(I18nManager.Instance["Auth.Login.AlreadyRunning"]);
+        IsLogging = true;
+
+        _loginCts?.Dispose();
+        var loginCts = new CancellationTokenSource();
+        _loginCts = loginCts;
+
+        var statusText = await OnUI(() => new Avalonia.Controls.TextBlock
+        {
+            Text = "正在准备 Xodus 登录环境...",
+            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+            MinWidth = 300
+        });
+
+        await OnUI(() =>
+        {
+            DialogHost.Show(new()
+            {
+                Content = statusText,
+                Title = I18nManager.Instance["Account.Action.LinkXbox"],
+                CloseButtonText = I18nManager.Instance["Shared.Action.Cancel"],
+                CloseAction = () =>
+                {
+                    IsLogging = false;
+                    CancelLogin();
+                }
+            });
+        });
+
+        XodusAccountProfile? profile = null;
+        var createdNew = false;
+        var bound = false;
+
+        try
+        {
+            await Task.Run(async () =>
+            {
+                if (!XodusServiceManager.IsCliInstalled)
+                {
+                    await OnUI(() => statusText.Text = "正在下载 xodus-cli 组件...");
+                    await XodusServiceManager.EnsureCliInstalledAsync(loginCts.Token).ConfigureAwait(false);
+                }
+
+                (profile, createdNew) = XodusServiceManager.GetOrCreateProfileForLogin();
+
+                var signIn = await XodusServiceManager.InteractiveSignInDetailedAsync(
+                    msg => _ = OnUI(() => statusText.Text = msg),
+                    loginCts.Token,
+                    profile.KeychainService).ConfigureAwait(false);
+
+                if (!signIn.Succeeded)
+                {
+                    throw new Exception(string.IsNullOrWhiteSpace(signIn.Error)
+                        ? I18nManager.Instance["Auth.Login.FailedOrCancelled"]
+                        : signIn.Error);
+                }
+
+                await OnUI(() => statusText.Text = "正在获取 Xbox 用户档案...\n如弹出 macOS 钥匙串授权窗口，请点击「始终允许」。");
+
+                var xsts = await XodusServiceManager
+                    .TryGetXboxTokensFromKeychainAsync(profile.KeychainService, loginCts.Token)
+                    .ConfigureAwait(false);
+
+                if (xsts == null)
+                    throw new NullReferenceException(I18nManager.Instance["Auth.Login.GetXstsTokenFailed"]);
+
+                string? gamertag = xsts.Gamertag;
+                string? avatarUrl = null;
+                try
+                {
+                    var peopleClient = new PeopleHubClient();
+                    var authHeader = $"XBL3.0 x={xsts.UserHash};{xsts.XstsToken}";
+                    var userProfile = await peopleClient
+                        .GetProfileAsync(authHeader, xsts.Xuid)
+                        .ConfigureAwait(false);
+
+                    var userInfo = userProfile?.ProfileUsers?.FirstOrDefault();
+                    if (userInfo != null)
+                    {
+                        gamertag = userInfo.Settings?.FirstOrDefault(s => s.Id == "Gamertag")?.Value ?? gamertag;
+                        avatarUrl = userInfo.Settings?.FirstOrDefault(s => s.Id == "GameDisplayPicRaw")?.Value;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[xodus] 获取 Xbox 头像失败（使用 Gamertag 继续）: {ex.Message}");
+                }
+
+                gamertag = string.IsNullOrWhiteSpace(gamertag) ? "Xbox 玩家" : gamertag;
+
+                MsUserConfig? targetConfig = null;
+                await OnUI(() =>
+                {
+                    var accounts = AccountConfigEntity!.Data.Accounts;
+                    targetConfig = accounts.FirstOrDefault(a =>
+                        !string.IsNullOrEmpty(a.Xuid) && string.Equals(a.Xuid, xsts.Xuid, StringComparison.Ordinal));
+
+                    if (targetConfig == null)
+                    {
+                        targetConfig = new MsUserConfig
+                        {
+                            AuthResult = new XboxAuthEntry.AuthResult
+                            {
+                                AccessToken = string.Empty,
+                                RefreshToken = string.Empty,
+                                ExpiresIn = 0,
+                                SavedAt = DateTime.Now
+                            },
+                            Xuid = xsts.Xuid,
+                            UserName = gamertag,
+                            UserIconUrl = avatarUrl,
+                            IsMsal = false
+                        };
+                        accounts.Add(targetConfig);
+                    }
+                    else
+                    {
+                        targetConfig.UserName = gamertag;
+                        if (!string.IsNullOrWhiteSpace(avatarUrl))
+                            targetConfig.UserIconUrl = avatarUrl;
+                    }
+
+                    AccountConfigEntity.Data.SelectUserBUID = targetConfig.BUID;
+                    SaveAccounts();
+                }).ConfigureAwait(false);
+
+                XodusServiceManager.BindProfileToBuid(profile.Id, targetConfig!.BUID, gamertag);
+                bound = true;
+                Console.WriteLine($"[xodus] 统一登录成功！用户: {gamertag}");
+            }).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            Console.WriteLine(@"登录已取消");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($@"登录失败: {ex.Message}");
+            throw;
+        }
+        finally
+        {
+            if (createdNew && !bound && profile != null)
+                XodusServiceManager.DiscardUnusedProfile(profile.Id);
+
+            await OnUI(() =>
+            {
+                IsLogging = false;
+                _ = DialogHost.Close();
+            }).ConfigureAwait(false);
+
+            if (ReferenceEquals(_loginCts, loginCts)) _loginCts = null;
+            loginCts.Dispose();
+        }
+    }
+#endif
 
     public static async Task<bool> RefreshAllTokens()
     {

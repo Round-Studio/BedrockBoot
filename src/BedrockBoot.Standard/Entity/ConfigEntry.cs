@@ -17,6 +17,7 @@
  */
 
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Text.Json.Serialization;
 using Avalonia.Media;
 using BedrockBoot.Localization;
@@ -75,8 +76,16 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isTaskBarJumpItem")]
         public bool IsTaskBarJumpItem { get; set; } = true;
 
+        // 当前 GDK 安装器的硬件解码路径在 Apple Silicon 上会抛出 PlatformNotSupportedException。
+        public static bool SupportsHardwareDecode =>
+            !OperatingSystem.IsMacOS() || RuntimeInformation.ProcessArchitecture != Architecture.Arm64;
+
         [JsonPropertyName("isUseHardwareDecode")]
-        public bool IsUseHardwareDecode { get; set; } = true;
+        public bool IsUseHardwareDecode
+        {
+            get;
+            set => field = SupportsHardwareDecode && value;
+        } = SupportsHardwareDecode;
 
         [JsonPropertyName("isCheckDeveloperModeAtStartup")]
         public bool IsCheckDeveloperModeAtStartup { get; set; } = true;

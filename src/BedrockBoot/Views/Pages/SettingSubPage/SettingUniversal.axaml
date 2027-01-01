@@ -71,6 +71,7 @@
             </onePointControls:SettingCard>
 
             <onePointControls:SettingCard Margin="5, 0"
+                                          Name="HardwareDecodeCard"
                                           Header="{DynamicResource Settings.Universal.HardwareDecode.Title}"
                                           Description="{DynamicResource Settings.Universal.HardwareDecode.Desc}"
                                           Glyph="&#xF012;">

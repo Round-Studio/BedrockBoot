@@ -483,7 +483,7 @@ public static class MacOSWineInstaller
         return null;
     }
 
-    private static async Task DownloadAndInstallXodusAsync(
+    internal static async Task DownloadAndInstallXodusAsync(
         Action<string, double, string>? onProgress,
         CancellationToken token)
     {

@@ -178,10 +178,27 @@ public class EasyLauncher : ILauncher
         string? xodusSocket = null;
         if (useMacrockXodus)
         {
-            if (!XodusServiceManager.HasKeychainCredentials() && XodusServiceManager.IsCliInstalled)
+            var authRefused = XodusServiceManager.LastSessionHadAuthRefusal();
+            var needReauth = !XodusServiceManager.HasKeychainCredentials() || authRefused;
+            if (needReauth)
             {
-                UpdateProgressText?.Invoke("请在弹出的微软登录窗口中完成 Xbox/Xodus 登录...");
-                await XodusServiceManager.InteractiveSignInAsync(msg => UpdateProgressText?.Invoke(msg));
+                if (authRefused)
+                {
+                    XodusServiceManager.Stop();
+                    XodusServiceManager.ClearKeychainCredentials();
+                }
+
+                if (!XodusServiceManager.IsCliInstalled)
+                {
+                    UpdateProgressText?.Invoke("正在补齐 Xodus 登录组件 (xodus-cli)...");
+                    await XodusServiceManager.EnsureCliInstalledAsync();
+                }
+
+                if (XodusServiceManager.IsCliInstalled)
+                {
+                    UpdateProgressText?.Invoke("请在弹出的微软登录窗口中完成 Xbox/Xodus 登录...");
+                    await XodusServiceManager.InteractiveSignInAsync(msg => UpdateProgressText?.Invoke(msg));
+                }
             }
 
             UpdateProgressText?.Invoke("正在启动 Xodus Xbox 认证服务...");

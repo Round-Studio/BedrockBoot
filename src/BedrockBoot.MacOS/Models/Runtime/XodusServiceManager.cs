@@ -19,12 +19,29 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace BedrockBoot.MacOS.Models.Runtime;
+
+public sealed class XodusAccountProfile
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "default";
+    [JsonPropertyName("name")] public string Name { get; set; } = "默认账号";
+    [JsonPropertyName("keychainService")] public string KeychainService { get; set; } = MacrockPaths.XodusKeychainService;
+}
+
+public sealed class XodusProfilesStore
+{
+    [JsonPropertyName("activeProfileId")] public string ActiveProfileId { get; set; } = "default";
+    [JsonPropertyName("profiles")] public List<XodusAccountProfile> Profiles { get; set; } = new();
+}
 
 public static class XodusServiceManager
 {
@@ -35,8 +52,11 @@ public static class XodusServiceManager
     private static readonly byte[] PingPayload = Encoding.UTF8.GetBytes("bedrockboot");
     private static readonly Regex ClientIdSanitizer =
         new(@"<ClientId>([0-9a-fA-F]{16})[^<]*</ClientId>", RegexOptions.Compiled);
+    private static readonly HttpClient XboxAuthHttp = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private const string XboxRpsScopeKey = "scope=service::user.auth.xboxlive.com::MBI_SSL&api-version=2.0";
 
     private static readonly object SyncLock = new();
+    private static readonly SemaphoreSlim SignInLock = new(1, 1);
     private static Process? _serviceProcess;
     private static string? _ownedSocketPath;
     private static TcpListener? _tcpBridge;
@@ -47,8 +67,283 @@ public static class XodusServiceManager
     public static bool IsInstalled => File.Exists(MacrockPaths.XodusServiceBinary);
     public static bool IsCliInstalled => File.Exists(MacrockPaths.XodusCliBinary);
 
-    public static bool HasKeychainCredentials()
+    private static string ProfilesFilePath => Path.Combine(MacrockPaths.XodusDir, "profiles.json");
+
+    public static XodusProfilesStore LoadProfiles()
     {
+        lock (SyncLock)
+        {
+            XodusProfilesStore? store = null;
+            try
+            {
+                if (File.Exists(ProfilesFilePath))
+                    store = JsonSerializer.Deserialize<XodusProfilesStore>(File.ReadAllText(ProfilesFilePath));
+            }
+            catch
+            {
+                store = null;
+            }
+
+            store ??= new XodusProfilesStore();
+            if (store.Profiles.Count == 0)
+            {
+                store.Profiles.Add(new XodusAccountProfile
+                {
+                    Id = "default",
+                    Name = "默认账号",
+                    KeychainService = MacrockPaths.XodusKeychainService
+                });
+            }
+
+            if (store.Profiles.All(p => !string.Equals(p.Id, store.ActiveProfileId, StringComparison.Ordinal)))
+                store.ActiveProfileId = store.Profiles[0].Id;
+
+            return store;
+        }
+    }
+
+    public static void SaveProfiles(XodusProfilesStore store)
+    {
+        lock (SyncLock)
+        {
+            Directory.CreateDirectory(MacrockPaths.XodusDir);
+            var json = JsonSerializer.Serialize(store, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(ProfilesFilePath, json);
+        }
+    }
+
+    public static XodusAccountProfile GetActiveProfile()
+    {
+        var store = LoadProfiles();
+        return store.Profiles.FirstOrDefault(p => string.Equals(p.Id, store.ActiveProfileId, StringComparison.Ordinal))
+               ?? store.Profiles[0];
+    }
+
+    public static string CurrentKeychainService => GetActiveProfile().KeychainService;
+
+    public static XodusAccountProfile AddProfile(string name)
+    {
+        var store = LoadProfiles();
+        var id = "u" + Guid.NewGuid().ToString("N")[..8];
+        var profile = new XodusAccountProfile
+        {
+            Id = id,
+            Name = string.IsNullOrWhiteSpace(name) ? $"账号 {store.Profiles.Count + 1}" : name.Trim(),
+            KeychainService = $"{MacrockPaths.XodusKeychainService}.{id}"
+        };
+        store.Profiles.Add(profile);
+        SaveProfiles(store);
+        return profile;
+    }
+
+    public static void SetActiveProfile(string profileId)
+    {
+        var store = LoadProfiles();
+        var target = store.Profiles.FirstOrDefault(p => string.Equals(p.Id, profileId, StringComparison.Ordinal));
+        if (target == null) return;
+
+        var changed = !string.Equals(store.ActiveProfileId, target.Id, StringComparison.Ordinal);
+        store.ActiveProfileId = target.Id;
+        SaveProfiles(store);
+        if (changed)
+            Stop();
+    }
+
+    public static void RemoveProfile(string profileId)
+    {
+        var store = LoadProfiles();
+        if (store.Profiles.Count <= 1) return;
+
+        var target = store.Profiles.FirstOrDefault(p => string.Equals(p.Id, profileId, StringComparison.Ordinal));
+        if (target == null) return;
+
+        var wasActive = string.Equals(store.ActiveProfileId, target.Id, StringComparison.Ordinal);
+        if (wasActive)
+            Stop();
+
+        ClearKeychainCredentials(target.KeychainService);
+        store.Profiles.Remove(target);
+        if (wasActive)
+            store.ActiveProfileId = store.Profiles[0].Id;
+        SaveProfiles(store);
+    }
+
+    public static async Task<string?> TryFetchAndUpdateGamertagAsync(
+        string profileId,
+        CancellationToken token = default)
+    {
+        var store = LoadProfiles();
+        var profile = store.Profiles.FirstOrDefault(p => string.Equals(p.Id, profileId, StringComparison.Ordinal));
+        if (profile == null)
+            return null;
+
+        try
+        {
+            var rpsTicket = await ReadXboxRpsTicketAsync(profile.KeychainService, token);
+            if (string.IsNullOrWhiteSpace(rpsTicket))
+                return null;
+
+            var ticket = rpsTicket.StartsWith("d=", StringComparison.Ordinal)
+                ? rpsTicket[2..]
+                : rpsTicket;
+
+            var userToken = await ExchangeXboxUserTokenAsync(ticket, token);
+            if (string.IsNullOrWhiteSpace(userToken))
+                return null;
+
+            var gamertag = await ExchangeXboxGamertagAsync(userToken, token);
+            if (string.IsNullOrWhiteSpace(gamertag))
+                return null;
+
+            var latest = LoadProfiles();
+            var target = latest.Profiles.FirstOrDefault(p => string.Equals(p.Id, profileId, StringComparison.Ordinal));
+            if (target != null && !string.Equals(target.Name, gamertag, StringComparison.Ordinal))
+            {
+                target.Name = gamertag;
+                SaveProfiles(latest);
+            }
+
+            Console.WriteLine($"[xodus] 已自动获取 Gamertag: {gamertag}");
+            return gamertag;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[xodus] 获取 Gamertag 失败: {ex.GetType().Name}");
+            return null;
+        }
+    }
+
+    private static async Task<string?> ReadXboxRpsTicketAsync(string keychainService, CancellationToken token)
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = "/usr/bin/security",
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        psi.ArgumentList.Add("find-generic-password");
+        psi.ArgumentList.Add("-s");
+        psi.ArgumentList.Add(keychainService);
+        psi.ArgumentList.Add("-a");
+        psi.ArgumentList.Add("credentials");
+        psi.ArgumentList.Add("-w");
+
+        using var proc = Process.Start(psi);
+        if (proc == null)
+            return null;
+
+        var outTask = proc.StandardOutput.ReadToEndAsync(token);
+        var errTask = proc.StandardError.ReadToEndAsync(token);
+        await proc.WaitForExitAsync(token);
+        await errTask;
+        if (proc.ExitCode != 0)
+            return null;
+
+        var raw = (await outTask).Trim();
+        if (string.IsNullOrEmpty(raw))
+            return null;
+
+        using var doc = JsonDocument.Parse(raw);
+        if (doc.RootElement.TryGetProperty("user-tokens", out var userTokens) &&
+            userTokens.ValueKind == JsonValueKind.Object &&
+            userTokens.TryGetProperty(XboxRpsScopeKey, out var ticketElem) &&
+            ticketElem.ValueKind == JsonValueKind.String)
+        {
+            return ticketElem.GetString();
+        }
+
+        return null;
+    }
+
+    private static async Task<string?> ExchangeXboxUserTokenAsync(string rpsTicket, CancellationToken token)
+    {
+        var payload = JsonSerializer.Serialize(new
+        {
+            Properties = new
+            {
+                AuthMethod = "RPS",
+                SiteName = "user.auth.xboxlive.com",
+                RpsTicket = rpsTicket
+            },
+            RelyingParty = "http://auth.xboxlive.com",
+            TokenType = "JWT"
+        });
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, "https://user.auth.xboxlive.com/user/authenticate")
+        {
+            Content = new StringContent(payload, Encoding.UTF8, "application/json")
+        };
+        req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        req.Headers.TryAddWithoutValidation("x-xbl-contract-version", "1");
+
+        using var resp = await XboxAuthHttp.SendAsync(req, token);
+        if (!resp.IsSuccessStatusCode)
+        {
+            Console.WriteLine($"[xodus] user.auth.xboxlive.com 返回 {(int)resp.StatusCode}");
+            return null;
+        }
+
+        await using var stream = await resp.Content.ReadAsStreamAsync(token);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: token);
+        if (doc.RootElement.TryGetProperty("Token", out var tokenElem) &&
+            tokenElem.ValueKind == JsonValueKind.String)
+        {
+            return tokenElem.GetString();
+        }
+
+        return null;
+    }
+
+    private static async Task<string?> ExchangeXboxGamertagAsync(string userToken, CancellationToken token)
+    {
+        var payload = JsonSerializer.Serialize(new
+        {
+            Properties = new
+            {
+                SandboxId = "RETAIL",
+                UserTokens = new[] { userToken }
+            },
+            RelyingParty = "http://xboxlive.com",
+            TokenType = "JWT"
+        });
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, "https://xsts.auth.xboxlive.com/xsts/authorize")
+        {
+            Content = new StringContent(payload, Encoding.UTF8, "application/json")
+        };
+        req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        req.Headers.TryAddWithoutValidation("x-xbl-contract-version", "1");
+
+        using var resp = await XboxAuthHttp.SendAsync(req, token);
+        if (!resp.IsSuccessStatusCode)
+        {
+            Console.WriteLine($"[xodus] xsts.auth.xboxlive.com 返回 {(int)resp.StatusCode}");
+            return null;
+        }
+
+        await using var stream = await resp.Content.ReadAsStreamAsync(token);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: token);
+        if (doc.RootElement.TryGetProperty("DisplayClaims", out var claims) &&
+            claims.TryGetProperty("xui", out var xui) &&
+            xui.ValueKind == JsonValueKind.Array &&
+            xui.GetArrayLength() > 0 &&
+            xui[0].TryGetProperty("gtg", out var gtgElem) &&
+            gtgElem.ValueKind == JsonValueKind.String)
+        {
+            return gtgElem.GetString()?.Trim();
+        }
+
+        return null;
+    }
+
+    public static bool HasKeychainCredentials(string? keychainService = null)
+    {
+        var service = string.IsNullOrWhiteSpace(keychainService) ? CurrentKeychainService : keychainService;
         try
         {
             var psi = new ProcessStartInfo
@@ -60,7 +355,7 @@ public static class XodusServiceManager
             };
             psi.ArgumentList.Add("find-generic-password");
             psi.ArgumentList.Add("-s");
-            psi.ArgumentList.Add(MacrockPaths.XodusKeychainService);
+            psi.ArgumentList.Add(service);
             psi.ArgumentList.Add("-a");
             psi.ArgumentList.Add("credentials");
 
@@ -77,6 +372,88 @@ public static class XodusServiceManager
         {
             return false;
         }
+    }
+
+    public static bool ClearKeychainCredentials(string? keychainService = null)
+    {
+        var service = string.IsNullOrWhiteSpace(keychainService) ? CurrentKeychainService : keychainService;
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "/usr/bin/security",
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            psi.ArgumentList.Add("delete-generic-password");
+            psi.ArgumentList.Add("-s");
+            psi.ArgumentList.Add(service);
+            psi.ArgumentList.Add("-a");
+            psi.ArgumentList.Add("credentials");
+
+            using var proc = Process.Start(psi);
+            if (proc == null)
+                return false;
+
+            proc.StandardOutput.BaseStream.CopyTo(Stream.Null);
+            proc.StandardError.BaseStream.CopyTo(Stream.Null);
+            proc.WaitForExit(5000);
+            return proc.ExitCode == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static bool LastSessionHadAuthRefusal()
+    {
+        try
+        {
+            var logPath = Path.Combine(MacrockPaths.LogsDir, "xodus-service.log");
+            if (!File.Exists(logPath))
+                return false;
+
+            var refused = false;
+            foreach (var line in File.ReadLines(logPath))
+            {
+                if (line.Contains("xodus-service started", StringComparison.Ordinal))
+                {
+                    refused = false;
+                    continue;
+                }
+
+                if (line.Contains("refused the user's token", StringComparison.OrdinalIgnoreCase) ||
+                    line.Contains("need signing in again", StringComparison.OrdinalIgnoreCase) ||
+                    line.Contains("entry not found", StringComparison.OrdinalIgnoreCase))
+                {
+                    refused = true;
+                }
+                else if (line.Contains("Game license for ", StringComparison.Ordinal))
+                {
+                    refused = false;
+                }
+            }
+
+            return refused;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static async Task EnsureCliInstalledAsync(CancellationToken token = default)
+    {
+        if (IsCliInstalled)
+            return;
+
+        await TryInstallFromBundleAsync(token);
+        if (IsCliInstalled)
+            return;
+
+        await MacOSWineInstaller.DownloadAndInstallXodusAsync(null, token);
     }
 
     public static async Task<bool> PingAsync(string socketPath, CancellationToken token = default)
@@ -151,7 +528,7 @@ public static class XodusServiceManager
             RedirectStandardError = true
         };
         psi.Environment["XODUS_SOCKET"] = socketPath;
-        psi.Environment["XODUS_KEYCHAIN_SERVICE"] = MacrockPaths.XodusKeychainService;
+        psi.Environment["XODUS_KEYCHAIN_SERVICE"] = CurrentKeychainService;
         psi.Environment["XODUS_LOG"] = "xodus_service=info";
 
         onStatus?.Invoke("正在启动 Xodus Xbox 认证服务...");
@@ -393,45 +770,94 @@ public static class XodusServiceManager
 
     public static async Task<bool> InteractiveSignInAsync(
         Action<string>? onStatus = null,
-        CancellationToken token = default)
+        CancellationToken token = default,
+        string? keychainService = null)
+    {
+        var result = await InteractiveSignInDetailedAsync(onStatus, token, keychainService);
+        return result.Succeeded;
+    }
+
+    public static async Task<(bool Succeeded, string? Error)> InteractiveSignInDetailedAsync(
+        Action<string>? onStatus = null,
+        CancellationToken token = default,
+        string? keychainService = null)
     {
         if (!IsCliInstalled)
-            return false;
+            return (false, "未找到 xodus-cli 组件，请先完成环境配置。");
 
-        EnsureExecutable(MacrockPaths.XodusCliBinary);
-        onStatus?.Invoke("请在弹出的微软登录窗口中完成 Xbox/Xodus 登录...");
+        if (!await SignInLock.WaitAsync(0, token))
+            return (false, "已有正在进行的 Xodus 登录窗口，请先完成或关闭。");
 
-        var psi = new ProcessStartInfo
+        try
         {
-            FileName = MacrockPaths.XodusCliBinary,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
-        };
-        psi.ArgumentList.Add("login");
-        psi.Environment["XODUS_KEYCHAIN_SERVICE"] = MacrockPaths.XodusKeychainService;
-        psi.Environment["XODUS_LOG"] = "xodus_service=info";
+            var service = string.IsNullOrWhiteSpace(keychainService) ? CurrentKeychainService : keychainService;
+            EnsureExecutable(MacrockPaths.XodusCliBinary);
+            // Clear any stale/incomplete entry so xodus-cli writes a fresh complete credential record.
+            ClearKeychainCredentials(service);
+            onStatus?.Invoke("请在弹出的微软登录窗口中完成 Xbox/Xodus 登录...");
 
-        using var proc = Process.Start(psi);
-        if (proc == null)
-            return false;
+            var psi = new ProcessStartInfo
+            {
+                FileName = MacrockPaths.XodusCliBinary,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            psi.ArgumentList.Add("login");
+            psi.Environment["XODUS_KEYCHAIN_SERVICE"] = service;
+            psi.Environment["XODUS_LOG"] = "xodus_service=info";
 
-        var drainOut = proc.StandardOutput.ReadToEndAsync(token);
-        var drainErr = proc.StandardError.ReadToEndAsync(token);
-        await proc.WaitForExitAsync(token);
-        _ = await drainOut;
-        _ = await drainErr;
+            using var proc = Process.Start(psi);
+            if (proc == null)
+                return (false, "无法启动 xodus-cli 进程。");
 
-        if (proc.ExitCode == 0)
-        {
-            // Restart service on next launch so it loads the new Keychain credentials.
-            Stop();
-            Console.WriteLine("[xodus] xodus-cli 登录成功。");
-            return true;
+            var drainOut = proc.StandardOutput.ReadToEndAsync(token);
+            var drainErr = proc.StandardError.ReadToEndAsync(token);
+            await proc.WaitForExitAsync(token);
+            var stdOut = await drainOut;
+            var stdErr = await drainErr;
+
+            LogSanitizedCliOutput("stdout", stdOut);
+            LogSanitizedCliOutput("stderr", stdErr);
+
+            if (proc.ExitCode == 0)
+            {
+                if (string.Equals(service, CurrentKeychainService, StringComparison.Ordinal))
+                    Stop();
+                Console.WriteLine($"[xodus] xodus-cli 登录成功 (service={service})。");
+                return (true, null);
+            }
+
+            var reason = string.IsNullOrWhiteSpace(stdErr) ? $"exit {proc.ExitCode}" : SanitizeCliSummary(stdErr);
+            Console.WriteLine($"[xodus] xodus-cli 登录失败 ({reason})。");
+            return (false, reason);
         }
+        finally
+        {
+            SignInLock.Release();
+        }
+    }
 
-        Console.WriteLine($"[xodus] xodus-cli 登录失败 (exit {proc.ExitCode})。");
-        return false;
+    private static string SanitizeCliSummary(string output)
+    {
+        var safeLines = output
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Where(l => !l.Contains("token", StringComparison.OrdinalIgnoreCase) &&
+                        !l.Contains("secret", StringComparison.OrdinalIgnoreCase));
+        var summary = string.Join(" | ", safeLines).Trim();
+        return summary.Length > 400 ? summary[..400] + "..." : summary;
+    }
+
+    private static void LogSanitizedCliOutput(string streamName, string output)
+    {
+        if (string.IsNullOrWhiteSpace(output))
+            return;
+
+        var summary = SanitizeCliSummary(output);
+        if (string.IsNullOrEmpty(summary))
+            return;
+
+        Console.WriteLine($"[xodus] xodus-cli {streamName}: {summary}");
     }
 
     public static void Stop()

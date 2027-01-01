@@ -161,7 +161,7 @@ if [[ "$NO_BUILD" -eq 0 ]]; then
 fi
 
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/bedrockboot-package.XXXXXX")"
-MOUNT_DIR="$TMP_DIR/mount"
+MOUNT_DIR="/Volumes/${APP_NAME}_dmg_$$"
 MOUNT_ACTIVE=0
 detach_dmg() {
   if [[ "$MOUNT_ACTIVE" -eq 1 ]]; then
@@ -339,7 +339,7 @@ if [[ "$MAKE_DMG" -eq 1 ]]; then
   fi
   DMG_STAGE="$TMP_DIR/dmg-stage"
   DMG_RW="$TMP_DIR/installer-rw.dmg"
-  mkdir -p "$DMG_STAGE/.background" "$MOUNT_DIR"
+  mkdir -p "$DMG_STAGE/.background"
   ditto "$APP_BUNDLE" "$DMG_STAGE/${APP_NAME}.app"
   ln -s /Applications "$DMG_STAGE/Applications"
   cp "$RESOURCES_DIR/${APP_NAME}.icns" "$DMG_STAGE/.VolumeIcon.icns"
@@ -347,9 +347,18 @@ if [[ "$MAKE_DMG" -eq 1 ]]; then
     "$ROOT_DIR/assets/dmg-background@2x.png" -out "$DMG_STAGE/.background/background.tiff"
   hdiutil create -volname "$APP_NAME" -srcfolder "$DMG_STAGE" -ov -format UDRW -fs HFS+ "$DMG_RW" >/dev/null
   MOUNT_ACTIVE=1
-  hdiutil attach -readwrite -noverify -noautoopen -nobrowse -mountpoint "$MOUNT_DIR" "$DMG_RW" >/dev/null
+  ATTACH_ARGS=(-readwrite -noverify -noautoopen)
+  if [[ "$CI_MODE" -eq 1 || "${CI:-false}" == true || "${GITHUB_ACTIONS:-false}" == true ]]; then
+    ATTACH_ARGS+=(-nobrowse)
+  fi
+  MOUNT_OUTPUT="$(hdiutil attach "${ATTACH_ARGS[@]}" "$DMG_RW")"
+  MOUNT_DIR="$(printf '%s\n' "$MOUNT_OUTPUT" | awk -F'\t' '/\/Volumes\//{print $NF; exit}')"
+  if [[ -z "$MOUNT_DIR" || ! -d "$MOUNT_DIR" ]]; then
+    echo "[ERROR] 无法解析 DMG 挂载路径：$MOUNT_OUTPUT" >&2
+    exit 1
+  fi
   xcrun SetFile -a C "$MOUNT_DIR"
-  chflags hidden "$MOUNT_DIR/.background"
+  chflags nohidden "$MOUNT_DIR/.background" 2>/dev/null || true
   # Finder writes its native layout metadata; fail rather than ship an unstyled installer.
   if ! LAYOUT_ERROR="$(osascript "$ROOT_DIR/tools/layout-macos-dmg.applescript" "$MOUNT_DIR" "$APP_NAME" 2>&1)"; then
     printf '[ERROR] Finder 写入 DMG 布局失败：%s\n' "$LAYOUT_ERROR" >&2
@@ -358,7 +367,12 @@ if [[ "$MAKE_DMG" -eq 1 ]]; then
     fi
     exit 1
   fi
-  [[ -s "$MOUNT_DIR/.DS_Store" ]]
+  chflags hidden "$MOUNT_DIR/.background"
+  if [[ ! -s "$MOUNT_DIR/.DS_Store" ]]; then
+    echo "[ERROR] Finder 未生成 .DS_Store，放弃打包无样式 DMG。" >&2
+    exit 1
+  fi
+  ls -lh "$MOUNT_DIR/.DS_Store"
   sync
   detach_dmg
   hdiutil convert "$DMG_RW" -format UDZO -imagekey zlib-level=9 -ov -o "$DMG_PATH" >/dev/null

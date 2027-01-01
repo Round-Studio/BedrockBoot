@@ -40,7 +40,17 @@ public partial class PersonalizationBackground : ISettingPage
     public PersonalizationBackground()
     {
         InitializeComponent();
-        BackgroundTypeBox.SelectedIndex = (int)GlobalModel.Config.Data.StyleConfig.StyleType;
+        var styleType = GlobalModel.Config.Data.StyleConfig.StyleType;
+        if (OperatingSystem.IsMacOS())
+        {
+            MicaModel.IsVisible = false;
+            BlurModel.IsVisible = false;
+            LiveModel.IsVisible = false;
+            // 保留枚举索引；旧配置只在界面回退，不自动保存。
+            if (styleType is StyleType.Mica or StyleType.Blur or StyleType.LiveModel)
+                styleType = StyleType.Default;
+        }
+        BackgroundTypeBox.SelectedIndex = (int)styleType;
         OptBar.Value = GlobalModel.Config.Data.StyleConfig.BackgroundImageOpacity;
         BlurBar.Value = GlobalModel.Config.Data.StyleConfig.BackgroundImageBlur;
         Image3D.IsChecked = GlobalModel.Config.Data.StyleConfig.Background3D;
@@ -97,7 +107,7 @@ public partial class PersonalizationBackground : ISettingPage
         BackgroundImageBox.IsVisible = false;
         LiveOptCard.IsVisible = false;
 
-        var styleType = GlobalModel.Config.Data.StyleConfig.StyleType;
+        var styleType = (StyleType)BackgroundTypeBox.SelectedIndex;
         var hasExtraOptions = styleType is StyleType.Image or StyleType.Mica or StyleType.LiveModel;
         var wasNoOptions = BackgroundModeExpander.Classes.Contains("NoOptions");
 

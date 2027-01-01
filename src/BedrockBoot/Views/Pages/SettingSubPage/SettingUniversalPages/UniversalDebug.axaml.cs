@@ -46,8 +46,11 @@ public partial class UniversalDebug : ISettingPage
             }
         };
 
-#if LINUX || OSX
-        IsConsoleCard.IsEnabled = false;   
+#if LINUX
+        IsConsoleCard.IsEnabled = false;
+#elif OSX
+        IsConsoleCard.IsVisible = false;
+        BaseGroupTitle.IsVisible = false;
 #endif
 
         IsConsoleModel.IsChecked = GlobalModel.Config.Data.IsConsole;

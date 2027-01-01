@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
@@ -46,6 +47,8 @@ public partial class SettingAccessibility : ISettingPage
         };
 
         UIZoom.SelectedIndex = (int)GlobalModel.Config.Data.UIZoom;
+
+        if (OperatingSystem.IsMacOS()) MouseLockBtn.IsVisible = false;
 
         IsEdit = true;
     }

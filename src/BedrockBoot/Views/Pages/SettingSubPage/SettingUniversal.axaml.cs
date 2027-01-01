@@ -53,6 +53,7 @@ public partial class SettingUniversal : ISettingPage
         GatInfo.IsChecked = GlobalModel.Config.Data.GatherInfo;
         // LanguageChoose.SelectedIndex = (int)GlobalModel.Config.Data.Language;
         LaunchBehaviorChoose.SelectedIndex = (int)GlobalModel.Config.Data.LaunchBehavior;
+        HardwareDecodeCard.IsVisible = ConfigEntry.SupportsHardwareDecode;
         UseHardwareDecode.IsEnabled = ConfigEntry.SupportsHardwareDecode;
         UseHardwareDecode.IsChecked = GlobalModel.Config.Data.IsUseHardwareDecode;
         CheckDeveloperModeAtStartup.IsChecked = GlobalModel.Config.Data.IsCheckDeveloperModeAtStartup;

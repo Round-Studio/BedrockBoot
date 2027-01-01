@@ -218,6 +218,7 @@ public class EasyLauncher : ILauncher
 
             UpdateProgressText?.Invoke("正在启动 Xodus Xbox 认证服务...");
             xodusSocket = await XodusServiceManager.EnsureTcpEndpointAsync(msg => UpdateProgressText?.Invoke(msg));
+            await SetOverlayGamertagValueAsync(wineBinary, XodusServiceManager.GetActiveProfile().Name);
         }
         else
         {
@@ -1039,6 +1040,18 @@ public class EasyLauncher : ILauncher
 
             var root = JsonNode.Parse(await File.ReadAllTextAsync(deviceJsonPath));
             var gamertag = root?["xbl_gamertag"]?.GetValue<string>()?.Trim();
+            await SetOverlayGamertagValueAsync(wineBinary, gamertag);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] 读取设备 Gamertag 失败: {ex.Message}");
+        }
+    }
+
+    private static async Task SetOverlayGamertagValueAsync(string wineBinary, string? gamertag)
+    {
+        try
+        {
             if (string.IsNullOrWhiteSpace(gamertag))
                 return;
 

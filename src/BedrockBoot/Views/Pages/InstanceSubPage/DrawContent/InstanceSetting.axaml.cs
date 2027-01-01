@@ -81,6 +81,7 @@ public partial class InstanceSetting : UserControl
         PatchVisualBlur.IsChecked = VersionInfo.Config.VisualConfig.IsEnableMotionBlur;
         MotionValue.Value = VersionInfo.Config.VisualConfig.MotionBlurStrength;
         IsOpenGameLayering.IsChecked = VersionInfo.Config.IsEnableUiOverlay;
+        OverlayScaleCombo.SelectedIndex = GetOverlayScaleIndex(VersionInfo.Config.UiOverlayScale);
         IsUseShortWatermark.IsChecked = VersionInfo.Config.IsShortWatermark;
         DataFolderComeType.SelectedIndex = (int)VersionInfo.Config.IsolatedConfig.IsolatedType;
 
@@ -133,6 +134,34 @@ public partial class InstanceSetting : UserControl
 
             GameInfoHelper.SaveVersionConfig(VersionInfo);
         }
+    }
+
+    private static readonly float[] OverlayScalePresets = [0f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f];
+
+    private static int GetOverlayScaleIndex(float scale)
+    {
+        if (scale <= 0f) return 0; // 自动
+        var best = 2; // 100%
+        var bestDiff = float.MaxValue;
+        for (var i = 1; i < OverlayScalePresets.Length; i++)
+        {
+            var diff = System.Math.Abs(OverlayScalePresets[i] - scale);
+            if (diff < bestDiff)
+            {
+                bestDiff = diff;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private void OverlayScaleCombo_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!IsEdit) return;
+        var idx = OverlayScaleCombo.SelectedIndex;
+        if (idx < 0 || idx >= OverlayScalePresets.Length) return;
+        VersionInfo.Config.UiOverlayScale = OverlayScalePresets[idx];
+        GameInfoHelper.SaveVersionConfig(VersionInfo);
     }
 
     private void TextTypeConfig_OnChanged(object? sender, TextChangedEventArgs e)

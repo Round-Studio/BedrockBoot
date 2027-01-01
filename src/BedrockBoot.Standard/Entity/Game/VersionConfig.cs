@@ -77,6 +77,7 @@ public class VersionConfig
         [JsonPropertyName("modsLoaderSelectIndex")] public int ModsLoaderSelectIndex { get; set; } = 0;
         [JsonPropertyName("isEnableHttpPatch")] public bool IsEnableHttpPatch { get; set; } = true;
         [JsonPropertyName("isEnableUiOverlay")] public bool IsEnableUiOverlay { get; set; } = true;
+        [JsonPropertyName("uiOverlayScale")] public float UiOverlayScale { get; set; } = 0.0f;
         [JsonPropertyName("httpPatchConfig")] public HttpPatchEntry HttpPatchConfig { get; set; } = new();
         [JsonPropertyName("visualConfig")] public VisualEntry VisualConfig { get; set; } = new();
         [JsonPropertyName("isolatedConfig")] public IsolatedConfig IsolatedConfig { get; set; } = new();

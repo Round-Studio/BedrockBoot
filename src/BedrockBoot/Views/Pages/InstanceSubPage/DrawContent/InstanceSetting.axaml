@@ -175,6 +175,13 @@
                     </onePointControls:SettingCard>
                 </StackPanel>
             </onePointControls:SettingExpander>
+            
+            <onePointControls:SettingCard Header="短水印"
+                                          Description="游戏启动时显示的水印信息将会简化为 PreLoad.NET 版本号"
+                                          Glyph="&#xE8D3;">
+                <ToggleSwitch Name="IsUseShortWatermark"
+                              IsCheckedChanged="BoolTypeConfig_OnChanged" />
+            </onePointControls:SettingCard>
 
             <TextBlock FontWeight="Bold"
                        FontSize="14"

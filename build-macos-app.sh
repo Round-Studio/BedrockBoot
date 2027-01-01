@@ -346,6 +346,14 @@ if [[ "$MAKE_DMG" -eq 1 ]]; then
   tiffutil -cathidpicheck "$ROOT_DIR/assets/dmg-background.png" \
     "$ROOT_DIR/assets/dmg-background@2x.png" -out "$DMG_STAGE/.background/background.tiff"
   hdiutil create -volname "$APP_NAME" -srcfolder "$DMG_STAGE" -ov -format UDRW -fs HFS+ "$DMG_RW" >/dev/null
+  # Detach any previously mounted DMG with the same volume name so Finder targets the new image.
+  for existing_vol in "/Volumes/${APP_NAME}" "/Volumes/${APP_NAME} "[0-9]*; do
+    [[ -d "$existing_vol" ]] || continue
+    hdiutil detach "$existing_vol" >/dev/null 2>&1 || hdiutil detach "$existing_vol" -force >/dev/null 2>&1 || {
+      echo "[ERROR] 检测到同名卷仍被占用：$existing_vol，请先在 Finder 中推出后再打包。" >&2
+      exit 1
+    }
+  done
   MOUNT_ACTIVE=1
   ATTACH_ARGS=(-readwrite -noverify -noautoopen)
   if [[ "$CI_MODE" -eq 1 || "${CI:-false}" == true || "${GITHUB_ACTIONS:-false}" == true ]]; then
@@ -368,6 +376,10 @@ if [[ "$MAKE_DMG" -eq 1 ]]; then
     exit 1
   fi
   chflags hidden "$MOUNT_DIR/.background"
+  for _ in $(seq 1 10); do
+    [[ -s "$MOUNT_DIR/.DS_Store" ]] && break
+    sleep 0.5
+  done
   if [[ ! -s "$MOUNT_DIR/.DS_Store" ]]; then
     echo "[ERROR] Finder 未生成 .DS_Store，放弃打包无样式 DMG。" >&2
     exit 1

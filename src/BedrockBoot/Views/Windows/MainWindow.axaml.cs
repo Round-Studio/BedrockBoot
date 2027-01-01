@@ -1415,10 +1415,10 @@ public partial class MainWindow : Window
                     if (!_hiddenByLaunchBehavior && !_minimizedByLaunchBehavior)
                         return;
 
-                    var visibleGameWindowCount = CountVisibleMinecraftWindows();
+                    var openGameWindowCount = CountOpenMinecraftWindowsForExit();
                     var shouldRestore = Core.Global.GlobalModel.Config.Data.RestoreWhenAllGamesExited
-                        ? visibleGameWindowCount == 0
-                        : visibleGameWindowCount < Math.Max(1, _activeGameCount);
+                        ? openGameWindowCount == 0
+                        : openGameWindowCount < Math.Max(1, _activeGameCount);
 
                     if (shouldRestore)
                     {
@@ -1436,6 +1436,15 @@ public partial class MainWindow : Window
                 // Stopped normally on restore/exit.
             }
         }, cts.Token);
+    }
+
+    private static int CountOpenMinecraftWindowsForExit()
+    {
+#if OSX
+        return BedrockBoot.MacOS.Models.Game.MacOSGameWindowDetector.CountExistingMinecraftWindows();
+#else
+        return CountVisibleMinecraftWindows();
+#endif
     }
 
     private static int CountVisibleMinecraftWindows()

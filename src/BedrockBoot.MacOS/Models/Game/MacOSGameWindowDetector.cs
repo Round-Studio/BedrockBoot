@@ -30,6 +30,7 @@ public static class MacOSGameWindowDetector
     private const string CoreGraphicsLib = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics";
     private const string CoreFoundationLib = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
 
+    private const uint kCGWindowListOptionAll = 0;
     private const uint kCGWindowListOptionOnScreenOnly = 1 << 0;
     private const uint kCGWindowListExcludeDesktopElements = 1 << 4;
     private const uint kCGNullWindowID = 0;
@@ -70,14 +71,25 @@ public static class MacOSGameWindowDetector
     private static readonly IntPtr KeyWidth = CFStringCreateWithCString(IntPtr.Zero, "Width", kCFStringEncodingUTF8);
     private static readonly IntPtr KeyHeight = CFStringCreateWithCString(IntPtr.Zero, "Height", kCFStringEncodingUTF8);
 
-    public static int CountVisibleMinecraftWindows()
+    /// <summary>Counts Minecraft/Wine windows currently visible on screen (used to detect launch completion).</summary>
+    public static int CountVisibleMinecraftWindows() =>
+        CountMinecraftWindows(onScreenOnly: true);
+
+    /// <summary>
+    ///     Counts all existing Minecraft/Wine windows including minimized or off-Space windows
+    ///     (used to detect window close without falsely triggering when the user minimizes MC).
+    /// </summary>
+    public static int CountExistingMinecraftWindows() =>
+        CountMinecraftWindows(onScreenOnly: false);
+
+    private static int CountMinecraftWindows(bool onScreenOnly)
     {
         if (!OperatingSystem.IsMacOS())
             return 0;
 
-        var windowList = CGWindowListCopyWindowInfo(
-            kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements,
-            kCGNullWindowID);
+        var option = kCGWindowListExcludeDesktopElements |
+                     (onScreenOnly ? kCGWindowListOptionOnScreenOnly : kCGWindowListOptionAll);
+        var windowList = CGWindowListCopyWindowInfo(option, kCGNullWindowID);
         if (windowList == IntPtr.Zero)
             return 0;
 

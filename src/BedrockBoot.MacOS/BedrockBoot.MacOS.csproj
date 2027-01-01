@@ -18,6 +18,7 @@
 
     <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
         <PackageReference Include="BedrockLauncher.Core.Linux" Version="1.0.0.4" />
+        <None Include="Native\libbb_appname.dylib" CopyToOutputDirectory="PreserveNewest" Link="Native\libbb_appname.dylib" />
     </ItemGroup>
 
     <ItemGroup>

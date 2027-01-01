@@ -240,10 +240,9 @@ public class EasyLauncher : ILauncher
                 "d3d11.invariantPosition = True\n");
         }
 
-        var launchBinary = EnsureMinecraftWineAppWrapper(wineBinary);
         var psi = new ProcessStartInfo
         {
-            FileName = launchBinary,
+            FileName = wineBinary,
             WorkingDirectory = workDir,
             UseShellExecute = false,
             RedirectStandardOutput = true,
@@ -252,11 +251,7 @@ public class EasyLauncher : ILauncher
         psi.ArgumentList.Add(winExe);
         AppendOtherCommandArgs(psi, VersionInfo.Config?.OtherCommand);
         psi.Environment["WINEPREFIX"] = MacrockPaths.PrefixDir;
-        var wineserver = Path.Combine(Path.GetDirectoryName(wineBinary) ?? string.Empty, "wineserver");
-        if (File.Exists(wineserver))
-            psi.Environment["WINESERVER"] = wineserver;
-        if (!string.Equals(launchBinary, wineBinary, StringComparison.Ordinal))
-            psi.Environment["WINELOADER"] = launchBinary;
+        ApplyMacOSAppNameOverride(psi, wineBinary, "Minecraft");
         psi.Environment["WINEARCH"] = "win64";
         psi.Environment["WINEDEBUG"] = "-all";
         psi.Environment["LC_ALL"] = "en_US.UTF-8";
@@ -284,7 +279,7 @@ public class EasyLauncher : ILauncher
         WineGameDockIcon.TryApply(Path.Combine(workDir, "Minecraft.Windows.exe"), VersionInfo, Console.WriteLine);
 
         UpdateProgressText?.Invoke($"正在使用系统 Wine + DXVK 启动 Minecraft.Windows.exe...");
-        Console.WriteLine($@"[wine] 启动命令: {launchBinary} {winExe} (dir: {workDir}, log: {logFile})");
+        Console.WriteLine($@"[wine] 启动命令: {wineBinary} {winExe} (dir: {workDir}, log: {logFile})");
 
         var process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Wine 进程。");
         MinecraftProcess = process;
@@ -739,42 +734,49 @@ public class EasyLauncher : ILauncher
         }
     }
 
-    private static string EnsureMinecraftWineAppWrapper(string wineBinary)
+    private static string? EnsureMinecraftUnixLoaderApp(string wineBinary)
     {
         try
         {
             var binDir = Path.GetDirectoryName(wineBinary);
             if (string.IsNullOrEmpty(binDir))
-                return wineBinary;
+                return null;
 
-            var libDir = Path.GetFullPath(Path.Combine(binDir, "..", "lib"));
-            if (!Directory.Exists(libDir))
-                return wineBinary;
+            var wineRoot = Path.GetFullPath(Path.Combine(binDir, ".."));
+            var unixDir = Path.Combine(wineRoot, "lib", "wine", "x86_64-unix");
+            var unixWine = Path.Combine(unixDir, "wine");
+            var ntdll = Path.Combine(unixDir, "ntdll.so");
+            if (!File.Exists(unixWine) || !File.Exists(ntdll))
+                return null;
 
             var appDir = Path.Combine(MacrockPaths.RootDir, "Minecraft.app");
             var contentsDir = Path.Combine(appDir, "Contents");
             var macOsDir = Path.Combine(contentsDir, "MacOS");
             var launcherPath = Path.Combine(macOsDir, "Minecraft");
-            var libLink = Path.Combine(contentsDir, "lib");
+            var ntdllLink = Path.Combine(macOsDir, "ntdll.so");
             var plistPath = Path.Combine(contentsDir, "Info.plist");
 
             Directory.CreateDirectory(macOsDir);
-            DeleteLinkOrEmpty(libLink);
-            Directory.CreateSymbolicLink(libLink, libDir);
+            var updated = false;
 
-            // Copy the tiny (~18 KB) wine loader instead of symlinking it so macOS LaunchServices /
-            // WindowServer resolves the real executable path and bundle name as "Minecraft".
-            var srcInfo = new FileInfo(wineBinary);
+            var srcInfo = new FileInfo(unixWine);
             var dstInfo = new FileInfo(launcherPath);
-            var needCopy = dstInfo.LinkTarget != null || !dstInfo.Exists || dstInfo.Length != srcInfo.Length;
-            if (needCopy)
+            if (dstInfo.LinkTarget != null || !dstInfo.Exists || dstInfo.Length != srcInfo.Length)
             {
                 DeleteLinkOrEmpty(launcherPath);
-                File.Copy(wineBinary, launcherPath, overwrite: true);
+                File.Copy(unixWine, launcherPath, overwrite: true);
                 File.SetUnixFileMode(launcherPath,
                     UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
                     UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
                     UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+                updated = true;
+            }
+
+            var ntdllInfo = new FileInfo(ntdllLink);
+            if (ntdllInfo.LinkTarget != ntdll)
+            {
+                DeleteLinkOrEmpty(ntdllLink);
+                File.CreateSymbolicLink(ntdllLink, ntdll);
             }
 
             const string plist = """
@@ -786,8 +788,6 @@ public class EasyLauncher : ILauncher
                     <string>Minecraft</string>
                     <key>CFBundleIdentifier</key>
                     <string>com.roundstudio.bedrockboot.minecraft</string>
-                    <key>CFBundleInfoDictionaryVersion</key>
-                    <string>6.0</string>
                     <key>CFBundleName</key>
                     <string>Minecraft</string>
                     <key>CFBundleDisplayName</key>
@@ -799,17 +799,115 @@ public class EasyLauncher : ILauncher
                     <key>CFBundleVersion</key>
                     <string>1.0</string>
                     <key>NSPrincipalClass</key>
-                    <string>NSApplication</string>
+                    <string>WineApplication</string>
+                    <key>LSUIElement</key>
+                    <true/>
                 </dict>
                 </plist>
                 """;
-            File.WriteAllText(plistPath, plist);
+            if (!File.Exists(plistPath) || !string.Equals(File.ReadAllText(plistPath), plist, StringComparison.Ordinal))
+            {
+                File.WriteAllText(plistPath, plist);
+                updated = true;
+            }
+
+            if (updated)
+            {
+                try
+                {
+                    var signPsi = new ProcessStartInfo
+                    {
+                        FileName = "/usr/bin/codesign",
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        CreateNoWindow = true
+                    };
+                    signPsi.ArgumentList.Add("--force");
+                    signPsi.ArgumentList.Add("--sign");
+                    signPsi.ArgumentList.Add("-");
+                    signPsi.ArgumentList.Add(appDir);
+                    using var proc = Process.Start(signPsi);
+                    proc?.WaitForExit(10000);
+                }
+                catch { /* ignore codesign errors */ }
+            }
+
             return launcherPath;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[wine] 创建 Minecraft.app 包装失败，回退至原始 wine: {ex.Message}");
-            return wineBinary;
+            Console.WriteLine($"[wine] 构建 Minecraft.app loader 失败: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static void ApplyMacOSAppNameOverride(ProcessStartInfo psi, string wineBinary, string appName)
+    {
+        try
+        {
+            var baseDir = AppContext.BaseDirectory;
+            var candidates = new[]
+            {
+                Path.Combine(baseDir, "Native", "libbb_appname.dylib"),
+                Path.GetFullPath(Path.Combine(baseDir, "..", "Resources", "Native", "libbb_appname.dylib"))
+            };
+            var dylib = candidates.FirstOrDefault(File.Exists);
+            if (string.IsNullOrEmpty(dylib))
+                return;
+
+            if (psi.Environment.TryGetValue("DYLD_INSERT_LIBRARIES", out var existing) &&
+                !string.IsNullOrWhiteSpace(existing))
+            {
+                psi.Environment["DYLD_INSERT_LIBRARIES"] = $"{dylib}:{existing}";
+            }
+            else
+            {
+                psi.Environment["DYLD_INSERT_LIBRARIES"] = dylib;
+            }
+
+            psi.Environment["BB_APP_NAME"] = appName;
+            psi.Environment["BB_LAUNCHER_PID"] = Environment.ProcessId.ToString();
+
+            var unixAppExec = EnsureMinecraftUnixLoaderApp(wineBinary);
+            if (!string.IsNullOrEmpty(unixAppExec))
+            {
+                psi.Environment["BB_MINECRAFT_EXEC"] = unixAppExec;
+
+                var binDir = Path.GetDirectoryName(wineBinary);
+                if (!string.IsNullOrEmpty(binDir))
+                {
+                    var wineserver = Path.Combine(binDir, "wineserver");
+                    if (File.Exists(wineserver))
+                        psi.Environment["WINESERVER"] = wineserver;
+
+                    var wineLibDir = Path.GetFullPath(Path.Combine(binDir, "..", "lib", "wine"));
+                    if (Directory.Exists(wineLibDir))
+                    {
+                        if (psi.Environment.TryGetValue("WINEDLLPATH", out var existingDllPath) &&
+                            !string.IsNullOrWhiteSpace(existingDllPath))
+                        {
+                            psi.Environment["WINEDLLPATH"] = $"{wineLibDir}:{existingDllPath}";
+                        }
+                        else
+                        {
+                            psi.Environment["WINEDLLPATH"] = wineLibDir;
+                        }
+                    }
+                }
+            }
+
+            var normalizedBase = baseDir.TrimEnd(Path.DirectorySeparatorChar);
+            const string macOsMarker = ".app/Contents/MacOS";
+            var markerIdx = normalizedBase.IndexOf(macOsMarker, StringComparison.OrdinalIgnoreCase);
+            if (markerIdx >= 0)
+            {
+                psi.Environment["BB_LAUNCHER_APP"] = normalizedBase[..(markerIdx + 4)];
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] 跳过应用名注入: {ex.Message}");
         }
     }
 

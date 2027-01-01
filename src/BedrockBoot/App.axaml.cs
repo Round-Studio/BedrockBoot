@@ -193,6 +193,8 @@ public class App : Application
             if (window == null) throw new NullReferenceException();
 
             desktop.MainWindow = window;
+            window.Opened += (_, _) => Models.Helper.MacOSAppUpdater.AcknowledgeStartup(
+                Program.Args.ToArray(), Environment.ProcessPath ?? string.Empty);
 
 #if OSX
             SetMacOSDockIcon();

@@ -2270,6 +2270,11 @@
     <x:String x:Key="Task.Update.Error.BadPayload">The downloaded file looks invalid (a download mirror may have returned an error page); update aborted</x:String>
     <x:String x:Key="Task.Update.Error.ArtifactScope">Your GitHub authorization cannot read Actions artifacts. Please sign out and sign in again from Settings → Account &amp; Profile → GitHub, and approve the requested permissions.</x:String>
     <x:String x:Key="Task.Update.Error.FailFormat">Failed: {0}</x:String>
+    <x:String x:Key="Task.Update.Preparing">Preparing update...</x:String>
+    <x:String x:Key="Task.Update.Failed">Update failed</x:String>
+    <x:String x:Key="Task.Update.Busy">Update already running</x:String>
+    <x:String x:Key="Task.Update.Mac.InstallFirst">Move app to Applications before updating</x:String>
+    <x:String x:Key="Task.Update.Mac.NotWritable">App folder is read-only</x:String>
     <x:String x:Key="CrashReport.NoDumpFile">No dump file generated</x:String>
     <x:String x:Key="CrashReport.NoExceptionReport">No exception report captured</x:String>
     <x:String x:Key="CrashReport.Phase.VEH">VEH Vector Exception Capture</x:String>

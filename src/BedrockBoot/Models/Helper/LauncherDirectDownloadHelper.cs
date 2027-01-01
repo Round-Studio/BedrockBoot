@@ -38,21 +38,21 @@ public static class LauncherDirectDownloadHelper
     private const string Owner = "Round-Studio";
     private const string Repo = "BedrockBoot";
 
-    /// <summary>Release 产物只覆盖 Windows 与 Linux，其它平台不提供自更新</summary>
-    public static bool IsSupported => OperatingSystem.IsWindows() || OperatingSystem.IsLinux();
+    /// <summary>只有当前平台与进程架构存在发布产物时才支持自更新</summary>
+    public static bool IsSupported => AssetName != null;
 
     /// <summary>与发布 workflow 的产物重命名保持一致</summary>
-    public static string AssetName => OperatingSystem.IsLinux()
-        ? "BedrockBoot-x86_64-linux.AppImage"
-        : "BedrockBoot-x86_64-win.exe";
+    public static string? AssetName => LauncherUpdatePackage.AssetName;
 
-    /// <summary>正式版直链：latest 指向最新的正式 Release</summary>
-    public static string ReleaseUrl =>
-        $"https://github.com/{Owner}/{Repo}/releases/latest/download/{AssetName}";
+    /// <summary>正式版直链：latest 指向最新的正式 Release；不支持的平台返回 null</summary>
+    public static string? ReleaseUrl => AssetName is { } assetName
+        ? $"https://github.com/{Owner}/{Repo}/releases/latest/download/{assetName}"
+        : null;
 
     /// <summary>指定 Tag 的直链：预览版用它，GitHub 不支持预发布的 latest</summary>
-    public static string GetUrlForTag(string tag) =>
-        $"https://github.com/{Owner}/{Repo}/releases/download/{tag}/{AssetName}";
+    public static string? GetUrlForTag(string tag) => AssetName is { } assetName
+        ? $"https://github.com/{Owner}/{Repo}/releases/download/{tag}/{assetName}"
+        : null;
 
     /// <summary>
     ///     当前更新通道可用的强制下载地址；该通道没有直链时返回 null。

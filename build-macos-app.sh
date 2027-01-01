@@ -8,6 +8,8 @@ set -euo pipefail
 # 选项:
 #   --rid <osx-x64|osx-arm64>   目标架构（默认按当前机器自动选择）
 #   --config <Release|Debug>    构建配置（默认 Release）
+#   --build-type <Release|Preview> 发布通道（默认 Release）
+#   --ci                        无界面 CI 模式，验证原生架构/签名并使用固定 DMG 名称
 #   --version <版本号>           Bundle 版本号（默认 2.0.0）
 #   --output <输出目录>          输出目录（默认 ./artifacts/macos）
 #   --no-self-contained         使用框架依赖发布（减小体积，需目标机已装 .NET 10）
@@ -25,6 +27,8 @@ BUNDLE_ID="top.roundstudio.bedrockboot"
 # macOS Dock 图标按 Apple 规范在 1024 画布内预留边距（主体 824×824）
 ICON_SRC="$ROOT_DIR/src/BedrockBoot/Assets/Icon/macOS/BedrockBoot.Icon.macOS.1024.png"
 CONFIG="Release"
+BUILD_TYPE="Release"
+CI_MODE=0
 VERSION="2.0.0"
 OUTPUT_DIR="$ROOT_DIR/artifacts/macos"
 SELF_CONTAINED="true"
@@ -45,6 +49,22 @@ esac
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --rid|--config|-c|--version|-v|--output|-o|--build-type|--xodus-dir)
+      if [[ $# -lt 2 || -z "$2" || "$2" == --* ]]; then
+        printf '[ERROR] %s requires a value.\n' "$1" >&2
+        exit 1
+      fi
+      ;;
+  esac
+  case "$1" in
+    --build-type)
+      BUILD_TYPE="$2"
+      shift 2
+      ;;
+    --ci)
+      CI_MODE=1
+      shift
+      ;;
     --rid)
       RID="$2"
       shift 2
@@ -86,7 +106,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     -h|--help)
-      sed -n '4,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      sed -n '4,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -95,6 +115,38 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+case "$RID" in
+  osx-arm64) NATIVE_ARCH="arm64"; DMG_ARCH="arm64" ;;
+  osx-x64) NATIVE_ARCH="x86_64"; DMG_ARCH="x86_64" ;;
+  *) echo "[ERROR] Unsupported RID: $RID" >&2; exit 1 ;;
+esac
+case "$BUILD_TYPE" in
+  Release|Preview) ;;
+  *) echo "[ERROR] Build type must be Release or Preview." >&2; exit 1 ;;
+esac
+case "$CONFIG" in
+  Release|Debug) ;;
+  *) echo "[ERROR] Configuration must be Release or Debug." >&2; exit 1 ;;
+esac
+if [[ ! "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]]; then
+  echo "[ERROR] Version must contain 2-4 numeric components." >&2
+  exit 1
+fi
+if [[ -z "$OUTPUT_DIR" || "$OUTPUT_DIR" == / ]]; then
+  echo "[ERROR] An explicit non-root output directory is required." >&2
+  exit 1
+fi
+if [[ "$CI_MODE" -eq 1 ]]; then
+  if [[ "$(uname -s)" != Darwin || "$(uname -m)" != "$NATIVE_ARCH" ]]; then
+    echo "[ERROR] CI packaging requires a native macOS $NATIVE_ARCH runner." >&2
+    exit 1
+  fi
+  if [[ "$DO_SIGN" -ne 1 || "$SELF_CONTAINED" != true ]]; then
+    echo "[ERROR] CI packaging requires a signed, self-contained app." >&2
+    exit 1
+  fi
+fi
 
 if [[ "$NO_BUILD" -eq 0 ]]; then
   if command -v dotnet >/dev/null 2>&1; then
@@ -108,17 +160,48 @@ if [[ "$NO_BUILD" -eq 0 ]]; then
   fi
 fi
 
-TMP_DIR="$(mktemp -d)"
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/bedrockboot-package.XXXXXX")"
+MOUNT_DIR="$TMP_DIR/mount"
+MOUNT_ACTIVE=0
+detach_dmg() {
+  if [[ "$MOUNT_ACTIVE" -eq 1 ]]; then
+    hdiutil detach "$MOUNT_DIR" >/dev/null 2>&1 ||
+      hdiutil detach "$MOUNT_DIR" -force >/dev/null 2>&1 || return 1
+    MOUNT_ACTIVE=0
+  fi
+}
 cleanup() {
-  rm -rf "$TMP_DIR"
+  local result=$?
+  if detach_dmg; then
+    rm -rf -- "$TMP_DIR"
+  else
+    echo "[ERROR] Could not detach $MOUNT_DIR; leaving temporary files intact." >&2
+    result=1
+  fi
+  return "$result"
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 PUBLISH_DIR="$TMP_DIR/publish"
 APP_BUNDLE="$OUTPUT_DIR/${APP_NAME}.app"
 CONTENTS_DIR="$APP_BUNDLE/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
 RESOURCES_DIR="$CONTENTS_DIR/Resources"
+
+# Only replace our own bundle, never an arbitrary directory or a symlink target.
+if [[ -L "$APP_BUNDLE" ]]; then
+  echo "[ERROR] Refusing to replace a symlink: $APP_BUNDLE" >&2
+  exit 1
+fi
+if [[ "$NO_BUILD" -eq 0 && -e "$APP_BUNDLE" ]]; then
+  EXISTING_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$CONTENTS_DIR/Info.plist" 2>/dev/null || true)"
+  if [[ "$EXISTING_ID" != "$BUNDLE_ID" ]]; then
+    echo "[ERROR] Refusing to replace an unrecognized bundle: $APP_BUNDLE" >&2
+    exit 1
+  fi
+fi
 
 if [[ "$NO_BUILD" -eq 1 ]]; then
   if [[ ! -d "$APP_BUNDLE" ]]; then
@@ -133,6 +216,7 @@ echo "==> [1/5] 发布 ${APP_NAME} (${CONFIG}, ${RID}, self-contained=${SELF_CON
   -r "$RID" \
   --self-contained "$SELF_CONTAINED" \
   -p:Version="$VERSION" \
+  -p:BuildType="$BUILD_TYPE" \
   -o "$PUBLISH_DIR"
 
 echo "==> [2/5] 组装 ${APP_BUNDLE}..."
@@ -227,13 +311,19 @@ fi
 echo "[INFO] 已生成: $APP_BUNDLE"
 fi
 
+if [[ "$CI_MODE" -eq 1 ]]; then
+  bash "$ROOT_DIR/tools/verify-macos-app.sh" "$APP_BUNDLE" "$RID" "$VERSION"
+fi
+
 if [[ "$MAKE_DMG" -eq 1 ]]; then
   echo "==> [DMG] 生成安装镜像..."
   DMG_STAGE="$TMP_DIR/dmg_stage"
   DMG_RW="$TMP_DIR/${APP_NAME}-rw.dmg"
   DMG_PATH="$OUTPUT_DIR/${APP_NAME}-${VERSION}-${RID}.dmg"
+  if [[ "$CI_MODE" -eq 1 ]]; then
+    DMG_PATH="$OUTPUT_DIR/${APP_NAME}-${DMG_ARCH}-macos.dmg"
+  fi
   DMG_BG="$ROOT_DIR/assets/dmg-background.png"
-  MOUNT_DIR="/Volumes/${APP_NAME}"
 
   mkdir -p "$DMG_STAGE"
   cp -R "$APP_BUNDLE" "$DMG_STAGE/"
@@ -244,24 +334,19 @@ if [[ "$MAKE_DMG" -eq 1 ]]; then
     cp "$DMG_BG" "$DMG_STAGE/.background/background.png"
   fi
 
-  if [[ -f "$RESOURCES_DIR/AppIcon.icns" ]]; then
-    cp "$RESOURCES_DIR/AppIcon.icns" "$DMG_STAGE/.VolumeIcon.icns"
-  fi
-
-  rm -f "$DMG_RW" "$DMG_PATH"
-
-  # 尝试先卸载同名残留挂载卷
-  if [[ -d "$MOUNT_DIR" ]]; then
-    hdiutil detach "$MOUNT_DIR" -force >/dev/null 2>&1 || true
+  if [[ -f "$RESOURCES_DIR/${APP_NAME}.icns" ]]; then
+    cp "$RESOURCES_DIR/${APP_NAME}.icns" "$DMG_STAGE/.VolumeIcon.icns"
   fi
 
   hdiutil create -volname "$APP_NAME" -srcfolder "$DMG_STAGE" -ov -format UDRW -fs HFS+ "$DMG_RW" >/dev/null
 
-  ATTACH_OUT="$(hdiutil attach -readwrite -noverify -noautoopen "$DMG_RW")"
-  DEVICE="$(echo "$ATTACH_OUT" | awk '/\/Volumes\// {print $1; exit}')"
-  VOL_PATH="$(echo "$ATTACH_OUT" | awk '/\/Volumes\// {for(i=3;i<=NF;i++) printf "%s%s", $i, (i==NF?"":" "); exit}')"
+  mkdir -p "$MOUNT_DIR"
+  # Set before attaching so the EXIT trap also covers an interrupted attach.
+  MOUNT_ACTIVE=1
+  hdiutil attach -readwrite -noverify -noautoopen -nobrowse -mountpoint "$MOUNT_DIR" "$DMG_RW" >/dev/null
+  VOL_PATH="$MOUNT_DIR"
 
-  if [[ -n "$VOL_PATH" && -d "$VOL_PATH" ]]; then
+  if [[ -d "$VOL_PATH" ]]; then
     if command -v SetFile >/dev/null 2>&1 && [[ -f "$VOL_PATH/.VolumeIcon.icns" ]]; then
       SetFile -a C "$VOL_PATH" >/dev/null 2>&1 || true
     fi
@@ -269,11 +354,11 @@ if [[ "$MAKE_DMG" -eq 1 ]]; then
       chflags hidden "$VOL_PATH/.background" >/dev/null 2>&1 || true
     fi
 
-    # 通过 Finder AppleScript 固定窗口大小、背景图与图标位置（无 GUI 的 CI 环境自动跳过）
-    if command -v osascript >/dev/null 2>&1; then
+    # CI must never invoke Finder (hosted runners have no interactive desktop).
+    if [[ "$CI_MODE" -eq 0 && "${CI:-false}" != true && "${GITHUB_ACTIONS:-false}" != true ]] && command -v osascript >/dev/null 2>&1; then
       osascript <<EOF >/dev/null 2>&1 || echo "[WARNING] 跳过 Finder 窗口布局设置（可能处于无图形界面环境）。"
 tell application "Finder"
-  tell disk "$(basename "$VOL_PATH")"
+  tell (POSIX file "$VOL_PATH" as alias)
     open
     set current view of container window to icon view
     set toolbar visible of container window to false
@@ -299,10 +384,19 @@ EOF
     fi
 
     sync
-    hdiutil detach "$DEVICE" >/dev/null 2>&1 || hdiutil detach "$VOL_PATH" -force >/dev/null 2>&1 || true
+    detach_dmg
   fi
 
-  hdiutil convert "$DMG_RW" -format UDZO -imagekey zlib-level=9 -o "$DMG_PATH" >/dev/null
+  hdiutil convert "$DMG_RW" -format UDZO -imagekey zlib-level=9 -ov -o "$DMG_PATH" >/dev/null
+  if [[ "$CI_MODE" -eq 1 ]]; then
+    hdiutil verify "$DMG_PATH" >/dev/null
+    MOUNT_ACTIVE=1
+    hdiutil attach -readonly -noverify -noautoopen -nobrowse -mountpoint "$MOUNT_DIR" "$DMG_PATH" >/dev/null
+    bash "$ROOT_DIR/tools/verify-macos-app.sh" "$MOUNT_DIR/${APP_NAME}.app" "$RID" "$VERSION"
+    [[ -L "$MOUNT_DIR/Applications" && "$(readlink "$MOUNT_DIR/Applications")" == /Applications ]]
+    [[ -s "$MOUNT_DIR/.VolumeIcon.icns" ]]
+    detach_dmg
+  fi
   echo "[INFO] 已生成 DMG: $DMG_PATH"
 fi
 

@@ -34,7 +34,9 @@
                     <DockPanel>
                         <TextBlock Text="0%"
                                    MinWidth="80"
-                                   TextWrapping="Wrap"
+                                   MaxWidth="240"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding #ProgressText.Text}"
                                    Name="ProgressText" />
 
                         <transfer:DownloadBar Name="ProgressBar"

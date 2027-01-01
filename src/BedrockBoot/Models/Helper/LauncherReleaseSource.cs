@@ -138,7 +138,8 @@ public static class LauncherReleaseSource
     /// </summary>
     public static string GetDownloadUrl(string version)
     {
-        var assetName = LauncherDirectDownloadHelper.AssetName;
+        var assetName = LauncherDirectDownloadHelper.AssetName
+            ?? throw new PlatformNotSupportedException("No launcher update package is available for this platform and architecture.");
         return $"https://github.com/{Owner}/{Repo}/releases/download/{ToTag(version)}/{assetName}";
     }
 

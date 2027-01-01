@@ -38,6 +38,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="BedrockBoot.Theme.Tests" />
+        <EmbeddedResource Include="Models/Helper/MacOSUpdateRunner.sh" LogicalName="BedrockBoot.MacOSUpdateRunner.sh" />
     </ItemGroup>
 
     <ItemGroup>

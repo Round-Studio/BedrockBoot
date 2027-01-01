@@ -22,11 +22,21 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using BedrockBoot.Models.Global;
+using BedrockBoot.Models.Helper;
+using System.Threading.Tasks;
 
 namespace BedrockBoot;
 
 public static class AppUpdater
 {
+    internal static async Task PrepareMacOSUpdateAsync(string executablePath, string payloadPath,
+        CancellationToken token, Action? commitHandoff = null)
+    {
+        using var prepared = await MacOSAppUpdater.PrepareAsync(executablePath, payloadPath,
+            PathsList.UpdatePath, token);
+        await prepared.StartAsync(token, commitHandoff);
+    }
+
     private const int ReplacementRetryCount = 8;
     private const int RetryDelayMilliseconds = 500;
 
@@ -90,6 +100,14 @@ public static class AppUpdater
     {
         try
         {
+            if (OperatingSystem.IsMacOS())
+            {
+                PrepareMacOSUpdateAsync(GetCurrentExecutablePath(), downloadedPayloadPath,
+                    CancellationToken.None).GetAwaiter().GetResult();
+                Environment.Exit(0);
+                return;
+            }
+
             var installedExecutablePath = GetCurrentExecutablePath();
             if (string.IsNullOrWhiteSpace(installedExecutablePath))
             {

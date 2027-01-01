@@ -567,6 +567,11 @@
     <x:String x:Key="Task.Update.Notice.Message">Загрузка файла обновления...</x:String>
     <x:String x:Key="Task.Update.Source.Prefix">Источник: {0}</x:String>
     <x:String x:Key="Task.Update.Error.BadPayload">Скачанный файл повреждён (возможно, зеркало вернуло страницу ошибки); обновление прервано</x:String>
+    <x:String x:Key="Task.Update.Preparing">Подготовка обновления...</x:String>
+    <x:String x:Key="Task.Update.Failed">Ошибка обновления</x:String>
+    <x:String x:Key="Task.Update.Busy">Обновление уже выполняется</x:String>
+    <x:String x:Key="Task.Update.Mac.InstallFirst">Перед обновлением перенесите приложение в «Программы»</x:String>
+    <x:String x:Key="Task.Update.Mac.NotWritable">Папка приложения доступна только для чтения</x:String>
 
     <x:String x:Key="Task.ImportPack.Title">Импорт пакета...</x:String>
     <x:String x:Key="Task.ImportPack.Status.Preparing">Шаг: Подготовка импорта...</x:String>

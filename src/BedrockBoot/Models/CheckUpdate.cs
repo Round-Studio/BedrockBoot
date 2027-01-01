@@ -20,6 +20,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -197,13 +198,48 @@ public class CheckUpdate
         });
     }
 
+    private static async Task<WorkflowRun?> FindLatestActionRunAsync(GitHubClient client,
+        CancellationToken token)
+    {
+        if (LauncherUpdatePackage.ArtifactName == null) return null;
+
+        for (var page = 1; ; page++)
+        {
+            token.ThrowIfCancellationRequested();
+            // 只检查 Commit 通道的构建，避免把其它成功的工作流当成可安装更新。
+            var runs = await client.Actions.Workflows.Runs.ListByWorkflow(Owner, Repo, "develop_push.yml",
+                new WorkflowRunsRequest { Status = CheckRunStatusFilter.Success },
+                new ApiOptions { StartPage = page, PageSize = 20, PageCount = 1 }).ConfigureAwait(false);
+            var hasNext = client.GetLastApiInfo()?.Links.ContainsKey("next") == true;
+
+            foreach (var run in runs.WorkflowRuns)
+            {
+                token.ThrowIfCancellationRequested();
+                try
+                {
+                    // 公开仓库的产物元数据允许匿名读取，只有下载才需要登录。
+                    var artifacts = await client.Actions.Artifacts.ListWorkflowArtifacts(Owner, Repo, run.Id)
+                        .ConfigureAwait(false);
+                    if (artifacts.Artifacts.Any(artifact => LauncherUpdatePackage.MatchesArtifact(
+                            artifact.Name, artifact.Expired, LauncherUpdatePackage.CurrentPlatform,
+                            RuntimeInformation.ProcessArchitecture)))
+                        return run;
+                }
+                catch (ApiException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Unauthorized
+                                                  or System.Net.HttpStatusCode.Forbidden)
+                {
+                    // 元数据受权限限制时仍保留匿名版本检查；下载阶段再提示登录或权限问题。
+                    return run;
+                }
+            }
+
+            if (!hasNext) return null;
+        }
+    }
+
     public static async Task<WorkflowRun?> GetLatestActionRunAsync()
     {
-        // GitHub 的 status 参数也接受 conclusion，直接取最新一次成功的运行。
-        var runs = await WithTimeout((client, _) => client.Actions.Workflows.Runs.List(Owner, Repo,
-            new WorkflowRunsRequest { Status = CheckRunStatusFilter.Success },
-            new ApiOptions { PageSize = 1, PageCount = 1 }), @"Commit 检查");
-        var latest = runs.WorkflowRuns.FirstOrDefault();
+        var latest = await WithTimeout(FindLatestActionRunAsync, @"Commit 检查");
 
         if (latest == null)
         {

@@ -2272,6 +2272,11 @@
     <x:String x:Key="Task.Update.Error.BadPayload">下载内容异常（加速源可能返回了错误页面），已中止更新</x:String>
     <x:String x:Key="Task.Update.Error.ArtifactScope">当前 GitHub 授权没有读取 Actions 产物的权限。请到 设置 → 账户与档案 → GitHub 退出登录后重新登录，并在授权页同意新的权限。</x:String>
     <x:String x:Key="Task.Update.Error.FailFormat">失败: {0}</x:String>
+    <x:String x:Key="Task.Update.Preparing">正在准备更新...</x:String>
+    <x:String x:Key="Task.Update.Failed">更新失败</x:String>
+    <x:String x:Key="Task.Update.Busy">更新已在进行中</x:String>
+    <x:String x:Key="Task.Update.Mac.InstallFirst">请先将应用移至“应用程序”再更新</x:String>
+    <x:String x:Key="Task.Update.Mac.NotWritable">应用文件夹为只读</x:String>
     <x:String x:Key="CrashReport.NoDumpFile">未生成转储文件</x:String>
     <x:String x:Key="CrashReport.NoExceptionReport">未捕获异常报告</x:String>
     <x:String x:Key="CrashReport.Phase.VEH">VEH 向量异常捕获</x:String>

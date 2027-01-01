@@ -157,6 +157,12 @@
                                                   Classes="People"
                                                   Description="{DynamicResource About.Page.CoreDev}"
                                                   Glyph=""></onePointControls:SettingCard>
+                    <onePointControls:SettingCard Header="Hydrooxzgen"
+                                                  Name="HydrooxzgenCard"
+                                                  IsFontIcon="False"
+                                                  Classes="People"
+                                                  Description="BedrockBoot 本体开发 &amp; macOS 适配"
+                                                  Glyph=""></onePointControls:SettingCard>
                     <onePointControls:SettingCard Header="DrMing (蛆)"
                                                   Name="DrMingCard"
                                                   IsFontIcon="False"
@@ -174,12 +180,6 @@
                                                   IsFontIcon="False"
                                                   Classes="People"
                                                   Description="{DynamicResource About.Page.NetworkDev}"
-                                                  Glyph=""></onePointControls:SettingCard>
-                    <onePointControls:SettingCard Header="Hydrooxzgen"
-                                                  Name="HydrooxzgenCard"
-                                                  IsFontIcon="False"
-                                                  Classes="People"
-                                                  Description="macOS 适配与 Wine / Xodus 联机支持"
                                                   Glyph=""></onePointControls:SettingCard>
                     <onePointControls:SettingCard Header="{DynamicResource About.Page.AllContributors}"
                                                   Description="{DynamicResource About.Page.AllContributors.Desc}"

@@ -357,7 +357,11 @@ if [[ "$MAKE_DMG" -eq 1 ]]; then
   mkdir -p "$MOUNT_DIR"
   # Set before attaching so the EXIT trap also covers an interrupted attach.
   MOUNT_ACTIVE=1
-  hdiutil attach -readwrite -noverify -noautoopen -nobrowse -mountpoint "$MOUNT_DIR" "$DMG_RW" >/dev/null
+  ATTACH_ARGS=(-readwrite -noverify -noautoopen -mountpoint "$MOUNT_DIR")
+  if [[ "$CI_MODE" -eq 1 || "${CI:-false}" == true || "${GITHUB_ACTIONS:-false}" == true ]]; then
+    ATTACH_ARGS+=(-nobrowse)
+  fi
+  hdiutil attach "${ATTACH_ARGS[@]}" "$DMG_RW" >/dev/null
   VOL_PATH="$MOUNT_DIR"
 
   if [[ -d "$VOL_PATH" ]]; then
@@ -370,9 +374,12 @@ if [[ "$MAKE_DMG" -eq 1 ]]; then
 
     # CI must never invoke Finder (hosted runners have no interactive desktop).
     if [[ "$CI_MODE" -eq 0 && "${CI:-false}" != true && "${GITHUB_ACTIONS:-false}" != true ]] && command -v osascript >/dev/null 2>&1; then
-      osascript <<EOF >/dev/null 2>&1 || echo "[WARNING] 跳过 Finder 窗口布局设置（可能处于无图形界面环境）。"
+      OSA_ERR=""
+      if ! OSA_ERR="$(osascript <<EOF 2>&1 >/dev/null
+delay 1
 tell application "Finder"
-  tell (POSIX file "$VOL_PATH" as alias)
+  set targetDisk to disk (name of (info for (POSIX file "$VOL_PATH" as alias)))
+  tell targetDisk
     open
     set current view of container window to icon view
     set toolbar visible of container window to false
@@ -395,6 +402,12 @@ tell application "Finder"
   end tell
 end tell
 EOF
+)"; then
+        echo "[WARNING] 跳过 Finder 窗口布局设置：${OSA_ERR:-未知错误}"
+        if [[ "$OSA_ERR" == *"-1743"* ]]; then
+          echo "[HINT] 请在「系统设置 → 隐私与安全性 → 自动化」中允许当前终端控制 Finder。"
+        fi
+      fi
     fi
 
     sync

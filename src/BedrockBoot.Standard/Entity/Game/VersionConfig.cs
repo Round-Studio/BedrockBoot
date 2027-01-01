@@ -65,6 +65,7 @@ public class VersionConfig
     {
         [JsonPropertyName("isEditModel")] public bool IsEditModel { get; set; } = false;
         [JsonPropertyName("isModes")] public bool IsModes { get; set; } = true;
+        [JsonPropertyName("isShortWatermark")] public bool IsShortWatermark { get; set; } = false;
         [JsonPropertyName("isConsole")] public bool IsConsole { get; set; } = false;
         // Wine 下重定向存档可能导致新世界的数据库无法完成初始化。保留已有实例显式保存的选择。
         [JsonPropertyName("isVersionIsolated")] public bool IsVersionIsolated { get; set; } = !OperatingSystem.IsMacOS();

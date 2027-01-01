@@ -81,6 +81,7 @@ public partial class InstanceSetting : UserControl
         PatchVisualBlur.IsChecked = VersionInfo.Config.VisualConfig.IsEnableMotionBlur;
         MotionValue.Value = VersionInfo.Config.VisualConfig.MotionBlurStrength;
         IsOpenGameLayering.IsChecked = VersionInfo.Config.IsEnableUiOverlay;
+        IsUseShortWatermark.IsChecked = VersionInfo.Config.IsShortWatermark;
         DataFolderComeType.SelectedIndex = (int)VersionInfo.Config.IsolatedConfig.IsolatedType;
 
         RenderBackend.SelectedIndex = (int)VersionInfo.Config.VisualConfig.RenderBackend;
@@ -127,7 +128,8 @@ public partial class InstanceSetting : UserControl
             VersionInfo.Config.IsEnableHttpPatch = (bool)HttpPatchEnable.IsChecked!;
             VersionInfo.Config.HttpPatchConfig.IsEnableServerDiscoveryBlock = (bool)PatchServerDiscoveryBlock.IsChecked!;
             VersionInfo.Config.VisualConfig.IsEnableMotionBlur = (bool)PatchVisualBlur.IsChecked!;
-            VersionInfo.Config.IsEnableUiOverlay = (bool)IsOpenGameLayering.IsChecked;
+            VersionInfo.Config.IsEnableUiOverlay = (bool)IsOpenGameLayering.IsChecked!;
+            VersionInfo.Config.IsShortWatermark = (bool)IsUseShortWatermark.IsChecked!;
 
             GameInfoHelper.SaveVersionConfig(VersionInfo);
         }

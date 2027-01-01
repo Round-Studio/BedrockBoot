@@ -997,6 +997,13 @@
     <x:String x:Key="Settings.Universal.LaunchBehavior.None">無</x:String>
     <x:String x:Key="Settings.Universal.LaunchBehavior.Minimize">啟動后最小化啟動器</x:String>
     <x:String x:Key="Settings.Universal.LaunchBehavior.Exit">啟動后退出啟動器</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.MinimizeAndRestore">啟動後最小化，關閉後恢復</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.HideAndRestore">啟動後隱藏至系統匣，關閉後恢復</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.Hide">啟動後隱藏至系統匣（不自動恢復）</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.RestoreAll.Title">僅在所有遊戲退出後恢復</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.RestoreAll.Desc">同時執行多個遊戲實例時，等待最後一個遊戲關閉後再恢復啟動器視窗；關閉則任意遊戲退出時恢復</x:String>
+    <x:String x:Key="Tray.Action.Show">顯示啟動器</x:String>
+    <x:String x:Key="Tray.Action.Exit">結束啟動器</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Title">硬體解碼</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">設定安裝游戲 (GDK) 時是否啟用硬體解碼，啟用后可以提升安裝速度，部分型號的 CPU 不支援此功能</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Title">Beta 測試項</x:String>

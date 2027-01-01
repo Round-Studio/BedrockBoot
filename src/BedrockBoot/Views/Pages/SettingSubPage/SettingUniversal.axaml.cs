@@ -53,9 +53,17 @@ public partial class SettingUniversal : ISettingPage
         GatInfo.IsChecked = GlobalModel.Config.Data.GatherInfo;
         // LanguageChoose.SelectedIndex = (int)GlobalModel.Config.Data.Language;
         LaunchBehaviorChoose.SelectedIndex = (int)GlobalModel.Config.Data.LaunchBehavior;
+        RestoreWhenAllGamesExitedToggle.IsChecked = GlobalModel.Config.Data.RestoreWhenAllGamesExited;
+        UpdateRestoreOptionVisibility();
+        HardwareDecodeCard.IsVisible = ConfigEntry.SupportsHardwareDecode;
         UseHardwareDecode.IsEnabled = ConfigEntry.SupportsHardwareDecode;
         UseHardwareDecode.IsChecked = GlobalModel.Config.Data.IsUseHardwareDecode;
         CheckDeveloperModeAtStartup.IsChecked = GlobalModel.Config.Data.IsCheckDeveloperModeAtStartup;
+#if WINDOWS
+        CheckAppSdkAtStartup.IsChecked = GlobalModel.Config.Data.IsCheckAppSdkAtStartup;
+#else
+        AppSdkCheckCard.IsVisible = false;
+#endif
         UseBetaUI.IsChecked = GlobalModel.Config.Data.IsUseBeta;
 
 #if LINUX || OSX
@@ -126,7 +134,25 @@ public partial class SettingUniversal : ISettingPage
         {
             GlobalModel.Config.Data.LaunchBehavior = (LaunchBehaviorEnum)LaunchBehaviorChoose.SelectedIndex;
             GlobalModel.Config.Save();
+            UpdateRestoreOptionVisibility();
         }
+    }
+
+    private void RestoreWhenAllGamesExitedToggle_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (IsEdit)
+        {
+            GlobalModel.Config.Data.RestoreWhenAllGamesExited = RestoreWhenAllGamesExitedToggle.IsChecked ?? true;
+            GlobalModel.Config.Save();
+        }
+    }
+
+    private void UpdateRestoreOptionVisibility()
+    {
+        var behavior = (LaunchBehaviorEnum)LaunchBehaviorChoose.SelectedIndex;
+        RestoreWhenAllGamesExitedCard.IsVisible = behavior is
+            LaunchBehaviorEnum.MinimizeAndRestore or
+            LaunchBehaviorEnum.HideAndRestore;
     }
 
     private void UseHardwareDecode_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
@@ -146,6 +172,13 @@ public partial class SettingUniversal : ISettingPage
             GlobalModel.Config.Data.IsCheckDeveloperModeAtStartup = CheckDeveloperModeAtStartup.IsChecked ?? false;
             GlobalModel.Config.Save();
         }
+    }
+
+    private void CheckAppSdkAtStartup_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (!IsEdit) return;
+        GlobalModel.Config.Data.IsCheckAppSdkAtStartup = CheckAppSdkAtStartup.IsChecked ?? false;
+        GlobalModel.Config.Save();
     }
 
     private void UseBetaUI_OnIsCheckedChanged(object? sender, RoutedEventArgs e)

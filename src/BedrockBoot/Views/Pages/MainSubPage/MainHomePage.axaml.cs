@@ -19,6 +19,7 @@
 using System;
 using System.ComponentModel;
 using System.IO;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using BedrockBoot.Localization;
@@ -42,6 +43,7 @@ namespace BedrockBoot.Views.Pages.MainSubPage;
 
 public partial class MainHomePage : BedrockBootPage
 {
+    private readonly ContextMenu? _homeContextMenu;
     public DesktopWorkspace DesktopWorkspace;
 
     /// <summary>清单里代表"随机欢迎语"的令牌。</summary>
@@ -59,6 +61,7 @@ public partial class MainHomePage : BedrockBootPage
     public MainHomePage()
     {
         InitializeComponent();
+        _homeContextMenu = ContextMenu;
 
         Loaded += (_, _) =>
         {
@@ -145,7 +148,11 @@ public partial class MainHomePage : BedrockBootPage
     {
         MainGrid.Children.Clear();
 
-        switch (GlobalModel.Config.Data.HomeConfig.HomeType)
+        var homeType = GlobalModel.Config.Data.HomeConfig.HomeType;
+        // 小部件工作区已在右键按下时打开自己的菜单，避免主页再次响应菜单请求。
+        ContextMenu = homeType == HomeType.Widgets ? null : _homeContextMenu;
+
+        switch (homeType)
         {
             case HomeType.None:
                 PendingOpenAddWidgetDrawer = false;

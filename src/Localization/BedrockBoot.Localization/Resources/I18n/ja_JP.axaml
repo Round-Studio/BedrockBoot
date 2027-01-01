@@ -975,6 +975,13 @@
     <x:String x:Key="Settings.Universal.LaunchBehavior.None">なし</x:String>
     <x:String x:Key="Settings.Universal.LaunchBehavior.Minimize">起動後にランチャーを最小化</x:String>
     <x:String x:Key="Settings.Universal.LaunchBehavior.Exit">起動後にランチャーを終了</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.MinimizeAndRestore">起動後に最小化、終了後に復元</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.HideAndRestore">起動後にトレイへ格納、終了後に復元</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.Hide">起動後にトレイへ格納（自動復元なし）</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.RestoreAll.Title">すべてのゲーム終了後に復元</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.RestoreAll.Desc">複数インスタンス実行時、最後のゲームが終了するまで復元を待機します</x:String>
+    <x:String x:Key="Tray.Action.Show">ランチャーを表示</x:String>
+    <x:String x:Key="Tray.Action.Exit">終了</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Title">ハードウェアデコード</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">ゲーム (GDK) インストール時のハードウェアデコードを有効にするかを設定します。有効にするとインストール速度が向上しますが、一部の CPU モデルではサポートされていません</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Title">Beta テスト項目</x:String>

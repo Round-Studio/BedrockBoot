@@ -47,17 +47,31 @@
                                           Header="{DynamicResource Settings.Universal.LaunchBehavior.Title}"
                                           Description="{DynamicResource Settings.Universal.LaunchBehavior.Desc}"
                                           Glyph="&#xEBD2;">
-                <ComboBox Width="200"
+                <ComboBox Width="240"
                           Name="LaunchBehaviorChoose"
                           SelectionChanged="LaunchBehaviorChoose_OnSelectionChanged"
                           SelectedIndex="0">
                     <ComboBoxItem Content="{DynamicResource Settings.Universal.LaunchBehavior.None}" />
                     <ComboBoxItem Content="{DynamicResource Settings.Universal.LaunchBehavior.Minimize}" />
                     <ComboBoxItem Content="{DynamicResource Settings.Universal.LaunchBehavior.Exit}" />
+                    <ComboBoxItem Content="{DynamicResource Settings.Universal.LaunchBehavior.MinimizeAndRestore}" />
+                    <ComboBoxItem Content="{DynamicResource Settings.Universal.LaunchBehavior.HideAndRestore}" />
+                    <ComboBoxItem Content="{DynamicResource Settings.Universal.LaunchBehavior.Hide}" />
                 </ComboBox>
             </onePointControls:SettingCard>
 
             <onePointControls:SettingCard Margin="5, 0"
+                                          Name="RestoreWhenAllGamesExitedCard"
+                                          Header="{DynamicResource Settings.Universal.LaunchBehavior.RestoreAll.Title}"
+                                          Description="{DynamicResource Settings.Universal.LaunchBehavior.RestoreAll.Desc}"
+                                          Glyph="&#xE777;"
+                                          IsVisible="False">
+                <ToggleSwitch Name="RestoreWhenAllGamesExitedToggle"
+                              IsCheckedChanged="RestoreWhenAllGamesExitedToggle_OnIsCheckedChanged" />
+            </onePointControls:SettingCard>
+
+            <onePointControls:SettingCard Margin="5, 0"
+                                          Name="HardwareDecodeCard"
                                           Header="{DynamicResource Settings.Universal.HardwareDecode.Title}"
                                           Description="{DynamicResource Settings.Universal.HardwareDecode.Desc}"
                                           Glyph="&#xF012;">
@@ -72,6 +86,15 @@
                                           Glyph="&#xE7EF;">
                 <ToggleSwitch Name="CheckDeveloperModeAtStartup"
                               IsCheckedChanged="CheckDeveloperModeAtStartup_OnIsCheckedChanged" />
+            </onePointControls:SettingCard>
+
+            <onePointControls:SettingCard Margin="5, 0"
+                                          Name="AppSdkCheckCard"
+                                          Header="{DynamicResource Settings.Universal.AppSdkCheck.Title}"
+                                          Description="{DynamicResource Settings.Universal.AppSdkCheck.Desc}"
+                                          Glyph="&#xE930;">
+                <ToggleSwitch Name="CheckAppSdkAtStartup"
+                              IsCheckedChanged="CheckAppSdkAtStartup_OnIsCheckedChanged" />
             </onePointControls:SettingCard>
 
             <onePointControls:SettingCard Margin="5, 0"

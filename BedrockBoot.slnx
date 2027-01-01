@@ -4,7 +4,6 @@
     <Platform Name="x86" />
   </Configurations>
   <Folder Name="/Dependence/">
-    <Project Path="src/BedrockBoot.Netease/BedrockBoot.Netease.csproj" />
     <Project Path="src/PreLoadCpp/src/PreloadCpp.vcxproj" Id="bfdc1f1a-af77-47c7-897e-673ead85364d">
       <Platform Project="Win32" />
     </Project>
@@ -64,7 +63,6 @@
   <Folder Name="/Plugin/" />
   <Folder Name="/Test/">
     <Project Path="tests/BedrockBoot.Test/BedrockBoot.Test.csproj" />
-    <Project Path="tests/BedrockBoot.Theme.Tests/BedrockBoot.Theme.Tests.csproj" />
   </Folder>
   <Project Path="src/BedrockBoot.Dependence/BedrockBoot.Dependence.csproj" />
   <Project Path="src/BedrockBoot.GravityCone/BedrockBoot.GravityCone.csproj" />

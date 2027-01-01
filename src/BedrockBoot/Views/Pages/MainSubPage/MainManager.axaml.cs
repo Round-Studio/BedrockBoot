@@ -554,11 +554,32 @@ public partial class MainManager : BedrockBootPage
         catch (Exception ex) { ShowErrorNotice(ex.Message); }
     }
 
+    internal static DialogInfo? CreateUnsupportedIntegrationPackDialog(IntegrationPreview preview)
+    {
+        if (!OperatingSystem.IsMacOS() || preview.Info.VersionInfo.BuildType != "UWP") return null;
+        return new DialogInfo
+        {
+            Title = i18n["MainWindow.Dialog.UnsupportedSys.Title"],
+            Content = new TextBlock
+            {
+                Text = string.Format(i18n["Pack.Isolation.UnsupportedBuildType"], "UWP"),
+                TextWrapping = Avalonia.Media.TextWrapping.Wrap
+            },
+            CloseButtonText = i18n["Shared.Action.Close"]
+        };
+    }
+
     private async Task ShowPackInstallAsync(string path, IntegrationPreview preview, IntegrationInstall? retry = null)
     {
         DialogGameInstallInfoContent? dialog = null;
         try
         {
+            if (CreateUnsupportedIntegrationPackDialog(preview) is { } unsupported)
+            {
+                DialogHost.Show(unsupported);
+                return;
+            }
+
             var pack = new DialogAddGameInstanceConfigContent(preview);
             if (retry != null) pack.Restore(retry);
             dialog = new DialogGameInstallInfoContent();

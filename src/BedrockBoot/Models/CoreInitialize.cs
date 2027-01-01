@@ -78,7 +78,7 @@ public class CoreInitialize
 
     public static async Task Init()
     {
-        IsolationCoreHelper.GetRealFolderFunc = instance => IsolationCore.GetRealPath(instance);
+        InitLaunchServices();
         // 协议门放在最前：未同意前不做任何注册与初始化，
         // 同意（弹窗或初次使用向导的协议页）之后由重新进入的 Init 补跑，
         // 这样桌面小组件注册也不会被跑两遍
@@ -151,6 +151,8 @@ public class CoreInitialize
 #if WINDOWS
         // 注册文件关联
         HandleFileAssociations();
+        if (Core.Global.GlobalModel.Config.Data.IsCheckAppSdkAtStartup)
+            _ = GetSdkInstalledMode(isStartup: true);
 #endif
         Task.Run(() =>
         {
@@ -283,10 +285,17 @@ public class CoreInitialize
 #endif
     }
 
-    /// <summary>装配平台框架：账户回调接线 + PlatformCore.InstallAsync + 解码/启动开关。
+    internal static void InitLaunchServices()
+    {
+        // 主窗口和 -jump 都需要数据目录解析，不能只在完整 UI 初始化中接线。
+        IsolationCoreHelper.GetRealFolderFunc = IsolationCore.GetRealPath;
+    }
+
+    /// <summary>装配平台框架：启动服务 + 账户回调接线 + PlatformCore.InstallAsync + 解码/启动开关。
     /// -jump 快捷启动等无主窗口场景可在启动游戏前单独调用。</summary>
     public static async Task InitPlatformAsync()
     {
+        InitLaunchServices();
         try
         {
             PlatformCore.GetMsAccountConfig = () =>
@@ -525,37 +534,45 @@ public class CoreInitialize
 #endif
     }
 
-    public static async Task GetSdkInstalledMode()
+    public static async Task GetSdkInstalledMode(bool isStartup = false)
     {
 #if WINDOWS
-        if (!AppSdkChecker.GetInstalled())
+        bool installed;
+        try
         {
-            var dialogInfo = new DialogInfo
-            {
-                Title = I18nManager.Instance["CoreInit.Sdk.Missing.Title"],
-                Content = I18nManager.Instance["CoreInit.Sdk.Missing.Content"],
-                CloseButtonText = I18nManager.Instance["CoreInit.Sdk.Install"],
-                PrimaryButtonText = I18nManager.Instance["CoreInit.Sdk.Ignore"],
-                AccountButton = DialogButtons.CloseButton,
-
-                CloseAction = () =>
-                {
-                    DialogHost.Show(new()
-                    {
-                        Title = I18nManager.Instance["CoreInit.Sdk.Download"],
-                        Content = new DialogDownloadAppSdkContent()
-                    });
-                },
-            };
-            DialogHost.Show(dialogInfo);
+            installed = await Task.Run(AppSdkChecker.GetInstalled);
         }
-        else
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Windows App Runtime 1.8 check failed: {ex}");
+            if (isStartup) return;
+
+            DialogHost.Show(new()
+            {
+                Title = I18n["CoreInit.Sdk.CheckFailed.Title"],
+                Content = I18n["CoreInit.Sdk.CheckFailed.Content"],
+                CloseButtonText = I18n["Shared.Action.Confirm"]
+            });
+            return;
+        }
+
+        if (!installed)
+        {
+            if (!await AppSdkChecker.ShowNotice()) return;
+
+            DialogHost.Show(new()
+            {
+                Title = I18n["CoreInit.Sdk.Download"],
+                Content = new DialogDownloadAppSdkContent()
+            });
+        }
+        else if (!isStartup)
         {
             DialogHost.Show(new()
             {
-                Title = I18nManager.Instance["CoreInit.Sdk.Installed.Title"],
-                Content = I18nManager.Instance["CoreInit.Sdk.Installed.Content"],
-                CloseButtonText = I18nManager.Instance["Shared.Action.Confirm"]
+                Title = I18n["CoreInit.Sdk.Installed.Title"],
+                Content = I18n["CoreInit.Sdk.Installed.Content"],
+                CloseButtonText = I18n["Shared.Action.Confirm"]
             });
         }
 #endif

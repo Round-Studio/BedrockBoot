@@ -32,6 +32,7 @@ using BedrockBoot.Standard.Enum.Search;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Pack.Search;
+using BedrockBoot.Models.Pack.Game.ResourcePack.Mcpedl;
 using OnePointUI.Avalonia.Base.Entry;
 
 namespace BedrockBoot.Service;
@@ -44,6 +45,7 @@ public class CopyService
     private static readonly Dictionary<string, SearchResourceType> PrefixToType = new(StringComparer.OrdinalIgnoreCase)
     {
         ["RC"] = SearchResourceType.ResourcePack,
+        ["MP"] = SearchResourceType.Mcpedl,
         ["DM"] = SearchResourceType.DllMods,
         ["LI"] = SearchResourceType.LeviLaminaMods,
         ["PL"] = SearchResourceType.PluginPack,
@@ -225,6 +227,21 @@ public class CopyService
             if (PrefixToType.TryGetValue(line.Groups["prefix"].Value, out var type))
                 return (line.Groups["id"].Value, type);
 
+        return ParseMcpedlLink(text);
+    }
+
+    internal static (string Id, SearchResourceType Type)? ParseMcpedlLink(string? text,
+        bool allowCurseForge = false)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        foreach (var line in text.Split('\n'))
+        {
+            var input = line.Trim();
+            if (!Uri.TryCreate(input, UriKind.Absolute, out var uri) ||
+                uri.Scheme is not ("http" or "https")) continue;
+            if (McpedlUrlHelper.TryGetSlug(input, allowCurseForge, out var slug))
+                return (slug, SearchResourceType.Mcpedl);
+        }
         return null;
     }
 

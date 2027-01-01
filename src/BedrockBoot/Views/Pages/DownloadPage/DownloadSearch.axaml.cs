@@ -215,6 +215,14 @@ public partial class DownloadSearch : UserControl
 
         MainPage.Instance?.SelectTagPage("main:download");
 
+        if ((CopyService.ParseShareCode(key) ??
+             CopyService.ParseMcpedlLink(key, IsShowingDetailed &&
+                 SearchDetailed?.ChooseType == SearchResourceType.Mcpedl)) is { } code)
+        {
+            _ = CopyService.OpenSharedResourceAsync(code.Id, code.Type);
+            return;
+        }
+
         var type = DownloadSearchView != null
             ? DownloadSearchView.Classify(key)
             : SearchResourceType.ResourcePack;
@@ -236,7 +244,9 @@ public partial class DownloadSearch : UserControl
         var searchKey = KeyBox.Text;
         if (string.IsNullOrWhiteSpace(searchKey)) return;
 
-        if (CopyService.ParseShareCode(searchKey) is { } code)
+        var sharedResource = CopyService.ParseShareCode(searchKey) ??
+            CopyService.ParseMcpedlLink(searchKey, SearchDetailed?.ChooseType == SearchResourceType.Mcpedl);
+        if (sharedResource is { } code)
         {
             await CopyService.OpenSharedResourceAsync(code.Id, code.Type);
             return;

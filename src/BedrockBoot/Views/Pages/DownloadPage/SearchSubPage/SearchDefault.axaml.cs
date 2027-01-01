@@ -49,6 +49,7 @@ public partial class SearchDefault : UserControl
 {
     private int _completedTasks;
     private bool _resourceLoadSuccess;
+    private bool _mcpedlLoadSuccess;
 
     private bool _versionLoadSuccess;
     private ImageLoader _imageLoader = new ImageLoader();
@@ -61,6 +62,7 @@ public partial class SearchDefault : UserControl
         LoadSearchHistory();
         _ = FetchLatestVersions();
         _ = LoadFeaturedResourcesAsync();
+        _ = LoadMcpedlRecommendationsAsync();
         _ = PrefetchSearchFirstPageAsync();
         _ = LoadLeviLaminaModsAsync();
         _ = LoadRegionGatedCardsAsync();
@@ -117,11 +119,11 @@ public partial class SearchDefault : UserControl
     private void CheckNetworkStatus()
     {
         _completedTasks++;
-        if (_completedTasks >= 2)
+        if (_completedTasks >= 3)
             Dispatcher.UIThread.Invoke(() =>
             {
                 // 如果全部失败，显示底部的网络错误通知卡片
-                NetworkErrorNotice.IsVisible = !_versionLoadSuccess && !_resourceLoadSuccess;
+                NetworkErrorNotice.IsVisible = !_versionLoadSuccess && !_resourceLoadSuccess && !_mcpedlLoadSuccess;
             });
     }
 
@@ -166,6 +168,68 @@ public partial class SearchDefault : UserControl
         {
             CheckNetworkStatus();
         }
+    }
+
+    private async Task LoadMcpedlRecommendationsAsync()
+    {
+        try
+        {
+            var items = await SearchFactory.GetSearch(SearchResourceType.Mcpedl).GetRecommendAsync(3);
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                McpedlLoadingPanel.IsVisible = false;
+                if (items.Count == 0)
+                {
+                    McpedlRecommendationStatus.Text = i18n["Download.Mcpedl.Recommendations.Empty"];
+                    McpedlRecommendationStatus.IsVisible = true;
+                    return;
+                }
+
+                _mcpedlLoadSuccess = true;
+                var first = items[0];
+                BigMcpedlBtn.ResourceName = first.Name;
+                BigMcpedlBtn.Description = first.Description;
+                BigMcpedlBtn.Author = string.Join(", ", first.Authors);
+                BigMcpedlBtn.DownloadCount = first.DownloadCount.ToString();
+                BigMcpedlBtn.IconUrl = first.IconUri;
+                BigMcpedlBtn.UpdateDate = first.DateUpdated == default
+                    ? string.Empty : DateHelper.GetRelativeTime(first.DateUpdated);
+                BigMcpedlBtn.Labels = first.Labels;
+                BigMcpedlBtn.Click += (_, _) => first.OnClick?.Invoke(first.JsonData);
+                if (items.Count > 1) UpdateMcpedlSmallButton(SmallMcpedlBtn1, items[1]);
+                if (items.Count > 2) UpdateMcpedlSmallButton(SmallMcpedlBtn2, items[2]);
+                McpedlRecommendationGrid.IsVisible = true;
+            });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[MCPEDL] Loading recommendations failed: {ex}");
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                McpedlLoadingPanel.IsVisible = false;
+                McpedlRecommendationStatus.Text =
+                    $"{i18n["Download.Mcpedl.Error.Title"]} — {i18n["Download.Mcpedl.Error.Message"]}";
+                McpedlRecommendationStatus.IsVisible = true;
+            });
+        }
+        finally
+        {
+            CheckNetworkStatus();
+        }
+    }
+
+    private static void UpdateMcpedlSmallButton(SmallResourceButton button, SearchResultItemInfo item)
+    {
+        button.ResourceName = item.Name;
+        button.Author = string.Join(", ", item.Authors);
+        button.IconUrl = item.IconUri;
+        button.IsVisible = true;
+        button.Click += (_, _) => item.OnClick?.Invoke(item.JsonData);
+    }
+
+    private void SearchMcpedl_OnClick(object? sender, RoutedEventArgs e)
+    {
+        NavigateSearch(SearchResourceType.Mcpedl);
     }
 
     // --- 游戏版本加载 ---

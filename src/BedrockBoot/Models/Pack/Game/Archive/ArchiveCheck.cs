@@ -130,7 +130,7 @@ public class ArchiveCheck
 
     public void ImportWorldPack(string pack, string user = "Shared") => TryImportWorldPack(pack);
 
-    internal bool TryImportWorldPack(string pack)
+    internal bool TryImportWorldPack(string pack, string? extractionRoot = null)
     {
         if (!pack.EndsWith(".mcworld", StringComparison.OrdinalIgnoreCase)) throw new FileNotFoundException(pack);
 
@@ -145,7 +145,7 @@ public class ArchiveCheck
 
             if (!Directory.Exists(path.Value)) Directory.CreateDirectory(path.Value);
 
-            var worldPath = Path.Combine(PathsList.TempPath,
+            var worldPath = Path.Combine(extractionRoot ?? PathsList.TempPath,
                 $"world_{Guid.NewGuid().ToString().Replace("-", "").Substring(0, 12)}");
             ZipHelper.ExtractZipFile(pack, worldPath);
 

@@ -1587,4 +1587,47 @@
     <x:String x:Key="Overlay.Actions.TrimMemory.Done">未使用メモリの解放をシステムに要求しました</x:String>
     <x:String x:Key="Overlay.Actions.KillGame">ゲームを強制終了</x:String>
     <x:String x:Key="Overlay.Actions.KillGame.Confirm">もう一度クリックしてプロセスを終了</x:String>
+
+    <x:String x:Key="Download.Mcpedl.Source">MCPEDL</x:String>
+    <x:String x:Key="Download.Mcpedl.Filter.Category">カテゴリ</x:String>
+    <x:String x:Key="Download.Mcpedl.Filter.Sort">並び替え</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.All">すべてのリソース</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Addons">アドオン</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Maps">マップ</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Textures">テクスチャパック</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Skins">スキン</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Scripts">スクリプト</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Relevance">関連度順</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Weekly">今週の人気順</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Monthly">今月の人気順</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.AllTime">全期間の人気順</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Updated">更新日時が新しい順</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Created">公開日時が新しい順</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.KeywordHint">キーワード検索では関連度順に表示されます。別の並び順を選ぶには、キーワードを消去してください。</x:String>
+    <x:String x:Key="Download.Mcpedl.Recommendations.Title">MCPEDL の人気リソース</x:String>
+    <x:String x:Key="Download.Mcpedl.Action.Browse">MCPEDL を閲覧</x:String>
+    <x:String x:Key="Download.Mcpedl.Empty.Title">MCPEDL のリソースが見つかりません</x:String>
+    <x:String x:Key="Download.Mcpedl.Empty.Message">別のキーワードやカテゴリをお試しください。</x:String>
+    <x:String x:Key="Download.Mcpedl.Error.Title">MCPEDL を読み込めません</x:String>
+    <x:String x:Key="Download.Mcpedl.Error.Message">しばらくしてからもう一度お試しください。</x:String>
+    <x:String x:Key="Download.Mcpedl.Error.Details">MCPEDL のリソースの詳細を読み込めませんでした。もう一度お試しください。</x:String>
+    <x:String x:Key="Download.Mcpedl.Recommendations.Empty">MCPEDL のおすすめリソースはありません。</x:String>
+
+    <x:String x:Key="Download.Mcpedl.OpenBrowser">ブラウザーで開く</x:String>
+    <x:String x:Key="Download.Mcpedl.Install">インストール</x:String>
+    <x:String x:Key="Download.Mcpedl.InstallTo">MCPEDL リソースのインストール先</x:String>
+    <x:String x:Key="Download.Mcpedl.SaveAs">MCPEDL リソースを保存</x:String>
+    <x:String x:Key="Download.Mcpedl.FileType">Minecraft 統合版リソース</x:String>
+    <x:String x:Key="Download.Mcpedl.Installation">インストール手順</x:String>
+    <x:String x:Key="Download.Mcpedl.Unavailable">この MCPEDL リソースは現在利用できません。しばらくしてからもう一度お試しください。</x:String>
+    <x:String x:Key="Download.Mcpedl.OpenFailed">このリンクをブラウザーで開けませんでした。</x:String>
+    <x:String x:Key="Download.Mcpedl.Description.Empty">リソースの説明はありません。</x:String>
+    <x:String x:Key="Download.Mcpedl.Description.Error">MCPEDL リソースの説明を読み込めませんでした。しばらくしてからもう一度お試しください。</x:String>
+    <x:String x:Key="Download.Mcpedl.Files.Empty">ダウンロード可能なファイルはありません。</x:String>
+    <x:String x:Key="Download.Mcpedl.Files.Error">MCPEDL のダウンロード一覧を読み込めませんでした。しばらくしてからもう一度お試しください。</x:String>
+    <x:String x:Key="Download.Mcpedl.ProjectVersions">プロジェクトの対応バージョン（ファイル単位ではありません）：{0}</x:String>
+    <x:String x:Key="Download.Mcpedl.SaveChanged">ダウンロード中に保存先のファイルが変更されました。別の場所に保存してください。</x:String>
+    <x:String x:Key="Task.Mcpedl.Title">MCPEDL: {0}</x:String>
+    <x:String x:Key="Task.Mcpedl.Importing">リソースをインポート中…</x:String>
+    <x:String x:Key="Task.Mcpedl.InvalidArchive">ダウンロードしたファイルは、安全で有効な ZIP リソースパッケージではありません。</x:String>
 </ResourceDictionary>

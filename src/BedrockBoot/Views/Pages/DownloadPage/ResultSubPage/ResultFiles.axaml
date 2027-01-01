@@ -8,6 +8,8 @@
              x:Class="BedrockBoot.Views.Pages.DownloadPage.ResultSubPage.ResultFiles">
     <StackPanel Name="RootPanel"
                 Spacing="8">
+        <TextBlock Name="StatusText" IsVisible="False" TextWrapping="Wrap" />
+        <TextBlock Name="ProjectVersionsText" IsVisible="False" TextWrapping="Wrap" />
         <WrapPanel Name="PillsPanel"
                    IsVisible="False" />
         <StackPanel Name="FilesList"

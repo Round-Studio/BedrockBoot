@@ -2801,4 +2801,47 @@
     <x:String x:Key="Settings.Color.Preview.Dialog.Title">Preview button</x:String>
     <x:String x:Key="Settings.Color.Preview.Dialog.Message">This button is only here to preview its appearance.</x:String>
     <x:String x:Key="Settings.Color.Adaptive">Give accent colors suitable contrast</x:String>
+
+    <x:String x:Key="Download.Mcpedl.Source">MCPEDL</x:String>
+    <x:String x:Key="Download.Mcpedl.Filter.Category">Category</x:String>
+    <x:String x:Key="Download.Mcpedl.Filter.Sort">Sort by</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.All">All resources</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Addons">Add-ons</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Maps">Maps</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Textures">Texture packs</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Skins">Skins</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Scripts">Scripts</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Relevance">Relevance</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Weekly">Popular this week</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Monthly">Popular this month</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.AllTime">Popular all time</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Updated">Recently updated</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Created">Recently published</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.KeywordHint">Keyword searches use relevance. Clear the keyword to choose a different sort order.</x:String>
+    <x:String x:Key="Download.Mcpedl.Recommendations.Title">Popular on MCPEDL</x:String>
+    <x:String x:Key="Download.Mcpedl.Action.Browse">Browse MCPEDL</x:String>
+    <x:String x:Key="Download.Mcpedl.Empty.Title">No MCPEDL resources found</x:String>
+    <x:String x:Key="Download.Mcpedl.Empty.Message">Try another keyword or category.</x:String>
+    <x:String x:Key="Download.Mcpedl.Error.Title">MCPEDL could not be loaded</x:String>
+    <x:String x:Key="Download.Mcpedl.Error.Message">Please try again later.</x:String>
+    <x:String x:Key="Download.Mcpedl.Error.Details">Could not load the MCPEDL resource details. Please try again.</x:String>
+    <x:String x:Key="Download.Mcpedl.Recommendations.Empty">No MCPEDL recommendations available.</x:String>
+
+    <x:String x:Key="Download.Mcpedl.OpenBrowser">Open in browser</x:String>
+    <x:String x:Key="Download.Mcpedl.Install">Install</x:String>
+    <x:String x:Key="Download.Mcpedl.InstallTo">Install MCPEDL resource to</x:String>
+    <x:String x:Key="Download.Mcpedl.SaveAs">Save MCPEDL resource</x:String>
+    <x:String x:Key="Download.Mcpedl.FileType">Minecraft Bedrock resource</x:String>
+    <x:String x:Key="Download.Mcpedl.Installation">Installation</x:String>
+    <x:String x:Key="Download.Mcpedl.Unavailable">This MCPEDL resource is unavailable. Please try again later.</x:String>
+    <x:String x:Key="Download.Mcpedl.OpenFailed">Could not open this link in your browser.</x:String>
+    <x:String x:Key="Download.Mcpedl.Description.Empty">No description is available.</x:String>
+    <x:String x:Key="Download.Mcpedl.Description.Error">Could not load the MCPEDL description. Please try again later.</x:String>
+    <x:String x:Key="Download.Mcpedl.Files.Empty">No downloads are available.</x:String>
+    <x:String x:Key="Download.Mcpedl.Files.Error">Could not load MCPEDL downloads. Please try again later.</x:String>
+    <x:String x:Key="Download.Mcpedl.ProjectVersions">Project compatibility (not per-file): {0}</x:String>
+    <x:String x:Key="Download.Mcpedl.SaveChanged">The destination file changed during download. Save to another location.</x:String>
+    <x:String x:Key="Task.Mcpedl.Title">MCPEDL: {0}</x:String>
+    <x:String x:Key="Task.Mcpedl.Importing">Importing resource…</x:String>
+    <x:String x:Key="Task.Mcpedl.InvalidArchive">The download is not a safe, valid ZIP resource package.</x:String>
 </ResourceDictionary>

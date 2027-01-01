@@ -46,6 +46,7 @@ public class MultiThreadDownloader : IDisposable
     private readonly HttpClient _httpClient;
     private readonly int _maxConcurrency;
     private Dictionary<string, string>? _additionalHeaders;
+    private readonly Func<Uri, bool>? _requestUriValidator;
 
     /// <summary>
     ///     初始化
@@ -53,8 +54,11 @@ public class MultiThreadDownloader : IDisposable
     /// <param name="maxConcurrency">最大连接数（自适应爬升的上限，实际并发从 2 条起步按需翻倍）</param>
     /// <param name="bufferSize">每次读写操作的缓冲区大小</param>
     /// <param name="defaultTimeoutSeconds">默认的单个 HTTP 请求超时时间（秒）默认为 20 秒</param>
-    public MultiThreadDownloader(int maxConcurrency = 4, int bufferSize = 81920, int defaultTimeoutSeconds = 20)
+    /// <param name="requestUriValidator">可选的请求地址校验；启用时会在每次请求及重定向前检查地址</param>
+    public MultiThreadDownloader(int maxConcurrency = 4, int bufferSize = 81920, int defaultTimeoutSeconds = 20,
+        Func<Uri, bool>? requestUriValidator = null)
     {
+        _requestUriValidator = requestUriValidator;
         _maxConcurrency = Math.Clamp(maxConcurrency, 1, 32);
         _bufferSize = Math.Clamp(bufferSize, 16 * 1024, 1024 * 1024);
 
@@ -64,11 +68,11 @@ public class MultiThreadDownloader : IDisposable
             PooledConnectionIdleTimeout = TimeSpan.FromMinutes(1),
             MaxConnectionsPerServer = _maxConcurrency * 2,
             AutomaticDecompression = DecompressionMethods.All,
-            AllowAutoRedirect = true,
+            AllowAutoRedirect = _requestUriValidator == null,
             MaxAutomaticRedirections = 5
         };
 
-        _httpClient = new HttpClient(LauncherHttp.Apply(_handler));
+        _httpClient = new HttpClient(CreateHandler(_handler));
         _defaultTimeout = TimeSpan.FromSeconds(defaultTimeoutSeconds);
         // 所有请求都使用 ResponseHeadersRead。响应体单独按每次读取的空闲时间限制。
         _httpClient.Timeout = _defaultTimeout;
@@ -95,6 +99,9 @@ public class MultiThreadDownloader : IDisposable
     /// </summary>
     public bool? UseStaticChunkDownloading { get; set; }
 
+    /// <summary>对声明支持 Range 但实际拒绝分段请求的节点，可为单个任务关闭分片和断点续传。</summary>
+    public bool EnableRangeDownloading { get; set; } = true;
+
     private bool ShouldUseStaticChunking()
     {
         if (UseStaticChunkDownloading.HasValue) return UseStaticChunkDownloading.Value;
@@ -117,7 +124,7 @@ public class MultiThreadDownloader : IDisposable
         {
             budget.Token.ThrowIfCancellationRequested();
             using var request = new HttpRequestMessage(attempt == 0 ? HttpMethod.Head : HttpMethod.Get, uri);
-            if (attempt == 1) request.Headers.Range = new RangeHeaderValue(0, 1);
+            if (attempt == 1 && EnableRangeDownloading) request.Headers.Range = new RangeHeaderValue(0, 1);
 
             try
             {
@@ -158,7 +165,7 @@ public class MultiThreadDownloader : IDisposable
         const int sampleSize = 1024 * 1024;
         var uri = new Uri(url);
         var (size, supportsRange) = await GetFileInfoAsync(uri, token).ConfigureAwait(false);
-        var useRange = supportsRange && size > AdaptiveDownloadOptions.SmallFileBypassBytes;
+        var useRange = EnableRangeDownloading && supportsRange && size > AdaptiveDownloadOptions.SmallFileBypassBytes;
         using var partClient = useRange ? CreatePartHttpClient() : null;
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         if (useRange) request.Headers.Range = new RangeHeaderValue(0, sampleSize - 1);
@@ -233,6 +240,7 @@ public class MultiThreadDownloader : IDisposable
         try
         {
             var (fileSize, supportsRange) = await GetFileInfoAsync(uri, cancellationToken);
+            supportsRange &= EnableRangeDownloading;
 
             var directory = Path.GetDirectoryName(filePath);
             if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory)) Directory.CreateDirectory(directory);
@@ -347,7 +355,7 @@ public class MultiThreadDownloader : IDisposable
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
             // HEAD 未声明 Accept-Ranges 的节点也可能支持续传。只凭长度无法确定是同一份文件。
-            var resume = received > 0 && received < expected && validator != null;
+            var resume = EnableRangeDownloading && received > 0 && received < expected && validator != null;
             if (resume)
             {
                 request.Headers.Range = new RangeHeaderValue(received, null);
@@ -421,11 +429,11 @@ public class MultiThreadDownloader : IDisposable
             PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
             MaxConnectionsPerServer = 1,
             AutomaticDecompression = DecompressionMethods.All,
-            AllowAutoRedirect = true,
+            AllowAutoRedirect = _requestUriValidator == null,
             MaxAutomaticRedirections = 5
         };
 
-        var client = new HttpClient(LauncherHttp.Apply(handler))
+        var client = new HttpClient(CreateHandler(handler))
         {
             Timeout = _defaultTimeout
         };
@@ -438,6 +446,14 @@ public class MultiThreadDownloader : IDisposable
                 client.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);
 
         return client;
+    }
+
+    private HttpMessageHandler CreateHandler(SocketsHttpHandler handler)
+    {
+        var transport = LauncherHttp.Apply(handler);
+        return _requestUriValidator == null
+            ? transport
+            : new ValidatedDownloadHandler(transport, _requestUriValidator);
     }
 
     /// <summary>删除文件并忽略错误（用于清理损坏/临时产物）。</summary>

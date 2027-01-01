@@ -6,6 +6,7 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="BedrockBoot.Views.Pages.DownloadPage.ResultSubPage.ResultDescription">
     <StackPanel Spacing="10">
+        <TextBlock Name="StatusText" IsVisible="False" TextWrapping="Wrap" />
         <items:BorderCard
             IsVisible="False"
             Name="PreviewCard"

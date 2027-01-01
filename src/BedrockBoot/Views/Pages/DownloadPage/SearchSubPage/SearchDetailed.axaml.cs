@@ -65,6 +65,9 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
         private List<CurseForgeResponse.Category> _curseForgeCategories = new();
         private bool _isUpdatingCurseForgeFilters = true;
         private bool _isRebuildingTypeItems;
+        private bool _isUpdatingSearchType;
+        private bool _isUpdatingMcpedlFilters = true;
+        private int _mcpedlBrowseSortIndex = 1;
         private static readonly Dictionary<int, string> CurseForgeClassNames = new()
         {
             [4984] = "Download.CurseForge.ResourceType.Addons",
@@ -82,6 +85,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
         {
             SearchResourceType.Minecraft,
             SearchResourceType.ResourcePack,
+            SearchResourceType.Mcpedl,
             SearchResourceType.PluginPack,
             SearchResourceType.LeviLaminaMods,
             SearchResourceType.DllMods
@@ -99,6 +103,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
             InitializeComponent();
             UpdateCurseForgeCategoryOptions();
             _isUpdatingCurseForgeFilters = false;
+            _isUpdatingMcpedlFilters = false;
             DownloadSearch.SearchDetailed = this;
             RestoreLastSearchType();
             SetupPaginationActions();
@@ -117,8 +122,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
         {
             if (ResourceTypeBox == null || _lastSearchType == SearchResourceType.Unknow) return;
 
-            var index = TypeToIndex(_lastSearchType);
-            if (index >= 0) ResourceTypeBox.SelectedIndex = index;
+            SaveSearchType(_lastSearchType);
         }
 
         /// <summary>
@@ -169,6 +173,10 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
                     item.Bind(ContentProperty,
                         Application.Current!.Resources.GetResourceObservable("Download.Tab.Assets"));
                     break;
+                case SearchResourceType.Mcpedl:
+                    item.Bind(ContentProperty,
+                        Application.Current!.Resources.GetResourceObservable("Download.Mcpedl.Source"));
+                    break;
                 case SearchResourceType.PluginPack:
                     item.Bind(ContentProperty,
                         Application.Current!.Resources.GetResourceObservable("Download.Search.ResourceType.Plugin"));
@@ -205,6 +213,14 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
 
         public void OnSearch(SearchInfo info, bool saveHistory = true)
         {
+            // Never mutate an in-flight search when a filter or the keyword changes.
+            info = new SearchInfo
+            {
+                Key = info.Key ?? string.Empty,
+                Type = info.Type == SearchResourceType.Unknow ? ChooseType : info.Type
+            };
+            if (info.Type == SearchResourceType.Mcpedl)
+                UpdateMcpedlSortState(info.Key);
             DownloadSearch.RememberSearch(this, info);
             SaveSearchType(info.Type);
             if (saveHistory)
@@ -229,7 +245,11 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
                 _lastSearchType = type;
                 var index = TypeToIndex(type);
                 if (ResourceTypeBox != null && index >= 0 && ResourceTypeBox.SelectedIndex != index)
-                    ResourceTypeBox.SelectedIndex = index;
+                {
+                    _isUpdatingSearchType = true;
+                    try { ResourceTypeBox.SelectedIndex = index; }
+                    finally { _isUpdatingSearchType = false; }
+                }
             }
         }
 
@@ -238,7 +258,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
             if (string.IsNullOrEmpty(info.Key)) return;
 
             var searchHis = new ConfigEntity<List<SearchInfo>>(PathsList.HistoryPath);
-            searchHis.Data.RemoveAll(x => x.Key == info.Key);
+            searchHis.Data.RemoveAll(x => x.Type == info.Type && x.Key == info.Key);
             searchHis.Data.Add(info);
             searchHis.Save();
         }
@@ -268,6 +288,8 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
             LoadingRing.IsVisible = true;
             ResultPage.IsVisible = false;
             NoneBox.IsVisible = false;
+            McpedlEmptyBox.IsVisible = false;
+            McpedlErrorBox.IsVisible = false;
 
             Task.Run(() => PerformSearchAsync(info));
         }
@@ -286,6 +308,13 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
                     selectedClass?.Id,
                     selectedCategory?.Id));
             }
+            else if (_currentSearch.SearchType == SearchResourceType.Mcpedl)
+            {
+                var categoryTag = (McpedlCategoryBox.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+                int? typeId = int.TryParse(categoryTag, out var id) ? id : null;
+                var sort = (McpedlSortBox.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+                _currentSearch.SetExtraParameter(new McpedlSearch.McpedlSearchFilter(typeId, sort));
+            }
         }
 
         private void PrepareSearchUI(SearchInfo info)
@@ -294,6 +323,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
 
             MinecraftTypePanel.IsVisible = info.Type == SearchResourceType.Minecraft;
             CurseForgeResTypePanel.IsVisible = info.Type == SearchResourceType.ResourcePack;
+            McpedlFilterPanel.IsVisible = info.Type == SearchResourceType.Mcpedl;
 
             if (info.Type != SearchResourceType.Unknow)
             {
@@ -376,7 +406,7 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
             {
                 LoadingRing.IsVisible = false;
                 ResultPage.IsVisible = result.Items.Count > 0;
-                NoneBox.IsVisible = result.Items.Count == 0;
+                ShowEmptyState(result.Items.Count == 0);
                 return;
             }
 
@@ -393,8 +423,16 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
             {
                 _totalPages = 0;
                 ResultPage.IsVisible = false;
-                NoneBox.IsVisible = true;
+                ShowEmptyState(true);
             }
+        }
+
+        private void ShowEmptyState(bool isEmpty)
+        {
+            var isMcpedl = _currentSearch.SearchType == SearchResourceType.Mcpedl;
+            NoneBox.IsVisible = isEmpty && !isMcpedl;
+            McpedlEmptyBox.IsVisible = isEmpty && isMcpedl;
+            McpedlErrorBox.IsVisible = false;
         }
 
         /// <summary>
@@ -442,8 +480,12 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
         {
             LoadingRing.IsVisible = false;
             _totalPages = 0;
-            NoneBox.IsVisible = true;
+            var isMcpedl = _currentSearch.SearchType == SearchResourceType.Mcpedl;
+            NoneBox.IsVisible = !isMcpedl;
+            McpedlEmptyBox.IsVisible = false;
+            McpedlErrorBox.IsVisible = isMcpedl;
             ResultPage.IsVisible = false;
+            _displayedResult = null;
             Console.WriteLine($@"搜索失败: {ex}");
         }
 
@@ -521,31 +563,70 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
         {
             if (!IsEdit) return;
 
-            SearchInfo.Key = DownloadSearch.DownloadSearchView.SearchKey;
-            SearchInfo.Type = IndexToType(ResourceTypeBox.SelectedIndex);
-            _lastSearchType = SearchInfo.Type;
-
-            OnSearch(SearchInfo);
+            OnSearch(new SearchInfo
+            {
+                Key = DownloadSearch.DownloadSearchView?.SearchKey ?? string.Empty,
+                Type = ChooseType
+            });
         }
 
         private void ResourceTypeBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            if (!IsEdit || _isRebuildingTypeItems) return;
+            if (!IsEdit || _isRebuildingTypeItems || _isUpdatingSearchType) return;
 
-            SearchInfo.Key = DownloadSearch.DownloadSearchView.SearchKey;
-            SearchInfo.Type = IndexToType(ResourceTypeBox.SelectedIndex);
-            _lastSearchType = SearchInfo.Type;
-
-            MinecraftTypePanel.IsVisible = SearchInfo.Type == SearchResourceType.Minecraft;
-            CurseForgeResTypePanel.IsVisible = SearchInfo.Type == SearchResourceType.ResourcePack;
-
-            if (SearchInfo.Type != SearchResourceType.ResourcePack)
+            var info = new SearchInfo
             {
-                CurseForgeClassBox.SelectedIndex = 0;
-                CurseForgeCategoryBox.SelectedIndex = 0;
+                Key = DownloadSearch.DownloadSearchView?.SearchKey ?? string.Empty,
+                Type = ChooseType
+            };
+            _lastSearchType = info.Type;
+
+            MinecraftTypePanel.IsVisible = info.Type == SearchResourceType.Minecraft;
+            CurseForgeResTypePanel.IsVisible = info.Type == SearchResourceType.ResourcePack;
+            McpedlFilterPanel.IsVisible = info.Type == SearchResourceType.Mcpedl;
+
+            if (info.Type != SearchResourceType.ResourcePack)
+            {
+                _isUpdatingCurseForgeFilters = true;
+                try
+                {
+                    CurseForgeClassBox.SelectedIndex = 0;
+                    CurseForgeCategoryBox.SelectedIndex = 0;
+                }
+                finally { _isUpdatingCurseForgeFilters = false; }
             }
 
-            OnSearch(SearchInfo);
+            OnSearch(info);
+        }
+
+        private void UpdateMcpedlSortState(string keyword)
+        {
+            var hasKeyword = !string.IsNullOrWhiteSpace(keyword);
+            _isUpdatingMcpedlFilters = true;
+            try
+            {
+                if (hasKeyword && McpedlSortBox.IsEnabled)
+                    _mcpedlBrowseSortIndex = Math.Max(0, McpedlSortBox.SelectedIndex);
+                McpedlSortBox.SelectedIndex = hasKeyword ? 0 : _mcpedlBrowseSortIndex;
+                McpedlSortBox.IsEnabled = !hasKeyword;
+                McpedlSortHint.IsVisible = hasKeyword;
+            }
+            finally { _isUpdatingMcpedlFilters = false; }
+        }
+
+        private void McpedlFilter_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (_isUpdatingMcpedlFilters || ChooseType != SearchResourceType.Mcpedl) return;
+            if (ReferenceEquals(sender, McpedlSortBox) && McpedlSortBox.IsEnabled)
+                _mcpedlBrowseSortIndex = Math.Max(0, McpedlSortBox.SelectedIndex);
+
+            // Filters may change during a request: OnSearch queues only the latest search,
+            // then captures the latest controls when starting its first page.
+            OnSearch(new SearchInfo
+            {
+                Key = DownloadSearch.DownloadSearchView?.SearchKey ?? SearchInfo?.Key ?? string.Empty,
+                Type = SearchResourceType.Mcpedl
+            });
         }
 
         private async Task LoadCurseForgeCategoriesAsync()
@@ -616,9 +697,11 @@ namespace BedrockBoot.Views.Pages.DownloadPage.SearchSubPage
             if (!IsEdit || ResourceTypeBox.SelectedIndex != TypeToIndex(SearchResourceType.ResourcePack))
                 return;
 
-            SearchInfo.Key = DownloadSearch.DownloadSearchView.SearchKey;
-            SearchInfo.Type = SearchResourceType.ResourcePack;
-            OnSearch(SearchInfo);
+            OnSearch(new SearchInfo
+            {
+                Key = DownloadSearch.DownloadSearchView?.SearchKey ?? string.Empty,
+                Type = SearchResourceType.ResourcePack
+            });
         }
 
         private void CurseForgeClassBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)

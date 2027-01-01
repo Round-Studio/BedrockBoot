@@ -82,6 +82,7 @@ public partial class ResultRoot : UserControl
         _downloadService = SearchResultItemInfo.ResourceType switch
         {
             SearchResourceType.ResourcePack => new CurseForgeDownloadResult(SearchResultItemInfo),
+            SearchResourceType.Mcpedl => new McpedlDownloadResult(SearchResultItemInfo),
             SearchResourceType.PluginPack => new PluginDownloadResult(SearchResultItemInfo),
             SearchResourceType.LeviLaminaMods => new LeviLaminaDownloadResult(SearchResultItemInfo),
             SearchResourceType.DllMods => new DllModDownloadResult(SearchResultItemInfo)
@@ -152,14 +153,20 @@ public partial class ResultRoot : UserControl
         });
 
         // 详情页主图标显示 90x90，按 180 宽解码（兼容 2x）
-        var icon = await imageLoader.LoadImageBrushAsync(SearchResultItemInfo.IconUri, true, 180);
-
-        if (icon != null)
+        try
         {
-            IconBox.Source = icon;
-            ResourceIcon.Source = icon;
-            ResourceIconIcon.IsVisible = false;
-            IconFont.IsVisible = false;
+            var icon = await imageLoader.LoadImageBrushAsync(SearchResultItemInfo.IconUri, true, 180);
+            if (icon != null)
+            {
+                IconBox.Source = icon;
+                ResourceIcon.Source = icon;
+                ResourceIconIcon.IsVisible = false;
+                IconFont.IsVisible = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load resource icon: {ex.Message}");
         }
     }
 

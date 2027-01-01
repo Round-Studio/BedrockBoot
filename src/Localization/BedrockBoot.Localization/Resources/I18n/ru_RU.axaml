@@ -1612,4 +1612,47 @@
     <x:String x:Key="Overlay.Actions.TrimMemory.Done">Отправлен запрос на освобождение неиспользуемой памяти</x:String>
     <x:String x:Key="Overlay.Actions.KillGame">Принудительно закрыть игру</x:String>
     <x:String x:Key="Overlay.Actions.KillGame.Confirm">Нажмите ещё раз для завершения процесса</x:String>
+
+    <x:String x:Key="Download.Mcpedl.Source">MCPEDL</x:String>
+    <x:String x:Key="Download.Mcpedl.Filter.Category">Категория</x:String>
+    <x:String x:Key="Download.Mcpedl.Filter.Sort">Сортировка</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.All">Все ресурсы</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Addons">Дополнения</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Maps">Карты</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Textures">Пакеты текстур</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Skins">Скины</x:String>
+    <x:String x:Key="Download.Mcpedl.Category.Scripts">Скрипты</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Relevance">По релевантности</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Weekly">Популярные за неделю</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Monthly">Популярные за месяц</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.AllTime">Популярные за всё время</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Updated">Недавно обновлённые</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.Created">Недавно опубликованные</x:String>
+    <x:String x:Key="Download.Mcpedl.Sort.KeywordHint">Результаты поиска по ключевым словам сортируются по релевантности. Очистите поисковый запрос, чтобы выбрать другой порядок сортировки.</x:String>
+    <x:String x:Key="Download.Mcpedl.Recommendations.Title">Популярное на MCPEDL</x:String>
+    <x:String x:Key="Download.Mcpedl.Action.Browse">Обзор MCPEDL</x:String>
+    <x:String x:Key="Download.Mcpedl.Empty.Title">Ресурсы MCPEDL не найдены</x:String>
+    <x:String x:Key="Download.Mcpedl.Empty.Message">Попробуйте другое ключевое слово или категорию.</x:String>
+    <x:String x:Key="Download.Mcpedl.Error.Title">Не удалось загрузить MCPEDL</x:String>
+    <x:String x:Key="Download.Mcpedl.Error.Message">Повторите попытку позже.</x:String>
+    <x:String x:Key="Download.Mcpedl.Error.Details">Не удалось загрузить сведения о ресурсе MCPEDL. Повторите попытку.</x:String>
+    <x:String x:Key="Download.Mcpedl.Recommendations.Empty">Нет рекомендаций MCPEDL.</x:String>
+
+    <x:String x:Key="Download.Mcpedl.OpenBrowser">Открыть в браузере</x:String>
+    <x:String x:Key="Download.Mcpedl.Install">Установить</x:String>
+    <x:String x:Key="Download.Mcpedl.InstallTo">Выберите, куда установить ресурс MCPEDL</x:String>
+    <x:String x:Key="Download.Mcpedl.SaveAs">Сохранить ресурс MCPEDL</x:String>
+    <x:String x:Key="Download.Mcpedl.FileType">Ресурс Minecraft Bedrock</x:String>
+    <x:String x:Key="Download.Mcpedl.Installation">Инструкция по установке</x:String>
+    <x:String x:Key="Download.Mcpedl.Unavailable">Этот ресурс MCPEDL временно недоступен. Повторите попытку позже.</x:String>
+    <x:String x:Key="Download.Mcpedl.OpenFailed">Не удалось открыть эту ссылку в браузере.</x:String>
+    <x:String x:Key="Download.Mcpedl.Description.Empty">Описание отсутствует.</x:String>
+    <x:String x:Key="Download.Mcpedl.Description.Error">Не удалось загрузить описание MCPEDL. Повторите попытку позже.</x:String>
+    <x:String x:Key="Download.Mcpedl.Files.Empty">Нет доступных файлов для скачивания.</x:String>
+    <x:String x:Key="Download.Mcpedl.Files.Error">Не удалось загрузить список файлов MCPEDL. Повторите попытку позже.</x:String>
+    <x:String x:Key="Download.Mcpedl.ProjectVersions">Совместимость проекта (не отдельных файлов): {0}</x:String>
+    <x:String x:Key="Download.Mcpedl.SaveChanged">Файл назначения изменился во время скачивания. Сохраните в другом месте.</x:String>
+    <x:String x:Key="Task.Mcpedl.Title">MCPEDL: {0}</x:String>
+    <x:String x:Key="Task.Mcpedl.Importing">Импорт ресурса…</x:String>
+    <x:String x:Key="Task.Mcpedl.InvalidArchive">Загруженный файл не является безопасным и корректным ZIP-пакетом ресурсов.</x:String>
 </ResourceDictionary>

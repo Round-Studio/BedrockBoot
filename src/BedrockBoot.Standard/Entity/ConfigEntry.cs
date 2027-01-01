@@ -90,6 +90,9 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("isCheckDeveloperModeAtStartup")]
         public bool IsCheckDeveloperModeAtStartup { get; set; } = true;
 
+        [JsonPropertyName("isCheckAppSdkAtStartup")]
+        public bool IsCheckAppSdkAtStartup { get; set; } = true;
+
         [JsonPropertyName("isCheckUwpDependenceAtLaunch")]
         public bool IsCheckUwpDependenceAtLaunch { get; set; } = true;
 
@@ -159,6 +162,9 @@ namespace BedrockBoot.Standard.Entity
 
         [JsonPropertyName("launchBehavior")]
         public LaunchBehaviorEnum LaunchBehavior { get; set; } = LaunchBehaviorEnum.Normal;
+
+        [JsonPropertyName("restoreWhenAllGamesExited")]
+        public bool RestoreWhenAllGamesExited { get; set; } = true;
 
         [JsonPropertyName("mediaVolume")] public double MediaVolume { get; set; } = 0.2;
         [JsonPropertyName("pubOptionsConfig")] public PublicOptionsConfig? PublicOptionsConfig { get; set; } = null;

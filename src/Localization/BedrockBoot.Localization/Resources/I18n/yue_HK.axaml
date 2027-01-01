@@ -997,6 +997,13 @@
     <x:String x:Key="Settings.Universal.LaunchBehavior.None">無</x:String>
     <x:String x:Key="Settings.Universal.LaunchBehavior.Minimize">啟動後將啟動器最小化</x:String>
     <x:String x:Key="Settings.Universal.LaunchBehavior.Exit">啟動後結束啟動器</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.MinimizeAndRestore">啟動後最小化，熄咗遊戲後恢復</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.HideAndRestore">啟動後隱藏去工作列托盤，熄咗後恢復</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.Hide">啟動後隱藏去工作列托盤（唔自動恢復）</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.RestoreAll.Title">淨係喺所有遊戲熄哂之後恢復</x:String>
+    <x:String x:Key="Settings.Universal.LaunchBehavior.RestoreAll.Desc">同時開咗幾個遊戲實例嘅時候，等最後一個遊戲熄咗先恢復視窗；關閉就任意一個熄咗就恢復</x:String>
+    <x:String x:Key="Tray.Action.Show">顯示啟動器</x:String>
+    <x:String x:Key="Tray.Action.Exit">結束啟動器</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Title">硬件解碼</x:String>
     <x:String x:Key="Settings.Universal.HardwareDecode.Desc">設定安裝遊戲 (GDK) 嗰陣係咪啟用硬件解碼，開咗之後可以提升安裝速度，部分型號嘅 CPU 唔支援呢個功能</x:String>
     <x:String x:Key="Settings.Universal.BetaUI.Title">Beta 測試項</x:String>

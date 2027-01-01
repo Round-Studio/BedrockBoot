@@ -351,8 +351,11 @@ if [[ "$MAKE_DMG" -eq 1 ]]; then
   xcrun SetFile -a C "$MOUNT_DIR"
   chflags hidden "$MOUNT_DIR/.background"
   # Finder writes its native layout metadata; fail rather than ship an unstyled installer.
-  if ! osascript "$ROOT_DIR/tools/layout-macos-dmg.applescript" "$MOUNT_DIR" "$APP_NAME"; then
-    echo "[ERROR] Finder 无法写入 DMG 布局。请在图形登录会话中构建，并允许终端控制 Finder。" >&2
+  if ! LAYOUT_ERROR="$(osascript "$ROOT_DIR/tools/layout-macos-dmg.applescript" "$MOUNT_DIR" "$APP_NAME" 2>&1)"; then
+    printf '[ERROR] Finder 写入 DMG 布局失败：%s\n' "$LAYOUT_ERROR" >&2
+    if [[ "$LAYOUT_ERROR" == *"-1743"* ]]; then
+      echo "[HINT] 请允许当前终端或构建进程控制 Finder（系统设置 → 隐私与安全性 → 自动化）。" >&2
+    fi
     exit 1
   fi
   [[ -s "$MOUNT_DIR/.DS_Store" ]]

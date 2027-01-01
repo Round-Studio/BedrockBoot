@@ -20,6 +20,9 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using BedrockBoot.Models.Account.Microsoft;
+#if OSX
+using BedrockBoot.MacOS.Models.Runtime;
+#endif
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Standard.Entity.Account.Microsoft;
 using BedrockBoot.Views.DrawContent;
@@ -72,6 +75,9 @@ public partial class AccountCard : UserControl
                 MsAccountManager.AccountConfigEntity!.Data.Accounts.RemoveAt(
                     MsAccountManager.Accounts!.Accounts.FindIndex(x => x.BUID == _user.BUID));
                 MsAccountManager.SaveAccounts();
+#if OSX
+                XodusServiceManager.RemoveProfileByBuid(_user.BUID);
+#endif
                 MainSettingPage.NavigateTo(new SettingAccount());
                 Models.Global.GlobalModel.MainWindow.UpdateAccount();
             }

@@ -390,6 +390,7 @@ if [[ "$MAKE_DMG" -eq 1 ]]; then
   hdiutil convert "$DMG_RW" -format UDZO -imagekey zlib-level=9 -ov -o "$DMG_PATH" >/dev/null
   if [[ "$CI_MODE" -eq 1 ]]; then
     hdiutil verify "$DMG_PATH" >/dev/null
+    MOUNT_DIR="$TMP_DIR/verify-mount"
     mkdir -p "$MOUNT_DIR"
     # Set before attaching so the EXIT trap also covers an interrupted attach.
     MOUNT_ACTIVE=1

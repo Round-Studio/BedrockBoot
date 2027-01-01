@@ -250,7 +250,8 @@ public partial class MainWindow : Window
         // AppKit 在窗口布局时会重置标题栏容器高度，布局变化后幂等重应用
         LayoutUpdated += (_, _) =>
         {
-            if (_lastUseSystemWindow != false || WindowState == WindowState.FullScreen) return;
+            if (_lastUseSystemWindow != false || !IsVisible ||
+                WindowState is WindowState.FullScreen or WindowState.Minimized) return;
             var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
             if (handle != IntPtr.Zero)
                 BedrockBoot.MacOS.Models.Helper.MacOSTrafficLights.Apply(handle, MacTrafficLightCenterY, MacTrafficLightOriginX);
@@ -1422,7 +1423,7 @@ public partial class MainWindow : Window
 
                     if (shouldRestore)
                     {
-                        Dispatcher.UIThread.Invoke(() =>
+                        Dispatcher.UIThread.Post(() =>
                         {
                             if (_hiddenByLaunchBehavior || _minimizedByLaunchBehavior)
                                 RestoreFromLaunchBehavior();
@@ -1503,29 +1504,43 @@ public partial class MainWindow : Window
             return;
 
         _launchBehaviorCts?.Cancel();
-        Dispatcher.UIThread.Invoke(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (_hiddenByLaunchBehavior || _minimizedByLaunchBehavior)
                 RestoreFromLaunchBehavior();
         });
     }
 
+    private bool _restoringFromLaunchBehavior;
+
     private void RestoreFromLaunchBehavior()
     {
-        _windowCloseWatchCts?.Cancel();
-        var wasHidden = _hiddenByLaunchBehavior || !ShowInTaskbar || !IsVisible;
-        _hiddenByLaunchBehavior = false;
-        _minimizedByLaunchBehavior = false;
-
-        if (wasHidden)
+        if (_restoringFromLaunchBehavior) return;
+        _restoringFromLaunchBehavior = true;
+        try
         {
-            ShowInTaskbar = true;
-            Show();
-        }
+            _windowCloseWatchCts?.Cancel();
+            var wasHidden = _hiddenByLaunchBehavior || !ShowInTaskbar || !IsVisible;
+            _hiddenByLaunchBehavior = false;
+            _minimizedByLaunchBehavior = false;
 
-        WindowState = _preLaunchWindowState;
-        Activate();
-        DisposeTrayIcon();
+            if (wasHidden)
+            {
+                ShowInTaskbar = true;
+                Show();
+            }
+
+            if (WindowState != _preLaunchWindowState)
+                WindowState = _preLaunchWindowState;
+            Activate();
+
+            // Defer tray teardown off the current render/signaler tick on macOS.
+            Dispatcher.UIThread.Post(DisposeTrayIcon, DispatcherPriority.Background);
+        }
+        finally
+        {
+            _restoringFromLaunchBehavior = false;
+        }
     }
 
     private void EnsureTrayIcon()

@@ -1053,8 +1053,40 @@ public static class XodusServiceManager
             }
         }
 
+        // 兜底清理上一次启动器异常退出后残留的孤儿 xodus-service 进程，避免切换账号后仍连向旧会话
+        try
+        {
+            var expectedPath = Path.GetFullPath(MacrockPaths.XodusServiceBinary);
+            foreach (var orphan in Process.GetProcessesByName("xodus-service"))
+            {
+                try
+                {
+                    var fileName = orphan.MainModule?.FileName;
+                    if (!string.IsNullOrEmpty(fileName) &&
+                        string.Equals(Path.GetFullPath(fileName), expectedPath, StringComparison.Ordinal))
+                    {
+                        orphan.Kill(entireProcessTree: false);
+                        orphan.WaitForExit(3000);
+                    }
+                }
+                catch
+                {
+                    // ignore
+                }
+                finally
+                {
+                    orphan.Dispose();
+                }
+            }
+        }
+        catch
+        {
+            // ignore
+        }
+
         if (!string.IsNullOrEmpty(socketPath))
             TryDeleteFile(socketPath);
+        TryDeleteFile(MacrockPaths.ManagedXodusSocket);
     }
 
     public static async Task InstallFromArchiveAsync(string tarGzPath, CancellationToken token = default)

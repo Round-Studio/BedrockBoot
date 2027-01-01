@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "announcements": [
     {
-      "id": "macos-coming-soon",
+      "id": "macos-test-coming-soon",
       "publishedAt": "2027-01-02T00:00:00+08:00",
       "severity": "important",
       "showOnWebsite": true,

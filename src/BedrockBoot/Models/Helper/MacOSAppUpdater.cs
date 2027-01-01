@@ -152,14 +152,20 @@ internal static class MacOSAppUpdater
         var executable = Path.Combine(bundle, "Contents", "MacOS", "BedrockBoot");
         if (FindAppBundle(executable) != Path.GetFullPath(bundle))
             throw new IOException("The application bundle executable is missing or linked outside its bundle.");
+        await VerifyArchitectureAsync(executable, token);
+        await RunAsync("/usr/bin/codesign", token, "--verify", "--deep", "--strict", bundle);
+    }
+
+    internal static async Task VerifyArchitectureAsync(string executable, CancellationToken token)
+    {
         var architecture = RuntimeInformation.ProcessArchitecture switch
         {
             Architecture.Arm64 => "arm64",
             Architecture.X64 => "x86_64",
             _ => throw new PlatformNotSupportedException("Unsupported macOS process architecture.")
         };
-        await RunAsync("/usr/bin/lipo", token, "-verify_arch", architecture, executable);
-        await RunAsync("/usr/bin/codesign", token, "--verify", "--deep", "--strict", bundle);
+        // -verify_arch consumes all following arguments as architecture names.
+        await RunAsync("/usr/bin/lipo", token, executable, "-verify_arch", architecture);
     }
 
     private static async Task<string> RunAsync(string fileName, CancellationToken token, params string[] args)

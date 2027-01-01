@@ -45,13 +45,13 @@ case "$(file -b "$MACOS/BedrockBoot")" in
   *Mach-O*) ;;
   *) fail "Apphost is not a Mach-O executable" ;;
 esac
-lipo -verify_arch "$ARCH" "$MACOS/BedrockBoot"
+lipo "$MACOS/BedrockBoot" -verify_arch "$ARCH"
 # Check every native payload, including optional embedded helper executables.
 NATIVE_COUNT=0
 while IFS= read -r -d '' payload; do
   case "$(file -b "$payload")" in
     *Mach-O*)
-      lipo -verify_arch "$ARCH" "$payload" || fail "Wrong native architecture: $payload"
+      lipo "$payload" -verify_arch "$ARCH" || fail "Wrong native architecture: $payload"
       NATIVE_COUNT=$((NATIVE_COUNT + 1))
       ;;
   esac

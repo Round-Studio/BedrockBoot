@@ -36,12 +36,13 @@ internal static class Program
         };
         if (OperatingSystem.IsMacOS())
         {
+            tests.Add(("macOS lipo verifies native executable paths with spaces", TestNativeArchitectureAsync));
             tests.Add(("macOS runner replaces a fake bundle with spaces and acknowledges startup", () => TestRunnerAsync(false)));
             tests.Add(("macOS runner restores the old fake bundle when the new launcher fails", () => TestRunnerAsync(true)));
         }
         else
         {
-            Console.WriteLine("SKIP 2 macOS fake-bundle runner integration tests (requires macOS).");
+            Console.WriteLine("SKIP 3 macOS native architecture and fake-bundle integration tests (requires macOS).");
         }
 
         var failed = 0;
@@ -181,6 +182,26 @@ internal static class Program
             var alias = Path.Combine(fixture.Root, "Alias.app");
             Directory.CreateSymbolicLink(alias, realApp);
             Equal<string?>(null, MacOSAppUpdater.FindAppBundle(Path.Combine(alias, "Contents", "MacOS", "BedrockBoot")));
+        }
+    }
+
+    private static async Task TestNativeArchitectureAsync()
+    {
+        using var fixture = new TemporaryFixture();
+        var executable = Path.Combine(fixture.Root, "Native executable with spaces");
+        File.Copy(Environment.ProcessPath ?? throw new InvalidOperationException("Missing test apphost."), executable);
+        await MacOSAppUpdater.VerifyArchitectureAsync(executable, CancellationToken.None);
+
+        var invalid = Path.Combine(fixture.Root, "Not a Mach-O executable");
+        File.WriteAllText(invalid, "This is not a native binary.");
+        try
+        {
+            await MacOSAppUpdater.VerifyArchitectureAsync(invalid, CancellationToken.None);
+            throw new InvalidOperationException("lipo accepted an invalid executable.");
+        }
+        catch (IOException)
+        {
+            // A successful process invocation must still reject a malformed native payload.
         }
     }
 

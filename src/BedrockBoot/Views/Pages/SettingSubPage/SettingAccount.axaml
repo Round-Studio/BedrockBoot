@@ -78,48 +78,6 @@
                                                   Glyph="&#xE74D;" />
                 </StackPanel>
             </onePointControls:SettingExpander>
-            
-            <TextBlock FontWeight="Bold"
-                       FontSize="14"
-                       Name="XodusGroupTitle"
-                       IsVisible="False"
-                       Text="Xodus 联机认证（macOS）" />
-
-            <onePointControls:SettingExpander Name="XodusExpander"
-                                              IsVisible="False"
-                                              Header="Xodus 联机认证"
-                                              Description="支持多账号切换（各自隔离 macOS 钥匙串）。登录时请等微软窗口自动关闭，钥匙串授权请点「始终允许」。"
-                                              Glyph="&#xE774;">
-                <onePointControls:SettingExpander.RightContent>
-                    <TextBlock Name="XodusStatusText"
-                               Opacity="0.85"
-                               VerticalAlignment="Center"
-                               Text="未登录" />
-                </onePointControls:SettingExpander.RightContent>
-                <StackPanel Spacing="4">
-                    <StackPanel Name="XodusProfilesPanel"
-                                Spacing="4" />
-                    <onePointControls:SettingCard Header="添加 Xodus 账号"
-                                                  Description="新建独立的 Xodus 凭据槽位（如小号）并立即登录"
-                                                  Name="XodusAddAccountBtn"
-                                                  Click="XodusAddAccountBtn_OnClick"
-                                                  IsClickable="True"
-                                                  Glyph="&#xE710;" />
-                    <onePointControls:SettingCard Header="登录 / 重新登录当前账号"
-                                                  Description="通过微软账号授权并写入当前选中账号的钥匙串"
-                                                  Name="XodusLoginBtn"
-                                                  Click="XodusLoginBtn_OnClick"
-                                                  IsClickable="True"
-                                                  Glyph="&#xE8FA;" />
-                    <onePointControls:SettingCard Header="注销并清除当前账号凭据"
-                                                  Description="停止 xodus-service 并删除当前账号钥匙串中的凭据"
-                                                  Name="XodusLogoutBtn"
-                                                  Click="XodusLogoutBtn_OnClick"
-                                                  IsClickable="True"
-                                                  IsVisible="False"
-                                                  Glyph="&#xE74D;" />
-                </StackPanel>
-            </onePointControls:SettingExpander>
 
             <TextBlock FontWeight="Bold"
                        FontSize="14"

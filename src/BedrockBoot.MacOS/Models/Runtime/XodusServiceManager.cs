@@ -35,7 +35,10 @@ public sealed class XodusAccountProfile
     [JsonPropertyName("id")] public string Id { get; set; } = "default";
     [JsonPropertyName("name")] public string Name { get; set; } = "默认账号";
     [JsonPropertyName("keychainService")] public string KeychainService { get; set; } = MacrockPaths.XodusKeychainService;
+    [JsonPropertyName("boundBuid")] public string? BoundBuid { get; set; }
 }
+
+public sealed record XodusXboxTokens(string XstsToken, string Xuid, string UserHash, string? Gamertag);
 
 public sealed class XodusProfilesStore
 {
@@ -168,18 +171,125 @@ public static class XodusServiceManager
         SaveProfiles(store);
     }
 
-    public static async Task<string?> TryFetchAndUpdateGamertagAsync(
-        string profileId,
-        CancellationToken token = default)
+    public static (XodusAccountProfile Profile, bool CreatedNew) GetOrCreateProfileForLogin()
     {
         var store = LoadProfiles();
-        var profile = store.Profiles.FirstOrDefault(p => string.Equals(p.Id, profileId, StringComparison.Ordinal));
-        if (profile == null)
-            return null;
+        var unbound = store.Profiles.FirstOrDefault(p =>
+            string.IsNullOrEmpty(p.BoundBuid) && !HasKeychainCredentials(p.KeychainService));
+        if (unbound != null)
+            return (unbound, false);
 
+        var profile = AddProfile($"账号 {store.Profiles.Count + 1}");
+        return (profile, true);
+    }
+
+    public static void BindProfileToBuid(string profileId, string buid, string? gamertag = null)
+    {
+        var store = LoadProfiles();
+        var target = store.Profiles.FirstOrDefault(p => string.Equals(p.Id, profileId, StringComparison.Ordinal));
+        if (target == null) return;
+
+        // Ensure a BUID is only bound to one Xodus profile.
+        foreach (var p in store.Profiles)
+        {
+            if (!string.Equals(p.Id, profileId, StringComparison.Ordinal) &&
+                string.Equals(p.BoundBuid, buid, StringComparison.Ordinal))
+            {
+                p.BoundBuid = null;
+            }
+        }
+
+        target.BoundBuid = buid;
+        if (!string.IsNullOrWhiteSpace(gamertag))
+            target.Name = gamertag;
+
+        var changed = !string.Equals(store.ActiveProfileId, target.Id, StringComparison.Ordinal);
+        store.ActiveProfileId = target.Id;
+        SaveProfiles(store);
+        if (changed)
+            Stop();
+    }
+
+    public static void SetActiveProfileByBuid(string? buid, string? gamertag = null)
+    {
+        if (string.IsNullOrEmpty(buid))
+            return;
+
+        var store = LoadProfiles();
+        var target = store.Profiles.FirstOrDefault(p => string.Equals(p.BoundBuid, buid, StringComparison.Ordinal));
+        var backfilled = false;
+        if (target == null && !string.IsNullOrWhiteSpace(gamertag))
+        {
+            target = store.Profiles.FirstOrDefault(p =>
+                string.IsNullOrEmpty(p.BoundBuid) &&
+                string.Equals(p.Name, gamertag, StringComparison.OrdinalIgnoreCase));
+            if (target != null)
+            {
+                target.BoundBuid = buid;
+                backfilled = true;
+            }
+        }
+
+        if (target == null)
+            return;
+
+        var changed = !string.Equals(store.ActiveProfileId, target.Id, StringComparison.Ordinal);
+        if (!changed && !backfilled)
+            return;
+
+        store.ActiveProfileId = target.Id;
+        SaveProfiles(store);
+        if (changed)
+            Stop();
+    }
+
+    public static void RemoveProfileByBuid(string buid)
+    {
+        if (string.IsNullOrEmpty(buid))
+            return;
+
+        var store = LoadProfiles();
+        var target = store.Profiles.FirstOrDefault(p => string.Equals(p.BoundBuid, buid, StringComparison.Ordinal));
+        if (target == null)
+            return;
+
+        if (store.Profiles.Count <= 1)
+        {
+            if (string.Equals(store.ActiveProfileId, target.Id, StringComparison.Ordinal))
+                Stop();
+            ClearKeychainCredentials(target.KeychainService);
+            target.BoundBuid = null;
+            target.Name = "默认账号";
+            SaveProfiles(store);
+            return;
+        }
+
+        RemoveProfile(target.Id);
+    }
+
+    public static void DiscardUnusedProfile(string profileId)
+    {
+        var store = LoadProfiles();
+        var target = store.Profiles.FirstOrDefault(p => string.Equals(p.Id, profileId, StringComparison.Ordinal));
+        if (target == null || !string.IsNullOrEmpty(target.BoundBuid))
+            return;
+
+        if (store.Profiles.Count <= 1)
+        {
+            ClearKeychainCredentials(target.KeychainService);
+            return;
+        }
+
+        RemoveProfile(target.Id);
+    }
+
+    public static async Task<XodusXboxTokens?> TryGetXboxTokensFromKeychainAsync(
+        string keychainService,
+        CancellationToken token = default)
+    {
         try
         {
-            var rpsTicket = await ReadXboxRpsTicketAsync(profile.KeychainService, token);
+            var rpsTicket = await ReadXboxRpsTicketAsync(keychainService, token);
             if (string.IsNullOrWhiteSpace(rpsTicket))
                 return null;
 
@@ -191,20 +301,7 @@ public static class XodusServiceManager
             if (string.IsNullOrWhiteSpace(userToken))
                 return null;
 
-            var gamertag = await ExchangeXboxGamertagAsync(userToken, token);
-            if (string.IsNullOrWhiteSpace(gamertag))
-                return null;
-
-            var latest = LoadProfiles();
-            var target = latest.Profiles.FirstOrDefault(p => string.Equals(p.Id, profileId, StringComparison.Ordinal));
-            if (target != null && !string.Equals(target.Name, gamertag, StringComparison.Ordinal))
-            {
-                target.Name = gamertag;
-                SaveProfiles(latest);
-            }
-
-            Console.WriteLine($"[xodus] 已自动获取 Gamertag: {gamertag}");
-            return gamertag;
+            return await ExchangeXboxXstsAsync(userToken, token);
         }
         catch (OperationCanceledException)
         {
@@ -212,9 +309,35 @@ public static class XodusServiceManager
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[xodus] 获取 Gamertag 失败: {ex.GetType().Name}");
+            Console.WriteLine($"[xodus] 换取 Xbox XSTS 凭据失败: {ex.GetType().Name}");
             return null;
         }
+    }
+
+    public static async Task<string?> TryFetchAndUpdateGamertagAsync(
+        string profileId,
+        CancellationToken token = default)
+    {
+        var store = LoadProfiles();
+        var profile = store.Profiles.FirstOrDefault(p => string.Equals(p.Id, profileId, StringComparison.Ordinal));
+        if (profile == null)
+            return null;
+
+        var xbox = await TryGetXboxTokensFromKeychainAsync(profile.KeychainService, token);
+        var gamertag = xbox?.Gamertag;
+        if (string.IsNullOrWhiteSpace(gamertag))
+            return null;
+
+        var latest = LoadProfiles();
+        var target = latest.Profiles.FirstOrDefault(p => string.Equals(p.Id, profileId, StringComparison.Ordinal));
+        if (target != null && !string.Equals(target.Name, gamertag, StringComparison.Ordinal))
+        {
+            target.Name = gamertag;
+            SaveProfiles(latest);
+        }
+
+        Console.WriteLine($"[xodus] 已自动获取 Gamertag: {gamertag}");
+        return gamertag;
     }
 
     private static async Task<string?> ReadXboxRpsTicketAsync(string keychainService, CancellationToken token)
@@ -299,7 +422,7 @@ public static class XodusServiceManager
         return null;
     }
 
-    private static async Task<string?> ExchangeXboxGamertagAsync(string userToken, CancellationToken token)
+    private static async Task<XodusXboxTokens?> ExchangeXboxXstsAsync(string userToken, CancellationToken token)
     {
         var payload = JsonSerializer.Serialize(new
         {
@@ -328,17 +451,35 @@ public static class XodusServiceManager
 
         await using var stream = await resp.Content.ReadAsStreamAsync(token);
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: token);
-        if (doc.RootElement.TryGetProperty("DisplayClaims", out var claims) &&
+        var root = doc.RootElement;
+        if (!root.TryGetProperty("Token", out var tokElem) || tokElem.ValueKind != JsonValueKind.String)
+            return null;
+
+        var xstsToken = tokElem.GetString();
+        if (string.IsNullOrWhiteSpace(xstsToken))
+            return null;
+
+        string? xuid = null;
+        string? uhs = null;
+        string? gtg = null;
+        if (root.TryGetProperty("DisplayClaims", out var claims) &&
             claims.TryGetProperty("xui", out var xui) &&
             xui.ValueKind == JsonValueKind.Array &&
-            xui.GetArrayLength() > 0 &&
-            xui[0].TryGetProperty("gtg", out var gtgElem) &&
-            gtgElem.ValueKind == JsonValueKind.String)
+            xui.GetArrayLength() > 0)
         {
-            return gtgElem.GetString()?.Trim();
+            var first = xui[0];
+            if (first.TryGetProperty("xid", out var xidElem) && xidElem.ValueKind == JsonValueKind.String)
+                xuid = xidElem.GetString();
+            if (first.TryGetProperty("uhs", out var uhsElem) && uhsElem.ValueKind == JsonValueKind.String)
+                uhs = uhsElem.GetString();
+            if (first.TryGetProperty("gtg", out var gtgElem) && gtgElem.ValueKind == JsonValueKind.String)
+                gtg = gtgElem.GetString()?.Trim();
         }
 
-        return null;
+        if (string.IsNullOrWhiteSpace(xuid) || string.IsNullOrWhiteSpace(uhs))
+            return null;
+
+        return new XodusXboxTokens(xstsToken, xuid, uhs, gtg);
     }
 
     public static bool HasKeychainCredentials(string? keychainService = null)

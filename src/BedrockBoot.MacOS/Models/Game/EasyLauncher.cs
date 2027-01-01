@@ -178,6 +178,19 @@ public class EasyLauncher : ILauncher
         string? xodusSocket = null;
         if (useMacrockXodus)
         {
+            if (PlatformCore.GetMsAccountConfig != null)
+            {
+                try
+                {
+                    UpdateProgressText?.Invoke("正在选择启动账号...");
+                    _ = PlatformCore.GetMsAccountConfig.Invoke();
+                }
+                catch (LaunchFailure ex) when (ex.Code == "NO_ACCOUNT")
+                {
+                    // Allow legacy macOS users who only have Xodus Keychain credentials to continue.
+                }
+            }
+
             var authRefused = XodusServiceManager.LastSessionHadAuthRefusal();
             var needReauth = !XodusServiceManager.HasKeychainCredentials() || authRefused;
             if (needReauth)
@@ -227,9 +240,10 @@ public class EasyLauncher : ILauncher
                 "d3d11.invariantPosition = True\n");
         }
 
+        var launchBinary = EnsureMinecraftWineAppWrapper(wineBinary);
         var psi = new ProcessStartInfo
         {
-            FileName = wineBinary,
+            FileName = launchBinary,
             WorkingDirectory = workDir,
             UseShellExecute = false,
             RedirectStandardOutput = true,
@@ -238,6 +252,11 @@ public class EasyLauncher : ILauncher
         psi.ArgumentList.Add(winExe);
         AppendOtherCommandArgs(psi, VersionInfo.Config?.OtherCommand);
         psi.Environment["WINEPREFIX"] = MacrockPaths.PrefixDir;
+        var wineserver = Path.Combine(Path.GetDirectoryName(wineBinary) ?? string.Empty, "wineserver");
+        if (File.Exists(wineserver))
+            psi.Environment["WINESERVER"] = wineserver;
+        if (!string.Equals(launchBinary, wineBinary, StringComparison.Ordinal))
+            psi.Environment["WINELOADER"] = launchBinary;
         psi.Environment["WINEARCH"] = "win64";
         psi.Environment["WINEDEBUG"] = "-all";
         psi.Environment["LC_ALL"] = "en_US.UTF-8";
@@ -265,7 +284,7 @@ public class EasyLauncher : ILauncher
         WineGameDockIcon.TryApply(Path.Combine(workDir, "Minecraft.Windows.exe"), VersionInfo, Console.WriteLine);
 
         UpdateProgressText?.Invoke($"正在使用系统 Wine + DXVK 启动 Minecraft.Windows.exe...");
-        Console.WriteLine($@"[wine] 启动命令: {wineBinary} {winExe} (dir: {workDir}, log: {logFile})");
+        Console.WriteLine($@"[wine] 启动命令: {launchBinary} {winExe} (dir: {workDir}, log: {logFile})");
 
         var process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Wine 进程。");
         MinecraftProcess = process;
@@ -717,6 +736,80 @@ public class EasyLauncher : ILauncher
         catch (Exception ex)
         {
             Console.WriteLine($"[wine] 注入 PreLoad.NET.dll 导入项失败: {ex.Message}");
+        }
+    }
+
+    private static string EnsureMinecraftWineAppWrapper(string wineBinary)
+    {
+        try
+        {
+            var binDir = Path.GetDirectoryName(wineBinary);
+            if (string.IsNullOrEmpty(binDir))
+                return wineBinary;
+
+            var libDir = Path.GetFullPath(Path.Combine(binDir, "..", "lib"));
+            if (!Directory.Exists(libDir))
+                return wineBinary;
+
+            var appDir = Path.Combine(MacrockPaths.RootDir, "Minecraft.app");
+            var contentsDir = Path.Combine(appDir, "Contents");
+            var macOsDir = Path.Combine(contentsDir, "MacOS");
+            var launcherPath = Path.Combine(macOsDir, "Minecraft");
+            var libLink = Path.Combine(contentsDir, "lib");
+            var plistPath = Path.Combine(contentsDir, "Info.plist");
+
+            Directory.CreateDirectory(macOsDir);
+            DeleteLinkOrEmpty(libLink);
+            Directory.CreateSymbolicLink(libLink, libDir);
+
+            // Copy the tiny (~18 KB) wine loader instead of symlinking it so macOS LaunchServices /
+            // WindowServer resolves the real executable path and bundle name as "Minecraft".
+            var srcInfo = new FileInfo(wineBinary);
+            var dstInfo = new FileInfo(launcherPath);
+            var needCopy = dstInfo.LinkTarget != null || !dstInfo.Exists || dstInfo.Length != srcInfo.Length;
+            if (needCopy)
+            {
+                DeleteLinkOrEmpty(launcherPath);
+                File.Copy(wineBinary, launcherPath, overwrite: true);
+                File.SetUnixFileMode(launcherPath,
+                    UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+                    UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
+                    UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+            }
+
+            const string plist = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+                <plist version="1.0">
+                <dict>
+                    <key>CFBundleExecutable</key>
+                    <string>Minecraft</string>
+                    <key>CFBundleIdentifier</key>
+                    <string>com.roundstudio.bedrockboot.minecraft</string>
+                    <key>CFBundleInfoDictionaryVersion</key>
+                    <string>6.0</string>
+                    <key>CFBundleName</key>
+                    <string>Minecraft</string>
+                    <key>CFBundleDisplayName</key>
+                    <string>Minecraft</string>
+                    <key>CFBundlePackageType</key>
+                    <string>APPL</string>
+                    <key>CFBundleShortVersionString</key>
+                    <string>1.0</string>
+                    <key>CFBundleVersion</key>
+                    <string>1.0</string>
+                    <key>NSPrincipalClass</key>
+                    <string>NSApplication</string>
+                </dict>
+                </plist>
+                """;
+            File.WriteAllText(plistPath, plist);
+            return launcherPath;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[wine] 创建 Minecraft.app 包装失败，回退至原始 wine: {ex.Message}");
+            return wineBinary;
         }
     }
 

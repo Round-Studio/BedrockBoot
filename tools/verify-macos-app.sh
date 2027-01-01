@@ -46,6 +46,11 @@ case "$(file -b "$MACOS/BedrockBoot")" in
   *) fail "Apphost is not a Mach-O executable" ;;
 esac
 lipo "$MACOS/BedrockBoot" -verify_arch "$ARCH"
+# The injection library must also load into x64 Wine under Rosetta on Apple Silicon.
+for appname in "$MACOS/Native/libbb_appname.dylib" "$CONTENTS/Resources/Native/libbb_appname.dylib"; do
+  [[ -s "$appname" ]] || fail "Missing app-name library: $appname"
+  lipo "$appname" -verify_arch arm64 x86_64 || fail "App-name library must be Universal: $appname"
+done
 # Check every native payload, including optional embedded helper executables.
 NATIVE_COUNT=0
 while IFS= read -r -d '' payload; do

@@ -250,18 +250,20 @@ else
   echo "[INFO] 未检测到本地 Xodus 组件目录（可用 --xodus-dir 指定离线嵌入）；运行时将在「一键配置 macOS Wine 环境」中自动从 Release 下载。"
 fi
 
-APPNAME_DYLIB_SRC="$ROOT_DIR/src/BedrockBoot.MacOS/Native/libbb_appname.dylib"
-if [[ -f "$APPNAME_DYLIB_SRC" ]]; then
-  echo "==> [2.6/5] 嵌入应用名注入库 libbb_appname.dylib..."
-  NATIVE_RES_DIR="$RESOURCES_DIR/Native"
-  mkdir -p "$NATIVE_RES_DIR"
-  cp -f "$APPNAME_DYLIB_SRC" "$NATIVE_RES_DIR/libbb_appname.dylib"
-  chmod +x "$NATIVE_RES_DIR/libbb_appname.dylib"
-  if [[ "$DO_SIGN" -eq 1 ]]; then
-    codesign --force --sign - "$NATIVE_RES_DIR/libbb_appname.dylib"
-  fi
-else
-  echo "[WARN] 未找到 $APPNAME_DYLIB_SRC，运行时菜单栏/Dock 可能仍显示 Wine。"
+APPNAME_DYLIB_SRC="$MACOS_DIR/Native/libbb_appname.dylib"
+if [[ ! -f "$APPNAME_DYLIB_SRC" ]]; then
+  echo "[ERROR] 发布输出缺少本次编译的应用名注入库: $APPNAME_DYLIB_SRC" >&2
+  exit 1
+fi
+echo "==> [2.6/5] 嵌入 Universal 应用名注入库 libbb_appname.dylib..."
+lipo "$APPNAME_DYLIB_SRC" -verify_arch arm64 x86_64
+NATIVE_RES_DIR="$RESOURCES_DIR/Native"
+mkdir -p "$NATIVE_RES_DIR"
+cp -f "$APPNAME_DYLIB_SRC" "$NATIVE_RES_DIR/libbb_appname.dylib"
+chmod +x "$NATIVE_RES_DIR/libbb_appname.dylib"
+if [[ "$DO_SIGN" -eq 1 ]]; then
+  codesign --force --sign - "$APPNAME_DYLIB_SRC"
+  codesign --force --sign - "$NATIVE_RES_DIR/libbb_appname.dylib"
 fi
 
 echo "==> [3/5] 生成应用图标 (.icns)..."

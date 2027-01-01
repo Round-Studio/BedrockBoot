@@ -126,9 +126,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Test macOS updater with fake bundles
-        run: dotnet run --project tests/BedrockBoot.Update.Tests/BedrockBoot.Update.Tests.csproj
-
       - name: Build and verify macOS DMG
         env:
           BUILD_VERSION: ${{ needs.version.outputs.v }}

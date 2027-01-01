@@ -333,7 +333,7 @@ public static class MsAccountManager
                         : signIn.Error);
                 }
 
-                await OnUI(() => statusText.Text = "正在获取 Xbox 用户档案...");
+                await OnUI(() => statusText.Text = "正在获取 Xbox 用户档案...\n如弹出 macOS 钥匙串授权窗口，请点击「始终允许」。");
 
                 var xsts = await XodusServiceManager
                     .TryGetXboxTokensFromKeychainAsync(profile.KeychainService, loginCts.Token)

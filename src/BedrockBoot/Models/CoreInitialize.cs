@@ -470,7 +470,40 @@ public class CoreInitialize
         }
 
         tray?.Initialize();
+#if OSX
+        StartShowLauncherSignalWatcher();
+#endif
     }
+
+#if OSX
+    private static int _showLauncherWatcherStarted;
+
+    /// <summary>监听 Minecraft 菜单栏「显示 BedrockBoot」写入的信号文件，从托盘/最小化恢复主窗口。</summary>
+    private static void StartShowLauncherSignalWatcher()
+    {
+        if (Interlocked.Exchange(ref _showLauncherWatcherStarted, 1) == 1)
+            return;
+
+        var signalFile = Path.Combine(BedrockBoot.MacOS.Models.Runtime.MacrockPaths.RootDir, ".show-launcher");
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                try
+                {
+                    if (File.Exists(signalFile))
+                    {
+                        try { File.Delete(signalFile); }
+                        catch { /* ignore */ }
+                        Dispatcher.UIThread.Post(ShowMainWindow);
+                    }
+                }
+                catch { /* ignore */ }
+                await Task.Delay(400);
+            }
+        });
+    }
+#endif
 
     /// <summary>从托盘或重复启动请求恢复并激活主窗口。</summary>
     internal static void ShowMainWindow()

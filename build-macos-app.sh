@@ -250,6 +250,20 @@ else
   echo "[INFO] 未检测到本地 Xodus 组件目录（可用 --xodus-dir 指定离线嵌入）；运行时将在「一键配置 macOS Wine 环境」中自动从 Release 下载。"
 fi
 
+APPNAME_DYLIB_SRC="$ROOT_DIR/src/BedrockBoot.MacOS/Native/libbb_appname.dylib"
+if [[ -f "$APPNAME_DYLIB_SRC" ]]; then
+  echo "==> [2.6/5] 嵌入应用名注入库 libbb_appname.dylib..."
+  NATIVE_RES_DIR="$RESOURCES_DIR/Native"
+  mkdir -p "$NATIVE_RES_DIR"
+  cp -f "$APPNAME_DYLIB_SRC" "$NATIVE_RES_DIR/libbb_appname.dylib"
+  chmod +x "$NATIVE_RES_DIR/libbb_appname.dylib"
+  if [[ "$DO_SIGN" -eq 1 ]]; then
+    codesign --force --sign - "$NATIVE_RES_DIR/libbb_appname.dylib"
+  fi
+else
+  echo "[WARN] 未找到 $APPNAME_DYLIB_SRC，运行时菜单栏/Dock 可能仍显示 Wine。"
+fi
+
 echo "==> [3/5] 生成应用图标 (.icns)..."
 if [[ -f "$ICON_SRC" ]] && command -v sips >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1; then
   ICONSET_DIR="$TMP_DIR/${APP_NAME}.iconset"

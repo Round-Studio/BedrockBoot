@@ -91,6 +91,15 @@ static BOOL bb_is_wine_name(NSString *s) {
 }
 
 - (void)showLauncher:(id)sender {
+    const char *signalFile = getenv("BB_SHOW_LAUNCHER_FILE");
+    if (signalFile && signalFile[0] != '\0') {
+        FILE *f = fopen(signalFile, "w");
+        if (f) {
+            fputs("show", f);
+            fclose(f);
+        }
+    }
+
     const char *pidStr = getenv("BB_LAUNCHER_PID");
     pid_t pid = (pidStr && pidStr[0] != '\0') ? (pid_t)atoi(pidStr) : 0;
     if (pid > 0) {

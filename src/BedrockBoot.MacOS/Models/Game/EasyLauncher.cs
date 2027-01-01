@@ -90,6 +90,7 @@ public class EasyLauncher : ILauncher
             setup,
             report.GptkLibDir,
             report.XodusSocketPresent ? MacrockPaths.DefaultXodusSocket : null);
+        ApplyMacOSAppNameOverride(psi, MacrockPaths.WineBinary, "Minecraft");
 
         WineGameDockIcon.TryApply(exePath, VersionInfo, Console.WriteLine);
 
@@ -868,6 +869,7 @@ public class EasyLauncher : ILauncher
 
             psi.Environment["BB_APP_NAME"] = appName;
             psi.Environment["BB_LAUNCHER_PID"] = Environment.ProcessId.ToString();
+            psi.Environment["BB_SHOW_LAUNCHER_FILE"] = Path.Combine(MacrockPaths.RootDir, ".show-launcher");
 
             var unixAppExec = EnsureMinecraftUnixLoaderApp(wineBinary);
             if (!string.IsNullOrEmpty(unixAppExec))

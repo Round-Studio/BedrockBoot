@@ -9,7 +9,7 @@ set -euo pipefail
 #   --rid <osx-x64|osx-arm64>   目标架构（默认按当前机器自动选择）
 #   --config <Release|Debug>    构建配置（默认 Release）
 #   --build-type <Release|Preview> 发布通道（默认 Release）
-#   --ci                        无界面 CI 模式，验证原生架构/签名并使用固定 DMG 名称
+#   --ci                        CI 校验模式，验证架构/签名并使用固定 DMG 名称（布局需 Finder）
 #   --version <版本号>           Bundle 版本号（默认 2.0.0）
 #   --output <输出目录>          输出目录（默认 ./artifacts/macos）
 #   --no-self-contained         使用框架依赖发布（减小体积，需目标机已装 .NET 10）
@@ -333,97 +333,43 @@ fi
 
 if [[ "$MAKE_DMG" -eq 1 ]]; then
   echo "==> [DMG] 生成安装镜像..."
-  DMG_STAGE="$TMP_DIR/dmg_stage"
-  DMG_RW="$TMP_DIR/${APP_NAME}-rw.dmg"
   DMG_PATH="$OUTPUT_DIR/${APP_NAME}-${VERSION}-${RID}.dmg"
   if [[ "$CI_MODE" -eq 1 ]]; then
     DMG_PATH="$OUTPUT_DIR/${APP_NAME}-${DMG_ARCH}-macos.dmg"
   fi
-  DMG_BG="$ROOT_DIR/assets/dmg-background.png"
-
-  mkdir -p "$DMG_STAGE"
-  cp -R "$APP_BUNDLE" "$DMG_STAGE/"
+  DMG_STAGE="$TMP_DIR/dmg-stage"
+  DMG_RW="$TMP_DIR/installer-rw.dmg"
+  mkdir -p "$DMG_STAGE/.background" "$MOUNT_DIR"
+  ditto "$APP_BUNDLE" "$DMG_STAGE/${APP_NAME}.app"
   ln -s /Applications "$DMG_STAGE/Applications"
-
-  if [[ -f "$DMG_BG" ]]; then
-    mkdir -p "$DMG_STAGE/.background"
-    cp "$DMG_BG" "$DMG_STAGE/.background/background.png"
-  fi
-
-  if [[ -f "$RESOURCES_DIR/${APP_NAME}.icns" ]]; then
-    cp "$RESOURCES_DIR/${APP_NAME}.icns" "$DMG_STAGE/.VolumeIcon.icns"
-  fi
-
+  cp "$RESOURCES_DIR/${APP_NAME}.icns" "$DMG_STAGE/.VolumeIcon.icns"
+  tiffutil -cathidpicheck "$ROOT_DIR/assets/dmg-background.png" \
+    "$ROOT_DIR/assets/dmg-background@2x.png" -out "$DMG_STAGE/.background/background.tiff"
   hdiutil create -volname "$APP_NAME" -srcfolder "$DMG_STAGE" -ov -format UDRW -fs HFS+ "$DMG_RW" >/dev/null
-
-  mkdir -p "$MOUNT_DIR"
-  # Set before attaching so the EXIT trap also covers an interrupted attach.
   MOUNT_ACTIVE=1
-  ATTACH_ARGS=(-readwrite -noverify -noautoopen -mountpoint "$MOUNT_DIR")
-  if [[ "$CI_MODE" -eq 1 || "${CI:-false}" == true || "${GITHUB_ACTIONS:-false}" == true ]]; then
-    ATTACH_ARGS+=(-nobrowse)
+  hdiutil attach -readwrite -noverify -noautoopen -nobrowse -mountpoint "$MOUNT_DIR" "$DMG_RW" >/dev/null
+  xcrun SetFile -a C "$MOUNT_DIR"
+  chflags hidden "$MOUNT_DIR/.background"
+  # Finder writes its native layout metadata; fail rather than ship an unstyled installer.
+  if ! osascript "$ROOT_DIR/tools/layout-macos-dmg.applescript" "$MOUNT_DIR" "$APP_NAME"; then
+    echo "[ERROR] Finder 无法写入 DMG 布局。请在图形登录会话中构建，并允许终端控制 Finder。" >&2
+    exit 1
   fi
-  hdiutil attach "${ATTACH_ARGS[@]}" "$DMG_RW" >/dev/null
-  VOL_PATH="$MOUNT_DIR"
-
-  if [[ -d "$VOL_PATH" ]]; then
-    if command -v SetFile >/dev/null 2>&1 && [[ -f "$VOL_PATH/.VolumeIcon.icns" ]]; then
-      SetFile -a C "$VOL_PATH" >/dev/null 2>&1 || true
-    fi
-    if [[ -d "$VOL_PATH/.background" ]] && command -v chflags >/dev/null 2>&1; then
-      chflags hidden "$VOL_PATH/.background" >/dev/null 2>&1 || true
-    fi
-
-    # CI must never invoke Finder (hosted runners have no interactive desktop).
-    if [[ "$CI_MODE" -eq 0 && "${CI:-false}" != true && "${GITHUB_ACTIONS:-false}" != true ]] && command -v osascript >/dev/null 2>&1; then
-      OSA_ERR=""
-      if ! OSA_ERR="$(osascript <<EOF 2>&1 >/dev/null
-delay 1
-tell application "Finder"
-  set targetDisk to disk (name of (info for (POSIX file "$VOL_PATH" as alias)))
-  tell targetDisk
-    open
-    set current view of container window to icon view
-    set toolbar visible of container window to false
-    set statusbar visible of container window to false
-    set the bounds of container window to {200, 120, 860, 548}
-    set viewOptions to the icon view options of container window
-    set arrangement of viewOptions to not arranged
-    set icon size of viewOptions to 112
-    set text size of viewOptions to 13
-    try
-      set background picture of viewOptions to file ".background:background.png"
-    end try
-    set position of item "${APP_NAME}.app" of container window to {175, 195}
-    set position of item "Applications" of container window to {485, 195}
-    close
-    open
-    update without registering applications
-    delay 1
-    close
-  end tell
-end tell
-EOF
-)"; then
-        echo "[WARNING] 跳过 Finder 窗口布局设置：${OSA_ERR:-未知错误}"
-        if [[ "$OSA_ERR" == *"-1743"* ]]; then
-          echo "[HINT] 请在「系统设置 → 隐私与安全性 → 自动化」中允许当前终端控制 Finder。"
-        fi
-      fi
-    fi
-
-    sync
-    detach_dmg
-  fi
-
+  [[ -s "$MOUNT_DIR/.DS_Store" ]]
+  sync
+  detach_dmg
   hdiutil convert "$DMG_RW" -format UDZO -imagekey zlib-level=9 -ov -o "$DMG_PATH" >/dev/null
   if [[ "$CI_MODE" -eq 1 ]]; then
     hdiutil verify "$DMG_PATH" >/dev/null
+    mkdir -p "$MOUNT_DIR"
+    # Set before attaching so the EXIT trap also covers an interrupted attach.
     MOUNT_ACTIVE=1
     hdiutil attach -readonly -noverify -noautoopen -nobrowse -mountpoint "$MOUNT_DIR" "$DMG_PATH" >/dev/null
     bash "$ROOT_DIR/tools/verify-macos-app.sh" "$MOUNT_DIR/${APP_NAME}.app" "$RID" "$VERSION"
     [[ -L "$MOUNT_DIR/Applications" && "$(readlink "$MOUNT_DIR/Applications")" == /Applications ]]
     [[ -s "$MOUNT_DIR/.VolumeIcon.icns" ]]
+    [[ -s "$MOUNT_DIR/.DS_Store" ]]
+    [[ -s "$MOUNT_DIR/.background/background.tiff" ]]
     detach_dmg
   fi
   echo "[INFO] 已生成 DMG: $DMG_PATH"

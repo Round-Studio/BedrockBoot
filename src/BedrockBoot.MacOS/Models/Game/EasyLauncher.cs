@@ -100,6 +100,7 @@ public class EasyLauncher : ILauncher
         var process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 macrock-engine Wine 进程。");
         MinecraftProcess = process;
         Launched?.Invoke(process);
+        LaunchedBehavior?.Invoke();
         OnGameLaunched?.Invoke(VersionInfo);
 
         var gameStartTime = DateTime.Now;
@@ -287,6 +288,7 @@ public class EasyLauncher : ILauncher
         SetProgressIndeterminate?.Invoke(false);
         UpdateProgressText?.Invoke($"游戏 {VersionInfo.Info.VersionName} 运行中...");
         Launched?.Invoke(process);
+        LaunchedBehavior?.Invoke();
         OnGameLaunched?.Invoke(VersionInfo);
 
         var gameStartTime = DateTime.Now;

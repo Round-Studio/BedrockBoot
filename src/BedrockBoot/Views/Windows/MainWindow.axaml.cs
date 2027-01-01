@@ -1345,6 +1345,21 @@ public partial class MainWindow : Window
                 await Task.Delay(200, ct);
             }
         }
+        else if (OperatingSystem.IsMacOS())
+        {
+            var sw = Stopwatch.StartNew();
+            var maxWait = TimeSpan.FromSeconds(45);
+            while (sw.Elapsed < maxWait && !ct.IsCancellationRequested)
+            {
+                if (CountVisibleMinecraftWindows() > 0)
+                {
+                    await Task.Delay(300, ct);
+                    return;
+                }
+
+                await Task.Delay(250, ct);
+            }
+        }
         else
         {
             await Task.Delay(2000, ct);
@@ -1382,7 +1397,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void StartFastWindowExitWatcher()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS()) return;
 
         _windowCloseWatchCts?.Cancel();
         _windowCloseWatchCts?.Dispose();
@@ -1425,6 +1440,9 @@ public partial class MainWindow : Window
 
     private static int CountVisibleMinecraftWindows()
     {
+#if OSX
+        return BedrockBoot.MacOS.Models.Game.MacOSGameWindowDetector.CountVisibleMinecraftWindows();
+#else
         var count = 0;
         try
         {
@@ -1451,6 +1469,7 @@ public partial class MainWindow : Window
             // Ignore transient process enumeration errors.
         }
         return count;
+#endif
     }
 
     private void HideToTray(bool trackForRestore)

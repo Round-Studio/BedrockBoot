@@ -25,6 +25,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Markup.Xaml;
 using BedrockBoot.Models.Helper;
+using BedrockBoot.Service.Download;
 using BedrockBoot.Standard.Interface.Download;
 using BedrockBoot.Views.Control.Widgets;
 
@@ -44,29 +45,39 @@ public partial class ResultDescription : UserControl
     public ResultDescription(IDownloadResult service) : this()
     {
         _service = service;
-        UpdateUI();
+        _ = UpdateUI();
     }
 
     private async Task UpdateUI()
     {
-        PreviewList.Children.Clear();
-        if (_service.SearchInfo.Images is { Count: > 0 })
+        try
         {
-            PreviewCard.IsVisible = true;
-            foreach (var image in _service.SearchInfo.Images)
-                PreviewList.Children.Add(new LocalImageRenderWidget(image) { Width = 290 });
-        }
+            var controls = await _service.DescriptionControls();
+            // MCPEDL details populate screenshot URLs when the shared project fetch completes.
+            PreviewList.Children.Clear();
+            PreviewCard.IsVisible = _service.SearchInfo.Images is { Count: > 0 };
+            if (_service.SearchInfo.Images is { Count: > 0 })
+                foreach (var image in _service.SearchInfo.Images)
+                    PreviewList.Children.Add(new LocalImageRenderWidget(image) { Width = 290 });
 
-        var controls = await _service.DescriptionControls();
-        if (controls == null || controls.Count <= 0)
+            if (controls == null || controls.Count <= 0)
+            {
+                if (_service is McpedlDownloadResult)
+                    ShowStatus("Download.Mcpedl.Description.Empty");
+                else
+                    NotFountDescription?.Invoke();
+                return;
+            }
+            StatusText.IsVisible = false;
+            DescControls.Children.AddRange(controls);
+            DescCard.IsVisible = true;
+            _loaded = true;
+        }
+        catch (Exception ex)
         {
-            NotFountDescription?.Invoke();
-            return;
+            if (_service is McpedlDownloadResult) ShowStatus("Download.Mcpedl.Description.Error");
+            else Console.WriteLine($"Failed to load resource description: {ex.Message}");
         }
-
-        DescControls.Children.AddRange(controls);
-        DescCard.IsVisible = controls.Count > 0;
-        _loaded = true;
     }
 
     /// <summary>
@@ -88,10 +99,23 @@ public partial class ResultDescription : UserControl
     {
         if (!_loaded) return;
 
-        DescControls.Children.Clear();
-        var controls = await _service.DescriptionControls();
-        if (controls == null || controls.Count <= 0) return;
+        try
+        {
+            var controls = await _service.DescriptionControls();
+            if (controls == null || controls.Count <= 0) return;
+            DescControls.Children.Clear();
+            DescControls.Children.AddRange(controls);
+        }
+        catch (Exception ex)
+        {
+            if (_service is McpedlDownloadResult) ShowStatus("Download.Mcpedl.Description.Error");
+            else Console.WriteLine($"Failed to restore resource description: {ex.Message}");
+        }
+    }
 
-        DescControls.Children.AddRange(controls);
+    private void ShowStatus(string key)
+    {
+        StatusText.Text = I18nManager.Instance[key];
+        StatusText.IsVisible = true;
     }
 }

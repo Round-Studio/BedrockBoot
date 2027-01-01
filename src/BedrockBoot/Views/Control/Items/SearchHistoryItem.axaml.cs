@@ -40,6 +40,7 @@ public partial class SearchHistoryItem : UserControl
         {
             SearchResourceType.Minecraft => "Minecraft",
             SearchResourceType.ResourcePack => I18nManager.Instance["Instance.Packs.Tab.Resource"],
+            SearchResourceType.Mcpedl => I18nManager.Instance["Download.Mcpedl.Source"],
             SearchResourceType.PluginPack => I18nManager.Instance["Draw.Instance.Tab.Plugins"],
             SearchResourceType.LeviLaminaMods => I18nManager.Instance["UI.Item.SearchType.LeviLaminaMod"],
             SearchResourceType.DllMods => "DllMods",

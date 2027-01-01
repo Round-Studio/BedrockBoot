@@ -7,7 +7,7 @@
              xmlns:navigation="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Navigation;assembly=OnePointUI.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="BedrockBoot.Views.Pages.DownloadPage.SearchSubPage.SearchDetailed">
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
         <StackPanel Grid.Row="0"
                     Spacing="10"
                     Margin="20,5,20,0"
@@ -28,6 +28,7 @@
                       Name="ResourceTypeBox">
                 <ComboBoxItem Content="Minecraft" />
                 <ComboBoxItem Content="{DynamicResource Download.Tab.Assets}" />
+                <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Source}" />
                 <ComboBoxItem Content="{DynamicResource Download.Search.ResourceType.Plugin}" />
                 <ComboBoxItem Content="{DynamicResource Download.Search.ResourceType.LeviLaminaMod}" />
                 <ComboBoxItem Content="{DynamicResource Download.Search.ResourceType.DllMod}" />
@@ -98,23 +99,62 @@
             </StackPanel>
         </StackPanel>
 
-        <navigation:LotsPageFrame Grid.Row="1"
+        <StackPanel Grid.Row="1" Name="McpedlFilterPanel" IsVisible="False"
+                    Margin="20,10,20,0" Spacing="6">
+            <WrapPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource Download.Mcpedl.Filter.Category}"
+                           VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ComboBox Name="McpedlCategoryBox" Width="160" SelectedIndex="0" Margin="0,0,16,0"
+                          SelectionChanged="McpedlFilter_OnSelectionChanged">
+                    <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Category.All}" />
+                    <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Category.Addons}" Tag="1" />
+                    <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Category.Maps}" Tag="2" />
+                    <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Category.Textures}" Tag="3" />
+                    <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Category.Skins}" Tag="6" />
+                    <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Category.Scripts}" Tag="9" />
+                </ComboBox>
+                <TextBlock Text="{DynamicResource Download.Mcpedl.Filter.Sort}"
+                           VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ComboBox Name="McpedlSortBox" Width="190" SelectedIndex="1"
+                          SelectionChanged="McpedlFilter_OnSelectionChanged">
+                    <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Sort.Relevance}" />
+                    <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Sort.Weekly}" Tag="popularity_week" />
+                    <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Sort.Monthly}" Tag="popularity_month" />
+                    <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Sort.AllTime}" Tag="popularity_all" />
+                    <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Sort.Updated}" Tag="updated_at" />
+                    <ComboBoxItem Content="{DynamicResource Download.Mcpedl.Sort.Created}" Tag="created_at" />
+                </ComboBox>
+            </WrapPanel>
+            <TextBlock Name="McpedlSortHint" IsVisible="False" TextWrapping="Wrap" Opacity="0.75"
+                       Text="{DynamicResource Download.Mcpedl.Sort.KeywordHint}" />
+        </StackPanel>
+
+        <navigation:LotsPageFrame Grid.Row="2"
                                   Name="ResultPage">
         </navigation:LotsPageFrame>
 
-        <notice:LoadCard Grid.Row="1"
+        <notice:LoadCard Grid.Row="2"
                          HorizontalAlignment="Center"
                          VerticalAlignment="Center"
                          Name="LoadingRing"
                          BigTitle="{DynamicResource Shared.Status.Searching}"
                          Message="{DynamicResource Shared.Status.Wait}" />
 
-        <notice:InfoCard Grid.Row="1"
+        <notice:InfoCard Grid.Row="2"
                          VerticalAlignment="Center"
                          HorizontalAlignment="Center"
                          Glyph="&#xE822;"
                          BigTitle="{DynamicResource Download.Search.Status.NoResult.Title}"
                          Message="{DynamicResource Download.Search.Status.NoResult.Message}"
                          Name="NoneBox" />
+
+        <notice:InfoCard Grid.Row="2" Name="McpedlEmptyBox" IsVisible="False"
+                         VerticalAlignment="Center" HorizontalAlignment="Center"
+                         BigTitle="{DynamicResource Download.Mcpedl.Empty.Title}"
+                         Message="{DynamicResource Download.Mcpedl.Empty.Message}" />
+        <notice:InfoCard Grid.Row="2" Name="McpedlErrorBox" IsVisible="False"
+                         VerticalAlignment="Center" HorizontalAlignment="Center"
+                         BigTitle="{DynamicResource Download.Mcpedl.Error.Title}"
+                         Message="{DynamicResource Download.Mcpedl.Error.Message}" />
     </Grid>
 </UserControl>

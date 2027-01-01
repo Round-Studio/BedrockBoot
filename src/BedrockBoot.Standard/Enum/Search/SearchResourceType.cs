@@ -25,5 +25,6 @@ public enum SearchResourceType
     PluginPack,
     LeviLaminaMods,
     DllMods,
-    Unknow
+    Unknow,
+    Mcpedl = 6
 }

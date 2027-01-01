@@ -128,6 +128,36 @@
                     </Grid>
                 </items:BorderCard>
 
+                <items:BorderCard Name="McpedlCard">
+                    <Grid RowDefinitions="Auto,Auto,Auto">
+                        <DockPanel Grid.Row="0" Margin="0,0,0,8" LastChildFill="True">
+                            <Button DockPanel.Dock="Right" Classes="NoBorder" Click="SearchMcpedl_OnClick" Padding="6,4">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <onePointControls:FontIcon VerticalAlignment="Center" Glyph="&#xE721;" />
+                                    <TextBlock Text="{DynamicResource Download.Mcpedl.Action.Browse}" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
+                                       Text="{DynamicResource Download.Mcpedl.Recommendations.Title}" />
+                        </DockPanel>
+                        <Grid Grid.Row="1" Name="McpedlRecommendationGrid" IsVisible="False"
+                              ColumnDefinitions="*,*" ColumnSpacing="6">
+                            <widgets:BigResourceButton Grid.Column="0" Name="BigMcpedlBtn" />
+                            <Grid Grid.Column="1" RowDefinitions="*,*" RowSpacing="6">
+                                <widgets:SmallResourceButton Grid.Row="0" Name="SmallMcpedlBtn1"
+                                                             IsVisible="False" HorizontalAlignment="Stretch" />
+                                <widgets:SmallResourceButton Grid.Row="1" Name="SmallMcpedlBtn2"
+                                                             IsVisible="False" HorizontalAlignment="Stretch" />
+                            </Grid>
+                        </Grid>
+                        <Border Grid.Row="1" Height="122" Name="McpedlLoadingPanel">
+                            <onePointControls:ProgressRing HorizontalAlignment="Center" Height="36" Width="36" />
+                        </Border>
+                        <TextBlock Grid.Row="2" Name="McpedlRecommendationStatus" IsVisible="False"
+                                   TextWrapping="Wrap" Margin="0,8,0,0" />
+                    </Grid>
+                </items:BorderCard>
+
                 <items:BorderCard Name="PluginCard">
                     <Grid RowDefinitions="Auto,*">
                         <DockPanel Grid.Row="0" Margin="0,0,0,8" LastChildFill="True">

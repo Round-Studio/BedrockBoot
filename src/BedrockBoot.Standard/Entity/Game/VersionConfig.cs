@@ -65,6 +65,7 @@ public class VersionConfig
     {
         [JsonPropertyName("isEditModel")] public bool IsEditModel { get; set; } = false;
         [JsonPropertyName("isModes")] public bool IsModes { get; set; } = true;
+        [JsonPropertyName("isShortWatermark")] public bool IsShortWatermark { get; set; } = false;
         [JsonPropertyName("isConsole")] public bool IsConsole { get; set; } = false;
         [JsonPropertyName("isVersionIsolated")] public bool IsVersionIsolated { get; set; } = true;
         [JsonPropertyName("isNativeException")] public bool IsNativeException { get; set; } = true;

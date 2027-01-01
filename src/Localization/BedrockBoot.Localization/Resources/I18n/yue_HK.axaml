@@ -1608,6 +1608,27 @@
     <x:String x:Key="Overlay.Actions.KillGame.Confirm">再撳多一下確認結束處理程序</x:String>
 
 
+    <x:String x:Key="Announcement.Name">啟動器公告</x:String>
+    <x:String x:Key="Announcement.Settings">公告等級</x:String>
+    <x:String x:Key="Announcement.Description">選擇啟動時彈出嘅公告</x:String>
+    <x:String x:Key="Announcement.All">顯示所有公告</x:String>
+    <x:String x:Key="Announcement.NoticeAndAbove">顯示通知、重要公告同安全漏洞</x:String>
+    <x:String x:Key="Announcement.ImportantAndCritical">顯示重要公告同安全漏洞</x:String>
+    <x:String x:Key="Announcement.CriticalOnly">只顯示安全漏洞公告</x:String>
+    <x:String x:Key="Announcement.None">唔顯示公告（唔建議）</x:String>
+    <x:String x:Key="Announcement.normal">普通</x:String>
+    <x:String x:Key="Announcement.notice">通知</x:String>
+    <x:String x:Key="Announcement.important">重要</x:String>
+    <x:String x:Key="Announcement.critical">安全漏洞</x:String>
+    <x:String x:Key="Announcement.Confirm">知道喇</x:String>
+    <x:String x:Key="Announcement.Mute">唔再顯示呢個公告</x:String>
+    <x:String x:Key="Announcement.WidgetDescription">睇吓目前版本嘅啟動器公告</x:String>
+    <x:String x:Key="Announcement.Empty">目前版本暫時冇公告</x:String>
+    <x:String x:Key="Announcement.Previous">上一個公告</x:String>
+    <x:String x:Key="Announcement.Next">下一個公告</x:String>
+    <x:String x:Key="Announcement.changelog">更新日誌</x:String>
+    <x:String x:Key="MainPage.Update.ShowSummary">顯示簡略資訊</x:String>
+    <x:String x:Key="MainPage.Update.ViewAll">睇晒所有改動</x:String>
     <x:String x:Key="Download.Mcpedl.Source">MCPEDL</x:String>
     <x:String x:Key="Download.Mcpedl.Filter.Category">分類</x:String>
     <x:String x:Key="Download.Mcpedl.Filter.Sort">排序方式</x:String>

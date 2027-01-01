@@ -1613,6 +1613,27 @@
     <x:String x:Key="Overlay.Actions.KillGame">Принудительно закрыть игру</x:String>
     <x:String x:Key="Overlay.Actions.KillGame.Confirm">Нажмите ещё раз для завершения процесса</x:String>
 
+    <x:String x:Key="Announcement.Name">Новости лаунчера</x:String>
+    <x:String x:Key="Announcement.Settings">Уровень уведомлений</x:String>
+    <x:String x:Key="Announcement.Description">Какие сообщения показывать при запуске</x:String>
+    <x:String x:Key="Announcement.All">Все объявления</x:String>
+    <x:String x:Key="Announcement.NoticeAndAbove">Уведомления, важные и об угрозах</x:String>
+    <x:String x:Key="Announcement.ImportantAndCritical">Важные и об уязвимостях</x:String>
+    <x:String x:Key="Announcement.CriticalOnly">Только об уязвимостях</x:String>
+    <x:String x:Key="Announcement.None">Не показывать (не рекомендуется)</x:String>
+    <x:String x:Key="Announcement.normal">Обычное</x:String>
+    <x:String x:Key="Announcement.notice">Уведомление</x:String>
+    <x:String x:Key="Announcement.important">Важное</x:String>
+    <x:String x:Key="Announcement.critical">Уязвимость</x:String>
+    <x:String x:Key="Announcement.Confirm">Понятно</x:String>
+    <x:String x:Key="Announcement.Mute">Больше не показывать это сообщение</x:String>
+    <x:String x:Key="Announcement.WidgetDescription">Объявления для этой версии лаунчера</x:String>
+    <x:String x:Key="Announcement.Empty">Нет объявлений для этой версии</x:String>
+    <x:String x:Key="Announcement.Previous">Предыдущее объявление</x:String>
+    <x:String x:Key="Announcement.Next">Следующее объявление</x:String>
+    <x:String x:Key="Announcement.changelog">История изменений</x:String>
+    <x:String x:Key="MainPage.Update.ShowSummary">Показывать краткую информацию</x:String>
+    <x:String x:Key="MainPage.Update.ViewAll">Все изменения</x:String>
     <x:String x:Key="Download.Mcpedl.Source">MCPEDL</x:String>
     <x:String x:Key="Download.Mcpedl.Filter.Category">Категория</x:String>
     <x:String x:Key="Download.Mcpedl.Filter.Sort">Сортировка</x:String>

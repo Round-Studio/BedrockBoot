@@ -65,6 +65,15 @@ namespace BedrockBoot.Standard.Entity
         [JsonPropertyName("styleConfig")] public StyleConfig StyleConfig { get; set; } = new();
         [JsonPropertyName("homeConfig")] public HomeConfig HomeConfig { get; set; } = new();
 
+        [JsonPropertyName("announcementLevel")]
+        public AnnouncementLevel AnnouncementLevel { get; set; } = AnnouncementLevel.Notice;
+
+        [JsonPropertyName("readAnnouncements")]
+        public HashSet<string> ReadAnnouncements { get; set; } = new();
+
+        [JsonPropertyName("mutedSecurityAnnouncements")]
+        public HashSet<string> MutedSecurityAnnouncements { get; set; } = new();
+
         [JsonPropertyName("isAutoCheckUpdate")]
         public bool IsAutoCheckUpdate { get; set; } = true;
 

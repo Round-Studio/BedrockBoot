@@ -62,6 +62,7 @@ public partial class SettingUniversal : ISettingPage
         AppSdkCheckCard.IsVisible = false;
 #endif
         UseBetaUI.IsChecked = GlobalModel.Config.Data.IsUseBeta;
+        AnnouncementBox.SelectedIndex = GlobalModel.Config.Data.AnnouncementLevel.Rank();
 
 #if LINUX
         JumpListCard.IsVisible = false;
@@ -76,6 +77,14 @@ public partial class SettingUniversal : ISettingPage
     private void CacheSettings_OnClick(object? sender, RoutedEventArgs e)
     {
         MainSettingPage.NavigateTo(new CacheSettings());
+    }
+
+    private void AnnouncementBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!IsEdit || AnnouncementBox.SelectedIndex < 0) return;
+        GlobalModel.Config.Data.AnnouncementLevel = AnnouncementLevels.Ordered[AnnouncementBox.SelectedIndex];
+        GlobalModel.Config.Save();
+        _ = Models.Announcements.AnnouncementDialogs.ShowPendingAsync();
     }
 
     private void SoftwareUpdate_OnClick(object? sender, RoutedEventArgs e)

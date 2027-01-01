@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:widgets="using:BedrockBoot.Views.Control.Widgets.DesktopWidgets"
+             xmlns:navigation="clr-namespace:OnePointUI.Avalonia.Styling.Controls.OnePointControls.Navigation;assembly=OnePointUI.Avalonia"
+             x:Class="BedrockBoot.Views.Control.Widgets.DesktopWidgets.WidgetAnnouncements">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="4">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{DynamicResource Announcement.Name}" FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis" />
+            <Border Grid.Column="1" Name="Badge" MaxWidth="120" VerticalAlignment="Center" />
+        </Grid>
+        <TextBlock Grid.Row="1" Name="Empty" Text="{DynamicResource Announcement.Empty}"
+                   VerticalAlignment="Top" HorizontalAlignment="Left" TextWrapping="Wrap" />
+        <Button Grid.Row="1" Name="Details" IsVisible="False" Classes="NoBorder" Margin="2" Padding="4"
+                HorizontalContentAlignment="Left" VerticalContentAlignment="Top"
+                HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Click="ShowDetails">
+            <Grid RowDefinitions="Auto,*" RowSpacing="3" ClipToBounds="True">
+                <widgets:AnnouncementPreview Name="TitlePreview" MaxHeight="44">
+                    <TextBlock Name="Headline" FontWeight="Bold" FontSize="16" LineHeight="22"
+                               TextAlignment="Left" TextWrapping="Wrap" />
+                </widgets:AnnouncementPreview>
+                <widgets:AnnouncementPreview Grid.Row="1" Name="BodyPreview">
+                    <TextBlock Name="Summary" FontSize="13" Opacity="0.8" LineHeight="19"
+                               TextAlignment="Left" TextWrapping="Wrap" />
+                </widgets:AnnouncementPreview>
+            </Grid>
+        </Button>
+        <Grid Grid.Row="2" RowDefinitions="Auto,Auto">
+            <TextBlock Name="DateLabel" HorizontalAlignment="Left" VerticalAlignment="Center"
+                       FontSize="12" Opacity="0.75" />
+            <!-- Leave the bottom-right resize handle clear, including on one-column widgets. -->
+            <Viewbox Name="PagerBox" HorizontalAlignment="Right" Margin="0,0,20,0"
+                     StretchDirection="DownOnly" IsVisible="{Binding IsVisible, ElementName=Pager}">
+                <navigation:LotsPageFrame Name="Pager" IsVisible="False" Margin="0,-10,-20,-20"
+                                          AutomationProperties.Name="{DynamicResource Announcement.Name}" />
+            </Viewbox>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -25,11 +25,14 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using BedrockBoot.Standard.Entity;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models;
 using BedrockBoot.Models.Account.Github;
+using BedrockBoot.Models.Announcements;
+using BedrockBoot.Localization.Avalonia;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Pack.Plugin;
 using BedrockBoot.Standard.Enum.Config;
@@ -149,7 +152,9 @@ public partial class MainPage : UserControl
 
         RegisterService.API.RegisterNavigationBarItem = RegisterTopItem;
 
+#if !ANNOUNCEMENT_PREVIEW
         if (GlobalModel.Config.Data.IsAutoCheckUpdate) Update();
+#endif
 
         Loaded += async (sender, args) =>
         {
@@ -170,6 +175,7 @@ public partial class MainPage : UserControl
                 Console.WriteLine($@"创建 JumpList 出现错误：{exception}");
             }
 
+            _ = Models.Announcements.AnnouncementDialogs.ShowPendingAsync();
             StartTagTimer();
             await UpdateUIAsync();
         };
@@ -227,23 +233,117 @@ public partial class MainPage : UserControl
         return GitHubTokenManager.ReadAccount()?.HasRepoScope != false;
     }
 
+    internal static Grid BuildUpdateNotes(AnnouncementSummary? summary, string? fullNotes, Uri pageUrl)
+    {
+        var panel = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), MaxHeight = 480, MaxWidth = 580 };
+        var scroll = new ScrollViewer
+        {
+            Padding = new Thickness(10, 0),
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+        panel.Children.Add(scroll);
+        // DialogHost wraps all content in a ScrollViewer. Constrain this dialog to its
+        // viewport so only the notes scroll, even when the window is shorter than 480.
+        panel.AttachedToVisualTree += (_, _) =>
+        {
+            if (panel.FindAncestorOfType<ScrollViewer>() is { } outer &&
+                outer.FindAncestorOfType<OnePointUI.Avalonia.Styling.Controls.OnePointControls.Dialog.DialogContent>() != null)
+                outer.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        };
+
+        var original = new StackPanel();
+        StackPanel OriginalNotes()
+        {
+            if (original.Children.Count == 0)
+            {
+                var text = string.IsNullOrWhiteSpace(fullNotes) ? i18n["MainPage.Update.ChangelogUnavailable"] : fullNotes;
+                try
+                {
+                    foreach (var control in HtmlToControlConverter.ConvertHtmlToControls(text, pageUrl))
+                        original.Children.Add(control);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Update] {ex.Message}");
+                    original.Children.Clear();
+                    original.Children.Add(new TextBlock { Text = text, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+                }
+            }
+            return original;
+        }
+
+        void ShowOriginal()
+        {
+            scroll.Content = OriginalNotes();
+            scroll.Offset = default;
+        }
+
+        if (summary == null || summary.ExpiresAt <= DateTimeOffset.UtcNow)
+        {
+            ShowOriginal();
+            return panel;
+        }
+
+        var translated = new StackPanel { Spacing = 10 };
+        AnnouncementDialogs.AddBody(translated, summary.Content);
+        scroll.Content = translated;
+        var toggle = new CheckBox
+        {
+            Content = i18n["MainPage.Update.ShowSummary"],
+            IsChecked = true,
+            Margin = new Thickness(10, 8, 10, 0)
+        };
+        AnnouncementExpiry.Watch(panel, summary.ExpiresAt, () =>
+        {
+            toggle.IsVisible = false;
+            ShowOriginal();
+        });
+        if (string.IsNullOrWhiteSpace(fullNotes))
+        {
+            translated.Children.Add(new HyperlinkButton
+            {
+                Content = i18n["MainPage.Update.ViewAll"], NavigateUri = pageUrl
+            });
+            return panel;
+        }
+
+        Grid.SetRow(toggle, 1);
+        panel.Children.Add(toggle);
+        toggle.IsCheckedChanged += (_, _) =>
+        {
+            scroll.Content = toggle.IsChecked == true ? translated : OriginalNotes();
+            scroll.Offset = default;
+        };
+        return panel;
+    }
+
     public static async Task Update(bool isShowNeo = false)
     {
         try
         {
+#if ANNOUNCEMENT_PREVIEW
+            // The preview package can exercise the real notes view without offering an actual download.
+            var previewNotes = Path.Combine(AppContext.BaseDirectory, "changelog.md");
+            if (isShowNeo && File.Exists(previewNotes))
+            {
+                var tag = typeof(MainPage).Assembly.GetName().Version!.ToString();
+                var preview = await AnnouncementService.GetUpdateSummaryAsync(tag, LanguageService.Current.Culture);
+                var fullNotes = await File.ReadAllTextAsync(previewNotes);
+                DialogHost.Show(new DialogInfo
+                {
+                    Title = string.Format(i18n["MainPage.Update.NewVersion"], tag),
+                    Content = BuildUpdateNotes(preview, fullNotes, new Uri("https://github.com/Round-Studio/BedrockBoot/releases")),
+                    CloseButtonText = i18n["Shared.Action.Confirm"]
+                });
+                return;
+            }
+#endif
             var result = await CheckUpdate.CheckAsync();
             if (result != null)
             {
-                var panel = new StackPanel();
-
                 var body = result.Source == UpdateSource.Release
                     ? result.Release?.Body ?? result.FallbackBody
                     : result.WorkflowRun?.HeadCommit?.Message;
-
-                // API 没给 Release Body、兜底通道也没读到 changelog 时，弹窗里只剩标题和按钮，
-                // 看起来像界面坏了；用一句提示把“没有内容”和“读失败”区分开
-                if (string.IsNullOrWhiteSpace(body))
-                    body = i18n["MainPage.Update.ChangelogUnavailable"];
 
                 // Commit 通道允许未登录查看更新内容，但下载产物必须登录并授予 repo 权限：
                 // 未登录提示去登录，已登录但只有 user:email 则提示去补授权
@@ -263,17 +363,14 @@ public partial class MainPage : UserControl
 
                 var pageUrl = result.Release?.HtmlUrl ?? result.WorkflowRun?.HtmlUrl
                     ?? $"https://github.com/Round-Studio/BedrockBoot/blob/version/changelog/{Uri.EscapeDataString(result.DisplayName)}.md";
-                var controls = HtmlToControlConverter.ConvertHtmlToControls(body, new Uri(pageUrl));
-                foreach (var control in controls) panel.Children.Add(control);
+                var summary = result.Source == UpdateSource.Release
+                    ? await AnnouncementService.GetUpdateSummaryAsync(result.DisplayName, LanguageService.Current.Culture)
+                    : null;
+                var panel = BuildUpdateNotes(summary, body, new Uri(pageUrl));
 
                 DialogHost.Show(new DialogInfo
                 {
-                    Content = new ScrollViewer()
-                    {
-                        Content = panel,
-                        Padding = new Thickness(10, 0),
-                        HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
-                    },
+                    Content = panel,
                     Title = string.Format(i18n["MainPage.Update.NewVersion"], result.DisplayName),
                     // 没有下载权限时不再给一个必然失败的"现在更新"，改为把人送到构建页手动下载
                     CloseButtonText = manualUrl == null

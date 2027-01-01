@@ -298,9 +298,8 @@ namespace BedrockBoot.Views.Control.Widgets.DesktopWidgets
                 var widget = CreateWidgetFromType(data.WidgetType, data);
                 if (widget == null) continue;
 
-                SetWidgetSize(widget, data.Size);
-
-                var gridPos = new Point(data.GridX, data.GridY);
+                // A legacy single-row announcement may now need the next row as well.
+                var gridPos = FindNearestFreeGridPosition(new Point(data.GridX * CellSize, data.GridY * CellSize), widget);
                 PlaceWidgetAtGrid(widget, gridPos);
 
                 _canvas.Children.Add(widget);
@@ -362,42 +361,25 @@ namespace BedrockBoot.Views.Control.Widgets.DesktopWidgets
         public static void SetWidgetSize(DesktopWidgetTemplated widget, WidgetSize size)
         {
             var (width, height) = GetSizeDimensions(size);
+            if (widget.WidgetContent?.SupportWidgetSize is { Count: > 0 } sizes && !sizes.Contains(size))
+            {
+                size = widget.NearestSize(width, height);
+                (width, height) = GetSizeDimensions(size);
+            }
+            widget.WidgetConfig.Size = size;
             widget.Width = width;
             widget.Height = height;
         }
 
         public static (double width, double height) GetSizeDimensions(WidgetSize size)
         {
-            return size switch
-            {
-                WidgetSize.Small => (180, 180),
-                WidgetSize.Medium => (180, 360),
-                WidgetSize.Large => (360, 180),
-                WidgetSize.ExtraLarge => (360, 360),
-                _ => (180, 180)
-            };
+            var dimensions = DesktopWidgetTemplated.GetWidgetDimensions(size);
+            return (dimensions.Width, dimensions.Height);
         }
 
-        private WidgetSize GetWidgetSize(DesktopWidgetTemplated widget)
-        {
-            double width = widget.Bounds.Width > 0
-                ? widget.Bounds.Width
-                : (double.IsNaN(widget.Width) ? 180 : widget.Width);
-            double height = widget.Bounds.Height > 0
-                ? widget.Bounds.Height
-                : (double.IsNaN(widget.Height) ? 180 : widget.Height);
-
-            if (Math.Abs(width - 180) < 1 && Math.Abs(height - 180) < 1)
-                return WidgetSize.Small;
-            if (Math.Abs(width - 180) < 1 && Math.Abs(height - 360) < 1)
-                return WidgetSize.Medium;
-            if (Math.Abs(width - 360) < 1 && Math.Abs(height - 180) < 1)
-                return WidgetSize.Large;
-            if (Math.Abs(width - 360) < 1 && Math.Abs(height - 360) < 1)
-                return WidgetSize.ExtraLarge;
-
-            return WidgetSize.Small;
-        }
+        private static WidgetSize GetWidgetSize(DesktopWidgetTemplated widget) =>
+            widget.NearestSize(double.IsNaN(widget.Width) ? widget.Bounds.Width : widget.Width,
+                               double.IsNaN(widget.Height) ? widget.Bounds.Height : widget.Height);
 
         private Point GetWidgetGridPosition(DesktopWidgetTemplated widget)
         {
@@ -650,8 +632,8 @@ namespace BedrockBoot.Views.Control.Widgets.DesktopWidgets
             double viewportWidth = _scrollViewer.Bounds.Width > 0 ? _scrollViewer.Bounds.Width : 800;
             double viewportHeight = _scrollViewer.Bounds.Height > 0 ? _scrollViewer.Bounds.Height : 600;
 
-            double maxWidth = viewportWidth;
-            double maxHeight = viewportHeight;
+            double maxWidth = 0;
+            double maxHeight = 0;
 
             foreach (var widget in _allWidgets)
             {
@@ -672,8 +654,8 @@ namespace BedrockBoot.Views.Control.Widgets.DesktopWidgets
                 if (bottomEdge > maxHeight) maxHeight = bottomEdge;
             }
 
-            _canvas.Width = Math.Max(viewportWidth, maxWidth) - 2 * Padding;
-            _canvas.Height = Math.Max(viewportHeight, maxHeight) - 2 * Padding;
+            _canvas.Width = Math.Max(viewportWidth - 2 * Padding, maxWidth);
+            _canvas.Height = Math.Max(viewportHeight - 2 * Padding, maxHeight);
         }
 
         private void OnLayoutChanged(DesktopWidgetTemplated? widget)

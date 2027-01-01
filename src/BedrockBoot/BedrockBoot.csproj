@@ -31,6 +31,14 @@
         <_SuppressWinFormsTrimError>true</_SuppressWinFormsTrimError>
     </PropertyGroup>
 
+    <PropertyGroup Condition="'$(AnnouncementPreviewFile)' != ''">
+        <DefineConstants>$(DefineConstants);ANNOUNCEMENT_PREVIEW</DefineConstants>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(AnnouncementPreviewFile)' != ''">
+        <EmbeddedResource Include="$(AnnouncementPreviewFile)" LogicalName="BedrockBoot.Announcements.json" />
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="BedrockBoot.Theme.Tests" />
     </ItemGroup>

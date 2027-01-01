@@ -62,8 +62,7 @@ public partial class InstanceSetting : UserControl
         InstanceIsolationPanel.IsVisible = InstanceIsolationPanel.IsEnabled =
             VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.GDK;
 #if WINDOWS
-        RenderApi.IsVisible = IsRunAdminCard.IsVisible = VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.GDK &&
-                                             !GlobalModel.Config.Data.IsUseMultipleUsers;
+        RenderApi.IsVisible = IsRunAdminCard.IsVisible = VersionInfo.Info.BuildType == MinecraftBuildTypeVersion.GDK;
         VulkanInfo.IsVisible =
             VersionInfo.Config.VisualConfig.RenderBackend == Standard.Entity.Game.RenderBackend.Vulkan &&
             !Models.Pack.DllMods.PreLoadNet.RenderBackend.IsInstalled();

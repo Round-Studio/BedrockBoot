@@ -1020,6 +1020,9 @@
     <x:String x:Key="Settings.Game.Group.Accessibility">Accessibility</x:String>
     <x:String x:Key="Settings.Game.Overlay.Title">Game Overlay</x:String>
     <x:String x:Key="Settings.Game.Overlay.Desc">Press Shift+Tab in game window to open overlay</x:String>
+    <x:String x:Key="Settings.Game.Overlay.Scale.Title">Overlay UI Scale</x:String>
+    <x:String x:Key="Settings.Game.Overlay.Scale.Desc">Adjust the display size of the game overlay. Changes take effect after restarting the game.</x:String>
+    <x:String x:Key="Settings.Game.Overlay.Scale.Auto">Auto</x:String>
     <x:String x:Key="Settings.Game.UwpCheck.Title">UWP Dependency Check</x:String>
     <x:String x:Key="Settings.Game.UwpCheck.Desc">Check UWP runtime dependencies before launching the game and ask whether to install missing ones or launch anyway</x:String>
     <x:String x:Key="Settings.Game.Group.Global">Global</x:String>

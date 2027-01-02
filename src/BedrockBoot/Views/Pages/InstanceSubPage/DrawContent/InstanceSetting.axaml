@@ -159,6 +159,26 @@
                 </ToggleSwitch>
             </onePointControls:SettingCard>
 
+            <onePointControls:SettingCard Header="{DynamicResource Settings.Game.Overlay.Scale.Title}"
+                                          Description="{DynamicResource Settings.Game.Overlay.Scale.Desc}"
+                                          Glyph="&#xE740;">
+                <ComboBox Name="UiOverlayScale"
+                          Width="200"
+                          IsEnabled="{Binding IsChecked, ElementName=IsOpenGameLayering}"
+                          SelectionChanged="UiOverlayScale_OnSelectionChanged">
+                    <ComboBoxItem Content="{DynamicResource Settings.Game.Overlay.Scale.Auto}" Tag="0" />
+                    <ComboBoxItem Content="50%" Tag="0.5" />
+                    <ComboBoxItem Content="75%" Tag="0.75" />
+                    <ComboBoxItem Content="100%" Tag="1" />
+                    <ComboBoxItem Content="125%" Tag="1.25" />
+                    <ComboBoxItem Content="150%" Tag="1.5" />
+                    <ComboBoxItem Content="175%" Tag="1.75" />
+                    <ComboBoxItem Content="200%" Tag="2" />
+                    <ComboBoxItem Content="250%" Tag="2.5" />
+                    <ComboBoxItem Content="300%" Tag="3" />
+                </ComboBox>
+            </onePointControls:SettingCard>
+
             <onePointControls:SettingExpander Header="{DynamicResource Instance.Info.HttpPatch.Title}"
                                               Description="{DynamicResource Instance.Info.HttpPatch.Desc}"
                                               Glyph="&#xE839;">

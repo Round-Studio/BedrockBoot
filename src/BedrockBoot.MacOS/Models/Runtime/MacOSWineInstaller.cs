@@ -45,7 +45,7 @@ public static class MacOSWineInstaller
         "https://github.com/Gcenx/DXVK-macOS/releases/download/v1.10.3-20230507/dxvk-macOS-async-v1.10.3-20230507.tar.gz";
 
     public const string XodusBundleUrl =
-        "https://github.com/Round-Studio/BedrockBoot.Mac/releases/download/xodus-v1.0.0/xodus-macos-v1.0.0.zip";
+        "https://github.com/BedrockBoot/xodus-macos-release/releases/download/v1.0.0/xodus-macos-v1.0.0.zip";
 
     public const string ProtonGdkXUserUrl =
         "https://github.com/RoundMCDev/ProtonGDK-Release/releases/download/Release10-32/GDK-Proton-xuser.tar.gz";

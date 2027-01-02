@@ -86,9 +86,6 @@ public static class MsAccountManager
                     SaveAccounts();
                 }
             }
-#if OSX
-            XodusServiceManager.SetActiveProfileByBuid(AccountConfigEntity.Data.SelectUserBUID);
-#endif
         };
 
 #if OSX
@@ -402,7 +399,7 @@ public static class MsAccountManager
                     SaveAccounts();
                 }).ConfigureAwait(false);
 
-                XodusServiceManager.BindProfileToBuid(profile.Id, targetConfig!.BUID, gamertag);
+                XodusServiceManager.BindProfileToBuid(profile.Id, targetConfig!.BUID, gamertag, xsts.Xuid);
                 bound = true;
                 Console.WriteLine($"[xodus] 统一登录成功！用户: {gamertag}");
             }).ConfigureAwait(false);

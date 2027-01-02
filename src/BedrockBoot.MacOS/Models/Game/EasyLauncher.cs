@@ -24,6 +24,7 @@ using BedrockBoot.MacOS.Models.Pack.Xbox;
 using BedrockBoot.MacOS.Models.Runtime;
 using BedrockBoot.Models.Global;
 using BedrockBoot.Standard.Core;
+using BedrockBoot.Standard.Entity.Account.Microsoft;
 using BedrockBoot.Standard.Entity.Game;
 using BedrockBoot.Standard.Interface.Platform.Game;
 using PeNet;
@@ -33,11 +34,28 @@ namespace BedrockBoot.MacOS.Models.Game;
 
 public class EasyLauncher : ILauncher
 {
+    private static readonly SemaphoreSlim LaunchSessionLock = new(1, 1);
+
     public EasyLauncher(VersionConfig options) : base(options)
     {
     }
 
     public override async Task LaunchGame()
+    {
+        // Wine Prefix 和认证端点由所有实例共享，不能在游戏运行时切换另一启动会话。
+        if (!await LaunchSessionLock.WaitAsync(0))
+            throw new InvalidOperationException("已有 macOS 游戏正在启动或运行，请退出游戏后再启动其他实例。");
+        try
+        {
+            await LaunchGameCoreAsync();
+        }
+        finally
+        {
+            LaunchSessionLock.Release();
+        }
+    }
+
+    private async Task LaunchGameCoreAsync()
     {
         UpdateProgressText?.Invoke("正在检查 macrock-engine 运行环境...");
         var report = MacrockEngineManager.CheckEnvironment();
@@ -68,6 +86,11 @@ public class EasyLauncher : ILauncher
 
         UpdateProgressText?.Invoke("正在准备 Wine Prefix...");
         var setup = await MacrockEngineManager.PreparePrefixAsync(gameDir, Console.WriteLine);
+        if (!XodusServiceManager.IsInstalled)
+            await XodusServiceManager.TryInstallFromBundleAsync();
+        if (!XodusServiceManager.IsInstalled)
+            throw new InvalidOperationException("未找到 Xodus 认证组件，请在设置中补齐 macOS 运行环境后再启动。");
+        var xodusSocket = await PrepareXodusAccountAsync(MacrockPaths.WineBinary, useTcpEndpoint: false);
 
         Directory.CreateDirectory(MacrockPaths.LogsDir);
         var logFile = Path.Combine(MacrockPaths.LogsDir, $"minecraft-{DateTime.Now:yyyyMMdd-HHmmss}.log");
@@ -89,7 +112,7 @@ public class EasyLauncher : ILauncher
             psi,
             setup,
             report.GptkLibDir,
-            report.XodusSocketPresent ? MacrockPaths.DefaultXodusSocket : null);
+            xodusSocket);
         ApplyMacOSAppNameOverride(psi, MacrockPaths.WineBinary, "Minecraft");
 
         WineGameDockIcon.TryApply(exePath, VersionInfo, Console.WriteLine);
@@ -180,45 +203,7 @@ public class EasyLauncher : ILauncher
         string? xodusSocket = null;
         if (useMacrockXodus)
         {
-            if (PlatformCore.GetMsAccountConfig != null)
-            {
-                try
-                {
-                    UpdateProgressText?.Invoke("正在选择启动账号...");
-                    _ = PlatformCore.GetMsAccountConfig.Invoke();
-                }
-                catch (LaunchFailure ex) when (ex.Code == "NO_ACCOUNT")
-                {
-                    // Allow legacy macOS users who only have Xodus Keychain credentials to continue.
-                }
-            }
-
-            var authRefused = XodusServiceManager.LastSessionHadAuthRefusal();
-            var needReauth = !XodusServiceManager.HasKeychainCredentials() || authRefused;
-            if (needReauth)
-            {
-                if (authRefused)
-                {
-                    XodusServiceManager.Stop();
-                    XodusServiceManager.ClearKeychainCredentials();
-                }
-
-                if (!XodusServiceManager.IsCliInstalled)
-                {
-                    UpdateProgressText?.Invoke("正在补齐 Xodus 登录组件 (xodus-cli)...");
-                    await XodusServiceManager.EnsureCliInstalledAsync();
-                }
-
-                if (XodusServiceManager.IsCliInstalled)
-                {
-                    UpdateProgressText?.Invoke("请在弹出的微软登录窗口中完成 Xbox/Xodus 登录...");
-                    await XodusServiceManager.InteractiveSignInAsync(msg => UpdateProgressText?.Invoke(msg));
-                }
-            }
-
-            UpdateProgressText?.Invoke("正在启动 Xodus Xbox 认证服务...");
-            xodusSocket = await XodusServiceManager.EnsureTcpEndpointAsync(msg => UpdateProgressText?.Invoke(msg));
-            await SetOverlayGamertagValueAsync(wineBinary, XodusServiceManager.GetActiveProfile().Name);
+            xodusSocket = await PrepareXodusAccountAsync(wineBinary, useTcpEndpoint: true);
         }
         else
         {
@@ -320,6 +305,94 @@ public class EasyLauncher : ILauncher
 
         OnGameExited?.Invoke(VersionInfo);
         LaunchCompleted?.Invoke();
+    }
+
+    private async Task<string> PrepareXodusAccountAsync(string wineBinary, bool useTcpEndpoint)
+    {
+        Stage = LaunchStage.Account;
+        MsUserConfig? selectedAccount = null;
+        if (PlatformCore.GetMsAccountConfig != null)
+        {
+            try
+            {
+                UpdateProgressText?.Invoke("正在选择启动账号...");
+                selectedAccount = PlatformCore.GetMsAccountConfig.Invoke()
+                    ?? throw new OperationCanceledException("已取消选择启动账号。", new CancellationToken(true));
+            }
+            catch (LaunchFailure ex) when (ex.Code == "NO_ACCOUNT")
+            {
+                // 兼容尚未导入启动器账户、仅在 Xodus 登录过的历史用户。
+            }
+        }
+
+        var profile = selectedAccount == null
+            ? XodusServiceManager.GetActiveProfile()
+            : XodusServiceManager.GetProfileForAccount(selectedAccount.BUID, selectedAccount.UserName);
+        var service = profile.KeychainService;
+        var gamertag = selectedAccount?.UserName ?? profile.Name;
+        Console.WriteLine($"[xodus] 本次启动账户: {gamertag} (profile={profile.Id})");
+
+        var authRefused = XodusServiceManager.LastSessionHadAuthRefusal(service);
+        var needsSignIn = !XodusServiceManager.HasKeychainCredentials(service) || authRefused;
+        if (needsSignIn)
+        {
+            if (!XodusServiceManager.IsCliInstalled)
+            {
+                UpdateProgressText?.Invoke("正在补齐 Xodus 登录组件 (xodus-cli)...");
+                await XodusServiceManager.EnsureCliInstalledAsync();
+            }
+
+            UpdateProgressText?.Invoke($"请在微软登录窗口中登录所选账户「{gamertag}」...");
+            var signIn = await XodusServiceManager.InteractiveSignInDetailedAsync(
+                msg => UpdateProgressText?.Invoke(msg), keychainService: service);
+            if (!signIn.Succeeded)
+            {
+                XodusServiceManager.ClearKeychainCredentials(service);
+                throw new InvalidOperationException($"所选账户登录未完成：{signIn.Error}");
+            }
+        }
+
+        if (needsSignIn || (selectedAccount != null &&
+            (!string.Equals(profile.BoundBuid, selectedAccount.BUID, StringComparison.Ordinal) ||
+             string.IsNullOrWhiteSpace(profile.VerifiedXuid) ||
+             !string.Equals(profile.VerifiedXuid, selectedAccount.Xuid, StringComparison.Ordinal))))
+        {
+            UpdateProgressText?.Invoke("正在验证所选账户的 Xbox 身份...");
+            var xbox = await XodusServiceManager.TryGetXboxTokensFromKeychainAsync(service);
+            if (xbox == null)
+                throw new InvalidOperationException("暂时无法验证所选账户的 Xbox 身份，请重试；若仍失败，请在账户管理中重新登录该账户。");
+            if (selectedAccount != null)
+            {
+                try
+                {
+                    XodusAccountSelection.EnsureMatchingXboxAccount(selectedAccount.Xuid, xbox.Xuid);
+                }
+                catch (InvalidOperationException)
+                {
+                    XodusServiceManager.ClearKeychainCredentials(service);
+                    throw;
+                }
+                XodusServiceManager.ConfirmProfileForAccount(
+                    profile.Id, selectedAccount.BUID, selectedAccount.UserName, selectedAccount.Xuid, xbox.Xuid);
+            }
+            else
+            {
+                gamertag = xbox.Gamertag ?? gamertag;
+            }
+        }
+
+        UpdateProgressText?.Invoke("正在启动 Xodus Xbox 认证服务...");
+        var socket = useTcpEndpoint
+            ? await XodusServiceManager.EnsureTcpEndpointAsync(
+                msg => UpdateProgressText?.Invoke(msg), keychainService: service)
+            : await XodusServiceManager.EnsureRunningAsync(
+                msg => UpdateProgressText?.Invoke(msg), keychainService: service);
+        if (string.IsNullOrWhiteSpace(socket))
+            throw new InvalidOperationException("无法启动所选账户的 Xodus 认证服务，请查看 xodus-service 日志。");
+
+        await SetOverlayGamertagValueAsync(wineBinary, gamertag);
+        Stage = LaunchStage.Process;
+        return socket;
     }
 
     private void UpdatePlayerPlayTime(TimeSpan playTime, DateTime gameStartTime)

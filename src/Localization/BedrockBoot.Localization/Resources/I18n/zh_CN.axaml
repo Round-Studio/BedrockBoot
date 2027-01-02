@@ -78,6 +78,7 @@
     <x:String x:Key="Launch.Failure.SelectAccount">请从启动器主窗口启动游戏，以便选择账户。</x:String>
     <x:String x:Key="Launch.Failure.IO">读写文件失败，请检查文件是否被占用或磁盘空间是否充足。</x:String>
     <x:String x:Key="Launch.Failure.Account">找不到默认账户，请重新选择账户后重试。</x:String>
+    <x:String x:Key="Launch.Failure.XodusAccountProfile">所选账户没有唯一关联的 Xodus 登录凭证，无法启动游戏。&#x0a;&#x0a;请前往「设置 → 账户」，重新登录需要使用的微软/Xbox 账户，然后选择该账户再次启动。&#x0a;&#x0a;为避免登录错误的玩家，启动器不会自动使用默认账户。</x:String>
     <x:String x:Key="Launch.Failure.Timeout">操作超时，请稍后重试。</x:String>
     <x:String x:Key="Launch.Failure.Missing">找不到所需的文件或目录。</x:String>
     <x:String x:Key="Launch.Failure.Denied">没有访问所需文件或目录的权限。</x:String>

@@ -78,6 +78,7 @@
     <x:String x:Key="Launch.Failure.SelectAccount">Start the game from the main window to select an account.</x:String>
     <x:String x:Key="Launch.Failure.IO">File operation failed. Check for locked files and available disk space.</x:String>
     <x:String x:Key="Launch.Failure.Account">The default account was not found. Select an account and retry.</x:String>
+    <x:String x:Key="Launch.Failure.XodusAccountProfile">The selected account does not have a unique associated Xodus sign-in profile, so the game cannot start.&#x0a;&#x0a;Open Settings → Accounts, sign in again to the Microsoft/Xbox account you want to use, then select that account and launch again.&#x0a;&#x0a;The launcher will not fall back to the default account, to avoid signing in as the wrong player.</x:String>
     <x:String x:Key="Launch.Failure.Timeout">The operation timed out. Try again later.</x:String>
     <x:String x:Key="Launch.Failure.Missing">A required file or directory was not found.</x:String>
     <x:String x:Key="Launch.Failure.Denied">Access to a required file or directory was denied.</x:String>

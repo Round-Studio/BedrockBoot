@@ -31,9 +31,6 @@ using BedrockBoot.Standard.Entity.Manifest;
 using BedrockBoot.Standard.Enum.Type;
 using BedrockBoot.Core.Models.Helper;
 using BedrockBoot.Models.Account.Microsoft;
-#if OSX
-using BedrockBoot.MacOS.Models.Runtime;
-#endif
 using BedrockBoot.Models.Global;
 using BedrockBoot.Models.Helper;
 using BedrockBoot.Models.Helper.GravityCone;
@@ -311,17 +308,11 @@ public class CoreInitialize
                     var chosen = GlobalModel.MainWindow.ChooseAccount().GetAwaiter().GetResult();
                     if (chosen == null)
                         throw new OperationCanceledException("已取消选择启动账号。", new CancellationToken(true));
-#if OSX
-                    XodusServiceManager.SetActiveProfileByBuid(chosen.BUID, chosen.UserName);
-#endif
                     return chosen;
                 }
 
                 var selected = accounts.Accounts.Find(x => x.BUID == accounts.SelectUserBUID)
                     ?? throw new LaunchFailure("ACCOUNT_NOT_FOUND", "Launch.Failure.Account");
-#if OSX
-                XodusServiceManager.SetActiveProfileByBuid(selected.BUID, selected.UserName);
-#endif
                 return selected;
             };
             PlatformCore.OnRefreshAccount = async account =>

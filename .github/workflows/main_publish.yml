@@ -128,9 +128,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            rid: osx-arm64
-            dmg-arch: arm64
           - os: macos-15-intel
             rid: osx-x64
             dmg-arch: x86_64
